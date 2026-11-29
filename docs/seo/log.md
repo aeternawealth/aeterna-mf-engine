@@ -1,5 +1,11 @@
 # SEO log (newest first). One entry per daily run.
 
+## 2026-11-29 (Google snippet showed the menu)
+- Owner's screenshot: Google's source card for the home page quoted the Market data dropdown ("# Aeterna Wealth * Market
+  data Where the money is goingNet flows..."), because the menu is the first text on every page.
+- Fix: data-nosnippet on the site header and footer (every page), so Google quotes page content or the meta description.
+  Google picks this up when it recrawls; request indexing on the home page to speed it up.
+
 ## 2026-11-27 (brand sitelinks gone since about 24 Nov)
 - Owner: the "aeterna wealth" result had sitelinks until about 24 Nov; now a single result (title, description and logo correct).
 - Checked live as Googlebot: home and all section hubs 200, index,follow, self canonical; robots.txt allows all. Homepage

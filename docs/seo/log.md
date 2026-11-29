@@ -1,5 +1,11 @@
 # SEO log (newest first). One entry per daily run.
 
+## 2026-11-29 (Google snippet showed the menu)
+- Owner's screenshot: Google's source card for the home page quoted the Market data dropdown ("# Aeterna Wealth * Market
+  data Where the money is goingNet flows..."), because the menu is the first text on every page.
+- Fix: data-nosnippet on the site header and footer (every page), so Google quotes page content or the meta description.
+  Google picks this up when it recrawls; request indexing on the home page to speed it up.
+
 ## 2026-11-28 (owner's Search Console screenshot: impressions falling since 24 Nov)
 - Search Console, 28 days: 161 clicks, 33.1K impressions. Impressions about 2.4-2.8K a day 13-23 Nov, then roughly
   1.8K (24 Nov), 0.7K (25 Nov), near 0 on the last point. Clicks held at about 12 a day to 25 Nov; the last point is 6.

@@ -514,7 +514,7 @@ def footer():
     def label(u):
         return "LinkedIn" if "linkedin" in u else "Instagram" if "instagram" in u else "X" if "x.com" in u else "YouTube" if "youtube" in u else u
     soc = " · ".join('<a href="%s" target="_blank" rel="noopener me">%s</a>' % (e(u), label(u)) for u in SOCIAL)
-    return f"""<footer class="site"><div class="wrap"><div class="cols">
+    return f"""<footer class="site" data-nosnippet><div class="wrap"><div class="cols">
  <div class="stack" style="gap:8px"><b style="font:500 18px var(--f-display);color:var(--ink)">{ORG['name']}</b><span>AMFI-registered Mutual Fund Distributor · {ORG['arn']}</span><span>{ORG['street']}, {ORG['city']} {ORG['pin']}</span><span>+91 85959 93600 · {ORG['email']}</span>{f'<span>{soc}</span>' if soc else ''}</div>
  <div class="stack" style="gap:6px"><b style="color:var(--ink)">Fund data</b><a href="/mutual-funds/">All categories</a><a href="/mutual-funds/amc/">Fund houses</a><a href="/mutual-funds/index-fund/">Index funds</a><a href="/insights/">Insights</a><a href="/mutual-funds/holding/">Funds holding a stock</a><a href="/learn/">Investor guides</a><a href="/pms/">PMS ratings</a><a href="/method/">Method and backtest</a></div>
  <div class="stack" style="gap:6px"><b style="color:var(--ink)">Calculators</b><a href="/plan/">Money Plan</a><a href="/calculators/sip/">SIP calculator</a><a href="/calculators/goal/">Goal planner</a><a href="/calculators/swp/">SWP calculator</a><a href="/calculators/emi/">EMI calculator</a><a href="/calculators/capital-gains-tax/">Capital gains tax</a><a href="/income-tax/calculator/">Income tax calculator</a><a href="/income-tax/">Income tax guides</a></div>
@@ -839,7 +839,7 @@ def main():
     global HEADER
     hdr = app[app.index("<!-- HEADER-START -->"): app.index("<!-- HEADER-END -->")]
     hdr = re.sub(r'href="#', 'href="/#', hdr)
-    HEADER = '<header class="site">' + hdr + '</header>'
+    HEADER = '<header class="site" data-nosnippet>' + hdr + '</header>'
     global RANGE_JS
     RANGE_JS = app[app.index('function rangeBlock(f){'): app.index('function portfolioBlock(')]
     css = app[app.index("<style>") + 7: app.index("</style>")]

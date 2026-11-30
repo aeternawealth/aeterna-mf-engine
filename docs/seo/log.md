@@ -1,5 +1,12 @@
 # SEO log (newest first). One entry per daily run.
 
+## 2026-11-30 (owner: old menu back)
+- Owner checked Search Console: impressions fell from 25 Nov after lunch, matching the menu change (e0ccb10/7e7a69b, 25 Nov
+  ~17:15 IST). Owner's decision: restore the menu exactly as it was before 25 Nov (Invest, Fund ratings, Plan & learn,
+  About; header from 0739321), with its PMS/AIF links pointed at /pms/ and /aif/ (the old /invest/ addresses now redirect).
+- data-nosnippet removed from header and footer (back to how it was).
+- No further menu, URL or page-type changes while Google re-evaluates; compare Search Console 7 days vs previous 7 on 7 Dec.
+
 ## 2026-11-29 (Google snippet showed the menu)
 - Owner's screenshot: Google's source card for the home page quoted the Market data dropdown ("# Aeterna Wealth * Market
   data Where the money is goingNet flows..."), because the menu is the first text on every page.

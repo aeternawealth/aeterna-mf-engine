@@ -8,6 +8,7 @@ Flags, per page and width:
   ragged-left  a heading, paragraph or card whose left edge is off the column its siblings share
   clipped      a heading, button, label or link whose text is cut off
   cramped      a table cell squeezed under 44px wide on desktop
+  phone-scroll a chart or table that needs sideways scrolling on a phone (390px); section menus are exempt
 Exit code 1 if anything is flagged.
 """
 import json
@@ -64,6 +65,7 @@ JS = r"""async () => {
     const L = w.getBoundingClientRect().left + parseFloat(ws.paddingLeft) + parseFloat(ws.borderLeftWidth);
     for (const k of kids) { const s = getComputedStyle(k); if (s.textAlign === 'center' || s.marginLeft === 'auto' || /inline/.test(s.display) || k.tagName === 'LI') continue; const d = k.getBoundingClientRect().left - L; if (Math.abs(d) > 1.5 && Math.abs(d) < 60) say('ragged-left', k, `${Math.round(d)}px off the column`); }
   }
+  if (W < 500) for (const e of main.querySelectorAll('*')) { if (!vis(e) || e.closest('nav,.pm-nav,.mv-nav,.rs-nav,.tabs,.chips')) continue; const s = getComputedStyle(e); if (/(auto|scroll)/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 4 && (e.querySelector('table,svg'))) say('phone-scroll', e.querySelector('th,caption') || e, `${e.scrollWidth}px in ${e.clientWidth}px`); }
   if (W > 1000) for (const td of main.querySelectorAll('td')) { if (!vis(td) || !td.innerText.trim()) continue; const r = td.getBoundingClientRect(); if (r.width < 44 && td.innerText.trim().length > 4) say('cramped', td, `${Math.round(r.width)}px`); }
   return out;
 }"""

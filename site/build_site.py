@@ -1286,7 +1286,7 @@ def main():
                           f"<td>{tier_badge(f.get('tier'))}</td><td class='num'>{pct(f.get('ret_1Y'), 2)}</td><td class='num'>{pct(f.get('ret_3Y'), 2)}</td>"
                           f"<td class='num {'pos' if (f.get('excess_vs_liquid_post_tax_3y') or 0) > 0 else 'neg' if f.get('excess_vs_liquid_post_tax_3y') is not None else ''}'>{spct(f.get('excess_vs_liquid_post_tax_3y'), 2)}</td>"
                           f"<td class='num'>{num(f.get('ter_base'), 2)}%</td><td class='num'>{num(f.get('ter'), 2)}%</td><td class='num'>{cr(f.get('aum_cr'))}</td></tr>" for f in P)
-            tabs += (f"<h2 style='font-size:24px;margin-top:32px'>{plan} plans ({len(P)})</h2><div class='tablewrap' style='margin-top:12px'><table><thead><tr><th class='l'>Fund</th><th>Rating</th><th>1Y return</th><th>3Y return</th><th>3Y vs liquid, after tax</th><th>Fund fee</th><th>Expense ratio</th><th>AUM</th></tr></thead><tbody>{trs}</tbody></table></div>")
+            tabs += (f"<h2 style='font-size:24px;margin-top:32px'>{plan} plans ({len(P)})</h2><div class='tablewrap' style='margin-top:12px'><table class='ph-t ph-3 ph-6 ph-7 ph-8'><thead><tr><th class='l'>Fund</th><th>Rating</th><th>1Y return</th><th>3Y return</th><th>3Y vs liquid, after tax</th><th>Fund fee</th><th>Expense ratio</th><th>AUM</th></tr></thead><tbody>{trs}</tbody></table></div>")
         if arbc:
             tabs += ("<p class='muted' style='font-size:12.5px;margin-top:10px'><b>3Y vs liquid, after tax</b>: the fund's 3-year return minus the median liquid fund's, both after tax for the 30% slab. "
                      "<b>Fund fee</b>: the base expense ratio the fund house charges. <b>Expense ratio</b>: AMFI's total, which adds brokerage and statutory levies; for arbitrage funds these are mostly "
@@ -1296,7 +1296,7 @@ def main():
             trs = "".join(f"<tr><td class='fund l'><a href='{f['_url']}'>{e(f['_name'])}</a><small>{e(f.get('amc', ''))} · {num(f.get('age_years'), 1)} yrs</small></td>"
                           f"<td>{tier_badge(f.get('tier'))}</td><td class='num'>{pct(f.get('ret_3Y'))}</td><td class='num {'pos' if (f.get('excess_3Y') or 0) > 0 else 'neg' if f.get('excess_3Y') is not None else ''}'>{spct(f.get('excess_3Y'))}</td>"
                           f"<td class='num'>{num(f.get('ter'), 2)}%</td><td class='num'>{cr(f.get('aum_cr'))}</td></tr>" for f in P)
-            tabs += (f"<h2 style='font-size:24px;margin-top:32px'>{plan} plans ({len(P)})</h2><div class='tablewrap' style='margin-top:12px'><table><thead><tr><th class='l'>Fund</th><th>Rating</th><th>3Y return</th><th>3Y vs index</th><th>Expense ratio</th><th>AUM</th></tr></thead><tbody>{trs}</tbody></table></div>")
+            tabs += (f"<h2 style='font-size:24px;margin-top:32px'>{plan} plans ({len(P)})</h2><div class='tablewrap' style='margin-top:12px'><table class='ph-t ph-5 ph-6'><thead><tr><th class='l'>Fund</th><th>Rating</th><th>3Y return</th><th>3Y vs index</th><th>Expense ratio</th><th>AUM</th></tr></thead><tbody>{trs}</tbody></table></div>")
         faq = [(f"What does a {lc} fund invest in?", f"SEBI requires {lc} funds to {CAT_INFO.get(c, 'follow their stated mandate')}."),
                ("Arbitrage fund or liquid fund?", "Before tax, liquid funds have usually earned a little more. Arbitrage funds are taxed as equity (12.5% on gains held over a year, beyond ₹1.25 lakh), liquid funds at your slab rate, so for investors in the higher slabs who hold for over a year, arbitrage funds have usually come out ahead after tax. Liquid funds suit money you may need within days; arbitrage funds suit a few months or more."),
                ("How are arbitrage funds rated?", "Against each other, Regular with Regular and Direct with Direct: return over the Nifty 50 Arbitrage index (rolling 1-year and 3-year), consistency (how often they stay ahead, volatility, months with a loss), the fund fee, and size, since a very small fund has fewer trades to spread its costs over. To be rated A or A+, a fund must also have beaten the median liquid fund after tax for a top-slab investor.")] if c == "Arbitrage" else [(f"What does a {lc} fund invest in?", f"SEBI requires {lc} funds to {CAT_INFO.get(c, 'follow their stated mandate')}."),
@@ -1365,10 +1365,13 @@ def main():
                                    "query-input": "required name=search_term_string"}}
     app_body = app.replace('<title>Aeterna Wealth</title>', '', 1).replace('<!-- FONTS -->', FONT_HEAD, 1)
     app_body = re.sub(r'<meta name="description"[^>]*>', '', app_body, count=1)
+    app_body = re.sub(r'<meta name="claude:[^>]*>\s*', '', app_body)
+    _h = app_body.index('<header')   # the app's font preloads and stylesheet belong in <head>, not the top of <body>
+    app_head, app_body = app_body[:_h], app_body[_h:]
     index = ('<!doctype html>\n<html lang="en-IN" data-theme="light"><head>'
              + head("Aeterna Wealth: Mutual funds, rated and chosen for you", home_desc, "/", (ORG_LD, site_ld))
              + '<style>:root{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}[hidden]{display:none!important}img{max-width:100%}</style>'
-             + '</head><body>\n' + app_body + WA_FLOAT
+             + app_head + '</head><body>\n' + app_body + WA_FLOAT
              + '\n</body></html>\n')
     (DIST / "index.html").write_text(index, encoding="utf-8")
 

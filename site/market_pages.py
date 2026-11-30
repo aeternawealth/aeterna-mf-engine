@@ -36,7 +36,10 @@ def _page(B, path, title, desc, h1, lede, body, crumb):
 
 def _table(head, rows, first_w="40%"):
     th = "".join(f"<th{' class=\"l\"' if i == 0 else ''}>{h}</th>" for i, h in enumerate(head))
-    return (f"<div class='tablewrap' style='margin-top:12px'><table><thead><tr>{th}</tr></thead><tbody>"
+    # phones: wide tables drop the size and AUM columns so the rest fits the screen
+    hide = [i + 1 for i, h in enumerate(head) if len(head) >= 5 and (h == "Size" or h.startswith("AUM"))]
+    cls = (" class='ph-t " + " ".join(f"ph-{n}" for n in hide) + "'") if hide else ""
+    return (f"<div class='tablewrap' style='margin-top:12px'><table{cls}><thead><tr>{th}</tr></thead><tbody>"
             + "".join("<tr>" + "".join(f"<td class='{'l' if i == 0 else 'num'}'>{c}</td>" for i, c in enumerate(r)) + "</tr>" for r in rows)
             + "</tbody></table></div>")
 

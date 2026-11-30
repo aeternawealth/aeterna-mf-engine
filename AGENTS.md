@@ -236,5 +236,7 @@ directly (no `#` view, no redirect, no noindex except /disclosures/); `link_audi
 ## Layout check (November 2026)
 
 `python tools/layout_check.py` after every build (it serves `site/dist` itself): 51 page templates at 1280px and 390px, for tables
-wider than their box, anything off the right edge, headings or cards off their column, clipped text and cramped table cells.
+wider than their box, anything off the right edge, headings or cards off their column, clipped text, cramped table cells,
+and (at 390px) any chart or table that needs sideways scrolling: charts come in a desktop and a phone version (`site/charts.py`),
+tables mark phone-only hidden columns with `ph-t ph-N`.
 Keep it at 0 findings.

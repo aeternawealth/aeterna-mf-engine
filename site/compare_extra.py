@@ -413,14 +413,14 @@ def category_year_pages(B, funds, urls, as_of):
         intro = (f"Every {lc} fund's return in each calendar year, from month-end NAVs (Regular plans, growth option), sorted by {last_full}. "
                  "A fund at the top one year is often in the middle the next, which is why our ratings look at the whole record rather than one year.")
         body = f"""<section class="band" style="padding-top:28px"><div class="wrap">
-<style>.cx-h{{font-size:26px;margin-top:36px}}.cx-ul{{margin:8px 0 0;padding-left:20px;display:grid;gap:4px}}.cx-ul li{{font-size:14.5px}}.yy td.l{{min-width:170px}}</style>
+<style>.cx-h{{font-size:26px;margin-top:36px}}.cx-ul{{margin:8px 0 0;padding-left:20px;display:grid;gap:4px}}.cx-ul li{{font-size:14.5px}}.yy td.l{{min-width:170px}}@media (max-width:700px){{.yy td.l{{min-width:0;max-width:34vw}}}}</style>
 <nav aria-label="Breadcrumb" class="muted" style="font-size:13.5px"><a href="/mutual-funds/">Mutual funds</a> › <a href="/mutual-funds/{B.slug(c)}/">{e(c)}</a> › Year by year</nav>
 <h1 style="font-size:clamp(28px,4vw,42px);margin-top:14px">{e(c)} fund returns, year by year</h1>
 <p class="lede" style="margin-top:12px">{e(intro)} Data to {B.dmy(as_of)}.</p>
 <h2 class="cx-h">The five highest returns each year</h2>
 <div class="grid g2" style="margin-top:12px">{''.join(tops)}</div>
 <h2 class="cx-h">Every fund, every year</h2>
-<div class="tablewrap" style="margin-top:12px"><table class="cmp yy"><thead><tr><th class="l">Fund</th>{head}</tr></thead><tbody>{idx_row}{body_rows}</tbody></table></div>
+<div class="tablewrap" style="margin-top:12px"><table class="cmp yy ph-t ph-2 ph-3"><thead><tr><th class="l">Fund</th>{head}</tr></thead><tbody>{idx_row}{body_rows}</tbody></table></div>
 {frows}
 <div class="row" style="margin-top:22px"><a class="btn primary" href="/mutual-funds/{B.slug(c)}/">{e(c)} fund ratings</a><a class="btn" href="/invest/portfolio-review/">Free portfolio review</a></div>
 <p class="note" style="margin-top:28px">Past returns do not predict future returns. This page lists facts, not recommendations to buy or sell any fund.</p>

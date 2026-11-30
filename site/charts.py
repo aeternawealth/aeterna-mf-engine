@@ -43,7 +43,7 @@ CSS = """<style>
 .ch circle.d{cursor:pointer;transition:r .12s}.ch circle.d:hover,.ch circle.d:focus{stroke:var(--ink);stroke-width:2;outline:none}
 .ch .xh{stroke:var(--ink-3);stroke-dasharray:3 3;visibility:hidden}.ch.on .xh{visibility:visible}
 .ch.sm{padding:8px}.ch.sm svg{max-height:260px}
-@media (max-width:700px){.ch{overflow-x:auto;-webkit-overflow-scrolling:touch}.ch svg.w{min-width:600px}}
+.ch.ch-m{display:none}@media (max-width:700px){.ch.ch-d{display:none}.ch.ch-m{display:block;padding:10px 6px 6px}}
 </style>"""
 
 JS = """<script>(function(){if(window.__ch)return;window.__ch=1;function init(){
@@ -70,10 +70,15 @@ def assets():
 
 
 def line(series, labels, fmt=lambda v: f"{v:,.0f}", zero=None, h=300, area=False, label="chart", W=960, small=False):
-    if small:
-        W = 620
-    """series: [(name, colour, values)], labels: month keys (or any labels). Crosshair shows every series at the hovered month."""
-    L, R, T, Bm = 64, 74, 14, 30
+    """series: [(name, colour, values)], labels: month keys (or any labels). Crosshair shows every series at the hovered month.
+    Drawn twice: a wide version for desktop and a narrow one for phones (no sideways scrolling)."""
+    return (_line(series, labels, fmt, zero, h, area, label, 620 if small else W, small, False)
+            + _line(series, labels, fmt, zero, min(h, 250), area, label, 380, small, True))
+
+
+def _line(series, labels, fmt, zero, h, area, label, W, small, ph):
+    L, R, T, Bm = (50, 52, 12, 26) if ph else (64, 74, 14, 30)
+    fs = 11 if ph else 12
     vals = [v for _, _, s in series for v in s if v is not None]
     if not vals:
         return ""
@@ -88,12 +93,12 @@ def line(series, labels, fmt=lambda v: f"{v:,.0f}", zero=None, h=300, area=False
     g = []
     for v in ticks(lo, hi, 4):
         g.append(f"<line x1='{L}' x2='{W - R}' y1='{Y(v):.1f}' y2='{Y(v):.1f}' stroke='var(--rule)'/>"
-                 f"<text x='{L - 8}' y='{Y(v) + 4:.1f}' text-anchor='end' font-size='12' fill='var(--ink-3)'>{_esc(fmt(v))}</text>")
+                 f"<text x='{L - 6}' y='{Y(v) + 4:.1f}' text-anchor='end' font-size='{fs}' fill='var(--ink-3)'>{_esc(fmt(v))}</text>")
     if zero is not None:
         g.append(f"<line x1='{L}' x2='{W - R}' y1='{Y(zero):.1f}' y2='{Y(zero):.1f}' stroke='var(--ink-3)' stroke-dasharray='3 3'/>")
-    step = max(1, math.ceil(n / 6))
+    step = max(1, math.ceil(n / (3 if ph else 6)))
     for i in range(0, n, step):
-        g.append(f"<text x='{X(i):.1f}' y='{h - 8}' text-anchor='middle' font-size='12' fill='var(--ink-3)'>{_esc(_mo(labels[i]))}</text>")
+        g.append(f"<text x='{X(i):.1f}' y='{h - 8}' text-anchor='middle' font-size='{fs}' fill='var(--ink-3)'>{_esc(_mo(labels[i]))}</text>")
     ends, data = [], {"x": [round(X(i), 1) for i in range(n)], "l": [_mo(x) for x in labels], "s": []}
     for k, (name, col, s) in enumerate(series):
         pts = [(X(i), Y(v)) for i, v in enumerate(s) if v is not None]
@@ -109,19 +114,24 @@ def line(series, labels, fmt=lambda v: f"{v:,.0f}", zero=None, h=300, area=False
     ends.sort(key=lambda e: e[0][1])
     last_y = -99
     for (px, py), col, lv in ends:
-        ty = max(py + 4, last_y + 15)
+        ty = max(py + 4, last_y + (13 if ph else 15))
         last_y = ty
         g.append(f"<circle cx='{px:.1f}' cy='{py:.1f}' r='3.5' fill='{col}'/>"
-                 f"<text x='{px + 7:.1f}' y='{ty:.1f}' font-size='12.5' font-weight='600' fill='{col}'>{_esc(fmt(lv))}</text>")
+                 f"<text x='{px + 5:.1f}' y='{ty:.1f}' font-size='{11 if ph else 12.5}' font-weight='600' fill='{col}'>{_esc(fmt(lv))}</text>")
     g.append(f"<line class='xh' x1='0' x2='0' y1='{T}' y2='{h - Bm}'/>")
     g += [f"<circle class='xd' r='4.5' fill='{c}' stroke='var(--surface)' stroke-width='2' style='display:none'/>" for _, c, _ in series]
     leg = "".join(f"<span><i style='background:{c}'></i>{_esc(n_)}</span>" for n_, c, _ in series)
-    return (f"<div class='ch{' sm' if small else ''}' data-line='{_esc(json.dumps(data, separators=(',', ':')))}'><svg class='w' viewBox='0 0 {W} {h}' role='img' aria-label='{_esc(label)}'>"
+    return (f"<div class='ch{' sm' if small else ''} {'ch-m' if ph else 'ch-d'}' data-line='{_esc(json.dumps(data, separators=(',', ':')))}'><svg class='w' viewBox='0 0 {W} {h}' role='img' aria-label='{_esc(label)}'>"
             f"{''.join(g)}</svg><div class='ch-leg'>{leg}</div></div>")
 
 
 def bars(labels, vals, fmt=lambda v: f"₹{v:,.0f} cr", h=230, label="bar chart", W=960):
-    L, R, T, Bm = 64, 12, 12, 30
+    return _bars(labels, vals, fmt, h, label, W, False) + _bars(labels, vals, fmt, min(h, 200), label, 380, True)
+
+
+def _bars(labels, vals, fmt, h, label, W, ph):
+    L, R, T, Bm = (52, 6, 10, 26) if ph else (64, 12, 12, 30)
+    fs = 11 if ph else 12
     v2 = [v for v in vals if v is not None]
     if not v2:
         return ""
@@ -134,24 +144,30 @@ def bars(labels, vals, fmt=lambda v: f"₹{v:,.0f} cr", h=230, label="bar chart"
     g = [f"<line x1='{L}' x2='{W - R}' y1='{Y(0):.1f}' y2='{Y(0):.1f}' stroke='var(--ink-3)'/>"]
     for k in (lo, hi):
         if k:
-            g.append(f"<text x='{L - 8}' y='{Y(k) + 4:.1f}' text-anchor='end' font-size='12' fill='var(--ink-3)'>{_esc(fmt(k))}</text>")
+            g.append(f"<text x='{L - 6}' y='{Y(k) + 4:.1f}' text-anchor='end' font-size='{fs}' fill='var(--ink-3)'>{_esc(fmt(k))}</text>")
     for i, v in enumerate(vals):
         if v is None:
             continue
         y0, y1 = sorted((Y(0), Y(v)))
         g.append(f"<rect x='{L + i * bw + 1:.1f}' y='{y0:.1f}' width='{max(1, bw - 2):.1f}' height='{max(0.5, y1 - y0):.1f}' rx='1.5' tabindex='0' "
                  f"fill='{'var(--good)' if v >= 0 else 'var(--bad)'}' data-t='<b>{_esc(_mo(labels[i]))}</b>{_esc(fmt(v))}'/>")
-    step = max(1, math.ceil(n / 6))
+    step = max(1, math.ceil(n / (3 if ph else 6)))
     for i in range(0, n, step):
-        g.append(f"<text x='{L + i * bw + bw / 2:.1f}' y='{h - 8}' text-anchor='middle' font-size='12' fill='var(--ink-3)'>{_esc(_mo(labels[i]))}</text>")
-    return f"<div class='ch' data-dots='1'><svg class='w' viewBox='0 0 {W} {h}' role='img' aria-label='{_esc(label)}'>{''.join(g)}</svg></div>"
+        g.append(f"<text x='{L + i * bw + bw / 2:.1f}' y='{h - 8}' text-anchor='middle' font-size='{fs}' fill='var(--ink-3)'>{_esc(_mo(labels[i]))}</text>")
+    return f"<div class='ch {'ch-m' if ph else 'ch-d'}' data-dots='1'><svg class='w' viewBox='0 0 {W} {h}' role='img' aria-label='{_esc(label)}'>{''.join(g)}</svg></div>"
 
 
 def scatter(pts, xl, yl, h=440, label="scatter", W=960, me_label="This one"):
-    """pts: [(x, y, tier, name, url, highlight, extra_line)]; a dot per item, tooltip on hover/tap, click opens it."""
+    """pts: [(x, y, tier, name, url, highlight, extra_line)]; a dot per item, tooltip on hover/tap, click opens it.
+    Drawn twice: wide for desktop, narrow for phones."""
     if not pts:
         return ""
-    L, R, T, Bm = 54, 16, 18, 44
+    return _scatter(pts, xl, yl, h, label, W, me_label, False) + _scatter(pts, xl, yl, min(h, 360), label, 380, me_label, True)
+
+
+def _scatter(pts, xl, yl, h, label, W, me_label, ph):
+    L, R, T, Bm = (40, 8, 18, 40) if ph else (54, 16, 18, 44)
+    fs = 11 if ph else 12
     xs, ys = [p[0] for p in pts], [p[1] for p in pts]
     x0, x1 = min(xs), max(xs)
     y0, y1 = min(ys + [0]), max(ys + [0])
@@ -162,26 +178,26 @@ def scatter(pts, xl, yl, h=440, label="scatter", W=960, me_label="This one"):
     g = []
     for v in ticks(y0, y1):
         lab = f"{v:+.0f}%".replace("-", "−") if v else "0%"
-        g.append(f"<line x1='{L}' x2='{W - R}' y1='{Y(v):.1f}' y2='{Y(v):.1f}' stroke='var(--rule)'/><text x='{L - 8}' y='{Y(v) + 4:.1f}' text-anchor='end' font-size='12' fill='var(--ink-3)'>{lab}</text>")
-    for u in ticks(x0, x1):
-        g.append(f"<text x='{X(u):.1f}' y='{h - 24}' text-anchor='middle' font-size='12' fill='var(--ink-3)'>{u:.0f}%</text>")
+        g.append(f"<line x1='{L}' x2='{W - R}' y1='{Y(v):.1f}' y2='{Y(v):.1f}' stroke='var(--rule)'/><text x='{L - 6}' y='{Y(v) + 4:.1f}' text-anchor='end' font-size='{fs}' fill='var(--ink-3)'>{lab}</text>")
+    for u in ticks(x0, x1, 4 if ph else 5):
+        g.append(f"<text x='{X(u):.1f}' y='{h - 22}' text-anchor='middle' font-size='{fs}' fill='var(--ink-3)'>{u:.0f}%</text>")
     g.append(f"<line x1='{L}' x2='{W - R}' y1='{Y(0):.1f}' y2='{Y(0):.1f}' stroke='var(--ink-3)' stroke-dasharray='3 3'/>")
-    g.append(f"<text x='{(L + W - R) / 2:.0f}' y='{h - 4}' text-anchor='middle' font-size='12.5' fill='var(--ink-2)'>{_esc(xl)}</text>"
-             f"<text x='{L + 4}' y='{T + 4}' font-size='12.5' fill='var(--ink-2)'>{_esc(yl)}</text>")
+    g.append(f"<text x='{(L + W - R) / 2:.0f}' y='{h - 4}' text-anchor='middle' font-size='{11.5 if ph else 12.5}' fill='var(--ink-2)'>{_esc(xl)}</text>"
+             f"<text x='{L + 4}' y='{T + 4}' font-size='{11.5 if ph else 12.5}' fill='var(--ink-2)'>{_esc(yl)}</text>")
     hl = []
     for p in sorted(pts, key=lambda p: p[5]):
         x, yv, t, nm, u, me = p[:6]
         extra = p[6] if len(p) > 6 else ""
         tt = (f"<b>{_esc(nm)}</b>" + (f"<span>Rating<em>{t} {TIER_WORD.get(t, '')}</em></span>" if t else "")
               + f"<span>{_esc(yl.strip('↑ ').split(',')[0])}<em>{yv:+.1f}%</em></span><span>{_esc(xl.rstrip(' →').split(',')[0])}<em>{x:.1f}%</em></span>{extra}")
-        dot = (f"<circle class='d' tabindex='0' cx='{X(x):.1f}' cy='{Y(yv):.1f}' r='{8 if me else 5.2}' fill='{TIER_VAR.get(t, 'var(--t-u)')}' "
+        dot = (f"<circle class='d' tabindex='0' cx='{X(x):.1f}' cy='{Y(yv):.1f}' r='{(6.5 if me else 4) if ph else (8 if me else 5.2)}' fill='{TIER_VAR.get(t, 'var(--t-u)')}' "
                f"fill-opacity='{1 if me else .8}' stroke='{'var(--ink)' if me else 'var(--surface)'}' stroke-width='{2.4 if me else 1}' "
                f"data-u='{_esc(u or '')}' data-t='{_esc(tt)}'/>")
         (hl if me else g).append(dot)
         if me:
-            hl.append(f"<text x='{min(X(x) + 11, W - 100):.1f}' y='{max(Y(yv) - 11, T + 26):.1f}' font-size='13' font-weight='700' fill='var(--ink)'>{_esc(me_label)}</text>")
+            hl.append(f"<text x='{min(X(x) + 9, W - (70 if ph else 100)):.1f}' y='{max(Y(yv) - 11, T + 26):.1f}' font-size='{12 if ph else 13}' font-weight='700' fill='var(--ink)'>{_esc(me_label)}</text>")
     leg = "".join(f"<span><i class='dot' style='background:{TIER_VAR[t]}'></i>{t} {TIER_WORD[t]}</span>" for t in ("A+", "A", "B", "C"))
-    return (f"<div class='ch' data-dots='1'><svg class='w' viewBox='0 0 {W} {h}' role='img' aria-label='{_esc(label)}'>{''.join(g + hl)}</svg>"
+    return (f"<div class='ch {'ch-m' if ph else 'ch-d'}' data-dots='1'><svg class='w' viewBox='0 0 {W} {h}' role='img' aria-label='{_esc(label)}'>{''.join(g + hl)}</svg>"
             f"<div class='ch-leg'>{leg}</div></div>")
 
 

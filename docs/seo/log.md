@@ -1,5 +1,16 @@
 # SEO log (newest first). One entry per daily run.
 
+## 2026-11-30 (menu v3, owner asked for a fresh menu built for Google)
+- What could hurt in earlier menus, and the rule now: (1) "Fund ratings" and "Compare" were /#ratings and /#compare
+  links in both the pre-25 Nov menu and the 25 Nov menu; Google drops everything after #, so on ~4,350 pages the menu's
+  main ratings link pointed at the home page, not /mutual-funds/. Now /mutual-funds/ and /compare/. (2) The 25 Nov menu
+  had 53 links and duplicated some (phone quick links); now 36 unique, each page once. (3) Links through redirects
+  (/invest/pms/, /invest/aif/): none now. (4) Hub anchors in plain words: "Mutual fund ratings", "PMS returns and
+  ratings", "Income tax calculator". (5) Editorial policy linked from every page (trust page).
+- Groups: Mutual funds (Ratings | Market data), PMS & AIF, Tax & planning, Invest, About. Logo stays centred.
+- tools/link_audit.py now fails the build check if any header link is a #hash, a redirect, a 404 or a noindex page
+  (except /disclosures/). Tested: flags the old menu's 4 hash links, passes the new one.
+
 ## 2026-11-30 (owner: old menu back)
 - Owner checked Search Console: impressions fell from 25 Nov after lunch, matching the menu change (e0ccb10/7e7a69b, 25 Nov
   ~17:15 IST). Owner's decision: restore the menu exactly as it was before 25 Nov (Invest, Fund ratings, Plan & learn,

@@ -5,6 +5,9 @@
 Reports: links to pages that do not exist (404), links that go through a redirect (should point at the final page),
 links into the single-page app's hash views (/#...) where a real page exists, and #anchors that are missing on the
 target page. Exit code 1 if any link is broken.
+
+Menu check (30 Nov 2026): every link in the site header must be a real, indexable page reached directly: no #hash
+view, no redirect, no 404, no noindex (except /disclosures/, kept for compliance). Exit code 1 if not.
 """
 import re
 import sys
@@ -24,6 +27,33 @@ def page_exists(path):
         return True
     f = DIST / p.lstrip("/")
     return (f / "index.html").exists() if p.endswith("/") else f.exists() or (f / "index.html").exists()
+
+
+def menu_problems(red):
+    """The header menu is on every page, so it carries the most internal-link weight: it must point at real pages."""
+    out = []
+    home = DIST / "index.html"
+    if not home.exists():
+        return ["no home page built"]
+    for src in (home, next(DIST.glob("mutual-funds/*/index.html"), home)):
+        s = src.read_text(encoding="utf-8", errors="ignore")
+        m = re.search(r'<header class="site"[^>]*>(.*?)</header>', s, re.S)
+        if not m:
+            out.append(f"{src}: no header"); continue
+        for u in re.findall(r'href="([^"]+)"', m.group(1)):
+            if u.startswith("http"):
+                continue
+            if "#" in u:
+                out.append(f"{u}: a #hash link (Google ignores everything after #, so it counts as a link to {u.split('#')[0] or '/'})")
+            elif u in red or u.rstrip("/") in red:
+                out.append(f"{u}: goes through a redirect")
+            elif not page_exists(u):
+                out.append(f"{u}: no such page")
+            elif u not in ("/disclosures/",):
+                t = DIST / u.lstrip("/") / "index.html" if u.endswith("/") else None
+                if t and t.exists() and re.search(r'<meta name="robots" content="noindex', t.read_text(encoding="utf-8", errors="ignore")):
+                    out.append(f"{u}: page is noindex")
+    return sorted(set(out))
 
 
 def main():
@@ -74,7 +104,11 @@ def main():
     show("Through a redirect", via)
     show("Into the app's hash views where a real page exists, or unknown views", spa)
     show("Missing #anchor on the target page", anchors)
-    return 1 if broken else 0
+    mp = menu_problems(red)
+    print(f"\n== Menu (header) links that are not direct, indexable pages: {len(mp)}")
+    for x in mp:
+        print("  " + x)
+    return 1 if broken or mp else 0
 
 
 if __name__ == "__main__":

@@ -1537,7 +1537,8 @@ def main():
            "/debt-products/": "/invest/bonds/", "/loan-against-mf/": "/invest/mutual-funds/", "/succession-planning/": "/invest/",
            "/taxation-services/": "/invest/tax-planning/", "/the-magic-of-compounding-let-your-money-work-for-you/": "/calculators/sip/",
            "/mitigating-short-term-market-volatility/": "/insights/", "/tax-efficient-strategies-for-long-term-growth/": "/invest/tax-planning/",
-           "/category/blog/": "/insights/", "/wp-sitemap.xml": "/sitemap.xml", "/sitemap_index.xml": "/sitemap.xml"}
+           "/category/blog/": "/insights/", "/wp-sitemap.xml": "/sitemap.xml", "/sitemap_index.xml": "/sitemap.xml",
+           "/wp-sitemap-*": "/sitemap.xml"}  # old sub-sitemaps (wp-sitemap-posts-page-1.xml etc.) still listed as referrers in Search Console
     for a, b in MOVED.items():
         old.setdefault(a, b)
     import build_pages as BPG

@@ -1,5 +1,15 @@
 # SEO log (newest first). One entry per daily run.
 
+## 2026-11-30 (home page head; phone layout)
+- Home page: the app's font preloads and stylesheet sat at the top of <body> (the head was closed before them). Title,
+  description, canonical, robots and structured data were already inside <head>, so Google read them; the rest now
+  moves into <head> too. Checked by parsing the live pages as a browser does: every other page was already correct.
+- Note on the snippet: Google picked the hero paragraph over the meta description before the fall too (owner's earlier
+  screenshot), so this is Google's choice for brand searches, not a crawl block. The home page shows 4,477 characters
+  of text with JavaScript off, so nothing at the top stops Google reading the page.
+- Phones: every chart is drawn twice (desktop and a narrow phone version), tables drop secondary columns on phones,
+  the PMS monthly grid fits. tools/layout_check.py now flags any chart or table that needs sideways scrolling at 390px.
+
 ## 2026-11-30 (menu v3, owner asked for a fresh menu built for Google)
 - What could hurt in earlier menus, and the rule now: (1) "Fund ratings" and "Compare" were /#ratings and /#compare
   links in both the pre-25 Nov menu and the 25 Nov menu; Google drops everything after #, so on ~4,350 pages the menu's

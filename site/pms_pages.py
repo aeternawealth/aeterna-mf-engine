@@ -103,7 +103,8 @@ a.pm-chip:hover{border-color:var(--teal);color:var(--teal)}
 .pm-chart svg{width:100%;height:auto;display:block;overflow:visible}.pm-leg{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--ink-2);margin:6px 4px 0}
 .pm-leg i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}.pm-leg i.dot{width:9px;height:9px;border-radius:50%}
 .pm-heat{border-collapse:collapse;font:500 12.5px var(--f-mono);width:100%;min-width:640px}.pm-heat td,.pm-heat th{border:1px solid var(--rule);padding:6px 4px;text-align:center}
-.pm-heat th{font:600 12px var(--f-body);color:var(--ink-2);background:var(--surface)}
+.pm-heat th{font:600 12px var(--f-body);color:var(--ink-2);background:var(--surface)}.pm-heat .hm{display:none}
+@media (max-width:700px){.pm-heat .hd{display:none}.pm-heat .hm{display:inline}main .tablewrap table.pm-heat{min-width:0;table-layout:fixed;font-size:9.5px;letter-spacing:-.04em}main .tablewrap .pm-heat td,main .tablewrap .pm-heat th{padding:6px 0;overflow:hidden;letter-spacing:-.04em;font-size:9.5px}main .tablewrap .pm-heat th{font-size:9px}.pm-heat thead th:first-child,.pm-heat tbody th{width:32px}.pm-t th[data-k]{white-space:normal!important}.pm-t th[data-k]:after{display:none}.pm-t td{white-space:normal}.pm-t td.l{min-width:0!important;max-width:36vw}.pm-t td small.held{white-space:normal!important}.pm-t .tier-w,.pm-t small{white-space:normal}.pm-t th{font-size:10px!important;letter-spacing:0!important}.pm-t td.c{max-width:56px}}@media (max-width:380px){.pm-t.ph-t tr>*:nth-child(8){display:none}.pm-t td.l{max-width:30vw}.pm-t td,.pm-t th{padding:6px 3px!important}.pm-t td small.held{font-size:10px}}
 .pm-bar{height:8px;border-radius:4px;background:var(--rule);overflow:hidden;min-width:70px;flex:1}.pm-bar i{display:block;height:100%;background:var(--teal);border-radius:4px}
 .pm-rate{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.1fr);gap:26px;align-items:center;margin-top:22px;padding:22px 24px;border:1px solid var(--rule);border-radius:calc(var(--r) + 4px);background:var(--surface);position:relative;overflow:hidden}
 .pm-rate:before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--tc,var(--teal))}
@@ -377,7 +378,8 @@ def strategy_page(B, D, s, peers, mgr_all):
                 x, yy = by[y][k]
                 d = x - yy
                 col = f"color-mix(in srgb,var(--{'good' if d >= 0 else 'bad'}) {min(55, 8 + abs(d) * 7):.0f}%,var(--surface))"
-                cells.append(f"<td style='background:{col}' title='{MON[k]} {y}: strategy {x:.2f}%, yardstick {yy:.2f}%'>{x:.1f}</td>")
+                cells.append(f"<td style='background:{col}' title='{MON[k]} {y}: strategy {x:.2f}%, yardstick {yy:.2f}%'><span class='hd'>{x:.1f}</span><span class='hm'>{x:.0f}</span></td>"
+                             if abs(x) >= 10 else f"<td style='background:{col}' title='{MON[k]} {y}: strategy {x:.2f}%, yardstick {yy:.2f}%'>{x:.1f}</td>")
             else:
                 cells.append("<td></td>")
         hrow.append(f"<tr><th>{y}</th>{''.join(cells)}</tr>")
@@ -424,7 +426,7 @@ def strategy_page(B, D, s, peers, mgr_all):
     prow = [[(f"<b>{B.e(p['name'])}</b>" if p is s else f"<a href='{url_s(p)}'>{B.e(p['name'])}</a>") + f"<small>{B.e(p['manager'])}</small>",
              B.tier_badge(p.get("tier")), str(p.get("rank", "–")), _p(p["apmi"].get("r3y")), f"<span{_cls(p['m'].get('alpha'))}>{_p(p['m'].get('alpha'), 1, True)}</span>",
              _p(p["m"].get("max_dd")), _cr(p["aum"])] for p in near]
-    peer_tbl = _table(["Strategy", "Rating", "Rank", "3 years a year", "Alpha", "Worst fall", "Assets"], prow)
+    peer_tbl = _table(["Strategy", "Rating", "Rank", "3 years a year", "Alpha", "Worst fall", "Assets"], prow, "ph-t ph-3 ph-5 ph-7")
     bars = "".join(f"<div><span>{PILLARS[k][1]}</span><b style='display:flex;gap:10px;align-items:center'><span class='pm-bar'><i style='width:{v * 100:.0f}%'></i></span>{v * 100:.0f}</b></div>"
                    for k, v in pc.items())
     scat = _scatter([(p["m"]["vol"], p["m"]["alpha"], p.get("tier"), B.e(p["name"]), url_s(p), p is s) for p in pr
@@ -553,7 +555,7 @@ def _rank_table(B, L, title="", note=""):
         srch = B.e((s["name"] + " " + s["manager"]).lower())
         rows.append(f"<tr data-s='{srch}' data-t='{s.get('tier') or ''}'>{''.join(cells)}</tr>")
     h = (f"<h3 class='pm-th'>{B.e(title)} <span class='muted'>· {len(L)} strategies</span></h3>{f'<p class=pm-tn>{note}</p>' if note else ''}" if title else "")
-    return (f"<div class='pm-tg'>{h}<div class='tablewrap' style='margin-top:10px'><table class='pm-t'><thead><tr>{''.join(head)}</tr></thead>"
+    return (f"<div class='pm-tg'>{h}<div class='tablewrap' style='margin-top:10px'><table class='pm-t ph-t ph-3 ph-6 ph-7 ph-9'><thead><tr>{''.join(head)}</tr></thead>"
             f"<tbody>{''.join(rows)}</tbody></table></div></div>")
 
 

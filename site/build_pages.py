@@ -384,7 +384,8 @@ def fund_table(B, L, index=False, sub="amc"):
                        f"<td>{B.tier_badge(f.get('tier'))}</td><td class='num'>{B.pct(f.get('ret_1Y'))}</td><td class='num'>{B.pct(f.get('ret_3Y'))}</td>"
                        f"<td class='num {'pos' if (f.get('excess_3Y') or 0) > 0 else 'neg' if f.get('excess_3Y') is not None else ''}'>{B.spct(f.get('excess_3Y'))}</td>"
                        f"<td class='num'>{B.num(f.get('ter'), 2)}%</td><td class='num'>{B.cr(f.get('aum_cr'))}</td></tr>" for f in L)
-    return f"<div class='tablewrap' style='margin-top:12px'><table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div>"
+    ph = "ph-t ph-7" if index else "ph-t ph-3 ph-7"   # phones: no AUM (and no 1Y for active funds) so the table fits the screen
+    return f"<div class='tablewrap' style='margin-top:12px'><table class='{ph}'><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div>"
 
 
 def two_plans(B, L, index=False):

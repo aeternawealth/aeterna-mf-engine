@@ -61,9 +61,15 @@ def median_index(S, cat):
 
 # ------------------------------------------------------------------ charts (plain SVG)
 def _hbars(items, fmt, W=760, colour=None, row=32, label=""):
+    """Horizontal bars, drawn wide for desktop and narrow for phones (no sideways scrolling)."""
     if not items:
         return ""
-    L, R = 190, 120
+    return _hb(items, fmt, W, colour, row, label, False) + _hb(items, fmt, 380, colour, 30, label, True)
+
+
+def _hb(items, fmt, W, colour, row, label, ph):
+    L, R = (128, 62) if ph else (190, 120)
+    f1, f2 = (11.5, 11) if ph else (13, 12.5)
     H = row * len(items) + 8
     lo = min(0, min(v for _, v, _ in items))
     hi = max(0, max(v for _, v, _ in items)) or 1
@@ -72,15 +78,19 @@ def _hbars(items, fmt, W=760, colour=None, row=32, label=""):
     for i, (lab, v, col) in enumerate(items):
         y = 4 + i * row
         x0, x1 = sorted((X(0), X(v)))
-        g.append(f"<text x='{L - 10}' y='{y + row / 2 + 4:.1f}' text-anchor='end' font-size='13' fill='var(--ink-2)'>{lab}</text>"
+        g.append(f"<text x='{L - 8}' y='{y + row / 2 + 4:.1f}' text-anchor='end' font-size='{f1}' fill='var(--ink-2)'>{lab}</text>"
                  f"<rect x='{x0:.1f}' y='{y + 7}' width='{max(2, x1 - x0):.1f}' height='{row - 14}' rx='3' fill='{colour or col}'/>"
-                 f"<text x='{(x1 + 8) if v >= 0 else (x0 - 8):.1f}' y='{y + row / 2 + 4:.1f}' text-anchor='{'start' if v >= 0 else 'end'}' font-size='12.5' font-weight='600' fill='var(--ink)'>{fmt(v)}</text>")
-    return f"<div class='rs-chart'><svg viewBox='0 0 {W} {H}' role='img' aria-label='{label}'>{''.join(g)}</svg></div>"
+                 f"<text x='{(x1 + 6) if v >= 0 else (x0 - 6):.1f}' y='{y + row / 2 + 4:.1f}' text-anchor='{'start' if v >= 0 else 'end'}' font-size='{f2}' font-weight='600' fill='var(--ink)'>{fmt(v)}</text>")
+    return f"<div class='rs-chart {'rs-m' if ph else 'rs-d'}'><svg viewBox='0 0 {W} {H}' role='img' aria-label='{label}'>{''.join(g)}</svg></div>"
 
 
 def _ranges(items, W=760, row=34, label=""):
-    """items: [(label, lo, q1, med, q3, hi)] min-max whisker with an inter-quartile box and the median."""
-    L, R = 190, 30
+    """items: [(label, lo, q1, med, q3, hi)] min-max whisker with an inter-quartile box and the median (desktop and phone)."""
+    return _rg(items, W, row, label, False) + _rg(items, 380, 32, label, True)
+
+
+def _rg(items, W, row, label, ph):
+    L, R = (128, 14) if ph else (190, 30)
     H = row * len(items) + 34
     lo = min(x[1] for x in items)
     hi = max(x[5] for x in items)
@@ -89,20 +99,20 @@ def _ranges(items, W=760, row=34, label=""):
     X = lambda v: L + (W - L - R) * (v - lo) / (hi - lo)
     g = []
     import math
-    step = 5 if hi - lo > 25 else 2
+    step = (10 if hi - lo > 40 else 5) if ph else (5 if hi - lo > 25 else 2)
     t = math.ceil(lo / step) * step
     while t <= hi:
         g.append(f"<line x1='{X(t):.1f}' x2='{X(t):.1f}' y1='0' y2='{H - 26}' stroke='var(--rule)'/><text x='{X(t):.1f}' y='{H - 8}' text-anchor='middle' font-size='11' fill='var(--ink-3)'>{t:.0f}%</text>")
         t += step
     for i, (lab, a, q1, md, q3, b) in enumerate(items):
         y = 4 + i * row + row / 2
-        g.append(f"<text x='{L - 10}' y='{y + 4:.1f}' text-anchor='end' font-size='13' fill='var(--ink-2)'>{lab}</text>"
+        g.append(f"<text x='{L - 8}' y='{y + 4:.1f}' text-anchor='end' font-size='{11.5 if ph else 13}' fill='var(--ink-2)'>{lab}</text>"
                  f"<line x1='{X(a):.1f}' x2='{X(b):.1f}' y1='{y:.1f}' y2='{y:.1f}' stroke='var(--ink-3)' stroke-width='1.5'/>"
                  f"<rect x='{X(q1):.1f}' y='{y - 8:.1f}' width='{max(2, X(q3) - X(q1)):.1f}' height='16' rx='3' fill='var(--teal)' opacity='.85'/>"
                  f"<line x1='{X(md):.1f}' x2='{X(md):.1f}' y1='{y - 10:.1f}' y2='{y + 10:.1f}' stroke='var(--surface)' stroke-width='2.5'/>"
                  f"<circle cx='{X(a):.1f}' cy='{y:.1f}' r='3' fill='var(--bad)'/><circle cx='{X(b):.1f}' cy='{y:.1f}' r='3' fill='var(--good)'/>"
                  f"<title>{lab}: weakest {a:.1f}%, middle half {q1:.1f}% to {q3:.1f}%, strongest {b:.1f}% a year</title>")
-    return f"<div class='rs-chart'><svg viewBox='0 0 {W} {H}' role='img' aria-label='{label}'>{''.join(g)}</svg></div>"
+    return f"<div class='rs-chart {'rs-m' if ph else 'rs-d'}'><svg viewBox='0 0 {W} {H}' role='img' aria-label='{label}'>{''.join(g)}</svg></div>"
 
 
 CSS = """<style>
@@ -111,7 +121,7 @@ CSS = """<style>
 .rs-hero{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;align-items:start}@media (max-width:900px){.rs-hero{grid-template-columns:1fr}}
 .rs-sec{margin-top:var(--gap)}.rs-sec>h2{font-size:clamp(24px,2.6vw,30px)}.rs-sec>p.muted{margin-top:6px;font-size:15px}
 .rs-chart{margin-top:14px;border:1px solid var(--rule);border-radius:var(--r);background:var(--surface);padding:14px 12px 10px;overflow-x:auto}
-.rs-chart svg{width:100%;height:auto;display:block;min-width:560px}
+.rs-chart svg{width:100%;height:auto;display:block}.rs-chart.rs-m{display:none}@media (max-width:700px){.rs-chart.rs-d{display:none}.rs-chart.rs-m{display:block;padding:10px 6px 6px}}
 .rs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-top:16px}
 .rs-card{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);padding:18px 20px;text-decoration:none;color:inherit;min-width:0}
 a.rs-card:hover{border-color:var(--teal)}.rs-card b.t{font:500 19px/1.3 var(--f-display)}.rs-card .muted{font-size:14px}
@@ -119,6 +129,8 @@ a.rs-card:hover{border-color:var(--teal)}.rs-card b.t{font:500 19px/1.3 var(--f-
 .rs-feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px}.rs-feat .rs-card{border-top:4px solid var(--teal)}.rs-feat .fig{font-size:40px}
 .rs-heat{border-collapse:collapse;font:500 12.5px var(--f-mono);width:100%;min-width:760px}.rs-heat td,.rs-heat th{border:1px solid var(--rule);padding:7px 5px;text-align:center}
 .rs-heat th{font:600 12px var(--f-body);color:var(--ink-2);background:var(--surface)}.rs-heat td.l{text-align:left;font:600 13px var(--f-body);white-space:nowrap}
+
+.rs-phn{display:none}@media (max-width:700px){.rs-phn{display:block}.rs-heat{min-width:0;font-size:10.5px}.rs-heat .old{display:none}.rs-heat td,.rs-heat th{padding:6px 2px}.rs-heat td.l{white-space:normal;font-size:12px}}
 .rs-list{columns:2 300px;column-gap:28px;margin-top:12px;font-size:15px;line-height:2}.rs-list a{text-decoration:none}.rs-list a:hover{text-decoration:underline}
 .rs-note{font-size:13px;color:var(--ink-3);margin-top:20px;line-height:1.65}
 .rs-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:var(--r);overflow:hidden;margin-top:24px}
@@ -171,7 +183,7 @@ def stories(B, urls, as_of):
                 row[y] = (v[end] / v[start] - 1) * 100
         tab[key] = row
     ytd = not last.endswith("-12")
-    head = "".join(f"<th>{y}{'*' if ytd and y == years[-1] else ''}</th>" for y in years)
+    head = "".join(f"<th{' class=old' if y not in years[-6:] else ''}>{y}{'*' if ytd and y == years[-1] else ''}</th>" for y in years)
     rows = []
     best = {y: max((tab[k][y], k) for k in tab if y in tab[k] and dict((c[0], c[3]) for c in CATS)[k] != "Debt") for y in years if any(y in tab[k] for k in tab)}
     for key, name, slug, fam in CATS:
@@ -180,14 +192,15 @@ def stories(B, urls, as_of):
         cells = []
         for y in years:
             r = tab[key].get(y)
+            old = " class='old'" if y not in years[-6:] else ""   # phones show the last 7 years
             if r is None:
-                cells.append("<td></td>")
+                cells.append(f"<td{old}></td>")
                 continue
             col = f"color-mix(in srgb,var(--{'good' if r >= 0 else 'bad'}) {min(60, 6 + abs(r) * 1.4):.0f}%,var(--surface))"
             star = " style='outline:2px solid var(--ink);outline-offset:-2px;background:%s'" % col if best.get(y, (0, ""))[1] == key else f" style='background:{col}'"
-            cells.append(f"<td{star} title='{name} {y}: {r:.1f}%'>{r:.0f}</td>")
+            cells.append(f"<td{old}{star} title='{name} {y}: {r:.1f}%'>{r:.0f}</td>")
         rows.append(f"<tr><td class='l'><a href='/mutual-funds/{slug}/'>{B.e(name)}</a></td>{''.join(cells)}</tr>")
-    heat = f"<div class='tablewrap' style='margin-top:14px'><table class='rs-heat'><thead><tr><th class='l'>Category (median fund)</th>{head}</tr></thead><tbody>{''.join(rows)}</tbody></table></div>"
+    heat = f"<div class='tablewrap' style='margin-top:14px'><table class='rs-heat'><thead><tr><th class='l'>Category (median fund)</th>{head}</tr></thead><tbody>{''.join(rows)}</tbody></table></div><p class='muted rs-phn' style='font-size:12.5px;margin-top:6px'>On a phone: the last 6 years. Every year shows on a wider screen.</p>"
     wins = {}
     for y, (r, k) in best.items():
         wins[k] = wins.get(k, 0) + 1
@@ -246,7 +259,7 @@ def stories(B, urls, as_of):
     rows = "".join(f"<tr><td class='l'><a href='/mutual-funds/{f[2]}/'>{B.e(f[1])}</a></td><td class='num'>{M(f[4])}</td><td class='num'>{_mo(f[5])} to {_mo(f[6])}</td>"
                    f"<td class='num'>{f'{f[7]} months' if f[7] is not None else 'not yet'}</td><td class='num'>{'–' if f[8] is None else M(f[8])}</td></tr>"
                    for f in falls)
-    tbl = ("<div class='tablewrap' style='margin-top:14px'><table><thead><tr><th class='l'>Category (median fund)</th><th>Deepest fall</th><th>Peak to bottom</th>"
+    tbl = ("<div class='tablewrap' style='margin-top:14px'><table class='ph-t ph-3'><thead><tr><th class='l'>Category (median fund)</th><th>Deepest fall</th><th>Peak to bottom</th>"
            f"<th>Back to the peak</th><th>Fall in 2020</th></tr></thead><tbody>{rows}</tbody></table></div>")
     eqf = [f for f in falls if f[3] == "Equity"]
     body = (f"<div class='rs-kpis'><div><span>Deepest equity category fall</span><b>{eqf[0][4]:.0f}%</b><span>{eqf[0][1]}, {_mo(eqf[0][5])} to {_mo(eqf[0][6])}</span></div>"

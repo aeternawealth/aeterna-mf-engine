@@ -212,7 +212,8 @@ Aeterna is a mutual fund distributor: its work is finding active funds that earn
 ## Link audit (November 2026)
 
 `python tools/link_audit.py` after every build: no broken internal links, none through a redirect, no links into the app's
-hash copies of real pages. The app's `#about`, `#contact`, `#disclosures` and `#method` views redirect to the real pages.
+hash copies of real pages. The header menu is on every page: every menu link must be a real, indexable page reached
+directly (no `#` view, no redirect, no noindex except /disclosures/); `link_audit.py` fails otherwise. The app's `#about`, `#contact`, `#disclosures` and `#method` views redirect to the real pages.
 
 ## SEO and AI search (27 Nov 2026): applies to every chat that touches the site
 

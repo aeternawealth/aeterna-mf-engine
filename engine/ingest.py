@@ -168,8 +168,12 @@ def build_universe(navall: pd.DataFrame) -> pd.DataFrame:
             .str.replace(r"(?i)\bgrowth( option| plan)?\b", "", regex=True)
             .str.replace(r"[^A-Za-z0-9&]+", " ", regex=True).str.strip().str.lower())
     u["pair_key"] = u["amc"].str.lower().str.strip() + "|" + base
-    # some schemes list two growth lines per plan (e.g. legacy + current); keep the oldest code
-    u = u.sort_values("code").drop_duplicates(["pair_key", "plan_type"], keep="first")
+    # some schemes list two growth lines per plan (legacy + current). Keep a line AMFI still prices (a line it stopped
+    # pricing must not displace the live plan: Sundaram Banking & PSU's Regular plan was off the site behind its 2024
+    # 'Retail GROWTH' line until Dec 2026), then the oldest code
+    stale = (u["nav_date"] < u["nav_date"].max() - pd.Timedelta(days=10)) if "nav_date" in u.columns else False
+    u = (u.assign(_s=stale).sort_values(["_s", "code"])
+          .drop_duplicates(["pair_key", "plan_type"], keep="first").drop(columns=["_s"]))
     return u.reset_index(drop=True)
 
 

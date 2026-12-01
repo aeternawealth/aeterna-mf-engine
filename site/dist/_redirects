@@ -42,6 +42,7 @@
 /category/blog /insights/ 301
 /wp-sitemap.xml /sitemap.xml 301
 /sitemap_index.xml /sitemap.xml 301
+/wp-sitemap-* /sitemap.xml 301
 /insights/sip-10y-large-cap/ /insights/sip-10y/#large-cap 301
 /insights/sip-10y-large-cap /insights/sip-10y/#large-cap 301
 /insights/sip-10y-flexi-cap/ /insights/sip-10y/#flexi-cap 301

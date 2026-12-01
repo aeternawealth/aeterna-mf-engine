@@ -67,3 +67,12 @@ def test_closed_scheme_stays_out():
 def test_no_master_changes_nothing():
     d = ingest.parse_navall(NAVALL)
     assert ingest.fill_plan_option(d, "").equals(d)
+
+
+def test_cumulative_option_counts_as_growth():
+    txt = (HEAD + "Open Ended Schemes(Equity Scheme - Sectoral/ Thematic)\n" + "ICICI Prudential Mutual Fund\n"
+           "145896;INFx;-;ICICI Prudential India Opportunities Fund;Regular Plan;Cumulative;38.24;20-Nov-2026\n"
+           "145897;INFy;-;ICICI Prudential India Opportunities Fund;Direct Plan;Cumulative;42.16;20-Nov-2026\n"
+           "145899;INFz;INFw;ICICI Prudential India Opportunities Fund;Regular Plan;IDCW;22.32;20-Nov-2026\n")
+    u = ingest.build_universe(ingest.parse_navall(txt))
+    assert sorted(u["code"]) == [145896, 145897]

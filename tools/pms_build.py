@@ -232,9 +232,54 @@ def _tier(p, score, prev, guard_ok, buf):
     return raw
 
 
+def link_successors(df):
+    """Join a strategy's history when APMI gives it a new ID (Dec 2026).
+
+    A manager that moves its PMS business to a new company (Abakkus, Jul 2026; Narnolia, Jul 2026; IIFL, Jan 2026;
+    Quest, Oct 2025; Centrum, Jun 2025) is filed under new IDs, and the track record looked like it started again.
+    Linked only when all hold: same strategy name (ignoring the manager's name, punctuation and words like
+    'strategy'/'approach'), same first word of the manager's name, the old ID's last month is the month right before
+    the new ID's first, and only one old ID matches. The old rows are relabelled with the new ID."""
+    import re as _re
+    stop = r"\b(pms|strategy|approach|portfolio|fund|plan|investment)\b"
+    def first(m):
+        return _re.sub(r"[^a-z]", "", str(m).lower().split()[0]) if str(m).split() else ""
+    def key(st, m):
+        t = str(st).lower().replace(first(m), " ", 1) if first(m) else str(st).lower()
+        return _re.sub(r"[^a-z0-9]", "", _re.sub(stop, " ", t))
+    g = df.groupby("iaid").agg(man=("manager", "last"), st=("strategy", "last"), lo=("month", "min"), hi=("month", "max")).reset_index()
+    g["k"] = [key(a, b) for a, b in zip(g.st, g.man)]
+    g["f"] = g.man.map(first)
+    nxt = lambda m: f"{int(m[:4]) + (m[5:] == '12')}-{1 if m[5:] == '12' else int(m[5:]) + 1:02d}"
+    by = {}
+    for r in g.itertuples():
+        by.setdefault((r.k, r.f), []).append(r)
+    remap = {}
+    for rows in by.values():
+        for new in rows:
+            olds = [o for o in rows if o.iaid != new.iaid and nxt(o.hi) == new.lo]
+            if len(olds) == 1:
+                remap[olds[0].iaid] = new.iaid
+    changed = True                       # follow chains (A -> B -> C)
+    while changed:
+        changed = False
+        for a, b in list(remap.items()):
+            if b in remap:
+                remap[a] = remap[b]; changed = True
+    if remap:
+        df = df.copy()
+        df["iaid"] = df["iaid"].map(lambda i: remap.get(i, i))
+        df = df.drop_duplicates(["iaid", "month"], keep="last")
+    return df, remap
+
+
 def build(review=None):
     import numpy as np
     df = pd.read_csv(ROOT / "data/pms/apmi_monthly.csv")
+    # months with only a handful of rows are partial first scrapes (2023-03: 2 rows, fractions not percent)
+    cnt = df.month.value_counts()
+    df = df[df.month.map(cnt) >= 50]
+    df, linked = link_successors(df)
     bl = pd.read_csv(ROOT / "data/pms/bench_monthly.csv", index_col=0)
     bl = refresh_bond_column(bl)
     bl.to_csv(ROOT / "data/pms/bench_monthly.csv")

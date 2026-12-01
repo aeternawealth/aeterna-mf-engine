@@ -62,6 +62,22 @@ Panel: every discretionary equity strategy with Rs 100 crore+ and 24 months of r
 - Honest limit: 13 overlapping formations are about one and a half independent years in one market. This shows
   the measures are sensible, not that they forecast. Ratings stay described as track-record assessments.
 
+## Renumbered strategies (Dec 2026)
+
+APMI files a strategy under a new ID when the manager moves its PMS business to a new company. Before this fix the
+track record looked like it started again, so the strategy could not be rated: Abakkus (Jul 2026, 16 strategies,
+about Rs 21,500 crore), Narnolia (Jul 2026), IIFL (Jan 2026), Quest (Oct 2025) and Centrum (Jun 2025), 54 IDs in all.
+`link_successors` in `tools/pms_build.py` joins the two histories when the strategy name matches (ignoring the
+manager's name and words such as 'strategy' or 'approach'), the manager's name starts with the same word, and the
+old ID's last month is the month right before the new ID's first. APMI's own 3- and 5-year figures for the new IDs
+already carry the full record, so this only restores our monthly series.
+
+Effect on the Oct 2026 data: no rating changed. Nine strategies became eligible (Abakkus All Cap, All Cap (FPI),
+Emerging Opportunities, Personalised Opportunity Specific, Select Opportunities; Quest Flagship and Multi; Narnolia
+Multi Cap and Mid and Small Cap). Under the review rule they show 'rated at the next review'. Other strategies'
+scores moved by 0.6 points or less, as they do every month, because nine peers joined their groups. The partial
+March 2023 scrape (2 rows, in fractions rather than percent) is now dropped; it moved one score by 2 points.
+
 ## Known limits (on the method page)
 - 43 months of data: one long rise and one fall. Survivorship: closed strategies drop out of APMI's reports.
 - No holdings, fees or cap-size labels in APMI data. The bond yardstick is high-quality; credit strategies earn part

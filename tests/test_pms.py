@@ -55,3 +55,19 @@ def test_trailing_returns():
     lv["2024-12"] = 100.0
     t = _trailing(lv, "2025-12")
     assert abs(t["r1y"] - (1.01 ** 12 - 1) * 100) < 0.01
+
+
+def test_link_successors_joins_renumbered_strategy():
+    import sys, pandas as pd
+    sys.path.insert(0, "tools")
+    from pms_build import link_successors
+    rows = [(1, "Abakkus Asset Manager Private Limited", "All Cap (ESG) Approach", "2026-05"),
+            (1, "Abakkus Asset Manager Private Limited", "All Cap (ESG) Approach", "2026-06"),
+            (9, "Abakkus Investment Managers Private Limited", "Abakkus All Cap (ESG) Approach", "2026-07"),
+            (5, "Other Capital Llp", "All Cap Approach", "2026-06"),        # different manager: not linked
+            (7, "Abakkus Asset Manager Private Limited", "Liquid Approach", "2026-03"),   # gap: not linked
+            (8, "Abakkus Investment Managers Private Limited", "Abakkus Liquid Approach", "2026-07")]
+    df = pd.DataFrame(rows, columns=["iaid", "manager", "strategy", "month"])
+    out, remap = link_successors(df)
+    assert remap == {1: 9}
+    assert sorted(out[out.iaid == 9].month) == ["2026-05", "2026-06", "2026-07"]

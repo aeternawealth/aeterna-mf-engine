@@ -994,6 +994,8 @@ def main():
         for x in sorted(_pj["strategies"], key=lambda x: -(x.get("aum") or 0)):
             if (DIST / "pms" / x["mslug"] / x["slug"] / "index.html").exists():
                 pages.append([x["name"] + " (PMS)", f"/pms/{x['mslug']}/{x['slug']}/", x["manager"]])
+            elif x.get("service") == "N":   # non-discretionary: listed (not rated) on the PMS hub
+                pages.append([x["name"] + " (PMS)", "/pms/#non-discretionary", "Non-discretionary · " + x["manager"]])
     stocks = json.loads((DIST / "data" / "stocks.json").read_text(encoding="utf-8")) if (DIST / "data" / "stocks.json").exists() else []
     srch = {"f": [[f["name"], f.get("plan_type") or "", f.get("category") or "", f.get("amc") or "", f.get("tier") or "Unrated", f["_url"],
                    round(f["aum_cr"]) if isinstance(f.get("aum_cr"), (int, float)) else 0] for f in funds], "s": stocks, "p": pages}

@@ -29,6 +29,7 @@ Profiles: https://www.linkedin.com/company/aeterna-wealth, https://www.instagram
 - [Banking & PSU funds](https://aeternawealth.com/mutual-funds/banking-and-psu/)
 - [Corporate Bond funds](https://aeternawealth.com/mutual-funds/corporate-bond/)
 - [Credit Risk funds](https://aeternawealth.com/mutual-funds/credit-risk/)
+- [Debt Sectoral funds](https://aeternawealth.com/mutual-funds/debt-sectoral/)
 - [Dynamic Term funds](https://aeternawealth.com/mutual-funds/dynamic-term/)
 - [Floating Rate funds](https://aeternawealth.com/mutual-funds/floating-rate/)
 - [Gilt funds](https://aeternawealth.com/mutual-funds/gilt/)

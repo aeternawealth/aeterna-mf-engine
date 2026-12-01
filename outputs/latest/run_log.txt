@@ -1,4 +1,4 @@
-Aeterna MF Engine run 2026-12-01 07:16
+Aeterna MF Engine run 2026-12-01 07:55
 [1/7] Universe (AMFI NAVAll)
   5802 NAVAll lines without plan/option; 459 filled from AMFI's scheme master
   2811 equity + index schemes (growth, Direct & Regular)
@@ -36,7 +36,7 @@ Aeterna MF Engine run 2026-12-01 07:16
   NAV 2700/2836
   NAV 2800/2836
   2836 NAV histories (110 of them liquid funds, the arbitrage yardstick)
-  7 schemes topped up with AMFI's newer NAV (mfapi was a day behind)
+  5 schemes topped up with AMFI's newer NAV (mfapi was a day behind)
   bond-fund yardstick: Direct 3630 days, Regular 5391 days (86 plans)
   liquid-fund yardstick: Direct 5386 days, Regular 5391 days
 [5/7] Holdings for 2026-11
@@ -56,7 +56,8 @@ Aeterna MF Engine run 2026-12-01 07:16
   metrics 2400/2811
   metrics 2600/2811
   metrics 2800/2811
-  65 plans not in the monthly snapshot rated today (interim, until the next monthly run)
+  new categories rated today (not in the monthly snapshot): Debt Sectoral
+  66 plans not in the monthly snapshot rated today (interim, until the next monthly run)
   wrote /home/runner/work/aeterna-mf-engine/aeterna-mf-engine/outputs/latest
 tier                             A  A+    B   C  Unrated
 category                                                
@@ -64,11 +65,12 @@ Aggressive Hybrid               12   6   21  17        2
 Arbitrage                       10   6   22  16       25
 Balanced Advantage              12   8   22  18       16
 Balanced Hybrid                  2   0    2   0        6
-Banking & PSU                    6   5   18  10        1
+Banking & PSU                    6   6   18  10        0
 Conservative Hybrid              7   4    5  18        0
 Contra                           0   2    2   2        6
 Corporate Bond                   7   5   18  12        0
 Credit Risk                      8   0   10   6        0
+Debt Sectoral                    0   0    0   0        6
 Dividend Yield                   3   2    9   4        6
 Dynamic Term                     9   5   18  12        2
 ELSS                            18   1   33  22        2

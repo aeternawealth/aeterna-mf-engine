@@ -696,8 +696,24 @@ def hub_page(B, D, S, managers):
            "[].forEach.call(d.querySelectorAll('div[data-s]'),function(x){x.hidden=!!s&&x.getAttribute('data-s').indexOf(s)<0});"
            "[].forEach.call(d.querySelectorAll('h4'),function(h){var n=h.nextElementSibling,v=false;while(n&&n.tagName!=='H4'){if(!n.hidden)v=true;n=n.nextElementSibling}h.hidden=!v})})})();</script>")
     nav = ("<nav class='pm-nav' aria-label='On this page'>" + "".join(f"<a href='#{i}'>{t}</a>" for i, t in
-           [("market", "The market"), ("record", "The record"), ("groups", "Peer groups"), ("how", "How we rate"), ("managers", "Managers"), ("explained", "PMS explained")]) + "</nav>")
-    body = kp + nav + market + rec + groups + how + mgr
+           [("market", "The market"), ("record", "The record"), ("groups", "Peer groups"), ("how", "How we rate"), ("managers", "Managers"), ("non-discretionary", "Non-discretionary"), ("explained", "PMS explained")]) + "</nav>")
+    # non-discretionary strategies: shown with their reported returns, never rated (Dec 2026, owner: "do what you think is better")
+    nd = sorted([s for s in S if s.get("service") == "N"], key=lambda s: -s["aum"])
+    ndsec = ""
+    if nd:
+        def _ml(s):
+            u = MLINK.get(s["mslug"])
+            return f"<a href='{u}'>{B.e(s['manager'])}</a>" if u else B.e(s["manager"])
+        rows = [[f"<b style='font-weight:600'>{B.e(s['name'])}</b><br><small>{_ml(s)}</small>", B.e(s["group"]), _cr(s["aum"]),
+                 f"<span{_cls(s['apmi'].get('r1y'))}>{_p(s['apmi'].get('r1y'))}</span>",
+                 f"<span{_cls(s['apmi'].get('r3y'))}>{_p(s['apmi'].get('r3y'))}</span>",
+                 f"<span{_cls(s['apmi'].get('r5y'))}>{_p(s['apmi'].get('r5y'))}</span>"] for s in nd]
+        ndsec = (f"<div class='pm-sec' id='non-discretionary'><h2>Non-discretionary PMS: shown, not rated</h2>"
+                 f"<p class='muted'>In a non-discretionary PMS the manager recommends and each client approves every trade, so clients' portfolios differ and the "
+                 f"strategy's return is an average of their choices, not a measure of the manager. We show the {len(nd)} with ₹100 crore or more "
+                 f"({_crs(sum(s['aum'] for s in nd))} in all) as reported to APMI for {_mo(D['as_of'])}, after fees, a year for periods over a year, and do not rate them.</p>"
+                 + _table(["Strategy", "Asset class", "Money managed", "1 year", "3 years", "5 years"], rows, "ph-t ph-2") + "</div>")
+    body = kp + nav + market + rec + groups + how + mgr + ndsec
     X = getattr(B, "INVEST_EXTRA", {}).get("pms")
     ld = ()
     if X:

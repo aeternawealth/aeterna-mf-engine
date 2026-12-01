@@ -73,6 +73,9 @@ def parse_navall(text: str) -> pd.DataFrame:
                          nav_date=pd.to_datetime(dt, format="%d-%b-%Y", errors="coerce"),
                          amc=amc, raw_category=raw_cat))
     df = pd.DataFrame(rows)
+    # ICICI Prudential names the growth option 'Cumulative' on some schemes (India Opportunities, Manufacturing,
+    # Healthcare, Equity Savings, Nifty 50 Index, BSE Sensex Index: all missing from the site until Dec 2026)
+    df.loc[df["option"].str.fullmatch(r"(?i)cumulative( option)?"), "option"] = "Growth"
     df["category"] = df["raw_category"].fillna("").map(normalise_category)
     return df
 

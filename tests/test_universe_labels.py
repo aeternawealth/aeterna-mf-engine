@@ -76,3 +76,11 @@ def test_cumulative_option_counts_as_growth():
            "145899;INFz;INFw;ICICI Prudential India Opportunities Fund;Regular Plan;IDCW;22.32;20-Nov-2026\n")
     u = ingest.build_universe(ingest.parse_navall(txt))
     assert sorted(u["code"]) == [145896, 145897]
+
+
+def test_live_line_beats_a_line_amfi_stopped_pricing():
+    txt = (HEAD + "Open Ended Schemes(Debt Scheme - Banking and PSU Fund)\n" + "Sundaram Mutual Fund\n"
+           "100781;INFr;-;Sundaram Banking and PSU Debt Fund;Regular Plan;Retail GROWTH;30.1;28-Jun-2024\n"
+           "100784;INFs;-;Sundaram Banking and PSU Debt Fund;Regular Plan;GROWTH;45.9;20-Nov-2026\n")
+    u = ingest.build_universe(ingest.parse_navall(txt))
+    assert list(u["code"]) == [100784]

@@ -1397,6 +1397,11 @@ def main():
         return v
     (DIST / "data" / "funds.json").write_text(json.dumps([{k: _slim(k, v) for k, v in f.items() if k not in unused} for f in json.loads((S / "data" / "funds.json").read_text())],
                                                          separators=(",", ":")), encoding="utf-8")
+    # the home page's copy (Dec 2026): only the fields the home view and search read. The full funds.json (about 600 KB
+    # compressed) is fetched only when a visitor opens the ratings, compare or fund views of the app
+    lite = ("code", "name", "amc", "category", "plan_type", "tier", "score", "excess_3Y", "ret_3Y", "benchmark", "bench_label", "asset_class", "aum_cr")
+    (DIST / "data" / "funds-lite.json").write_text(json.dumps([{k: _slim(k, f.get(k)) for k in lite if f.get(k) is not None}
+                                                               for f in json.loads((S / "data" / "funds.json").read_text())], separators=(",", ":")), encoding="utf-8")
     cols = ["code", "name", "amc", "category", "plan_type", "benchmark", "tier", "score", "peer_rank", "peer_count", "nav_latest", "nav_date",
             "ter", "aum_cr", "ret_1M", "ret_3M", "ret_YTD", "ret_6M", "ret_1Y", "ret_3Y", "ret_5Y", "excess_1Y", "excess_3Y", "excess_5Y", "max_drawdown_5y",
             "upside_capture_3y", "downside_capture_3y", "info_ratio_3y", "alpha_3y"]

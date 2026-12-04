@@ -798,10 +798,11 @@ const showTip=(e,html)=>{tip.innerHTML=html;tip.hidden=false;const x=Math.min(e.
 const hideTip=()=>{tip.hidden=true};
 
 /* ---------- data ---------- */
-async function load(){
-  const [f,m,u]=await Promise.all([fetch('data/funds.json').then(r=>r.json()),fetch('data/meta.json').then(r=>r.json()),fetch('data/fund-urls.json').then(r=>r.ok?r.json():{}).catch(()=>({}))]);
+async function load(){   // the home view needs a few fields per fund: the slim file first, the full one when a view needs it
+  const [f,m,u]=await Promise.all([fetch('data/funds-lite.json').then(r=>r.ok?r.json():Promise.reject()).catch(()=>fetch('data/funds.json').then(r=>(S.full=true,r.json()))),fetch('data/meta.json').then(r=>r.json()),fetch('data/fund-urls.json').then(r=>r.ok?r.json():{}).catch(()=>({}))]);
   S.funds=f;S.meta=m;S.urls=u;f.forEach(x=>S.byCode.set(x.code,x));
 }
+function fullData(){return S.full?Promise.resolve():(S._full=S._full||fetch('data/funds.json').then(r=>r.json()).then(f=>{S.funds=f;S.byCode=new Map();f.forEach(x=>S.byCode.set(x.code,x));S.full=true}))}
 const aumL=f=>!f.aum_asof?'AUM':/average/.test(f.aum_asof)?'Average AUM, '+f.aum_asof.replace(' average',''):'AUM on '+f.aum_asof;
 function holdCov(){const c=S.meta.holdings_coverage,m=S.meta.holdings_missing_amcs||[];if(!c)return'Holdings are one month behind.';
   return `Holdings are available for ${c.with_holdings} of ${c.schemes} schemes (${Math.round(c.with_holdings/c.schemes*100)}%) and are one month behind.`+(m.length?` We can't yet read these AMCs' monthly portfolio files automatically, so their funds are rated on track record only (schemes in brackets): ${m.map(a=>esc(a[0].replace(/ Mutual Fund$/,''))+' ('+a[1]+')').join(', ')}.`:'')}
@@ -1730,10 +1731,10 @@ function route(){
   for(const id in cur){const b=$('#'+id+' .ddbtn');if(cur[id].includes(view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');$('#'+id).classList.remove('open');b.setAttribute('aria-expanded','false')}
   if(view==='contact'&&S.topic){const m=$('#cm');$$('#ci input').forEach(i=>{if(S.topic.toLowerCase().includes(i.value.toLowerCase()))i.checked=true});if(m&&!m.value)m.value=`I'd like to know more about ${S.topic}.`;S.topic=null}
   if(view==='about')requestAnimationFrame(abJourney);
-  if(view==='tools')toolsPage();
   if(view==='insights')insightsPage();
   $('#nav').classList.remove('open');$('#menuBtn').setAttribute('aria-expanded','false');
-  if(view==='ratings')ratings(); if(view==='fund')fund(code); if(view==='compare')compare();
+  {const go=()=>{if(view==='tools')toolsPage(); if(view==='ratings')ratings(); if(view==='fund')fund(code); if(view==='compare')compare()};
+   if(['ratings','fund','compare','tools'].includes(view)&&!S.full)fullData().then(go);else go()}
   if(view!=='home')requestAnimationFrame(()=>motionView($(`[data-view="${view}"]`)));
   if(solAt){const el=document.getElementById('sol-'+solAt);if(el){requestAnimationFrame(()=>el.scrollIntoView({block:'start'}));return}}
   window.scrollTo(0,0);

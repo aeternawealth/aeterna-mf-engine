@@ -1,4 +1,4 @@
-# Audit 2026-12-03 05:43 UTC: 0 to fix, 4 to confirm
+# Audit 2026-12-04 04:53 UTC: 0 to fix, 4 to confirm
 CHECK C3 13 plans with enough history shown as not rated, e.g. HDFC BSE India Sector Leaders Index Fund (Direct); HDFC BSE India Sector Leaders Index Fund (Regular); Groww Nifty Midcap 150 Index Fund (Direct); Groww Nifty Midcap 150 Index Fund (Regular); Motilal Oswal Nifty MidSmall IT and Telecom Index Fund (Regular); ANGEL ONE NIFTY TOTAL MARKET MOMENTUM QUALITY 50 INDEX FUND (Direct)
 CHECK C7 18 large active funds have no portfolio, e.g. HDFC DIVIDEND YIELD FUND; BANDHAN ELSS - Tax Saver Fund; JM Flexi Cap Fund; BANDHAN Flexi Cap Fund; JioBlackRock Flexi Cap Fund; Old Bridge Focused Fund
 CHECK D2 samco large cap fund: large 70 (needs >=80) (unclassified 9.4%), portfolio 2026-10

@@ -2,7 +2,7 @@
 
 icon(name)   a 56px two-tone spot illustration for cards and steps
 hero(name)   a wider decorative illustration for page headers (hidden on phones)
-TEXTURE      a faint ledger grid with a paper grain on the page background (shows between cards; cards stay solid)
+TEXTURE      a paper grain on the page background, with a faint ledger grid in the top band only (shows between cards; cards stay solid)
 All inline SVG, no image files. aria-hidden: they decorate, the text carries the meaning.
 """
 
@@ -66,6 +66,6 @@ def hero(name="orbit"):
     return f"<svg class='ill-h' viewBox='0 0 360 220' aria-hidden='true' focusable='false'>{art}</svg>"
 
 
-TEXTURE = (":root{--tex:url(\"/grain-light.png\"),linear-gradient(rgba(20,33,30,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(20,33,30,.055) 1px,transparent 1px);}:root[data-theme=\"dark\"]{--tex:url(\"/grain-dark.png\"),linear-gradient(rgba(234,243,239,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(234,243,239,.06) 1px,transparent 1px);}"
-           "body{background-image:var(--tex);background-size:128px 128px,32px 32px,32px 32px}"
+TEXTURE = (":root{--tex:url(\"/grain-light.png\");--gridl:rgba(20,33,30,.055)}:root[data-theme=\"dark\"]{--tex:url(\"/grain-dark.png\");--gridl:rgba(234,243,239,.06)}"
+           "body{background-image:var(--tex);background-size:128px 128px}html{position:relative}html::after{content:\"\";position:absolute;left:0;right:0;top:0;height:min(820px,100vh);z-index:-1;pointer-events:none;background-image:linear-gradient(var(--gridl) 1px,transparent 1px),linear-gradient(90deg,var(--gridl) 1px,transparent 1px);background-size:32px 32px;-webkit-mask-image:linear-gradient(#000 30%,transparent);mask-image:linear-gradient(#000 30%,transparent)}"
            ".ill-h{width:100%;max-width:340px;height:auto;display:block}@media (max-width:900px){.ill-h{display:none}}")

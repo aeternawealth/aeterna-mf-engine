@@ -2,7 +2,7 @@
 
 icon(name)   a 56px two-tone spot illustration for cards and steps
 hero(name)   a wider decorative illustration for page headers (hidden on phones)
-TEXTURE      a paper grain on the page background, with a faint ledger grid in the top band only (shows between cards; cards stay solid)
+TEXTURE      the ledger margin: a brass double hairline either side of the content column (flat paper, nothing behind text) (shows between cards; cards stay solid)
 All inline SVG, no image files. aria-hidden: they decorate, the text carries the meaning.
 """
 
@@ -66,6 +66,6 @@ def hero(name="orbit"):
     return f"<svg class='ill-h' viewBox='0 0 360 220' aria-hidden='true' focusable='false'>{art}</svg>"
 
 
-TEXTURE = (":root{--tex:url(\"/grain-light.png\");--gridl:rgba(20,33,30,.055)}:root[data-theme=\"dark\"]{--tex:url(\"/grain-dark.png\");--gridl:rgba(234,243,239,.06)}"
-           "body{background-image:var(--tex);background-size:128px 128px}html{position:relative}html::after{content:\"\";position:absolute;left:0;right:0;top:0;height:min(820px,100vh);z-index:-1;pointer-events:none;background-image:linear-gradient(var(--gridl) 1px,transparent 1px),linear-gradient(90deg,var(--gridl) 1px,transparent 1px);background-size:32px 32px;-webkit-mask-image:linear-gradient(#000 30%,transparent);mask-image:linear-gradient(#000 30%,transparent)}"
+TEXTURE = (":root{--mr:rgba(138,98,36,.30);--tex:linear-gradient(90deg,transparent max(14px,calc(50% - 606px)),var(--mr) 0 max(15px,calc(50% - 605px)),transparent 0 max(18px,calc(50% - 602px)),var(--mr) 0 max(19px,calc(50% - 601px)),transparent 0 min(calc(100% - 19px),calc(50% + 601px)),var(--mr) 0 min(calc(100% - 18px),calc(50% + 602px)),transparent 0 min(calc(100% - 15px),calc(50% + 605px)),var(--mr) 0 min(calc(100% - 14px),calc(50% + 606px)),transparent 0)}:root[data-theme=\"dark\"]{--mr:rgba(98,214,178,.16)}"
+           "body{background-image:var(--tex)}@media (max-width:760px){:root{--tex:linear-gradient(90deg,transparent 7px,var(--mr) 0 8px,transparent 0)}}@media (prefers-contrast:more),(forced-colors:active){:root{--tex:none}}"
            ".ill-h{width:100%;max-width:340px;height:auto;display:block}@media (max-width:900px){.ill-h{display:none}}")

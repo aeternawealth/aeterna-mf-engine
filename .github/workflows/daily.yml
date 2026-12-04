@@ -1,10 +1,12 @@
-# Weekday-morning refresh: AMFI publishes NAVs late at night and some AMCs only the next morning,
-# so this runs at 08:45 IST (03:15 UTC), Tuesday-Saturday, i.e. after each trading day.
+# Weekday-morning refresh, Tuesday-Saturday (after each trading day): AMFI publishes NAVs late at night and some AMCs
+# only the next morning. Started at 09:00 IST sharp by a scheduled task that calls workflow_dispatch (owner, 4 Dec 2026):
+# GitHub's own schedule started this job about two hours late every day from 1 Dec. The schedule below is only a backup
+# at 11:30 IST; it skips itself when a run already succeeded today.
 # Updates NAVs, index data, returns and period ranks. Overall tiers stay as set by the monthly run.
 name: Daily NAV refresh
 on:
   schedule:
-    - cron: "15 3 * * 2-6"
+    - cron: "0 6 * * 2-6"     # backup only (11:30 IST)
   workflow_dispatch:
     inputs:
       history:
@@ -17,11 +19,27 @@ on:
         default: false
 permissions:
   contents: write
+  actions: read
 concurrency: { group: data-refresh, cancel-in-progress: false }
 env:
   AETERNA_EQUITY_MODEL: v8   # tested on the live engine (audit/validate_live.py); set v3 here to return to the old ratings
 jobs:
+  gate:   # the backup schedule runs only if no refresh has succeeded today (IST)
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.c.outputs.skip }}
+    steps:
+      - id: c
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "skip=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          since=$(TZ=Asia/Kolkata date -d 'today 00:00' -u +%Y-%m-%dT%H:%M:%SZ)
+          n=$(gh api "repos/${{ github.repository }}/actions/workflows/daily.yml/runs?status=success&created=>=$since&per_page=5" --jq '.total_count' || echo 0)
+          echo "successful runs today: $n"
+          if [ "${n:-0}" -gt 0 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
   refresh:
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

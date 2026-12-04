@@ -872,6 +872,9 @@ def main():
             shutil.copy(S / icon, DIST / icon)
     if (S / "og.png").exists():
         shutil.copy(S / "og.png", DIST / "og.png")
+    for g in ("grain-light.png", "grain-dark.png"):   # the paper grain in the page background (illustrations.TEXTURE)
+        if (S / g).exists():
+            shutil.copy(S / g, DIST / g)
 
     # ---- urls
     used = set()

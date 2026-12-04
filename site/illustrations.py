@@ -2,7 +2,7 @@
 
 icon(name)   a 56px two-tone spot illustration for cards and steps
 hero(name)   a wider decorative illustration for page headers (hidden on phones)
-TEXTURE      a faint dot grid on the page background (shows between cards; cards stay solid)
+TEXTURE      a faint ledger grid with a paper grain on the page background (shows between cards; cards stay solid)
 All inline SVG, no image files. aria-hidden: they decorate, the text carries the meaning.
 """
 
@@ -66,6 +66,6 @@ def hero(name="orbit"):
     return f"<svg class='ill-h' viewBox='0 0 360 220' aria-hidden='true' focusable='false'>{art}</svg>"
 
 
-TEXTURE = (":root{--tex:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='11' cy='11' r='1.1' fill='%2314211e' fill-opacity='.09'/%3E%3C/svg%3E\")}:root[data-theme=\"dark\"]{--tex:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='11' cy='11' r='1.1' fill='%23eaf3ef' fill-opacity='.09'/%3E%3C/svg%3E\")}"
-           "body{background-image:var(--tex)}"
+TEXTURE = (":root{--tex:url(\"/grain-light.png\"),linear-gradient(rgba(20,33,30,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(20,33,30,.055) 1px,transparent 1px);}:root[data-theme=\"dark\"]{--tex:url(\"/grain-dark.png\"),linear-gradient(rgba(234,243,239,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(234,243,239,.06) 1px,transparent 1px);}"
+           "body{background-image:var(--tex);background-size:128px 128px,32px 32px,32px 32px}"
            ".ill-h{width:100%;max-width:340px;height:auto;display:block}@media (max-width:900px){.ill-h{display:none}}")

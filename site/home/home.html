@@ -1,0 +1,88 @@
+<div data-view="home" class="hx">
+  <section class="hx-race" aria-labelledby="hx-h1"><div class="wrap">
+    <div class="hx-race-grid">
+      <div class="hx-race-main">
+        <h1 id="hx-h1">Every fund starts level with its index. The years sort them out.</h1>
+        <p class="hx-lede">Each line is one Regular plan in the category, measured month by month against the index it is meant to beat, from January 2013 or from launch. Above the brass line, the fund is ahead. We measure {{N_PLANS}} plans this way every weekday.</p>
+        <div class="hx-chips" id="hxChips" role="group" aria-label="Category"></div>
+        <div class="hx-chart" id="hxBox">
+          <canvas id="hxRace" role="img" aria-label="Line chart: each Regular plan in the chosen category against its index since January 2013"></canvas>
+          <span class="hx-year" id="hxYear" aria-hidden="true"></span>
+          <div class="hx-tip" id="hxTip" hidden></div>
+        </div>
+        <div class="hx-ctrl">
+          <button type="button" class="hx-play" id="hxPlay" aria-label="Replay the race"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg></button>
+          <input type="range" id="hxScrub" min="0" max="1" value="1" step="1" aria-label="Month shown">
+          <span class="hx-when" id="hxWhen"></span>
+        </div>
+      </div>
+      <aside class="hx-side" aria-live="polite">
+        <p class="hx-tally-k" id="hxTallyK"></p>
+        <p class="hx-tally"><b id="hxAhead"></b> <span id="hxOf"></span></p>
+        <div class="hx-split" aria-hidden="true"><i id="hxSplitA"></i></div>
+        <label class="hx-follow" for="hxFollow">Follow a fund in this race</label>
+        <input id="hxFollow" list="hxFollowList" placeholder="Start typing a fund name" autocomplete="off">
+        <datalist id="hxFollowList"></datalist>
+        <div class="hx-fcard" id="hxFcard"></div>
+        <p class="hx-side-h">Furthest ahead now</p>
+        <ol class="hx-stand" id="hxStand"></ol>
+        <a class="btn primary hx-cta" href="/invest/portfolio-review/">Check the funds you hold</a>
+      </aside>
+    </div>
+    <p class="hx-fine">Regular plans, growth option, month-end NAVs against the category's total return index, to {{SERIES_TO}}. Funds that have since closed or merged are not shown, which flatters the field a little. Funds are grouped by today's SEBI category; some had different mandates before SEBI's 2017–18 recategorisation. Past returns, not a forecast.</p>
+  </div></section>
+
+  <section class="hx-wall" aria-labelledby="hx-wall-h"><div class="wrap">
+    <div class="hx-head">
+      <h2 id="hx-wall-h">The whole market on one screen</h2>
+      <p>Every actively managed Regular plan, sized by the money it manages and coloured by its rating within its own category. {{N_REG}} plans, data to {{AS_OF}}.</p>
+    </div>
+    <div class="hx-bar">
+      <div class="hx-seg" id="hxModes" role="group" aria-label="Colour the funds by">
+        <button type="button" data-m="tier" aria-pressed="true">Rating</button>
+        <button type="button" data-m="ex3" aria-pressed="false">3 years against the yardstick</button>
+        <button type="button" data-m="ex1m" aria-pressed="false">Last month</button>
+        <button type="button" data-m="day" aria-pressed="false">Latest day</button>
+      </div>
+      <input type="search" id="hxWallQ" placeholder="Find a fund or fund house" autocomplete="off" aria-label="Find a fund on the map">
+    </div>
+    <div class="hx-map" id="hxMap"><canvas id="hxMapCv" tabindex="0" role="img" aria-label="Map of every Regular mutual fund plan, sized by assets and coloured by rating. Use the search box to find a fund."></canvas><div class="hx-tip" id="hxMapTip" hidden></div></div>
+    <div class="hx-legend" id="hxLegend"></div>
+  </div></section>
+
+  <section class="hx-sieve" aria-labelledby="hx-sieve-h"><div class="wrap">
+    <div class="hx-head">
+      <h2 id="hx-sieve-h">From {{N_REG}} plans to the few that earn their place</h2>
+      <p>Four questions, asked of every Regular plan in the same order. Each dot is a plan; it drops out at the first question it can't answer well.</p>
+    </div>
+    <p class="hx-key"><span><i style="background:var(--teal-2)"></i>Equity</span><span><i style="background:var(--brass)"></i>Hybrid</span><span><i style="background:#7b8f9a"></i>Debt</span></p>
+    <ol class="hx-steps" id="hxSteps">{{SIEVE_STEPS}}</ol>
+    <div class="hx-find">
+      <label for="hxFindQ">Where does your fund stop?</label>
+      <input type="search" id="hxFindQ" placeholder="Type a fund you hold" autocomplete="off" aria-controls="hxFindList">
+      <ul class="hx-find-list" id="hxFindList" role="listbox" hidden></ul>
+      <div class="hx-verdict" id="hxVerdict" aria-live="polite"></div>
+    </div>
+    <p class="hx-method">How ratings work: equity funds are scored within their SEBI category on returns against their peers over the last one, three, six and twelve months, how much of the index's rises they caught over three years, and their size. The mix for each category was chosen by testing it at every month-end since 2015. Hybrid and debt funds have rules of their own. A rating describes the record so far; it is not a forecast. <a href="/method/">Read the method</a>.</p>
+  </div></section>
+
+  <section class="hx-review" aria-labelledby="hx-review-h"><div class="wrap hx-review-in">
+    <div>
+      <h2 id="hx-review-h">Send us your statement. We'll show you where each fund stands.</h2>
+      <p>A free review of the funds you hold: each one set against its index and its peers, using the numbers on this page, and what the portfolio could gain from a change of shape. Your statement stays private and is never shared.</p>
+    </div>
+    <div class="hx-review-act"><a class="btn primary" href="/invest/portfolio-review/">Ask for a free review</a><a class="btn" href="/contact/">Talk to us</a></div>
+  </div></section>
+
+  <section class="hx-more" aria-labelledby="hx-more-h"><div class="wrap">
+    <h2 id="hx-more-h">Beyond mutual funds</h2>
+    <dl class="hx-list">
+      <div><dt><a href="/pms/">PMS research</a></dt><dd>{{PMS_N}} strategies tracked each month against the index their style resembles; ratings change at quarterly reviews.</dd></div>
+      <div><dt><a href="/aif/">AIFs</a></dt><dd>Alternative investment funds for investors who qualify, explained in plain language.</dd></div>
+      <div><dt><a href="/invest/bonds/">Bonds</a></dt><dd>Listed corporate and government bonds for steady income, with the credit quality spelled out.</dd></div>
+      <div><dt><a href="/invest/unlisted-shares/">Unlisted shares</a></dt><dd>Shares of companies before they list, with the risks set out first.</dd></div>
+      <div><dt><a href="/income-tax/calculator/">Income tax calculator</a></dt><dd>Your tax in both regimes for tax year 2026-27, under the Income-tax Act, 2025.</dd></div>
+      <div><dt><a href="/plan/">Money Plan</a></dt><dd>How much to invest each month for each goal, from a wedding next year to retirement.</dd></div>
+    </dl>
+  </div></section>
+</div>

@@ -821,6 +821,34 @@ def cap_note(f):
     return ""
 
 
+def home_view(app_body, funds):
+    """The home page (Dec 2026): the race, the market map and the sieve (site/home/), in place of the app's old home view.
+    The counts are written into the page so they read without scripts; home.js draws the charts from the app's data."""
+    reg = [f for f in funds if f.get("plan_type") == "Regular" and f.get("category") != "Index Fund"]
+    steps = [("Is it a Regular plan of an actively managed fund?", "Every one we track, equity, hybrid and debt.", lambda f: True),
+             ("Is it old enough to judge?", "At least three years of prices; one year for liquid, overnight and money market funds.", lambda f: f.get("gate") == "ok"),
+             ("Is it ahead of its yardstick over three years?", "Return after expenses against the index its category is meant to beat; for debt funds, the median fund of the category.",
+              lambda f: (f.get("excess_3Y") or 0) > 0),
+             ("Is it rated A or A+ this month?", "Scored within its own category against its peers, as described below.", lambda f: f.get("tier") in ("A", "A+"))]
+    left, lis = reg, []
+    for q, sub, ok in steps:
+        left = [f for f in left if ok(f)]
+        lis.append(f'<li><p class="hx-q">{e(q)}<small>{e(sub)}</small></p><div><p class="hx-n">{len(left):,}<span>plans</span></p><div class="hx-dots" aria-hidden="true"></div></div></li>')
+    pms_n = 0
+    try:
+        pms_n = json.loads((S / "data" / "pms.json").read_text(encoding="utf-8")).get("n_all") or 0
+    except Exception:
+        pass
+    meta = json.loads((S / "data" / "meta.json").read_text(encoding="utf-8"))
+    ser_to = json.loads((S / "data" / "series" / "bench.json").read_text(encoding="utf-8"))["months"][-1]
+    html = (S / "home" / "home.html").read_text(encoding="utf-8")
+    html = (html.replace("{{N_PLANS}}", f"{len(funds):,}").replace("{{N_REG}}", f"{len(reg):,}").replace("{{AS_OF}}", dmy(meta["as_of"]))
+                .replace("{{SERIES_TO}}", date(int(ser_to[:4]), int(ser_to[5:7]), 1).strftime("%B %Y")).replace("{{SIEVE_STEPS}}", "".join(lis))
+                .replace("{{PMS_N}}", f"{pms_n:,}" if pms_n else "Over 1,800"))
+    a, b = app_body.index("<!-- HOME -->"), app_body.index("<!-- RATINGS -->")
+    return app_body[:a] + "<!-- HOME -->\n" + html + "\n" + app_body[b:]
+
+
 def main():
     funds = json.loads((S / "data" / "funds.json").read_text())
     meta = json.loads((S / "data" / "meta.json").read_text())
@@ -1373,6 +1401,7 @@ def main():
                "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": SITE + "/?q={search_term_string}"},
                                    "query-input": "required name=search_term_string"}}
     app_body = app.replace('<title>Aeterna Wealth</title>', '', 1).replace('<!-- FONTS -->', FONT_HEAD, 1)
+    app_body = home_view(app_body, funds)
     app_body = re.sub(r'<meta name="description"[^>]*>', '', app_body, count=1)
     app_body = re.sub(r'<meta name="claude:[^>]*>\s*', '', app_body)
     _h = app_body.index('<header')   # the app's font preloads and stylesheet belong in <head>, not the top of <body>
@@ -1380,7 +1409,8 @@ def main():
     index = ('<!doctype html>\n<html lang="en-IN" data-theme="light"><head>'
              + head("Aeterna Wealth: Mutual funds, rated and chosen for you", home_desc, "/", (ORG_LD, site_ld))
              + '<style>:root{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}[hidden]{display:none!important}img{max-width:100%}</style>'
-             + app_head + '</head><body>\n' + app_body + WA_FLOAT
+             + app_head + '<style>' + (S / "home" / "home.css").read_text(encoding="utf-8") + '</style></head><body>\n' + app_body + WA_FLOAT
+             + '<script>' + (S / "home" / "home.js").read_text(encoding="utf-8") + '</script>'
              + '\n</body></html>\n')
     (DIST / "index.html").write_text(index, encoding="utf-8")
 
@@ -1402,7 +1432,8 @@ def main():
                                                          separators=(",", ":")), encoding="utf-8")
     # the home page's copy (Dec 2026): only the fields the home view and search read. The full funds.json (about 600 KB
     # compressed) is fetched only when a visitor opens the ratings, compare or fund views of the app
-    lite = ("code", "name", "amc", "category", "plan_type", "tier", "score", "excess_3Y", "ret_3Y", "benchmark", "bench_label", "asset_class", "aum_cr")
+    lite = ("code", "name", "amc", "category", "plan_type", "tier", "score", "excess_3Y", "ret_3Y", "benchmark", "bench_label", "asset_class", "aum_cr",
+            "excess_1M", "ret_1M", "nav_chg_1d", "peer_rank", "peer_count", "peer_group", "gate", "age_years")
     (DIST / "data" / "funds-lite.json").write_text(json.dumps([{k: _slim(k, f.get(k)) for k in lite if f.get(k) is not None}
                                                                for f in json.loads((S / "data" / "funds.json").read_text())], separators=(",", ":")), encoding="utf-8")
     cols = ["code", "name", "amc", "category", "plan_type", "benchmark", "tier", "score", "peer_rank", "peer_count", "nav_latest", "nav_date",

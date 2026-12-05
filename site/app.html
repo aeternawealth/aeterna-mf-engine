@@ -1165,7 +1165,7 @@ function searchInit(){
 }
 
 /* ---------- home ---------- */
-function home(){
+function home(){if(!$('#facts'))return;   // the old home view; the new one (site/home/) is drawn by AWHome
   const m=S.meta, act=S.funds.filter(f=>f.plan_type==='Regular');
   const rated=S.funds.filter(f=>f.tier&&f.tier!=='Unrated').length;
   $('#facts').innerHTML=[[S.funds.length,'fund plans tracked'],[rated,'with a track-record rating'],[cats().length,'categories'],[dmy(m.as_of),'NAV data as of']].map(([a,b])=>`<div><b${typeof a==='number'?` data-n="${a}" data-f="int"`:''}>${typeof a==='number'?a.toLocaleString('en-IN'):a}</b><span>${b}</span></div>`).join('');
@@ -1752,7 +1752,7 @@ $('#menuBtn').onclick=()=>{const o=$('#nav').classList.toggle('open');$('#menuBt
 /* reserve the hero chart's height before the data arrives: the same sizing rule drawStrip uses (svg = width x H/W, plus its legend) */
 (()=>{const st=$('#strip');if(!st)return;const cw=st.clientWidth||600,narrow=cw<480,wide=cw>=700,W=wide?920:600,H=narrow?250:wide?270:300;
   st.style.minHeight=Math.round(cw*H/W+(cw<300?88:cw<400?54:20)+6)+'px'})();
-load().then(()=>{home();if($('#strip'))$('#strip').style.minHeight='';toolCards();insightsBand();ratingsInit();compareInit();staticPages();solutionsPage();searchInit();$('#footAsOf').textContent=`Data as of ${dmy(S.meta.as_of)}; holdings as of ${mon(S.meta.holdings_month)}.`;route();addEventListener('hashchange',route)})
+load().then(()=>{home();if(window.AWHome)AWHome(S);if($('#strip'))$('#strip').style.minHeight='';toolCards();insightsBand();ratingsInit();compareInit();staticPages();solutionsPage();searchInit();$('#footAsOf').textContent=`Data as of ${dmy(S.meta.as_of)}; holdings as of ${mon(S.meta.holdings_month)}.`;route();addEventListener('hashchange',route)})
  .catch(e=>{$('#app').innerHTML='<div class="wrap" style="padding:60px 0"><h2>Data could not be loaded</h2><p class="muted">Please refresh the page. If this keeps happening, the data files may be updating.</p></div>'});
 })();
 </script>

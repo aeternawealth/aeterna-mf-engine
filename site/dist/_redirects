@@ -43,6 +43,10 @@
 /wp-sitemap.xml /sitemap.xml 301
 /sitemap_index.xml /sitemap.xml 301
 /wp-sitemap-* /sitemap.xml 301
+/mutual-funds/multi-asset-allocation/baroda-bnp-paribas-multi-asset-fund-direct/ /mutual-funds/multi-asset-allocation/baroda-bnp-paribas-multi-asset-allocation-fund-direct/ 301
+/mutual-funds/multi-asset-allocation/baroda-bnp-paribas-multi-asset-fund-direct /mutual-funds/multi-asset-allocation/baroda-bnp-paribas-multi-asset-allocation-fund-direct/ 301
+/mutual-funds/multi-asset-allocation/baroda-bnp-paribas-multi-asset-fund-regular/ /mutual-funds/multi-asset-allocation/baroda-bnp-paribas-multi-asset-allocation-fund-regular/ 301
+/mutual-funds/multi-asset-allocation/baroda-bnp-paribas-multi-asset-fund-regular /mutual-funds/multi-asset-allocation/baroda-bnp-paribas-multi-asset-allocation-fund-regular/ 301
 /insights/sip-10y-large-cap/ /insights/sip-10y/#large-cap 301
 /insights/sip-10y-large-cap /insights/sip-10y/#large-cap 301
 /insights/sip-10y-flexi-cap/ /insights/sip-10y/#flexi-cap 301

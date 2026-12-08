@@ -1,63 +1,63 @@
-Aeterna MF Engine run 2026-12-05 06:56
+Aeterna MF Engine run 2026-12-08 06:26
 [1/7] Universe (AMFI NAVAll)
   5802 NAVAll lines without plan/option; 459 filled from AMFI's scheme master
-  2811 equity + index schemes (growth, Direct & Regular)
-  Month-end AUM (30 Nov 2026): 1394/1410 schemes
-  AUM: 1394 month-end, 8 quarterly-average fallback
+  2813 equity + index schemes (growth, Direct & Regular)
+  Month-end AUM (30 Nov 2026): 1393/1411 schemes
+  AUM: 1393 month-end, 8 quarterly-average fallback
 [3/7] Benchmarks (Nifty TRI)
-  TRI: 147 indices, 2013-01-01 -> 2026-12-04
+  TRI: 147 indices, 2013-01-01 -> 2026-12-07
 [4/7] NAV history (mfapi)
-  NAV 100/2836
-  NAV 200/2836
-  NAV 300/2836
-  NAV 400/2836
-  NAV 500/2836
-  NAV 600/2836
-  NAV 700/2836
-  NAV 800/2836
-  NAV 900/2836
-  NAV 1000/2836
-  NAV 1100/2836
-  NAV 1200/2836
-  NAV 1300/2836
-  NAV 1400/2836
-  NAV 1500/2836
-  NAV 1600/2836
-  NAV 1700/2836
-  NAV 1800/2836
-  NAV 1900/2836
-  NAV 2000/2836
-  NAV 2100/2836
-  NAV 2200/2836
-  NAV 2300/2836
-  NAV 2400/2836
-  NAV 2500/2836
-  NAV 2600/2836
-  NAV 2700/2836
-  NAV 2800/2836
-  2836 NAV histories (110 of them liquid funds, the arbitrage yardstick)
-  2822 schemes topped up with AMFI's newer NAV (mfapi was a day behind)
-  bond-fund yardstick: Direct 3634 days, Regular 5395 days (86 plans)
-  liquid-fund yardstick: Direct 5390 days, Regular 5395 days
+  NAV 100/2838
+  NAV 200/2838
+  NAV 300/2838
+  NAV 400/2838
+  NAV 500/2838
+  NAV 600/2838
+  NAV 700/2838
+  NAV 800/2838
+  NAV 900/2838
+  NAV 1000/2838
+  NAV 1100/2838
+  NAV 1200/2838
+  NAV 1300/2838
+  NAV 1400/2838
+  NAV 1500/2838
+  NAV 1600/2838
+  NAV 1700/2838
+  NAV 1800/2838
+  NAV 1900/2838
+  NAV 2000/2838
+  NAV 2100/2838
+  NAV 2200/2838
+  NAV 2300/2838
+  NAV 2400/2838
+  NAV 2500/2838
+  NAV 2600/2838
+  NAV 2700/2838
+  NAV 2800/2838
+  2838 NAV histories (110 of them liquid funds, the arbitrage yardstick)
+  7 schemes topped up with AMFI's newer NAV (mfapi was a day behind)
+  bond-fund yardstick: Direct 3635 days, Regular 5396 days (86 plans)
+  liquid-fund yardstick: Direct 5391 days, Regular 5396 days
 [5/7] Holdings for 2026-11
   daily mode: re-using holdings of 2026-10
 [6/7] Metrics, protocols, ranking committee
-  metrics 200/2811
-  metrics 400/2811
-  metrics 600/2811
-  metrics 800/2811
-  metrics 1000/2811
-  metrics 1200/2811
-  metrics 1400/2811
-  metrics 1600/2811
-  metrics 1800/2811
-  metrics 2000/2811
-  metrics 2200/2811
-  metrics 2400/2811
-  metrics 2600/2811
-  metrics 2800/2811
+  metrics 200/2813
+  metrics 400/2813
+  metrics 600/2813
+  metrics 800/2813
+  metrics 1000/2813
+  metrics 1200/2813
+  metrics 1400/2813
+  metrics 1600/2813
+  metrics 1800/2813
+  metrics 2000/2813
+  metrics 2200/2813
+  metrics 2400/2813
+  metrics 2600/2813
+  metrics 2800/2813
   new categories rated today (not in the monthly snapshot): Debt Sectoral
-  66 plans not in the monthly snapshot rated today (interim, until the next monthly run)
+  68 plans not in the monthly snapshot rated today (interim, until the next monthly run)
   wrote /home/runner/work/aeterna-mf-engine/aeterna-mf-engine/outputs/latest
 tier                             A  A+    B   C  Unrated
 category                                                
@@ -80,7 +80,7 @@ Floating Rate                    5   2   10   7        0
 Focused                          3   4   31  16        2
 Gilt                             6   6   18  12        4
 Gilt 10-Year Constant Maturity   4   0    5   1        0
-Index Fund                      88  44  271  68      102
+Index Fund                      88  44  271  68      104
 Large & Mid Cap                  3   7   28  14       22
 Large Cap                        0   8   34  18       10
 Liquid                          14   7   29  22       17
@@ -92,7 +92,7 @@ Money Market                     9   4   21  12        8
 Multi Asset Allocation           4   4   14   8       44
 Multi Cap                        3   4   27  12       20
 Overnight                       12   8   28  18       13
-Sectoral/Thematic               36  22  146  80      228
+Sectoral/Thematic               36  22  148  78      228
 Short Term                       9   5   17  12        4
 Small Cap                       12   8   18  14       22
 Ultra Short Term                10   5   21  12        6

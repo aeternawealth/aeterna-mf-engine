@@ -1,12 +1,17 @@
 # Weekday-morning refresh, Tuesday-Saturday (after each trading day): AMFI publishes NAVs late at night and some AMCs
-# only the next morning. Started at 09:00 IST sharp by a scheduled task that calls workflow_dispatch (owner, 4 Dec 2026):
-# GitHub's own schedule started this job about two hours late every day from 1 Dec. The schedule below is only a backup
-# at 11:30 IST; it skips itself when a run already succeeded today.
+# only the next morning. Starts at 08:48 IST (owner, 8 Dec 2026). GitHub starts scheduled jobs up to about two hours
+# late, so several early schedules are set: whichever fires first holds in the gate job until 08:48 IST, and the
+# others queue behind it (concurrency group) and skip themselves once a run has succeeded today. 11:30 IST is the
+# last backup. A manual "Run workflow" starts at once.
 # Updates NAVs, index data, returns and period ranks. Overall tiers stay as set by the monthly run.
 name: Daily NAV refresh
 on:
   schedule:
-    - cron: "0 6 * * 2-6"     # backup only (11:30 IST)
+    - cron: "48 23 * * 1-5"   # 05:18 IST: early start, waits for 08:48
+    - cron: "48 0 * * 2-6"    # 06:18 IST: early start, waits for 08:48
+    - cron: "48 1 * * 2-6"    # 07:18 IST: early start, waits for 08:48
+    - cron: "48 2 * * 2-6"    # 08:18 IST: early start, waits for 08:48
+    - cron: "0 6 * * 2-6"     # 11:30 IST: last backup
   workflow_dispatch:
     inputs:
       history:
@@ -24,8 +29,9 @@ concurrency: { group: data-refresh, cancel-in-progress: false }
 env:
   AETERNA_EQUITY_MODEL: v8   # tested on the live engine (audit/validate_live.py); set v3 here to return to the old ratings
 jobs:
-  gate:   # the backup schedule runs only if no refresh has succeeded today (IST)
+  gate:   # scheduled runs: skip if a refresh already succeeded today (IST); otherwise hold until 08:48 IST
     runs-on: ubuntu-latest
+    timeout-minutes: 300
     outputs:
       skip: ${{ steps.c.outputs.skip }}
     steps:
@@ -36,7 +42,10 @@ jobs:
           since=$(TZ=Asia/Kolkata date -d 'today 00:00' -u +%Y-%m-%dT%H:%M:%SZ)
           n=$(gh api "repos/${{ github.repository }}/actions/workflows/daily.yml/runs?status=success&created=>=$since&per_page=5" --jq '.total_count' || echo 0)
           echo "successful runs today: $n"
-          if [ "${n:-0}" -gt 0 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
+          if [ "${n:-0}" -gt 0 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          start=$(TZ=Asia/Kolkata date -d 'today 08:48' +%s); now=$(date +%s)
+          if [ "$now" -lt "$start" ]; then echo "holding $(( (start-now)/60 )) min until 08:48 IST"; sleep $(( start-now )); fi
   refresh:
     needs: gate
     if: needs.gate.outputs.skip != 'true'

@@ -1,0 +1,166 @@
+Aeterna MF Engine run 2026-12-11 10:57
+[1/7] Universe (AMFI NAVAll)
+  5803 NAVAll lines without plan/option; 459 filled from AMFI's scheme master
+  2821 equity + index schemes (growth, Direct & Regular)
+[2/7] AMFI extras: TER, AUM, market-cap list
+  TER: 2809/2821 plans matched
+  Month-end AUM (30 Nov 2026): 1393/1415 schemes
+  Quarterly average AUM (July - September 2026): 1386 schemes
+  AUM check: bandhan mutual fund|bandhan medium to long term fund month-end 428 vs quarterly avg 3,556 cr
+  AUM check: invesco mutual fund|invesco india pharma and healthcare fund month-end 578 vs quarterly avg 111 cr
+  AUM check: whiteoak capital mutual fund|whiteoak capital dividend yield fund month-end 564 vs quarterly avg 114 cr
+  AUM check: ask mutual fund|ask liquid fund month-end 443 vs quarterly avg 104 cr
+  AUM: 1393 month-end, 9 quarterly-average fallback
+[3/7] Benchmarks (Nifty TRI)
+  TRI: 147 indices, 2013-01-01 -> 2026-12-10
+[4/7] NAV history (mfapi)
+  NAV 100/2846
+  NAV 200/2846
+  NAV 300/2846
+  NAV 400/2846
+  NAV 500/2846
+  NAV 600/2846
+  NAV 700/2846
+  NAV 800/2846
+  NAV 900/2846
+  NAV 1000/2846
+  NAV 1100/2846
+  NAV 1200/2846
+  NAV 1300/2846
+  NAV 1400/2846
+  NAV 1500/2846
+  NAV 1600/2846
+  NAV 1700/2846
+  NAV 1800/2846
+  NAV 1900/2846
+  NAV 2000/2846
+  NAV 2100/2846
+  NAV 2200/2846
+  NAV 2300/2846
+  NAV 2400/2846
+  NAV 2500/2846
+  NAV 2600/2846
+  NAV 2700/2846
+  NAV 2800/2846
+  2846 NAV histories (110 of them liquid funds, the arbitrage yardstick)
+  2 schemes topped up with AMFI's newer NAV (mfapi was a day behind)
+  bond-fund yardstick: Direct 3638 days, Regular 5399 days (86 plans)
+  liquid-fund yardstick: Direct 5394 days, Regular 5399 days
+[5/7] Holdings for 2026-11
+  NOT_YET 360-ONE-Mutual-Fund  no 'November 2026' entry on advisorkhoj yet; AMFI page https://www.360.one/asset/mutual-funds/downloads/: no 2026-11 file found on https://www.360.one/asset/mutual-funds/downloads/
+  NOT_YET Abakkus-Mutual-Fund  only non-portfolio files so far (Investor_Complaints_November_2026_609dd861ec.xlsx)
+  OK      Aditya-Birla-Sun-Life-Mutual-Fund  
+  NOT_YET Angel-One-Mutual-Fund  no 'November 2026' entry on advisorkhoj yet; AMFI page https://www.angelonemf.com/downloads: no 2026-11 file found on https://www.angelonemf.com/downloads
+  OK      Axis-Mutual-Fund  
+  NOT_YET Bajaj-Finserv-Mutual-Fund  adapter's 3 file(s) did not download; no 'November 2026' entry on advisorkhoj yet; AMFI page https://www.bajajamc.com/downloads?statutory-disclosures=: no 2026-11 file found on https://www.bajajamc.com/downloads?statutory-disclosures=
+  OK      Bandhan-Mutual-Fund  
+  OK      Bank-of-India-Mutual-Fund  
+  NOT_YET Baroda-BNP-Paribas-Mutual-Fund  no 'November 2026' entry on advisorkhoj yet; AMFI page https://www.barodabnpparibasmf.in/downloads/monthly-portfolio-scheme: no 2026-11 file found on https://www.barodabnpparibasmf.in/downloads/monthly-portfolio-scheme
+  OK      Canara-Robeco-Mutual-Fund  
+  OK      Capitalmind-Mutual-Fund  
+  NOT_YET Choice-Mutual-Fund  no 'November 2026' entry on advisorkhoj yet; AMFI page https://choicemf.com/disclosures/monthly-portfolio: no 2026-11 file found on https://choicemf.com/disclosures/monthly-portfolio
+  OK      DSP-Mutual-Fund  
+  NOT_YET Edelweiss-Mutual-Fund  no 'November 2026' entry on advisorkhoj yet; AMFI page https://www.edelweissmf.com/statutory#Portfolio-of-Schemes: no 2026-11 file found on https://www.edelweissmf.com/statutory
+  OK      Franklin-Templeton-Mutual-Fund  
+  OK      Groww-Mutual-Fund  
+  NOT_YET HDFC-Mutual-Fund  no 'November 2026' entry on advisorkhoj yet; AMFI page https://www.hdfcfund.com/statutory-disclosure/portfolio/monthly-portfolio: no 2026-11 file found on https://www.hdfcfund.com/statutory-disclosure/portfolio/monthly-portfolio
+  OK      Helios-Mutual-Fund  
+  OK      HSBC-Mutual-Fund  
+  OK      ICICI-Prudential-Mutual-Fund  
+  OK      Invesco-Mutual-Fund  
+  OK      ITI-Mutual-Fund  
+  NOT_YET Jio-BlackRock-Mutual-Fund  no 'November 2026' entry on advisorkhoj yet; AMFI page https://www.jioblackrockamc.com/statutory-disclosure/disclosures/monthly-portfolio-disclosure: no 2026-11 file found on https://www.jioblackrockamc.com/statutory-disclosure/disclosures/monthly-portfolio-disclosure
+  OK      JM-Financial-Mutual-Fund  
+  OK      Kotak-Mahindra-Mutual-Fund  
+  OK      LIC-Mutual-Fund  
+  FAILED  Mahindra-Mutual-Fund  no 2026-11 file found on https://cms.mahindramanulife.com/storage/mmimplweb/uploads/download/91b5576e-fb21-4bb4-9c00-dfc4b23232b3.pdf; AMFI page https://www.mahindramanulife.com/downloads#mandatory-disclosures: no 2026-11 file found on https://www.mahindramanulife.com/downloads
+  OK      Mirae-Asset-Mutual-Fund  
+  OK      Motilal-Oswal-Mutual-Fund  
+  NOT_YET Navi-Mutual-Fund  no 'November 2026' entry on advisorkhoj yet; AMFI page https://navi.com/mutual-fund/downloads/portfolio: no 2026-11 file found on https://navi.com/mutual-fund/downloads/portfolio
+  OK      Nippon-India-Mutual-Fund  
+  OK      NJ-Mutual-Fund  
+  NOT_YET Old-Bridge-Mutual-Fund  only non-portfolio files so far (IR_Old_Bridge_Mutual_Fund_02112026_7433a860dd.xlsx, IR_Old_Bridge_Mutual_Fund_03112026_19c35c7bf7.xlsx, IR_Old_Bridge_Mutual_Fund_04112026_1914532f71.xlsx, ...)
+  OK      PGIM-India-Mutual-Fund  
+  OK      PPFAS-Mutual-Fund  
+  NOT_YET Quant-Mutual-Fund  adapter found no files for this month; no 'November 2026' entry on advisorkhoj yet; AMFI page https://quantmutual.com/statutory-disclosures: no 2026-11 file found on https://quantmutual.com/statutory-disclosures
+  NOT_YET Quantum-Mutual-Fund  no 'November 2026' entry on advisorkhoj yet; AMFI page https://www.quantumamc.com/portfolio/combined/-1/1/0/0: no 2026-11 file found on https://www.quantumamc.com/portfolio/combined/-1/1/0/0
+  OK      Samco-Mutual-Fund  
+  OK      SBI-Mutual-Fund  
+  OK      Shriram-Mutual-Fund  
+  OK      Sundaram-Mutual-Fund  
+  OK      Tata-Mutual-Fund  
+  OK      Taurus-Mutual-Fund  
+  NOT_YET The-Wealth-Company-Mutual-Fund  no 'November 2026' entry on advisorkhoj yet; AMFI page https://www.wealthcompanyamc.in/literature-forms/portfolio-documents/monthly/: no 2026-11 file found on https://www.wealthcompanyamc.in/literature-forms/portfolio-documents/monthly/
+  OK      Trust-Mutual-Fund  
+  OK      Unifi-Mutual-Fund  
+  NOT_YET Union-Mutual-Fund  no 'November 2026' entry on advisorkhoj yet; AMFI page https://www.unionmf.com/about-us/downloads/monthly-portfolio: Error: Page.goto: net::ERR_CONNECTION_REFUSED at https://www.unionmf.com/about-us/downloads/monthly-portfolio
+Call log:
+  - navigating to "https://www.unionm
+  OK      UTI-Mutual-Fund  
+  FAILED  WhiteOak-Capital-Mutual-Fund  adapter error: PermissionError: WhiteOak's site blocked our server (HTTP 403)
+  NOT_YET Zerodha-Mutual-Fund  only non-portfolio files so far (ZE100_12-Nov-26.xlsx)
+  NOT_YET AlphaGrep-Mutual-Fund  no 'November 2026' entry on advisorkhoj yet; AMFI page https://www.alphagrepmf.ai/disclosures: no 2026-11 file found on https://www.alphagrepmf.ai/disclosures
+  NOT_YET ASK-MUTUAL-FUND  no 'November 2026' entry on advisorkhoj yet; AMFI page https://www.askmutualfund.com/#/downloads: no 2026-11 file found on https://www.askmutualfund.com/
+  NOT_YET Carnelian-Mutual-Fund  only non-portfolio files so far (AUM_Disclosure__28statewise__2B_scheme_wise_29_NOV26.xls, Carnelian Liquid Fund.xls, Carnelian_Disclosure_of_Investor_Complaints_November_2026.xlsx, ...)
+  NOT_YET Monarch-Mutual-Fund  only non-portfolio files so far (Monthly_Portfolio_Monarch_Overnight_Fund_30_November_2026_f4208a028f.xls)
+  holdings download: 32/54 AMCs OK, 20 not published yet -> /home/runner/work/aeterna-mf-engine/aeterna-mf-engine/data/holdings/2026-11
+  holdings: 1063 portfolios parsed from 532 files, 758 mapped to schemes
+  holdings validation: 31 portfolios quarantined
+  holdings: 727 portfolios from 2026-11, 218 carried forward from 2026-10 (AMCs not published / not downloaded) -> 945 total
+[6/7] Metrics, protocols, ranking committee
+  metrics 200/2821
+  metrics 400/2821
+  metrics 600/2821
+  metrics 800/2821
+  metrics 1000/2821
+  metrics 1200/2821
+  metrics 1400/2821
+  metrics 1600/2821
+  metrics 1800/2821
+  metrics 2000/2821
+  metrics 2200/2821
+  metrics 2400/2821
+  metrics 2600/2821
+  metrics 2800/2821
+  flows: 36 quarters of AUM history on disk
+  rating history: 36 months, 1173 funds
+  wrote /home/runner/work/aeterna-mf-engine/aeterna-mf-engine/outputs/2026-12
+tier                             A  A+    B   C  Unrated
+category                                                
+Aggressive Hybrid               12   6   22  16        2
+Arbitrage                       12   6   20  16       27
+Balanced Advantage              12   8   19  21       16
+Balanced Hybrid                  2   0    2   0        6
+Banking & PSU                    7   6   17  10        0
+Conservative Hybrid              7   4    5  18        0
+Contra                           0   2    2   2        6
+Corporate Bond                   7   5   18  12        0
+Credit Risk                      7   0   11   6        0
+Debt Sectoral                    0   0    0   0        8
+Dividend Yield                   6   1    7   4        6
+Dynamic Term                     9   5   18  12        2
+ELSS                             9   3   40  22        2
+Equity Savings                  11   3   15  11       10
+Flexi Cap                        8  10   34  22       18
+Floating Rate                    5   2   10   7        0
+Focused                          7   4   27  16        2
+Gilt                             6   6   18  12        4
+Gilt 10-Year Constant Maturity   4   0    5   1        0
+Index Fund                      86  53  271  68      101
+Large & Mid Cap                  2   6   30  14       22
+Large Cap                        7   7   28  18       10
+Liquid                          14   8   30  20       17
+Long Term                        2   2    6   4        8
+Medium Term                      8   0    9   7        0
+Medium to Long Term              3   4   11   6        4
+Mid Cap                          4   8   30  16       10
+Money Market                     8   5   21  12        8
+Multi Asset Allocation           5   4   13   8       44
+Multi Cap                        3   5   26  12       20
+Overnight                       12   8   28  18       13
+Sectoral/Thematic               22  32  156  80      222
+Short Term                       9   5   16  13        4
+Small Cap                        3   9   26  14       22
+Ultra Short Term                11   5   18  14        6
+Ultra Short to Short Term       11   3   16  10       10
+Value                            3   4   23  12        6

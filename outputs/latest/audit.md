@@ -1,4 +1,5 @@
-# Audit 2026-12-11 11:56 UTC: 0 to fix, 4 to confirm
+# Audit 2026-12-12 03:56 UTC: 0 to fix, 5 to confirm
+CHECK C3 4 plans with enough history shown as not rated, e.g. Navi Nifty Midsmallcap 400 Index Fund (Direct); Navi Nifty Midsmallcap 400 Index Fund (Regular); DSP Banking & Financial Services Fund (Direct); DSP Banking & Financial Services Fund (Regular)
 CHECK C7 3 large active funds have no portfolio, e.g. HDFC DIVIDEND YIELD FUND; JioBlackRock Flexi Cap Fund; Old Bridge Focused Fund
 CHECK C7 9 large active funds show a portfolio two or more months old, e.g. Bajaj Finserv Flexi Cap Fund; Edelweiss Flexi Cap Fund; Abakkus Flexi Cap Fund; 360 ONE Focused Fund
 CHECK D2 samco large cap fund: large 75 (needs >=80) (unclassified 5.7%), portfolio 2026-11

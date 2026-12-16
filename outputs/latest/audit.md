@@ -1,10 +1,10 @@
-# Audit 2026-12-15 03:54 UTC: 0 to fix, 5 to confirm
+# Audit 2026-12-16 03:42 UTC: 0 to fix, 5 to confirm
 CHECK C3 8 plans with enough history shown as not rated, e.g. DSP Nifty Midcap 150 Index Fund (Direct); DSP Nifty Midcap 150 Index Fund (Regular); Navi Nifty Midsmallcap 400 Index Fund (Direct); Navi Nifty Midsmallcap 400 Index Fund (Regular); DSP Nifty Smallcap 250 Index Fund (Direct); DSP Nifty Smallcap 250 Index Fund (Regular)
 CHECK C7 3 large active funds have no portfolio, e.g. HDFC DIVIDEND YIELD FUND; JioBlackRock Flexi Cap Fund; Old Bridge Focused Fund
 CHECK C7 9 large active funds show a portfolio two or more months old, e.g. Bajaj Finserv Flexi Cap Fund; Edelweiss Flexi Cap Fund; Abakkus Flexi Cap Fund; 360 ONE Focused Fund
 CHECK D2 samco large cap fund: large 75 (needs >=80) (unclassified 5.7%), portfolio 2026-11
 CHECK D4 Dividend Yield: no A+ fund this month (allowed by the score rule; the category table should say so)
-INFO C1 every live AMFI plan in the categories we cover is on the site (2812 plans)
+INFO C1 every live AMFI plan in the categories we cover is on the site (2816 plans)
 INFO D1 Aditya Birla Sun Life ESG Integration Strategy Fund (Direct, Sectoral/Thematic) is #1 with score 73.9: A, as A+ needs 75
 INFO D1 Aditya Birla Sun Life ESG Integration Strategy Fund (Regular, Sectoral/Thematic) is #1 with score 73.9: A, as A+ needs 75
 INFO D1 HDFC Technology Fund (Direct, Sectoral/Thematic) is #1 with score 73.5: A, as A+ needs 75

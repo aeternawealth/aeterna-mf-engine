@@ -1,4 +1,4 @@
-# Audit 2026-12-16 20:22 UTC: 0 to fix, 3 to confirm
+# Audit 2026-12-17 03:57 UTC: 0 to fix, 3 to confirm
 CHECK C7 3 large active funds have no portfolio, e.g. HDFC DIVIDEND YIELD FUND; JioBlackRock Flexi Cap Fund; Old Bridge Focused Fund
 CHECK D2 samco large cap fund: large 75 (needs >=80) (unclassified 5.7%), portfolio 2026-11
 CHECK D4 Dividend Yield: no A+ fund this month (allowed by the score rule; the category table should say so)

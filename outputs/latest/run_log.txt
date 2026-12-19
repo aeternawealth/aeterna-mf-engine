@@ -1,68 +1,69 @@
-Aeterna MF Engine run 2026-12-18 03:19
+Aeterna MF Engine run 2026-12-19 03:19
 [1/7] Universe (AMFI NAVAll)
   5800 NAVAll lines without plan/option; 456 filled from AMFI's scheme master
-  2825 equity + index schemes (growth, Direct & Regular)
-  Month-end AUM (30 Nov 2026): 1394/1417 schemes
+  2827 equity + index schemes (growth, Direct & Regular)
+  Month-end AUM (30 Nov 2026): 1394/1418 schemes
   AUM: 1394 month-end, 8 quarterly-average fallback
 [3/7] Benchmarks (Nifty TRI)
-  TRI: 147 indices, 2013-01-01 -> 2026-12-17
+  TRI: 147 indices, 2013-01-01 -> 2026-12-18
 [4/7] NAV history (mfapi)
-  NAV 100/2850
-  NAV 200/2850
-  NAV 300/2850
-  NAV 400/2850
-  NAV 500/2850
-  NAV 600/2850
-  NAV 700/2850
-  NAV 800/2850
-  NAV 900/2850
-  NAV 1000/2850
-  NAV 1100/2850
-  NAV 1200/2850
-  NAV 1300/2850
-  NAV 1400/2850
-  NAV 1500/2850
-  NAV 1600/2850
-  NAV 1700/2850
-  NAV 1800/2850
-  NAV 1900/2850
-  NAV 2000/2850
-  NAV 2100/2850
-  NAV 2200/2850
-  NAV 2300/2850
-  NAV 2400/2850
-  NAV 2500/2850
-  NAV 2600/2850
-  NAV 2700/2850
-  NAV 2800/2850
-  2850 NAV histories (110 of them liquid funds, the arbitrage yardstick)
-  52 schemes topped up with AMFI's newer NAV (mfapi was a day behind)
-  bond-fund yardstick: Direct 3643 days, Regular 5404 days (86 plans)
-  liquid-fund yardstick: Direct 5399 days, Regular 5404 days
+  NAV 100/2852
+  NAV 200/2852
+  NAV 300/2852
+  NAV 400/2852
+  NAV 500/2852
+  NAV 600/2852
+  NAV 700/2852
+  NAV 800/2852
+  NAV 900/2852
+  NAV 1000/2852
+  NAV 1100/2852
+  NAV 1200/2852
+  NAV 1300/2852
+  NAV 1400/2852
+  NAV 1500/2852
+  NAV 1600/2852
+  NAV 1700/2852
+  NAV 1800/2852
+  NAV 1900/2852
+  NAV 2000/2852
+  NAV 2100/2852
+  NAV 2200/2852
+  NAV 2300/2852
+  NAV 2400/2852
+  NAV 2500/2852
+  NAV 2600/2852
+  NAV 2700/2852
+  NAV 2800/2852
+  2852 NAV histories (110 of them liquid funds, the arbitrage yardstick)
+  72 schemes topped up with AMFI's newer NAV (mfapi was a day behind)
+  bond-fund yardstick: Direct 3644 days, Regular 5405 days (86 plans)
+  liquid-fund yardstick: Direct 5400 days, Regular 5405 days
 [5/7] Holdings for 2026-11
   daily mode: re-using holdings of 2026-11
 [6/7] Metrics, protocols, ranking committee
-  metrics 200/2825
-  metrics 400/2825
-  metrics 600/2825
-  metrics 800/2825
-  metrics 1000/2825
-  metrics 1200/2825
-  metrics 1400/2825
-  metrics 1600/2825
-  metrics 1800/2825
-  metrics 2000/2825
-  metrics 2200/2825
-  metrics 2400/2825
-  metrics 2600/2825
-  metrics 2800/2825
+  metrics 200/2827
+  metrics 400/2827
+  metrics 600/2827
+  metrics 800/2827
+  metrics 1000/2827
+  metrics 1200/2827
+  metrics 1400/2827
+  metrics 1600/2827
+  metrics 1800/2827
+  metrics 2000/2827
+  metrics 2200/2827
+  metrics 2400/2827
+  metrics 2600/2827
+  metrics 2800/2827
+  2 plans not in the monthly snapshot rated today (interim, until the next monthly run)
   wrote /home/runner/work/aeterna-mf-engine/aeterna-mf-engine/outputs/latest
 tier                             A  A+    B   C  Unrated
 category                                                
 Aggressive Hybrid               12   6   21  17        2
 Arbitrage                       12   6   20  16       27
 Balanced Advantage              12   8   19  21       16
-Balanced Hybrid                  2   0    2   0        6
+Balanced Hybrid                  2   0    2   0        8
 Banking & PSU                    8   6   16  10        0
 Conservative Hybrid              7   4    5  18        0
 Contra                           0   2    2   2        6

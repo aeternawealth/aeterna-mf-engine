@@ -1,4 +1,4 @@
-# Audit 2026-12-22 03:54 UTC: 0 to fix, 4 to confirm
+# Audit 2026-12-23 03:56 UTC: 0 to fix, 4 to confirm
 CHECK C3 6 plans with enough history shown as not rated, e.g. Bajaj Finserv Balanced Advantage Fund (Direct); Bajaj Finserv Balanced Advantage Fund (Regular); Kotak Nifty500 Momentum 50 Index Fund (Direct); Kotak Nifty500 Momentum 50 Index Fund (Regular); Kotak Healthcare Fund (Direct); Kotak Healthcare Fund (Regular)
 CHECK C7 3 large active funds have no portfolio, e.g. HDFC DIVIDEND YIELD FUND; JioBlackRock Flexi Cap Fund; Old Bridge Focused Fund
 CHECK D2 samco large cap fund: large 75 (needs >=80) (unclassified 5.7%), portfolio 2026-11

@@ -1,11 +1,11 @@
-Aeterna MF Engine run 2026-12-22 03:33
+Aeterna MF Engine run 2026-12-23 03:33
 [1/7] Universe (AMFI NAVAll)
-  5800 NAVAll lines without plan/option; 456 filled from AMFI's scheme master
+  5801 NAVAll lines without plan/option; 457 filled from AMFI's scheme master
   2829 equity + index schemes (growth, Direct & Regular)
   Month-end AUM (30 Nov 2026): 1394/1419 schemes
   AUM: 1394 month-end, 8 quarterly-average fallback
 [3/7] Benchmarks (Nifty TRI)
-  TRI: 147 indices, 2013-01-01 -> 2026-12-21
+  TRI: 147 indices, 2013-01-01 -> 2026-12-22
 [4/7] NAV history (mfapi)
   NAV 100/2854
   NAV 200/2854
@@ -36,9 +36,9 @@ Aeterna MF Engine run 2026-12-22 03:33
   NAV 2700/2854
   NAV 2800/2854
   2854 NAV histories (110 of them liquid funds, the arbitrage yardstick)
-  52 schemes topped up with AMFI's newer NAV (mfapi was a day behind)
-  bond-fund yardstick: Direct 3645 days, Regular 5406 days (86 plans)
-  liquid-fund yardstick: Direct 5401 days, Regular 5406 days
+  62 schemes topped up with AMFI's newer NAV (mfapi was a day behind)
+  bond-fund yardstick: Direct 3646 days, Regular 5407 days (86 plans)
+  liquid-fund yardstick: Direct 5402 days, Regular 5407 days
 [5/7] Holdings for 2026-11
   daily mode: re-using holdings of 2026-11
 [6/7] Metrics, protocols, ranking committee

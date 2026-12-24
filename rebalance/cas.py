@@ -77,6 +77,8 @@ def _finish(hs: list[Holding], warnings: list) -> list[Holding]:
 def read_cas(path, password: str) -> Portfolio:
     import casparser
     d = casparser.read_cas_pdf(str(path), password, output="dict")
+    if not isinstance(d, dict):            # casparser 1.5 returns its CASData model for output="dict"
+        d = d.model_dump(by_alias=True, mode="json")
     info = d.get("investor_info") or {}
     end = d.get("statement_period", {}).get("to")
     try:

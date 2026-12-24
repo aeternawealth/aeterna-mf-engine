@@ -1,72 +1,72 @@
-Aeterna MF Engine run 2026-12-23 03:33
+Aeterna MF Engine run 2026-12-24 03:33
 [1/7] Universe (AMFI NAVAll)
-  5801 NAVAll lines without plan/option; 457 filled from AMFI's scheme master
-  2829 equity + index schemes (growth, Direct & Regular)
-  Month-end AUM (30 Nov 2026): 1394/1419 schemes
+  5798 NAVAll lines without plan/option; 457 filled from AMFI's scheme master
+  2837 equity + index schemes (growth, Direct & Regular)
+  Month-end AUM (30 Nov 2026): 1394/1423 schemes
   AUM: 1394 month-end, 8 quarterly-average fallback
 [3/7] Benchmarks (Nifty TRI)
-  TRI: 147 indices, 2013-01-01 -> 2026-12-22
+  TRI: 147 indices, 2013-01-01 -> 2026-12-23
 [4/7] NAV history (mfapi)
-  NAV 100/2854
-  NAV 200/2854
-  NAV 300/2854
-  NAV 400/2854
-  NAV 500/2854
-  NAV 600/2854
-  NAV 700/2854
-  NAV 800/2854
-  NAV 900/2854
-  NAV 1000/2854
-  NAV 1100/2854
-  NAV 1200/2854
-  NAV 1300/2854
-  NAV 1400/2854
-  NAV 1500/2854
-  NAV 1600/2854
-  NAV 1700/2854
-  NAV 1800/2854
-  NAV 1900/2854
-  NAV 2000/2854
-  NAV 2100/2854
-  NAV 2200/2854
-  NAV 2300/2854
-  NAV 2400/2854
-  NAV 2500/2854
-  NAV 2600/2854
-  NAV 2700/2854
-  NAV 2800/2854
-  2854 NAV histories (110 of them liquid funds, the arbitrage yardstick)
-  62 schemes topped up with AMFI's newer NAV (mfapi was a day behind)
-  bond-fund yardstick: Direct 3646 days, Regular 5407 days (86 plans)
-  liquid-fund yardstick: Direct 5402 days, Regular 5407 days
+  NAV 100/2862
+  NAV 200/2862
+  NAV 300/2862
+  NAV 400/2862
+  NAV 500/2862
+  NAV 600/2862
+  NAV 700/2862
+  NAV 800/2862
+  NAV 900/2862
+  NAV 1000/2862
+  NAV 1100/2862
+  NAV 1200/2862
+  NAV 1300/2862
+  NAV 1400/2862
+  NAV 1500/2862
+  NAV 1600/2862
+  NAV 1700/2862
+  NAV 1800/2862
+  NAV 1900/2862
+  NAV 2000/2862
+  NAV 2100/2862
+  NAV 2200/2862
+  NAV 2300/2862
+  NAV 2400/2862
+  NAV 2500/2862
+  NAV 2600/2862
+  NAV 2700/2862
+  NAV 2800/2862
+  2862 NAV histories (110 of them liquid funds, the arbitrage yardstick)
+  87 schemes topped up with AMFI's newer NAV (mfapi was a day behind)
+  bond-fund yardstick: Direct 3647 days, Regular 5408 days (86 plans)
+  liquid-fund yardstick: Direct 5403 days, Regular 5408 days
 [5/7] Holdings for 2026-11
   daily mode: re-using holdings of 2026-11
 [6/7] Metrics, protocols, ranking committee
-  metrics 200/2829
-  metrics 400/2829
-  metrics 600/2829
-  metrics 800/2829
-  metrics 1000/2829
-  metrics 1200/2829
-  metrics 1400/2829
-  metrics 1600/2829
-  metrics 1800/2829
-  metrics 2000/2829
-  metrics 2200/2829
-  metrics 2400/2829
-  metrics 2600/2829
-  metrics 2800/2829
-  4 plans not in the monthly snapshot rated today (interim, until the next monthly run)
+  metrics 200/2837
+  metrics 400/2837
+  metrics 600/2837
+  metrics 800/2837
+  metrics 1000/2837
+  metrics 1200/2837
+  metrics 1400/2837
+  metrics 1600/2837
+  metrics 1800/2837
+  metrics 2000/2837
+  metrics 2200/2837
+  metrics 2400/2837
+  metrics 2600/2837
+  metrics 2800/2837
+  12 plans not in the monthly snapshot rated today (interim, until the next monthly run)
   wrote /home/runner/work/aeterna-mf-engine/aeterna-mf-engine/outputs/latest
 tier                             A  A+    B   C  Unrated
 category                                                
 Aggressive Hybrid               12   6   21  17        2
 Arbitrage                       12   6   20  16       27
-Balanced Advantage              12   8   19  21       16
+Balanced Advantage              12   8   19  21       18
 Balanced Hybrid                  2   0    2   0        8
 Banking & PSU                    8   6   16  10        0
 Conservative Hybrid              7   4    5  18        0
-Contra                           0   2    2   2        8
+Contra                           0   2    2   2       10
 Corporate Bond                   7   5   18  12        0
 Credit Risk                      7   0   11   6        0
 Debt Sectoral                    0   0    0   0        8
@@ -79,7 +79,7 @@ Floating Rate                    5   2   10   7        0
 Focused                          8   4   26  16        2
 Gilt                             7   6   17  12        4
 Gilt 10-Year Constant Maturity   4   0    4   2        0
-Index Fund                      86  55  273  70       97
+Index Fund                      86  55  273  70      101
 Large & Mid Cap                  5   4   29  14       22
 Large Cap                        7   8   27  18       10
 Liquid                          14   8   30  20       17

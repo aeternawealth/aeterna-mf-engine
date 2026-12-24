@@ -368,53 +368,57 @@ def _content(B, d):
             links=[("/calculators/capital-gains-tax/", "Capital gains tax calculator"), ("/invest/portfolio-review/", "Portfolio review"), ("/invest/mutual-funds/", "Mutual funds")],
         ),
         "portfolio-review": dict(
-            title="Portfolio review",
-            seo="Free mutual fund portfolio review: track record, overlap, tax and gaps | Aeterna Wealth",
-            desc="A free portfolio review from Aeterna Wealth: everything you hold in one view, each fund's record against its index and peers, overlap, tax position and gaps, measured with our own fund data.",
-            lede="Get the most out of what you already own. We put everything you hold in one view and show which funds are earning their place, where two funds do the same job, how your gains are taxed and what your goals still need, with a written plan to make each rupee work harder.",
-            facts=[(f"{ov['Large Cap']:.0f}%" if "Large Cap" in ov else "–", "typical portfolio overlap between two of the five largest large cap funds"),
-                   (f"{d['plans']:,}", "fund plans we measure every weekday"),
-                   ("48 hours", "to your written report, once we have your statement"),
+            title="Free review of your family's mutual funds",
+            seo="Free review of your family's mutual funds and their tax | Aeterna Wealth",
+            desc="A chartered accountant reviews every mutual fund your family holds and the tax on it, in writing, within 48 hours of your CAS. Free, with no obligation to invest through us.",
+            lede="Send the CAS of each family member: you, your spouse, your parents, your children. A chartered accountant reads every fund and every purchase, works out the tax, and sends a written review within 48 hours. Then we talk it through. It is free, and there is no obligation to invest through us.",
+            facts=[("48 hours", "to your written review, once we have the CAS"),
+                   ("Free", "the review and the call; no separate fee, ever"),
+                   (f"{d['plans']:,}", "fund plans we measure every weekday, used in every review"),
                    (f"{d['beat']} of {d['beat_n']}", "diversified funds ahead of their index over 3 years")],
             sections=[
-                ("What we look at", ["ul", [
-                    "Overlap: how much of your funds' portfolios are the same stocks.",
-                    "Track record: each fund against its index and its peers, with our ratings.",
-                    "Tax: unrealised gains and losses, the ₹1.25 lakh exemption and what selling would cost.",
-                    "Allocation and gaps: equity, debt and other assets against your goals and time frame.",
-                    "Housekeeping: nominations, KYC, joint holdings and folios to consolidate.",
-                ]]),
-                ("Why overlap matters", [
-                    (f"Owning more funds does not always mean more diversification. Among the five largest large cap funds, any two share about {ov['Large Cap']:.0f}% of their portfolios; among the five largest flexi cap funds, about {ov.get('Flexi Cap', 0):.0f}%." if "Large Cap" in ov else ""),
-                    "The fix is rarely to sell everything. Usually it is to keep the funds that are earning their place, stop adding to the ones that duplicate them, and point new SIPs where your plan is short.",
+                ("Who it is for", [
+                    "Any family with mutual funds, held in one name or several. Send each person's CAS and the review covers all of them together, with each person's tax worked out on its own, since each has their own slab and their own ₹1.25 lakh allowance.",
+                    "Family members who live abroad are included; for them the review also covers the TDS fund houses deduct on redemptions.",
                 ]),
-                ("What to bring", ["ul", [
-                    "Your Consolidated Account Statement (CAS), which lists every mutual fund you hold. On camsonline.com go to Investors, Statements, CAS – CAMS+KFintech; choose 'Detailed' and 'since inception', enter your PAN and email, and set a password. It arrives by email in minutes.",
-                    "The CAS from NSDL or CDSL if you hold shares or bonds in a demat account.",
-                    "Statements for anything else: PMS, AIFs, deposits, insurance policies.",
+                ("What the review covers", ["ul", [
+                    "Every fund against its index and the funds it competes with, from the fund records this site publishes every weekday.",
+                    "Every purchase sorted for tax: what is long-term, what is not yet, and the date that changes.",
+                    "Where two funds do the same job, because their portfolios overlap.",
+                    "What to change, if anything, in what order and on what dates, with the tax on each step.",
+                    "Housekeeping: nominations, KYC and folios to consolidate.",
+                ]]),
+                ("How to get a CAS", ["ul", [
+                    "The Consolidated Account Statement (CAS) lists every mutual fund a person holds. On camsonline.com go to Investors, Statements, CAS – CAMS+KFintech; choose 'Detailed' and 'since inception', enter the PAN and email, and set a password. It arrives by email in minutes.",
+                    "Each family member requests their own, with their own PAN.",
+                    "If you hold shares or bonds in a demat account, the CAS from NSDL or CDSL as well.",
                 ]]),
                 ("What you get", [
-                    "A clear written summary: what to keep, what to change and why, with the tax effect of each change. You decide what to act on; we can carry it out for you.",
+                    "A written review, yours to keep: every fund, every purchase's tax, and what to do in what order. You decide what to act on; if you want, we carry it out with you.",
+                ], "Marks in the review describe each fund's past record against its index and peers: a track record, not a forecast.", "/invest/portfolio-review/sample/", "See a sample review"),
+                ("Your data", [
+                    "Your CAS is opened only to prepare your review. It is never shared or uploaded to a public tool, your PAN is masked on every page we send, and we delete the file within 30 days unless you become a client. We will never ask for a bank password, card details or an OTP.",
                 ]),
             ],
-            steps=[("Send your statements", "CAS and anything else you hold, on WhatsApp or email."),
-                   ("We analyse", "Track record, overlap, tax lot by lot, and gaps, with our fund data."),
-                   ("You get a written report", "What to keep, exit and start, when, what it costs in tax, and why. See the sample report."),
-                   ("We talk it through, you decide", "Keep, change or switch, with the tax cost shown first.")],
-            faq=[("Is the portfolio review free?", "Yes, for a first review. If you then invest through us, we earn commission from the fund houses as described in our disclosures."),
-                 ("How do I get my Consolidated Account Statement?", "Request it from the CAMS, KFintech or MF Central websites with your PAN and email; it arrives by email within minutes."),
-                 ("How much overlap is too much?", "If two funds share more than about half their portfolios, the second one adds little diversification."),
-                 ("Will you tell me to sell everything?", "No. Selling has tax and exit-load costs; we only suggest changes where the benefit is clear after those costs.")],
-            links=[("/invest/portfolio-review/sample/", "See a sample report"), ("/portfolio-check/", "Check your overlap now"), ("/#compare", "Compare funds and overlap"),
-                   ("/invest/tax-planning/", "Tax planning"), ("/invest/mutual-funds/", "Mutual funds")],
+            steps=[("Send each CAS", "On WhatsApp or by email, with the password in a separate message."),
+                   ("A written review within 48 hours", "Every fund, every purchase's tax, and what to do in what order."),
+                   ("A call of about 30 minutes", "Phone or video, at a time that suits you; your questions first."),
+                   ("You decide", "If you go ahead, we make the changes with you, each only on your instruction, and look at the family's funds again every six months.")],
+            faq=[("Is the review free?", "Yes. The written review and the call are free. If you then invest through us in Regular plans, the fund houses pay us a trail commission, included in the expense ratio; there is no separate fee."),
+                 ("Whose funds can you review?", "The whole family's: yours, your spouse's, your parents' and your children's, including family members who live abroad. Each person's tax is worked out on its own."),
+                 ("How do I get a Consolidated Account Statement?", "Request it from the CAMS, KFintech or MF Central websites with the PAN and email; it arrives by email within minutes."),
+                 ("Will you tell me to redeem everything?", "No. Redeeming has tax and exit-load costs; we suggest a change only where the benefit is clear after those costs."),
+                 ("How soon will you reply?", "Within one working day of your message, to fix a time and explain how to send the CAS.")],
+            links=[("/invest/portfolio-review/sample/", "See a sample review"), ("/invest/tax-planning/", "Tax planning"), ("/about/", "Who reviews it"),
+                   ("/invest/mutual-funds/", "Mutual funds")],
         ),
     }
 
 
 def REVIEW_BTNS(B):
-    wa = B.wa_link("Hello Aeterna, I'd like a free review of my mutual fund portfolio. I'll send my CAS (Consolidated Account Statement).")
-    return (f'<a class="btn primary" href="{wa}" target="_blank" rel="noopener">Get a free review on WhatsApp</a>'
-            '<a class="btn" href="/invest/portfolio-review/sample/">See a sample report</a>')
+    wa = B.wa_link("Hello Aeterna, I'd like a free written review of my family's mutual funds. I'll send our CAS (Consolidated Account Statement).")
+    return (f'<a class="btn primary" href="{wa}" target="_blank" rel="noopener">Send your CAS on WhatsApp</a>'
+            '<a class="btn" href="/invest/portfolio-review/sample/">See a sample review</a>')
 
 
 def _href(s):
@@ -442,7 +446,7 @@ def invest_pages(B, funds, hold, ins, urls):
                 inner += f"<p class='muted'>{e(note)}</p>"
             if link:
                 inner += f"<p><a href='{link[0]}'>{e(link[1])} →</a></p>"
-            secs += f"<div class='inv-sec'><h2>{e(head)}</h2><div class='body'>{inner}</div></div>"
+            secs += f"<div class='inv-sec' id='{B.slug(head)}' style='scroll-margin-top:90px'><h2>{e(head)}</h2><div class='body'>{inner}</div></div>"
         steps = "".join(f"<li><b>{e(a)}</b><span>{e(b)}</span></li>" for a, b in c["steps"])
         faq = "".join(f"<details class='faq'><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in c["faq"])
         if slug in ("pms", "aif"):   # one page per topic: this guide is folded into /pms/ and /aif/ (site/pms_pages.py)
@@ -463,7 +467,7 @@ def invest_pages(B, funds, hold, ins, urls):
 <div class='inv-sec'><h2>Common questions</h2><div class='body'>{faq}</div></div></div>
 <div class="inv-cta"><div><h2>Talk to us about {e(NAMES[slug].lower() if slug not in ('pms', 'aif') else NAMES[slug])}</h2><p>A first conversation is free. We reply within one working day.</p></div><a class="btn" href="/contact/">Talk to us</a></div>
 <div class="inv-more">{more}</div>
-<p class="note" style="margin-top:26px">Investments are subject to market risks; returns are not guaranteed. Read the offer documents before investing. Tax rules described are those in force for 2025-26 and can change; they are general information, not tax advice for your situation. See our <a href="/disclosures/">disclosures</a>.</p>
+<p class="note" style="margin-top:26px">Investments are subject to market risks; returns are not guaranteed. Read the offer documents before investing. Tax rules described are those for tax year 2026-27 under the Income-tax Act, 2025, and can change; they are general information, not tax advice for your situation. See our <a href="/disclosures/">disclosures</a>.</p>
 <p style="margin-top:16px;font-size:14.5px">Also: {others} · <a href="/invest/">All solutions</a> · <a href="/contact/">Contact</a></p>
 </div></div></section>"""
         faq_ld = {"@context": "https://schema.org", "@type": "FAQPage",

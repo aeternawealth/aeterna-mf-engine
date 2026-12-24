@@ -48,14 +48,16 @@ button,input,select{font:inherit;color:inherit}
 .tabs button{transition:background-color 150ms ease,color 150ms ease,border-color 150ms ease}.tabs button:active{transform:scale(.97)}
 @media (pointer:coarse){.tabs button,.strip .tabs button{min-height:40px}}
 a:focus-visible,button:focus-visible,.btn:focus-visible{outline:2px solid var(--teal-2);outline-offset:2px}
-/* header */
+/* header (Jan 2027): a registration strip, then five plain links to real pages (Free review, Tax, Fund records, Guides, About) */
+.regstrip{background:var(--ink);color:var(--paper);font-size:13px;line-height:1.4;padding:6px 0}
+@media (max-width:600px){.regstrip .rs-co{display:none}}
 header.site{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
-header.site .wrap{display:flex;align-items:center;gap:24px;height:64px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+header.site .wrap{display:flex;align-items:center;gap:20px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);flex:none}
 .brand b{font:600 22px/1 var(--f-display);letter-spacing:.01em;white-space:nowrap}
-nav.main{display:flex;gap:4px}
-nav.main a,.ddbtn{padding:8px 12px;border-radius:var(--r);text-decoration:none;color:var(--ink-2);font-weight:500;font-size:14.5px}
-nav.main a[aria-current="page"],nav.main a:hover,.ddbtn[aria-current="page"],.ddbtn:hover{color:var(--teal);background:var(--teal-soft)}
+nav.main{display:flex;align-items:center;gap:2px;margin-left:auto;min-width:0}
+nav.main a{padding:8px 12px;border-radius:var(--r);text-decoration:none;color:var(--ink-2);font-weight:500;font-size:15px;white-space:nowrap}
+nav.main a[aria-current="page"],nav.main a:hover{color:var(--teal);background:var(--teal-soft)}
 .dd{position:relative}
 .ab-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:44px;align-items:center}
 .ab-journey{margin:0;background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);padding:18px 18px 12px}
@@ -77,23 +79,15 @@ nav.main a[aria-current="page"],nav.main a:hover,.ddbtn[aria-current="page"],.dd
 .founders>*{margin:0!important}
 .sol-row{scroll-margin-top:84px}
 .ddbtn{background:none;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-.ddbtn::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg)}
 .ddmenu{position:absolute;top:calc(100% + 6px);left:0;min-width:240px;background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);box-shadow:0 18px 40px rgba(var(--shadow),.28);padding:6px;display:none;flex-direction:column;z-index:5}
-.ddmenu a{display:block}
-.ddmenu a small{display:block;font-size:12px;color:var(--ink-3);font-weight:400}
 .dd.open .ddmenu{display:flex}
-@media (hover:hover) and (min-width:1181px){.dd:hover .ddmenu,.dd:focus-within .ddmenu{display:flex}}
+@media (hover:hover) and (min-width:960px){.dd:hover .ddmenu,.dd:focus-within .ddmenu{display:flex}}
+.hdr-right{display:flex;align-items:center;gap:8px;flex:none}
 .hdr-cta{display:flex;gap:10px;align-items:center}
 .hdr-cta .btn{padding:9px 15px;font-size:14px}
-.nav-cta,.nav-only{display:none}
-header.site .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:20px}
-header.site nav.main{justify-self:start;min-width:0}
-nav.main a,.ddbtn{white-space:nowrap}
-header.site .brand{justify-self:center}
-.hdr-right{justify-self:end;display:flex;align-items:center;gap:8px;min-width:0}
+.nav-cta{display:none}
 .icon-btn{display:inline-grid;place-items:center;width:38px;height:38px;padding:0;background:transparent;border:1px solid var(--rule);border-radius:var(--r);cursor:pointer;color:var(--ink-2);transition:border-color 150ms ease,color 150ms ease,background-color 150ms ease}
 .icon-btn:hover{border-color:var(--teal);color:var(--teal);background:var(--teal-soft)}
-.icon-btn.ddbtn::after{display:none}
 #ddTheme .ddmenu{left:auto;right:0;min-width:168px}
 #ddTheme .ddmenu button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;background:none;border:0;border-radius:var(--r);cursor:pointer;color:var(--ink-2);font-weight:500;font-size:14.5px;text-align:left}
 #ddTheme .ddmenu button:hover{background:var(--teal-soft);color:var(--teal)}
@@ -101,24 +95,14 @@ header.site .brand{justify-self:center}
 #ddTheme .ddmenu button[aria-pressed="true"]::after{content:"";margin-left:auto;width:6px;height:11px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg)}
 :root[data-theme="dark"] .th-sun,:root[data-theme="light"] .th-moon{display:none}
 .menu-btn{display:none;background:none;border:1px solid var(--rule);border-radius:var(--r);height:38px;padding:0 12px;cursor:pointer;color:var(--ink-2);font-weight:500}
-header.site nav.main{gap:6px} nav.main>.dd>.ddbtn{padding:9px 13px;font-size:15px}
-
-@media (max-width:1180px){
- header.site .wrap{grid-template-columns:auto minmax(0,1fr)}
- header.site .brand{justify-self:start;order:-1}
- header.site .hdr-right{order:1}
- nav.main .dd .ddmenu{position:static;display:flex;box-shadow:none;border:0;padding:0 0 0 12px;min-width:0;background:none} nav.main .ddbtn{pointer-events:none;font:500 11.5px var(--f-mono)!important;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);padding:14px 10px 4px!important} nav.main .ddbtn::after{display:none} nav.main .dd .ddmenu small{display:none} nav.main .dd .ddmenu a{padding:9px 10px}
- .nav-cta{display:flex;gap:10px;flex-wrap:wrap;padding-top:10px;margin-top:6px;border-top:1px solid var(--rule)} .nav-only{display:block}
- header.site nav.main{display:none;position:absolute;top:64px;left:0;right:0;flex-direction:column;background:var(--surface);border-bottom:1px solid var(--rule);padding:8px max(16px,env(safe-area-inset-left,0px)) 12px;justify-self:stretch}
- header.site nav.main.open{display:flex;max-height:calc(100vh - 64px);max-height:calc(100dvh - 64px);overflow-y:auto;overscroll-behavior:contain} .menu-btn{display:block} .hdr-cta{display:none}}
-/* menu v3 (30 Nov 2026): real addresses only (no #hash or redirect links), one link per page, hubs named plainly */
-.ddcol{display:flex;flex-direction:column;min-width:0}.ddh{display:block;font:500 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);padding:8px 12px 4px}
-@media (min-width:1181px){.ddmenu.mega{min-width:540px;grid-template-columns:1fr 1fr;gap:0 4px}.dd.open .ddmenu.mega{display:grid}}
-@media (min-width:1181px){nav.main .ddmenu{padding:6px}nav.main .ddmenu a{padding:7px 12px;font-size:14px;line-height:1.3;white-space:normal}nav.main .ddmenu a small{font-size:12px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ddh{padding:6px 12px 2px}}
-@media (hover:hover) and (min-width:1181px){.dd:hover .ddmenu.mega,.dd:focus-within .ddmenu.mega{display:grid}}
-@media (max-width:1180px){nav.main .ddmenu.mega{flex-direction:column} nav.main .ddh{display:none}}
-@media (min-width:1181px){header.site .wrap{gap:40px} header.site nav.main{gap:0} nav.main>.dd>.ddbtn{padding:8px 7px;font-size:14px;gap:4px}}
-@media (min-width:1181px) and (max-width:1340px){header.site .wrap{gap:28px} nav.main>.dd>.ddbtn{padding:8px 5px;font-size:13.5px} .brand b{font-size:19px} .hdr-cta .btn{padding:8px 11px;font-size:14px}}
+@media (max-width:959px){
+ header.site .hdr-right{margin-left:auto}
+ header.site nav.main{display:none;position:absolute;top:64px;left:0;right:0;flex-direction:column;align-items:stretch;gap:0;margin:0;background:var(--surface);border-bottom:1px solid var(--rule);padding:8px max(16px,env(safe-area-inset-left,0px)) 14px}
+ header.site nav.main.open{display:flex;max-height:calc(100vh - 64px);max-height:calc(100dvh - 64px);overflow-y:auto;overscroll-behavior:contain}
+ nav.main a{padding:12px 10px;font-size:16px}
+ .nav-cta{display:flex;gap:10px;flex-wrap:wrap;padding-top:12px;margin-top:6px;border-top:1px solid var(--rule)}
+ .menu-btn{display:block} .hdr-cta{display:none}}
+@media (min-width:960px) and (max-width:1100px){nav.main a{padding:8px 9px}header.site .wrap{gap:14px}}
 /* phone tables (30 Nov 2026): data fits the screen; secondary columns (ph-N) drop out, the rest stay on the fund/strategy page */
 @media (max-width:700px){main .tablewrap table,main .tablewrap td{font-size:12px}main .tablewrap th{white-space:normal!important;font-size:10.5px;line-height:1.25;letter-spacing:.02em}main .tablewrap td{white-space:normal}main .tablewrap td,main .tablewrap th{padding:7px 4px}main .tablewrap td small{white-space:normal}main .tablewrap td.l,main .tablewrap td.fund{white-space:normal;min-width:0;max-width:46vw}table.ph-2 tr>*:nth-child(2){display:none}table.ph-3 tr>*:nth-child(3){display:none}table.ph-4 tr>*:nth-child(4){display:none}table.ph-5 tr>*:nth-child(5){display:none}table.ph-6 tr>*:nth-child(6){display:none}table.ph-7 tr>*:nth-child(7){display:none}table.ph-8 tr>*:nth-child(8){display:none}table.ph-9 tr>*:nth-child(9){display:none}}
 @media (max-width:700px){.cmpt{overflow:visible!important}.cmpt table{min-width:0!important;width:100%}.cmpt thead{display:none}.cmpt tr{display:block;border-bottom:1px solid var(--rule);padding:8px 0}.cmpt td{display:block;border:0!important;padding:3px 4px!important;white-space:normal!important;min-width:0!important}.cmpt td:first-child{font-weight:600;color:var(--ink);padding-top:6px!important}.cmpt td:nth-child(2)::before{content:'Mutual funds: ';font-weight:600;color:var(--ink-2)}.cmpt td:nth-child(3)::before{content:'PMS: ';font-weight:600;color:var(--ink-2)}.cmpt td:nth-child(4)::before{content:'AIFs: ';font-weight:600;color:var(--ink-2)}.cmpt td:nth-child(5)::before{content:'Bonds: ';font-weight:600;color:var(--ink-2)}.cmpt td:nth-child(6)::before{content:'Unlisted shares: ';font-weight:600;color:var(--ink-2)}}
@@ -540,37 +524,10 @@ a.fl-node:hover rect,a.fl-node:focus-visible rect{stroke:var(--teal);fill:var(--
 @media (prefers-reduced-motion:reduce){[data-view]{animation:none}.btn,.tabs button,a.sol,#insCards .card{transition:none}.btn:active,.tabs button:active{transform:none}a.sol:hover,#insCards .card:hover{transform:none}}
 </style>
 
+<!-- STRIP -->
 <header class="site">
 <!-- HEADER-START -->
-  <div class="wrap">
-    <nav class="main" id="nav" aria-label="Main">
-      <div class="dd" id="ddMf"><button class="ddbtn" type="button" aria-haspopup="true" aria-expanded="false">Mutual funds</button>
-        <div class="ddmenu mega"><div class="ddcol"><span class="ddh">Ratings</span><a href="/mutual-funds/">Mutual fund ratings<small>Every fund rated within its category</small></a><a href="/ratings-update/">This month&#39;s rating changes<small>What moved, and why</small></a><a href="/mutual-funds/amc/">Fund houses<small>Every scheme of each fund house</small></a><a href="/compare/">Compare funds<small>Side by side, with portfolio overlap</small></a><a href="/portfolio-check/">Check your portfolio<small>How the funds you hold rate</small></a><a href="/method/">How we rate funds<small>Method and backtest</small></a></div><div class="ddcol"><span class="ddh">Market data</span><a href="/insights/">Insights and research<small>Data stories from fund data</small></a><a href="/mutual-funds/money-flows/">Where the money is going<small>Net flows by category and fund house</small></a><a href="/mutual-funds/what-funds-bought-sold/">What funds bought and sold<small>This month&#39;s buys and sells</small></a><a href="/mutual-funds/holding/">Funds holding a stock<small>Which funds own a stock</small></a><a href="/mutual-funds/crowded-stocks/">Crowded stocks<small>What funds own most of</small></a></div></div></div>
-      <div class="dd" id="ddPms"><button class="ddbtn" type="button" aria-haspopup="true" aria-expanded="false">PMS &amp; AIF</button>
-        <div class="ddmenu"><a href="/pms/">PMS returns and ratings<small>Every strategy against its own yardstick</small></a><a href="/pms/ratings/equity/">Equity PMS ratings<small>Large, multi, mid and small cap</small></a><a href="/pms/ratings/debt/">Debt PMS ratings<small>Against high-quality bond funds</small></a><a href="/pms/ratings/hybrid-and-multi-asset/">Hybrid PMS ratings<small>Against a matched equity and bond mix</small></a><a href="/pms/how-pms-returns-are-measured/">How PMS ratings work<small>Yardsticks, scores and reviews</small></a><a href="/aif/">AIFs explained<small>Category I, II and III</small></a></div></div>
-      <div class="dd" id="ddPlan"><button class="ddbtn" type="button" aria-haspopup="true" aria-expanded="false">Tax &amp; planning</button>
-        <div class="ddmenu"><a href="/income-tax/">Income tax<small>Slabs, deductions and due dates</small></a><a href="/income-tax/calculator/">Income tax calculator<small>Old vs new regime, tax year 2026-27</small></a><a href="/income-tax/advance-tax-calculator/">Advance tax calculator<small>Instalments and interest</small></a><a href="/income-tax/deductions/">Tax deductions<small>80C, 80D, HRA, NPS and more</small></a><a href="/plan/">Money Plan<small>How much to invest, and where. Free</small></a><a href="/calculators/">Calculators<small>SIP, goal, retirement, EMI, capital gains</small></a><a href="/learn/">Investor guides<small>SIPs, tax and how funds work</small></a></div></div>
-      <div class="dd" id="ddInv"><button class="ddbtn" type="button" aria-haspopup="true" aria-expanded="false">Invest</button>
-        <div class="ddmenu"><a href="/invest/mutual-funds/">Mutual fund investing<small>How we choose and manage funds for you</small></a><a href="/invest/portfolio-review/">Free portfolio review<small>Everything you hold, in one view</small></a><a href="/invest/bonds/">Bonds<small>Listed bonds for income</small></a><a href="/invest/unlisted-shares/">Unlisted shares<small>Pre-IPO companies, paperwork handled</small></a><a href="/invest/tax-planning/">Tax planning<small>Capital gains, redemption order, NRIs</small></a><a href="/invest/">All solutions<small>How the products compare</small></a></div></div>
-      <div class="dd" id="ddAbout"><button class="ddbtn" type="button" aria-haspopup="true" aria-expanded="false">About</button>
-        <div class="ddmenu"><a href="/about/">About Aeterna<small>Who we are and how we work</small></a><a href="/contact/">Contact<small>Call, WhatsApp or write to us</small></a><a href="/editorial-policy/">Editorial policy<small>Sources, checks and corrections</small></a><a href="/disclosures/">Disclosures<small>How we are paid, and our registrations</small></a></div></div>
-      <div class="nav-cta"><a class="btn" href="https://onedigital.centricity.co.in/" target="_blank" rel="noopener">Client login</a><a class="btn primary" href="/contact/">Talk to us</a></div>
-    </nav>
-    <a class="brand" href="/" aria-label="Aeterna Wealth home">
-      <svg width="32" height="31" viewBox="0 0 233 226" aria-hidden="true"><path d="M0 0H137V43H43V137H0Z" fill="var(--logo-ink)"/><path d="M185 0H233V137H145V226H0V185H90V88H185Z" fill="var(--logo-green)"/></svg>
-      <b>Aeterna Wealth</b>
-    </a>
-    <div class="hdr-right">
-      <button class="icon-btn" id="srchBtn" type="button" aria-label="Search funds and pages" title="Search ( / )"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
-      <div class="dd" id="ddTheme"><button class="ddbtn icon-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Appearance: dark or light" title="Appearance">
-        <svg class="th-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
-        <svg class="th-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
-        <div class="ddmenu"><button type="button" data-theme-set="dark">Dark</button><button type="button" data-theme-set="light">Light</button></div></div>
-      <div class="hdr-cta"><a class="btn" href="https://onedigital.centricity.co.in/" target="_blank" rel="noopener" title="Opens your Centricity client account in a new tab">Client login</a><a class="btn primary" href="/contact/">Talk to us</a></div>
-      <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false">Menu</button>
-    </div>
-  </div>
-<script>(function(){var r=document.documentElement,B=[].slice.call(document.querySelectorAll('[data-theme-set]'));function mark(){B.forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-theme-set')===(r.getAttribute('data-theme')||'light'))})}B.forEach(function(b){b.addEventListener('click',function(){var t=b.getAttribute('data-theme-set');r.setAttribute('data-theme',t);try{localStorage.setItem('aw-theme',t)}catch(e){}var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='light'?'#f6f8f7':'#06100d';mark();var d=document.getElementById('ddTheme');if(d)d.classList.remove('open')})});mark()})();</script>
+<!-- the header is written by site_header() in site/build_site.py, so every page and this app share one menu -->
 <!-- HEADER-END -->
 </header>
 
@@ -581,7 +538,7 @@ a.fl-node:hover rect,a.fl-node:focus-visible rect{stroke:var(--teal);fill:var(--
   <section class="hero"><div class="hero-bg" aria-hidden="true"><i></i><i></i><i></i></div><div class="wrap">
     <div class="hero-top">
       <h1>Wealth built to last, <em>chosen with numbers.</em></h1>
-      <p class="lede">Mutual funds, PMS, AIFs, bonds and unlisted shares, chosen and reviewed by a team of chartered accountants, advocates and wealth professionals. We measure every equity fund in India against its index, every weekday, so each fund you hold has to earn its place.</p>
+      <p class="lede">Mutual funds, PMS, AIFs, bonds and unlisted shares, chosen and reviewed by a chartered accountant and an advocate. We measure every equity fund in India against its index, every weekday, so each fund you hold has to earn its place.</p>
       <div class="actions"><a class="btn primary" href="/contact/">Talk to us</a><a class="btn" href="/mutual-funds/">Explore fund ratings</a><a class="btn" href="/invest/portfolio-review/">Free portfolio review</a><a class="btn" href="/calculators/">Calculators</a></div>
     </div>
     <figure class="strip" id="stripFig">
@@ -763,6 +720,7 @@ const $=s=>document.querySelector(s), $$=(s,root)=>[...(root||document).querySel
 const LEAD_URL='';
 function sendLead(d){if(!LEAD_URL)return Promise.resolve(false);d.page=location.pathname+location.hash;d.source=document.referrer||'direct';
   return fetch(LEAD_URL,{method:'POST',mode:'no-cors',body:new URLSearchParams(d)}).then(()=>true,()=>false)}
+window.aeLead=sendLead;window.aeLeadOn=!!LEAD_URL;   /* the home page's call-back form (site/home/home.js) */
 const S={funds:[],byCode:new Map(),meta:{},holdings:null,cat:'Flexi Cap',plan:'Regular',hz:'Overall',q:'',cmp:[]};
 try{const c=JSON.parse(localStorage.getItem('aw_cmp')||'[]');if(Array.isArray(c))S.cmp=c.slice(0,4)}catch(e){}
 const saveCmp=()=>{try{localStorage.setItem('aw_cmp',JSON.stringify(S.cmp))}catch(e){}};
@@ -1731,7 +1689,7 @@ function route(){
   $$('nav.main a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+view)||a.removeAttribute('aria-current'));
   $$('nav.main a').forEach(a=>{if(a.getAttribute('href')==='#'+view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   const cur={ddMf:['ratings','compare','method','fund','insights'],ddPms:[],ddInv:['solutions'],ddPlan:['tools'],ddAbout:['about','contact','disclosures']};
-  for(const id in cur){const b=$('#'+id+' .ddbtn');if(cur[id].includes(view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');$('#'+id).classList.remove('open');b.setAttribute('aria-expanded','false')}
+  for(const id in cur){const b=$('#'+id+' .ddbtn');if(!b)continue;if(cur[id].includes(view))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');$('#'+id).classList.remove('open');b.setAttribute('aria-expanded','false')}
   if(view==='contact'&&S.topic){const m=$('#cm');$$('#ci input').forEach(i=>{if(S.topic.toLowerCase().includes(i.value.toLowerCase()))i.checked=true});if(m&&!m.value)m.value=`I'd like to know more about ${S.topic}.`;S.topic=null}
   if(view==='about')requestAnimationFrame(abJourney);
   if(view==='insights')insightsPage();
@@ -1752,7 +1710,7 @@ $('#menuBtn').onclick=()=>{const o=$('#nav').classList.toggle('open');$('#menuBt
 /* reserve the hero chart's height before the data arrives: the same sizing rule drawStrip uses (svg = width x H/W, plus its legend) */
 (()=>{const st=$('#strip');if(!st)return;const cw=st.clientWidth||600,narrow=cw<480,wide=cw>=700,W=wide?920:600,H=narrow?250:wide?270:300;
   st.style.minHeight=Math.round(cw*H/W+(cw<300?88:cw<400?54:20)+6)+'px'})();
-load().then(()=>{home();if(window.AWHome)AWHome(S);if($('#strip'))$('#strip').style.minHeight='';toolCards();insightsBand();ratingsInit();compareInit();staticPages();solutionsPage();searchInit();$('#footAsOf').textContent=`Data as of ${dmy(S.meta.as_of)}; holdings as of ${mon(S.meta.holdings_month)}.`;route();addEventListener('hashchange',route)})
+load().then(()=>{home();if(window.AWHome)AWHome(S);if($('#strip'))$('#strip').style.minHeight='';toolCards();insightsBand();ratingsInit();compareInit();staticPages();solutionsPage();searchInit();if($('#footAsOf'))$('#footAsOf').textContent=`Data as of ${dmy(S.meta.as_of)}; holdings as of ${mon(S.meta.holdings_month)}.`;route();addEventListener('hashchange',route)})
  .catch(e=>{$('#app').innerHTML='<div class="wrap" style="padding:60px 0"><h2>Data could not be loaded</h2><p class="muted">Please refresh the page. If this keeps happening, the data files may be updating.</p></div>'});
 })();
 </script>

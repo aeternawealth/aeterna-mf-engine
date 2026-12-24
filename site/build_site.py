@@ -476,7 +476,43 @@ _FONTS = Path(__file__).resolve().parent / "fonts"
 FONT_HEAD = ("".join(f'<link rel="preload" href="/fonts/{n}.v2.woff2" as="font" type="font/woff2" crossorigin>'
                      for n in ("libre-franklin-latin", "source-serif-4-latin", "source-serif-4-italic-400-latin", "ibm-plex-mono-normal-400-latin"))
              + "<style>" + (_FONTS / "fonts.css").read_text(encoding="utf-8").split("\n", 1)[1].replace("\n", "") + "</style>")   # fonts served from this site
-HEADER = ""   # filled in main() from the app's own header, so every page has the same menu
+HEADER = ""   # filled in main() from site_header(), so every page and the app (home page) have the same menu
+HEADER_LINKS = (("/invest/portfolio-review/", "Free review"), ("/income-tax/", "Tax"), ("/mutual-funds/", "Fund records"),
+                ("/learn/", "Guides"), ("/about/", "About"))   # real, indexable pages only (tools/link_audit.py checks)
+CLIENT_LOGIN = "https://onedigital.centricity.co.in/"
+
+
+def site_strip():
+    """the registration line above the header, on every page"""
+    return (f'<div class="regstrip"><div class="wrap"><span class="rs-co">{e(ORG["name"])}, </span>AMFI-registered Mutual Fund Distributor, '
+            f'<span style="white-space:nowrap">{ORG["arn"]}</span></div></div>')
+
+
+def site_header():
+    """The header menu (Jan 2027): five plain links, search, appearance, and WhatsApp; Client login sits in the phone menu
+    and the footer. Written into the app's HEADER-START/END markers, so the home page and every other page share it."""
+    wa = wa_link("Hello Aeterna, I'd like a free written review of my family's mutual funds.")
+    links = "".join(f'<a href="{u}">{t}</a>' for u, t in HEADER_LINKS)
+    return f"""
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Aeterna Wealth home">
+      <svg width="32" height="31" viewBox="0 0 233 226" aria-hidden="true"><path d="M0 0H137V43H43V137H0Z" fill="var(--logo-ink)"/><path d="M185 0H233V137H145V226H0V185H90V88H185Z" fill="var(--logo-green)"/></svg>
+      <b>Aeterna Wealth</b>
+    </a>
+    <nav class="main" id="nav" aria-label="Main">{links}<div class="nav-cta"><a class="btn primary" href="{wa}" target="_blank" rel="noopener">WhatsApp us</a><a class="btn" href="{CLIENT_LOGIN}" target="_blank" rel="noopener">Client login</a></div></nav>
+    <div class="hdr-right">
+      <button class="icon-btn" id="srchBtn" type="button" aria-label="Search funds and pages" title="Search ( / )"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <div class="dd" id="ddTheme"><button class="ddbtn icon-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Appearance: dark or light" title="Appearance">
+        <svg class="th-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+        <svg class="th-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+        <div class="ddmenu"><button type="button" data-theme-set="dark">Dark</button><button type="button" data-theme-set="light">Light</button></div></div>
+      <div class="hdr-cta"><a class="btn primary" href="{wa}" target="_blank" rel="noopener">WhatsApp us</a></div>
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav">Menu</button>
+    </div>
+  </div>
+<script>(function(){{var r=document.documentElement,B=[].slice.call(document.querySelectorAll('[data-theme-set]'));function mark(){{B.forEach(function(b){{b.setAttribute('aria-pressed',b.getAttribute('data-theme-set')===(r.getAttribute('data-theme')||'light'))}})}}B.forEach(function(b){{b.addEventListener('click',function(){{var t=b.getAttribute('data-theme-set');r.setAttribute('data-theme',t);try{{localStorage.setItem('aw-theme',t)}}catch(e){{}}var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='light'?'#f6f8f7':'#06100d';mark();var d=document.getElementById('ddTheme');if(d)d.classList.remove('open')}})}});mark();
+[].forEach.call(document.querySelectorAll('nav.main>a[href^="/"]'),function(a){{if(location.pathname.indexOf(a.getAttribute('href'))===0)a.setAttribute('aria-current','page')}})}})();</script>
+"""
 HEADER_JS = ("<script>(function(){var dd=[].slice.call(document.querySelectorAll('.dd')),n=document.getElementById('nav'),m=document.getElementById('menuBtn');"
              "function shut(x){x.classList.remove('open');var y=x.querySelector('.ddbtn');if(y)y.setAttribute('aria-expanded','false')}"
              "dd.forEach(function(d){var b=d.querySelector('.ddbtn');if(b)b.onclick=function(e){dd.forEach(function(x){if(x!==d)shut(x)});var o=d.classList.toggle('open');b.setAttribute('aria-expanded',o);e.stopPropagation()}});"
@@ -515,11 +551,11 @@ def footer():
         return "LinkedIn" if "linkedin" in u else "Instagram" if "instagram" in u else "X" if "x.com" in u else "YouTube" if "youtube" in u else u
     soc = " · ".join('<a href="%s" target="_blank" rel="noopener me">%s</a>' % (e(u), label(u)) for u in SOCIAL)
     return f"""<footer class="site"><div class="wrap"><div class="cols">
- <div class="stack" style="gap:8px"><b style="font:500 18px var(--f-display);color:var(--ink)">{ORG['name']}</b><span>AMFI-registered Mutual Fund Distributor · {ORG['arn']}</span><span>{ORG['street']}, {ORG['city']} {ORG['pin']}</span><span>+91 85959 93600 · {ORG['email']}</span>{f'<span>{soc}</span>' if soc else ''}</div>
+ <div class="stack" style="gap:8px"><b style="font:500 18px var(--f-display);color:var(--ink)">{ORG['name']}</b><span>AMFI-registered Mutual Fund Distributor, {ORG['arn']}</span><span>{ORG['street']}, {ORG['city']} {ORG['pin']}</span><span>{ORG['phone'].replace('-', ' ')} · {ORG['email']}</span>{f'<span>{soc}</span>' if soc else ''}</div>
  <div class="stack" style="gap:6px"><b style="color:var(--ink)">Fund data</b><a href="/mutual-funds/">All categories</a><a href="/mutual-funds/amc/">Fund houses</a><a href="/mutual-funds/index-fund/">Index funds</a><a href="/insights/">Insights</a><a href="/mutual-funds/holding/">Funds holding a stock</a><a href="/learn/">Investor guides</a><a href="/pms/">PMS ratings</a><a href="/method/">Method and backtest</a></div>
  <div class="stack" style="gap:6px"><b style="color:var(--ink)">Calculators</b><a href="/plan/">Money Plan</a><a href="/calculators/sip/">SIP calculator</a><a href="/calculators/goal/">Goal planner</a><a href="/calculators/swp/">SWP calculator</a><a href="/calculators/emi/">EMI calculator</a><a href="/calculators/capital-gains-tax/">Capital gains tax</a><a href="/income-tax/calculator/">Income tax calculator</a><a href="/income-tax/">Income tax guides</a></div>
- <div class="stack" style="gap:6px"><b style="color:var(--ink)">Company</b><a href="/invest/">What we offer</a><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/disclosures/">Disclosures</a><a href="/editorial-policy/">Editorial policy</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/grievances/">Grievances</a></div>
- </div><p class="cat-links" style="margin:18px 0 0;font-size:13.5px;line-height:2;color:var(--ink-3)"><b style="color:var(--ink-2);font-weight:600">Fund categories:</b> <a href="/mutual-funds/large-cap/">Large Cap</a> · <a href="/mutual-funds/mid-cap/">Mid Cap</a> · <a href="/mutual-funds/small-cap/">Small Cap</a> · <a href="/mutual-funds/large-and-mid-cap/">Large &amp; Mid Cap</a> · <a href="/mutual-funds/multi-cap/">Multi Cap</a> · <a href="/mutual-funds/flexi-cap/">Flexi Cap</a> · <a href="/mutual-funds/focused/">Focused</a> · <a href="/mutual-funds/value-contra/">Value / Contra</a> · <a href="/mutual-funds/dividend-yield/">Dividend Yield</a> · <a href="/mutual-funds/elss/">ELSS</a> · <a href="/mutual-funds/sectoral-thematic/">Sectoral/Thematic</a> · <a href="/mutual-funds/index-fund/">Index funds</a> · <a href="/mutual-funds/arbitrage/">Arbitrage</a> · <a href="/mutual-funds/liquid/">Liquid</a> · <a href="/mutual-funds/corporate-bond/">Corporate Bond</a> · <a href="/mutual-funds/gilt/">Gilt</a> · <b style="color:var(--ink-2);font-weight:600;margin-left:6px">Learn:</b> <a href="/learn/">Investor guides</a></p><p class="disc">Mutual fund investments are subject to market risks; read all scheme-related documents carefully. {ORG['name']} is a mutual fund distributor ({ORG['arn']}) and earns commission from asset management companies on Regular plans, included in the expense ratio; it charges no separate fee. Ratings describe past track records using public data and are not investment advice, a recommendation or a forecast. Past performance does not guarantee future returns.</p></div></footer>"""
+ <div class="stack" style="gap:6px"><b style="color:var(--ink)">Company</b><a href="/invest/portfolio-review/">Free review</a><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/disclosures/">Disclosures</a><a href="/disclosures/#commission">Commission we earn</a><a href="/editorial-policy/">Editorial policy</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/grievances/">Grievances</a><a href="{CLIENT_LOGIN}" target="_blank" rel="noopener">Client login</a></div>
+ </div><p class="cat-links" style="margin:18px 0 0;font-size:13.5px;line-height:2;color:var(--ink-3)"><b style="color:var(--ink-2);font-weight:600">Fund categories:</b> <a href="/mutual-funds/large-cap/">Large Cap</a> · <a href="/mutual-funds/mid-cap/">Mid Cap</a> · <a href="/mutual-funds/small-cap/">Small Cap</a> · <a href="/mutual-funds/large-and-mid-cap/">Large &amp; Mid Cap</a> · <a href="/mutual-funds/multi-cap/">Multi Cap</a> · <a href="/mutual-funds/flexi-cap/">Flexi Cap</a> · <a href="/mutual-funds/focused/">Focused</a> · <a href="/mutual-funds/value-contra/">Value / Contra</a> · <a href="/mutual-funds/dividend-yield/">Dividend Yield</a> · <a href="/mutual-funds/elss/">ELSS</a> · <a href="/mutual-funds/sectoral-thematic/">Sectoral/Thematic</a> · <a href="/mutual-funds/index-fund/">Index funds</a> · <a href="/mutual-funds/arbitrage/">Arbitrage</a> · <a href="/mutual-funds/liquid/">Liquid</a> · <a href="/mutual-funds/corporate-bond/">Corporate Bond</a> · <a href="/mutual-funds/gilt/">Gilt</a> · <b style="color:var(--ink-2);font-weight:600;margin-left:6px">Learn:</b> <a href="/learn/">Investor guides</a></p><p class="disc">{ORG['name']}: AMFI-registered Mutual Fund Distributor, {ORG['arn']}. We earn trail commission from fund houses on Regular plans, included in the expense ratio; there is no separate fee (<a href="/disclosures/#commission">commission we earn</a>). Mutual fund investments are subject to market risks; read all scheme-related documents carefully. Ratings and reviews describe each fund's past record using public data: a track record, not a forecast or a recommendation. Past performance may or may not be sustained in future.</p></div></footer>"""
 
 
 DATA_AS_OF = ""   # the NAV date of this build, set in main(); shown in the trust box
@@ -562,13 +598,13 @@ def review_cta(path):
     """the free-review prompt on fund, category, comparison and guide pages (the main funnel into a conversation)"""
     if not path.startswith(REVIEW_PATHS) or path in ("/mutual-funds/",):
         return ""
-    wa = wa_link("Hello Aeterna, I'd like a free review of my mutual fund portfolio. I'll send my CAS (Consolidated Account Statement).")
+    wa = wa_link("Hello Aeterna, I'd like a free written review of my family's mutual funds. I'll send our CAS (Consolidated Account Statement).")
     return ('<section class="band" style="padding:0 0 36px"><div class="wrap"><div class="card row" style="justify-content:space-between;gap:16px;flex-wrap:wrap;border-left:4px solid var(--teal)">'
-            '<div style="flex:1;min-width:240px"><b style="font:500 19px var(--f-display)">Free portfolio review</b>'
-            '<p class="muted" style="margin:4px 0 0;font-size:14px">Send us your CAS and get a written report: which of your funds to keep, which to exit and when, '
-            'where new SIPs should go, and what each change costs in tax.</p></div>'
-            f'<div class="row" style="gap:8px"><a class="btn primary" href="{wa}" target="_blank" rel="noopener">Get it on WhatsApp</a>'
-            '<a class="btn" href="/invest/portfolio-review/sample/">See a sample</a></div></div></div></section>')
+            '<div style="flex:1;min-width:240px"><b style="font:500 19px var(--f-display)">Free written review of your family\'s mutual funds</b>'
+            '<p class="muted" style="margin:4px 0 0;font-size:14px">Send your CAS. A chartered accountant reviews every fund against its index and peers, '
+            'and the tax on each purchase, with what to change, if anything, in what order and when.</p></div>'
+            f'<div class="row" style="gap:8px"><a class="btn primary" href="{wa}" target="_blank" rel="noopener">Send your CAS on WhatsApp</a>'
+            '<a class="btn" href="/invest/portfolio-review/">How the review works</a></div></div></div></section>')
 
 
 PEER_MED = {}
@@ -821,32 +857,19 @@ def cap_note(f):
     return ""
 
 
+HOME_TITLE = "Free review of your family's mutual funds and tax | Aeterna Wealth"
+
+
 def home_view(app_body, funds):
-    """The home page (Dec 2026): the race, the market map and the sieve (site/home/), in place of the app's old home view.
-    The counts are written into the page so they read without scripts; home.js draws the charts from the app's data."""
-    reg = [f for f in funds if f.get("plan_type") == "Regular" and f.get("category") != "Index Fund"]
-    steps = [("Is it a Regular plan of an actively managed fund?", "Every one we track, equity, hybrid and debt.", lambda f: True),
-             ("Is it old enough to judge?", "At least three years of prices; one year for liquid, overnight and money market funds.", lambda f: f.get("gate") == "ok"),
-             ("Is it ahead of its yardstick over three years?", "Return after expenses against the index its category is meant to beat; for debt funds, the median fund of the category.",
-              lambda f: (f.get("excess_3Y") or 0) > 0),
-             ("Is it rated A or A+ this month?", "Scored within its own category against its peers, as described below.", lambda f: f.get("tier") in ("A", "A+"))]
-    left, lis = reg, []
-    for q, sub, ok in steps:
-        left = [f for f in left if ok(f)]
-        lis.append(f'<li><p class="hx-q">{e(q)}<small>{e(sub)}</small></p><div><p class="hx-n">{len(left):,}<span>plans</span></p><div class="hx-dots" aria-hidden="true"></div></div></li>')
-    pms_n = 0
-    try:
-        pms_n = json.loads((S / "data" / "pms.json").read_text(encoding="utf-8")).get("n_all") or 0
-    except Exception:
-        pass
-    meta = json.loads((S / "data" / "meta.json").read_text(encoding="utf-8"))
-    ser_to = json.loads((S / "data" / "series" / "bench.json").read_text(encoding="utf-8"))["months"][-1]
-    html = (S / "home" / "home.html").read_text(encoding="utf-8")
-    html = (html.replace("{{N_PLANS}}", f"{len(funds):,}").replace("{{N_REG}}", f"{len(reg):,}").replace("{{AS_OF}}", dmy(meta["as_of"]))
-                .replace("{{SERIES_TO}}", date(int(ser_to[:4]), int(ser_to[5:7]), 1).strftime("%B %Y")).replace("{{SIEVE_STEPS}}", "".join(lis))
-                .replace("{{PMS_N}}", f"{pms_n:,}" if pms_n else "Over 1,800"))
+    """The home page (Jan 2027, site/home_page.py): the founder, the one offer (a free written review of the family's
+    mutual funds and their tax), a redacted sample with live fund records, the tax computation, the evidence and booking.
+    It takes the place of the app's home view; the app's other views (#ratings, #compare, fund pages) stay on this page."""
+    import home_page as HP
+    import trust_pages as TP
+    view, bar, faq_ld, figs = HP.render(sys.modules[__name__], funds, TP.FOUNDERS)
+    print("home page:", figs["ev"], "sample", figs["sample"], "tax", figs["tax"])
     a, b = app_body.index("<!-- HOME -->"), app_body.index("<!-- RATINGS -->")
-    return app_body[:a] + "<!-- HOME -->\n" + html + "\n" + app_body[b:]
+    return app_body[:a] + "<!-- HOME -->\n" + view + "\n" + app_body[b:], bar, faq_ld
 
 
 def main():
@@ -865,9 +888,11 @@ def main():
     # ---- shared stylesheet (the app's own design tokens and components)
     app = (S / "app.html").read_text(encoding="utf-8")
     global HEADER
-    hdr = app[app.index("<!-- HEADER-START -->"): app.index("<!-- HEADER-END -->")]
-    hdr = re.sub(r'href="#', 'href="/#', hdr)
-    HEADER = '<header class="site">' + hdr + '</header>'
+    hdr = site_header()
+    a_, b_ = app.index("<!-- HEADER-START -->"), app.index("<!-- HEADER-END -->")
+    app = app[:a_] + "<!-- HEADER-START -->" + hdr + app[b_:]
+    app = app.replace("<!-- STRIP -->", site_strip(), 1)
+    HEADER = site_strip() + '<header class="site">' + hdr + '</header>'
     global RANGE_JS
     RANGE_JS = app[app.index('function rangeBlock(f){'): app.index('function portfolioBlock(')]
     css = app[app.index("<style>") + 7: app.index("</style>")]
@@ -1394,23 +1419,31 @@ def main():
                                  "/mutual-funds/", body, (crumbs([("Mutual funds", "/mutual-funds/")]),)))
 
     # ---- the app (home page) with full head
-    home_desc = ("Every Indian mutual fund rated on how it has actually performed. A free portfolio review, "
-                 "and PMS, AIFs and bonds for families across India.")
+    home_desc = ("A chartered accountant reviews your whole family's mutual funds and the tax on them, in writing, free. "
+                 f"Aeterna Wealth, AMFI-registered Mutual Fund Distributor, {ORG['arn']}.")
     site_ld = {"@context": "https://schema.org", "@type": "WebSite", "@id": SITE + "/#website", "name": "Aeterna Wealth", "alternateName": ["aeternawealth.com", ORG["name"]], "url": SITE + "/",
                "publisher": {"@id": SITE + "/#org"},
                "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": SITE + "/?q={search_term_string}"},
                                    "query-input": "required name=search_term_string"}}
     app_body = app.replace('<title>Aeterna Wealth</title>', '', 1).replace('<!-- FONTS -->', FONT_HEAD, 1)
-    app_body = home_view(app_body, funds)
+    _t_old = "home:'Aeterna Wealth: Mutual funds, rated and chosen for you'"
+    assert _t_old in app_body, "app.html: the home view's title moved"
+    app_body = app_body.replace(_t_old, "home:" + json.dumps(HOME_TITLE.replace(" | Aeterna Wealth", "")), 1)   # the app sets document.title per view
+    app_body, home_bar, home_faq = home_view(app_body, funds)
     app_body = re.sub(r'<meta name="description"[^>]*>', '', app_body, count=1)
     app_body = re.sub(r'<meta name="claude:[^>]*>\s*', '', app_body)
-    _h = app_body.index('<header')   # the app's font preloads and stylesheet belong in <head>, not the top of <body>
+    _f0, _f1 = app_body.index('<footer class="site">'), app_body.index('</footer>') + len('</footer>')
+    app_body = app_body[:_f0] + footer() + app_body[_f1:]   # one footer for every page
+    _h = app_body.index('<div class="regstrip">')   # the app's font preloads and stylesheet belong in <head>, not the top of <body>
     app_head, app_body = app_body[:_h], app_body[_h:]
+    home_fonts = "".join(f'<link rel="preload" href="/fonts/{n}.v2.woff2" as="font" type="font/woff2" crossorigin>'
+                         for n in ("martel-800-latin", "mukta-400-latin", "mukta-600-latin"))
     index = ('<!doctype html>\n<html lang="en-IN" data-theme="light"><head>'
-             + head("Aeterna Wealth: Mutual funds, rated and chosen for you", home_desc, "/", (ORG_LD, site_ld))
+             + head(HOME_TITLE, home_desc, "/", (ORG_LD, site_ld, home_faq))
+             + home_fonts
              + '<style>:root{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}[hidden]{display:none!important}img{max-width:100%}</style>'
-             + app_head + '<style>' + (S / "home" / "home.css").read_text(encoding="utf-8") + '</style></head><body>\n' + app_body + WA_FLOAT
-             + '<script>' + (S / "home" / "home.js").read_text(encoding="utf-8") + '</script>'
+             + app_head + '<style>' + (S / "home" / "home.css").read_text(encoding="utf-8") + '</style></head><body class="ax-home">\n' + app_body.replace("</body>", "", 1).replace("</html>", "", 1).rstrip()
+             + "\n" + home_bar + '<script>' + (S / "home" / "home.js").read_text(encoding="utf-8") + '</script>'
              + '\n</body></html>\n')
     (DIST / "index.html").write_text(index, encoding="utf-8")
 
@@ -1485,6 +1518,8 @@ def main():
     links = "\n".join(f"- [{c} funds]({SITE}/mutual-funds/{slug(c)}/)" for c in cats)
     llms = (f"# Aeterna Wealth\n\n{about}\n\nContact: {ORG['phone']} · {ORG['email']} · {ORG['street']}, {ORG['city']} {ORG['pin']}\n"
             + ("Profiles: " + ", ".join(SOCIAL) + "\n" if SOCIAL else "")
+            + f"\n## Free written review\n- [Free review of a family's mutual funds and their tax]({SITE}/invest/portfolio-review/): a chartered accountant reviews every "
+            "mutual fund a family holds (each member's CAS) against its index and peers, and the tax on each purchase, in writing, free.\n"
             + f"\n## Fund data\n- [All categories]({SITE}/mutual-funds/)\n{links}\n\n## Downloadable data\n- [All funds, latest metrics (CSV)]({SITE}/data/funds.csv)\n"
             f"- [All funds (JSON)]({SITE}/data/funds.json)\n- [Data dates and sources (JSON)]({SITE}/data/meta.json)\n- [This month's insights (JSON)]({SITE}/data/insights.json)\n\n"
             f"## Market data (from mutual funds' monthly portfolios)\n- [Which mutual funds hold a stock: one page per listed stock]({SITE}/mutual-funds/holding/)\n"

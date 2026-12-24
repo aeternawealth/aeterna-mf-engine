@@ -23,7 +23,8 @@ def rs(x) -> str:
         return f"₹{x / 1e7:,.2f} crore"
     if abs(x) >= 1e5:
         return f"₹{x / 1e5:,.2f} lakh"
-    return f"₹{x:,.0f}"
+    from .plan import inr
+    return inr(x)
 
 
 def pc(x) -> str:

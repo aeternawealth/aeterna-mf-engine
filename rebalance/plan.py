@@ -37,6 +37,17 @@ REVERSE_IF = {
 }
 
 
+
+def inr(x) -> str:
+    """₹ with Indian digit grouping: ₹7,36,500"""
+    n = round(float(x))
+    sign, d = ("-" if n < 0 else ""), str(abs(n))
+    if len(d) > 3:
+        head, tail = d[:-3], d[-3:]
+        head = ",".join([head[max(0, i - 2):i] for i in range(len(head), 0, -2)][::-1])
+        d = f"{head},{tail}"
+    return f"{sign}₹{d}"
+
 @dataclass
 class Client:
     name: str = ""
@@ -244,12 +255,12 @@ def build(port: Portfolio, client: Client, on: date | None = None) -> Plan:
                 # FIFO sells the oldest units first: sell those now, the rest once every lot is past its cost steps
                 part, plo, phi = _sale(h, mu * h.nav, on, client, exempt_left)
                 v.sell_now = mu * h.nav
-                v.when = (f"now for ₹{mu * h.nav:,.0f} (units over a year old; cost ₹{phi['tax'] + part.load:,.0f}); "
-                          f"the remaining ₹{h.value - mu * h.nav:,.0f} on or after {later:%d %b %Y}, when its tax and exit load fall "
-                          f"(selling it all today would cost ₹{v.cost_high:,.0f})")
+                v.when = (f"now for {inr(mu * h.nav)} (units over a year old; cost {inr(phi['tax'] + part.load)}); "
+                          f"the remaining {inr(h.value - mu * h.nav)} on or after {later:%d %b %Y}, when its tax and exit load fall "
+                          f"(selling it all today would cost {inr(v.cost_high)})")
                 exempt_left = max(0.0, exempt_left - plo["exempt_used"])
             else:
-                v.when = f"on or after {later:%d %b %Y}, when its tax and exit load fall (selling today would cost ₹{v.cost_high:,.0f})"
+                v.when = f"on or after {later:%d %b %Y}, when its tax and exit load fall (selling today would cost {inr(v.cost_high)})"
         elif broken:
             v.when = "now (all units are already long-term)"
         else:
@@ -445,7 +456,7 @@ def build(port: Portfolio, client: Client, on: date | None = None) -> Plan:
             continue
         lo, hi = exit_cost.get(b, (0, 0))
         cost = "nothing: it is done with new money" if hi < 1 else (
-            f"about ₹{lo:,.0f}" if abs(hi - lo) < 1 else f"₹{lo:,.0f} to ₹{hi:,.0f} in tax and exit loads, depending on purchase dates")
+            f"about {inr(lo)}" if abs(hi - lo) < 1 else f"{inr(lo)} to {inr(hi)} in tax and exit loads, depending on purchase dates")
         horizon = "no fixed date" if years is None else f"{years} years to the goal"
         theses.append({
             "bucket": b,

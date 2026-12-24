@@ -489,8 +489,9 @@ def site_strip():
 
 
 def site_header():
-    """The header menu (Jan 2027): five plain links, search, appearance, and WhatsApp; Client login sits in the phone menu
-    and the footer. Written into the app's HEADER-START/END markers, so the home page and every other page share it."""
+    """The header menu (Jan 2027): five plain links, search, appearance, Client login and WhatsApp. Client login is in the bar
+    at every width (clients look for it first); on a phone, search and appearance move into the menu to make room for it.
+    Written into the app's HEADER-START/END markers, so the home page and every other page share it."""
     wa = wa_link("Hello Aeterna, I'd like a free written review of my family's mutual funds.")
     links = "".join(f'<a href="{u}">{t}</a>' for u, t in HEADER_LINKS)
     return f"""
@@ -499,18 +500,20 @@ def site_header():
       <svg width="32" height="31" viewBox="0 0 233 226" aria-hidden="true"><path d="M0 0H137V43H43V137H0Z" fill="var(--logo-ink)"/><path d="M185 0H233V137H145V226H0V185H90V88H185Z" fill="var(--logo-green)"/></svg>
       <b>Aeterna Wealth</b>
     </a>
-    <nav class="main" id="nav" aria-label="Main">{links}<div class="nav-cta"><a class="btn primary" href="{wa}" target="_blank" rel="noopener">WhatsApp us</a><a class="btn" href="{CLIENT_LOGIN}" target="_blank" rel="noopener">Client login</a></div></nav>
+    <nav class="main" id="nav" aria-label="Main">{links}<div class="nav-cta"><a class="btn primary" href="{wa}" target="_blank" rel="noopener">WhatsApp us</a><span class="nav-tools"><button class="btn" type="button" data-srch>Search</button><button class="btn" type="button" data-theme-set="light">Light</button><button class="btn" type="button" data-theme-set="dark">Dark</button></span></div></nav>
     <div class="hdr-right">
       <button class="icon-btn" id="srchBtn" type="button" aria-label="Search funds and pages" title="Search ( / )"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
       <div class="dd" id="ddTheme"><button class="ddbtn icon-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Appearance: dark or light" title="Appearance">
         <svg class="th-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
         <svg class="th-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
         <div class="ddmenu"><button type="button" data-theme-set="dark">Dark</button><button type="button" data-theme-set="light">Light</button></div></div>
+      <a class="btn hdr-login" href="{CLIENT_LOGIN}" target="_blank" rel="noopener" aria-label="Client login"><span class="hl-a">Client login</span><span class="hl-b">Log in</span></a>
       <div class="hdr-cta"><a class="btn primary" href="{wa}" target="_blank" rel="noopener">WhatsApp us</a></div>
       <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav">Menu</button>
     </div>
   </div>
 <script>(function(){{var r=document.documentElement,B=[].slice.call(document.querySelectorAll('[data-theme-set]'));function mark(){{B.forEach(function(b){{b.setAttribute('aria-pressed',b.getAttribute('data-theme-set')===(r.getAttribute('data-theme')||'light'))}})}}B.forEach(function(b){{b.addEventListener('click',function(){{var t=b.getAttribute('data-theme-set');r.setAttribute('data-theme',t);try{{localStorage.setItem('aw-theme',t)}}catch(e){{}}var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='light'?'#f6f8f7':'#06100d';mark();var d=document.getElementById('ddTheme');if(d)d.classList.remove('open')}})}});mark();
+[].forEach.call(document.querySelectorAll('[data-srch]'),function(b){{b.addEventListener('click',function(){{var n=document.getElementById('nav'),m=document.getElementById('menuBtn'),s=document.getElementById('srchBtn');if(n)n.classList.remove('open');if(m)m.setAttribute('aria-expanded','false');if(s)s.click()}})}});
 [].forEach.call(document.querySelectorAll('nav.main>a[href^="/"]'),function(a){{if(location.pathname.indexOf(a.getAttribute('href'))===0)a.setAttribute('aria-current','page')}})}})();</script>
 """
 HEADER_JS = ("<script>(function(){var dd=[].slice.call(document.querySelectorAll('.dd')),n=document.getElementById('nav'),m=document.getElementById('menuBtn');"
@@ -857,17 +860,18 @@ def cap_note(f):
     return ""
 
 
-HOME_TITLE = "Free review of your family's mutual funds and tax | Aeterna Wealth"
+HOME_TITLE = "Aeterna Wealth: mutual funds, bonds and tax for your family"
 
 
 def home_view(app_body, funds):
-    """The home page (Jan 2027, site/home_page.py): the founder, the one offer (a free written review of the family's
-    mutual funds and their tax), a redacted sample with live fund records, the tax computation, the evidence and booking.
-    It takes the place of the app's home view; the app's other views (#ratings, #compare, fund pages) stay on this page."""
+    """The home page (Jan 2027, site/home_page.py): one desk for a family's investments. The research drawn from live
+    fund records (one dot per fund, with a finder), what the desk looks after, the free written review, the firm's
+    particulars and the request form. It takes the place of the app's home view; the app's other views (#ratings,
+    #compare, fund pages) stay on this page."""
     import home_page as HP
     import trust_pages as TP
     view, bar, faq_ld, figs = HP.render(sys.modules[__name__], funds, TP.FOUNDERS)
-    print("home page:", figs["ev"], "sample", figs["sample"], "tax", figs["tax"])
+    print("home page:", figs)
     a, b = app_body.index("<!-- HOME -->"), app_body.index("<!-- RATINGS -->")
     return app_body[:a] + "<!-- HOME -->\n" + view + "\n" + app_body[b:], bar, faq_ld
 
@@ -926,7 +930,7 @@ def main():
     if (S / "og.png").exists():
         shutil.copy(S / "og.png", DIST / "og.png")
     import home_page as _HP
-    for g in ("rosette.svg", _HP.FOUNDER_PHOTO):   # the engraved rosette on the home page; the founder's byline photo, once there is one
+    for g in ("rosette.svg", _HP.FOUNDER_PHOTO):   # the rosette (app.html .hero-bg); the chartered accountant's 40px picture on the home page, once there is one
         if not g:
             continue
         if (S / g).exists():
@@ -1422,8 +1426,8 @@ def main():
                                  "/mutual-funds/", body, (crumbs([("Mutual funds", "/mutual-funds/")]),)))
 
     # ---- the app (home page) with full head
-    home_desc = ("A chartered accountant reviews your whole family's mutual funds and the tax on them, in writing, free. "
-                 f"Aeterna Wealth, AMFI-registered Mutual Fund Distributor, {ORG['arn']}.")
+    home_desc = ("One desk for a family's investments: mutual funds, bonds and the tax on both, worked out by a chartered accountant. "
+                 f"A free written review to start. Aeterna Wealth, AMFI-registered Mutual Fund Distributor, {ORG['arn']}.")
     site_ld = {"@context": "https://schema.org", "@type": "WebSite", "@id": SITE + "/#website", "name": "Aeterna Wealth", "alternateName": ["aeternawealth.com", ORG["name"]], "url": SITE + "/",
                "publisher": {"@id": SITE + "/#org"},
                "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": SITE + "/?q={search_term_string}"},
@@ -1439,10 +1443,8 @@ def main():
     app_body = app_body[:_f0] + footer() + app_body[_f1:]   # one footer for every page
     _h = app_body.index('<div class="regstrip">')   # the app's font preloads and stylesheet belong in <head>, not the top of <body>
     app_head, app_body = app_body[:_h], app_body[_h:]
-    home_fonts = '<link rel="preload" href="/fonts/kalam-400-latin.v2.woff2" as="font" type="font/woff2" crossorigin>'   # the pen, on the hero's sample review
     index = ('<!doctype html>\n<html lang="en-IN" data-theme="light"><head>'
              + head(HOME_TITLE, home_desc, "/", (ORG_LD, site_ld, home_faq))
-             + home_fonts
              + '<style>:root{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}[hidden]{display:none!important}img{max-width:100%}</style>'
              + app_head + '<style>' + (S / "home" / "home.css").read_text(encoding="utf-8") + '</style></head><body class="ax-home">\n' + app_body.replace("</body>", "", 1).replace("</html>", "", 1).rstrip()
              + "\n" + home_bar + '<script>' + (S / "home" / "home.js").read_text(encoding="utf-8") + '</script>'
@@ -1509,9 +1511,9 @@ def main():
         + "".join(f"User-agent: {b}\nAllow: /\n" for b in ["Googlebot", "Bingbot", "GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-Web",
                                                              "PerplexityBot", "Google-Extended", "Applebot", "Applebot-Extended", "CCBot", "DuckDuckBot"])
         + f"\nSitemap: {SITE}/sitemap.xml\n")
-    about = (f"> {ORG['name']} (Aeterna Wealth) is a wealth management firm in New Delhi, India, working with families across India on "
-             "mutual funds, portfolio management services (PMS), alternative investment funds (AIFs), bonds, unlisted shares and tax-aware "
-             f"planning. It is an AMFI-registered mutual fund distributor ({ORG['arn']}); it is not a SEBI-registered investment adviser "
+    about = (f"> {ORG['name']} (Aeterna Wealth) is a firm in New Delhi, India, that looks after families' investments from one desk: "
+             "mutual funds first, also bonds, with the tax on both worked out by a chartered accountant. It publishes research on portfolio "
+             f"management services (PMS). It is an AMFI-registered mutual fund distributor ({ORG['arn']}); it is not a SEBI-registered investment adviser "
              "and does not advise on individual listed shares. Website: aeternawealth.com. Its website compares every Indian equity and index mutual fund using public data from AMFI, NSE Indices and fund houses: track-record ratings, returns against "
              "total-return indices, risk, costs and holdings for every Indian equity and index mutual fund, updated every weekday. "
              "It also publishes, for each listed Indian stock, which mutual fund schemes hold it and which bought or sold it last month, "

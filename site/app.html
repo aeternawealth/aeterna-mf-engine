@@ -103,6 +103,15 @@ nav.main a[aria-current="page"],nav.main a:hover{color:var(--teal);background:va
  .nav-cta{display:flex;gap:10px;flex-wrap:wrap;padding-top:12px;margin-top:6px;border-top:1px solid var(--rule)}
  .menu-btn{display:block} .hdr-cta{display:none}}
 @media (min-width:960px) and (max-width:1100px){nav.main a{padding:8px 9px}header.site .wrap{gap:14px}}
+/* Client login: in the bar at every width. On a phone, search and appearance move into the menu (.nav-tools) to make room. */
+.hdr-login{padding:9px 15px;font-size:14px;white-space:nowrap}
+.nav-tools{display:none;gap:10px;flex-wrap:wrap}.nav-cta [data-theme-set][aria-pressed="true"]{background:var(--teal-soft)}
+@media (min-width:960px) and (max-width:1180px){.hdr-cta{display:none}}
+@media (max-width:560px){header.site #srchBtn,header.site #ddTheme{display:none}.nav-tools{display:flex}header.site .wrap{gap:10px}.hdr-login{padding:0 11px;height:38px;font-size:13.5px}}
+.hl-b{display:none}
+@media (max-width:420px){header.site .wrap{gap:8px}.hdr-right{gap:6px}.hdr-login{padding:0 9px}.menu-btn{padding:0 10px}}
+@media (max-width:384px){header.site .wrap{padding-left:16px;padding-right:16px}.brand{gap:7px}.brand b{font-size:17px}.brand svg{width:25px;height:24px}.hdr-login{padding:0 7px;font-size:12.5px}.menu-btn{padding:0 8px;font-size:14px}}
+@media (max-width:344px){.hl-a{display:none}.hl-b{display:inline}.brand b{font-size:16.5px}.menu-btn{padding:0 7px}}
 /* phone tables (30 Nov 2026): data fits the screen; secondary columns (ph-N) drop out, the rest stay on the fund/strategy page */
 @media (max-width:700px){main .tablewrap table,main .tablewrap td{font-size:12px}main .tablewrap th{white-space:normal!important;font-size:10.5px;line-height:1.25;letter-spacing:.02em}main .tablewrap td{white-space:normal}main .tablewrap td,main .tablewrap th{padding:7px 4px}main .tablewrap td small{white-space:normal}main .tablewrap td.l,main .tablewrap td.fund{white-space:normal;min-width:0;max-width:46vw}table.ph-2 tr>*:nth-child(2){display:none}table.ph-3 tr>*:nth-child(3){display:none}table.ph-4 tr>*:nth-child(4){display:none}table.ph-5 tr>*:nth-child(5){display:none}table.ph-6 tr>*:nth-child(6){display:none}table.ph-7 tr>*:nth-child(7){display:none}table.ph-8 tr>*:nth-child(8){display:none}table.ph-9 tr>*:nth-child(9){display:none}}
 @media (max-width:700px){.cmpt{overflow:visible!important}.cmpt table{min-width:0!important;width:100%}.cmpt thead{display:none}.cmpt tr{display:block;border-bottom:1px solid var(--rule);padding:8px 0}.cmpt td{display:block;border:0!important;padding:3px 4px!important;white-space:normal!important;min-width:0!important}.cmpt td:first-child{font-weight:600;color:var(--ink);padding-top:6px!important}.cmpt td:nth-child(2)::before{content:'Mutual funds: ';font-weight:600;color:var(--ink-2)}.cmpt td:nth-child(3)::before{content:'PMS: ';font-weight:600;color:var(--ink-2)}.cmpt td:nth-child(4)::before{content:'AIFs: ';font-weight:600;color:var(--ink-2)}.cmpt td:nth-child(5)::before{content:'Bonds: ';font-weight:600;color:var(--ink-2)}.cmpt td:nth-child(6)::before{content:'Unlisted shares: ';font-weight:600;color:var(--ink-2)}}

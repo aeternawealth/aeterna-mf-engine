@@ -1,6 +1,6 @@
 """The home page (Jan 2027): the page a warm visitor checks after a personal note from the founder.
 
-It answers four questions in order: who is this person, what is the review, is it serious, how do I book. One offer
+It answers four questions in order: what is the review, who signs it, is it serious, how do I book. One offer
 (a free written review of the whole family's mutual funds and the tax on them), done by a chartered accountant.
 Nothing self-serve.
 
@@ -12,6 +12,7 @@ Every number on the page is computed here from site/data/funds.json at build tim
 The sample family and its holding amounts are made up, and the page says so.
 """
 import json
+import math
 import re
 import statistics
 import sys
@@ -23,7 +24,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from rebalance.config import TAX  # noqa: E402  (one source for capital-gains rates: the rebalance tool's)
 
-# The founder's photo: put the file in site/ (e.g. site/founder.jpg) and set its name here. Empty = typeset monogram.
+# The founder's photo (shown as a 44px round byline picture only): put a square file in site/ (e.g. site/founder.jpg),
+# copy it to the built site in build_site.py, and set its name here. Empty = typeset monogram.
 FOUNDER_PHOTO = ""
 FOUNDER_MONOGRAM = "HA"
 
@@ -178,13 +180,48 @@ MK = {"Add": '<svg class="ax-mk ax-mk-tick" viewBox="0 0 30 24" aria-hidden="tru
       "Keep": '<svg class="ax-mk ax-mk-dash" viewBox="0 0 30 24" aria-hidden="true"><path pathLength="1" d="M6 12.5h18"/></svg>',
       "Review": ('<svg class="ax-mk-circle" viewBox="0 0 100 44" preserveAspectRatio="none" aria-hidden="true">'
                  '<path pathLength="1" d="M14 9C30 2 78 1 92 11c9 7 4 20-14 26-21 6-55 6-69-3C-1 27 3 15 18 8"/></svg>')}
+# the Aeterna mark, as in the site header (site/build_site.py site_header): two interlocking L shapes
+LOGO_PATHS = '<path d="M0 0H137V43H43V137H0Z" fill="var(--logo-ink)"/><path d="M185 0H233V137H145V226H0V185H90V88H185Z" fill="var(--logo-green)"/>'
 
 
-def portrait(name, cls):
+def logo_mark(px):
+    return f'<svg class="ax-logo" width="{px}" height="{round(px * 226 / 233)}" viewBox="0 0 233 226" aria-hidden="true">{LOGO_PATHS}</svg>'
+
+
+def guilloche(uid):
+    """A security-print border: six sine lines woven across the top edge of a paper (one period, repeated as a pattern)."""
+    period, h, amp = 28, 14, 5.2
+    lines = ""
+    for k in range(6):
+        ph = k * math.pi / 3
+        pts = " ".join(f"{x},{h / 2 + amp * math.sin(2 * math.pi * x / period + ph):.2f}" for x in range(0, period + 1, 2))
+        lines += f'<polyline points="{pts}"/>'
+    return (f'<svg class="ax-guil" aria-hidden="true" height="{h}" width="100%"><defs><pattern id="{uid}" width="{period}" height="{h}" patternUnits="userSpaceOnUse">'
+            f'<g fill="none" stroke="currentColor" stroke-width=".6">{lines}</g></pattern></defs><rect width="100%" height="{h}" fill="url(#{uid})"/></svg>')
+
+
+def seal(org_name, arn):
+    """The company seal pressed on the sample review: an engraved ring (three out-of-phase waves round a circle), the
+    company's name and ARN on the ring, and the mark in the middle."""
+    rings = ""
+    for k in range(3):
+        ph = k * 2 * math.pi / 3
+        pts = " ".join(f"{100 + (91 + 5 * math.sin(20 * t + ph)) * math.cos(t):.1f},{100 + (91 + 5 * math.sin(20 * t + ph)) * math.sin(t):.1f}"
+                       for t in (math.radians(d) for d in range(0, 360, 3)))
+        rings += f'<polygon points="{pts}"/>'
+    text = f"{org_name} · {arn} ·".upper()
+    return ('<svg class="ax-seal" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="ax-seal-arc" d="M100 100m-67 0a67 67 0 1 1 134 0a67 67 0 1 1-134 0"/></defs>'
+            f'<g fill="none" stroke="currentColor"><g stroke-width=".9">{rings}</g><circle cx="100" cy="100" r="82" stroke-width="1.6"/>'
+            '<circle cx="100" cy="100" r="78.5" stroke-width=".6"/><circle cx="100" cy="100" r="55" stroke-width=".6"/><circle cx="100" cy="100" r="51.5" stroke-width="1.6"/></g>'
+            f'<text fill="currentColor" font-size="11.2" font-weight="600" textLength="412" lengthAdjust="spacing"><textPath href="#ax-seal-arc" textLength="412" lengthAdjust="spacing">{text}</textPath></text>'
+            '<g transform="translate(77.5 78.2) scale(.193)" fill="currentColor"><path d="M0 0H137V43H43V137H0Z"/><path d="M185 0H233V137H145V226H0V185H90V88H185Z" opacity=".72"/></g></svg>')
+
+
+def avatar(name):
+    """The founder's byline picture: a 44px round photo, or the typeset monogram until FOUNDER_PHOTO is set."""
     if FOUNDER_PHOTO:
-        return f'<img class="{cls} ax-photo" src="/{FOUNDER_PHOTO}" alt="{name}" width="320" height="400" loading="lazy">'
-    return (f'<div class="{cls} ax-mono" role="img" aria-label="{name}"><span class="ax-mono-in">{FOUNDER_MONOGRAM}'
-            '<span class="ax-dbl" aria-hidden="true"></span></span></div>')
+        return f'<img class="ax-avatar ax-photo" src="/{FOUNDER_PHOTO}" alt="{name}" width="44" height="44" loading="lazy">'
+    return f'<span class="ax-avatar ax-mono" role="img" aria-label="{name}">{FOUNDER_MONOGRAM}</span>'
 
 
 def note_for(r):
@@ -268,101 +305,105 @@ def render(B, funds, founders):
               "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}
     tax_c = (f"Units carrying {inr(tx['c_now'])} of gains between {dmy(tx['lt_from'])} and {dmy(TAX_YEAR_END)}; "
              f"the rest ({inr(tx['c_next'])}) in April 2027, under a new year’s allowance.")
+    byline = f'<p class="ax-by">{avatar(e(name))}<span><b>{e(name)}, {e(role)}</b></span></p>'
     html = f"""<div data-view="home" class="ax">
 <section class="ax-hero" data-hero aria-labelledby="ax-h1">
  <div class="ax-wrap ax-hero-grid">
   <div class="ax-hero-main">
-   <div class="ax-who">
-    {portrait(e(name), "ax-avatar")}
-    <p><b>{e(name)}, {e(role)}</b>Reads every family’s review himself and signs it. You speak to him, every time.</p>
-   </div>
    <h1 id="ax-h1">A free written review of your family’s mutual funds, and the tax on them.</h1>
-   <div class="ax-lede-box"><p class="ax-lede">Send the CAS statements for the family: yours, your spouse’s, your parents’, your children’s. Within 48 hours you get a written review of every fund and every purchase, with the tax worked out. Then we talk it through. It’s free.</p></div>
+   <p class="ax-lede">Send the CAS statements for the family: yours, your spouse’s, your parents’, your children’s. Within 48 hours you get a written review of every fund and every purchase, with the tax worked out. Then we talk it through.</p>
    <div class="ax-actions">{btn_wa}<a class="ax-textlink" href="/invest/portfolio-review/">How the review works</a></div>
-   <ul class="ax-creds">
-    <li>{e(O['name'])}, AMFI-registered Mutual Fund Distributor, {O['arn']}</li>
-    <li>Tax worked out by a chartered accountant, purchase by purchase</li>
-    <li>No obligation to invest through us</li>
-   </ul>
+   <div class="ax-signed">
+    {byline}
+    <p class="ax-signed-note">Reads every family’s review himself and signs it. You speak to him, every time.</p>
+   </div>
   </div>
-  <figure class="ax-sheet ax-hero-paper ax-draw" id="sample">
-   <div class="ax-sheet-head"><span class="ax-t">Written review: every fund</span><span class="ax-ref">p. 2 of 4</span></div>
-   <div class="ax-redact"><span>Family <i aria-label="name redacted"></i></span><span>PAN <i class="s" aria-label="redacted"></i>1234X</span><span>Prepared {dmy(asof)}</span></div>
-   <div class="ax-sheet-body">{sample_table(B, rows)}</div>
+  <figure class="ax-doc ax-draw" id="sample">
+   <div class="ax-paper">
+    {guilloche("ax-g1")}
+    <div class="ax-paper-head">
+     <span class="ax-paper-brand">{logo_mark(22)}<b>Aeterna Wealth</b></span>
+     <span class="ax-paper-title">Written review: every fund</span>
+     <span class="ax-redact"><span>Family <i aria-label="name redacted"></i></span><span>PAN <i class="s" aria-label="redacted"></i>1234X</span><span>Prepared {dmy(asof)}</span></span>
+     {seal(e(O['name']), O['arn'])}
+    </div>
+    <div class="ax-paper-body">{sample_table(B, rows)}</div>
+    <div class="ax-signoff">
+     <div class="ax-signline"><span class="ax-sig" aria-hidden="true">{e(name)}</span><span class="ax-signcap">Reviewed and signed, {dmy(asof)}</span></div>
+     <span class="ax-ref">Page 2 of 4</span>
+    </div>
+   </div>
    <figcaption>A redacted sample. The family and its holdings are made up; every fund record is real, as of {dmy(asof)}. “3 years vs index”: the fund’s yearly return minus its index’s (Total Return Index), after the fund’s expenses; the rank is among similar funds. Add: keep it, and send new money here. Keep: hold as it is. Review: a second look, timed for tax. Marks follow each fund’s track record, not a forecast. Read the scheme documents (SID and KIM) before investing, on each fund house’s website: {doc_links(B, rows)}.</figcaption>
   </figure>
  </div>
 </section>
 
-<section class="ax-offer-sec" aria-labelledby="ax-offer-h">
- <div class="ax-wrap">
-  <div class="ax-sec-head"><h2 id="ax-offer-h">One review, for the whole family</h2><p>The offer is simple, and it is free: a chartered accountant reads every fund your family holds, and the tax on it, and writes down what he finds.</p></div>
-  <article class="ax-file">
-   <span class="ax-tab">The free written review</span>
-   <div class="ax-file-grid">
-    <div class="ax-file-main">
-     <h3>Every family member’s mutual funds, and the tax on them, in one written review</h3>
-     <p>Send each person’s CAS. Within 48 hours: every fund against its index and the funds it competes with, every purchase sorted for tax, and what to change, if anything, in what order and on what dates. Then a call.</p>
-     {btn_wa}
-    </div>
-    <ul class="ax-covers">
-     <li><b>You, your spouse, your parents, your children</b><span>Every fund each of you holds, across every fund house.</span></li>
-     <li><b>Each fund against its index and its peers</b><span>From the same fund records this site publishes every weekday.</span></li>
-     <li><b>Each purchase, for tax</b><span>What is long-term, what isn’t yet, and the date that changes. Each person’s own slab and allowance.</span></li>
-     <li><b>What to do, in order</b><span>Dated steps with the tax on each, so nothing is redeemed on the wrong day.</span></li>
-     <li><b>Family abroad</b><span>Their Indian funds are covered too, with the TDS fund houses deduct on redemptions.</span></li>
-    </ul>
-   </div>
-  </article>
+<section class="ax-ruled" aria-labelledby="ax-offer-h">
+ <div class="ax-wrap ax-split">
+  <div class="ax-split-head">
+   <h2 id="ax-offer-h">One review, for the whole family</h2>
+   <p class="ax-lede">A chartered accountant reads every fund your family holds, and the tax on it, and writes down what he finds. Within 48 hours of your CAS, then a call. It is free.</p>
+   {btn_wa}
+  </div>
+  <dl class="ax-covers">
+   <div><dt>You, your spouse, your parents, your children</dt><dd>Every fund each of you holds, across every fund house, in one written review.</dd></div>
+   <div><dt>Each fund against its index and its peers</dt><dd>From the same fund records this site publishes every weekday.</dd></div>
+   <div><dt>Each purchase, for tax</dt><dd>What is long-term, what isn’t yet, and the date that changes. Each person’s own slab and allowance.</dd></div>
+   <div><dt>What to do, in order</dt><dd>Dated steps with the tax on each, so nothing is redeemed on the wrong day.</dd></div>
+   <div><dt>Family abroad</dt><dd>Their Indian funds are covered too, with the TDS fund houses deduct on redemptions.</dd></div>
+  </dl>
  </div>
 </section>
 
 <section class="ax-ruled" aria-labelledby="ax-how-h">
  <div class="ax-wrap">
-  <div class="ax-sec-head"><h2 id="ax-how-h">Three steps</h2><p>Nothing to fill in, nothing to sign.</p></div>
+  <div class="ax-sec-head"><h2 id="ax-how-h">Three steps</h2><p class="ax-lede">Nothing to fill in, nothing to sign.</p></div>
   <ol class="ax-steps">
-   <li class="ax-step"><span class="ax-n">1</span><h3>Send each CAS</h3><p>Each family member requests their Consolidated Account Statement from CAMS or KFintech. It arrives by email in minutes; forward it to us on WhatsApp or email, with the password in a separate message.</p><p class="ax-small"><a href="/invest/portfolio-review/#how-to-get-a-cas">How to get a CAS</a></p></li>
-   <li class="ax-step"><span class="ax-n">2</span><h3>A written review within 48 hours</h3><p>Every fund against its index and the funds it competes with. Every purchase sorted for tax: what is long-term, what isn’t yet, and when that changes.</p></li>
-   <li class="ax-step"><span class="ax-n">3</span><h3>Then a call</h3><p>About 30 minutes, at a time that suits you. We go through the review, answer your questions, and agree what, if anything, to change and when.</p></li>
+   <li class="ax-step"><span class="ax-n" aria-hidden="true">1</span><h3>Send each CAS</h3><p>Each family member requests their Consolidated Account Statement from CAMS or KFintech. It arrives by email in minutes; forward it to us on WhatsApp or email, with the password in a separate message.</p><p class="ax-small"><a href="/invest/portfolio-review/#how-to-get-a-cas">How to get a CAS</a></p></li>
+   <li class="ax-step"><span class="ax-n" aria-hidden="true">2</span><h3>A written review within 48 hours</h3><p>Every fund against its index and the funds it competes with. Every purchase sorted for tax: what is long-term, what isn’t yet, and when that changes.</p></li>
+   <li class="ax-step"><span class="ax-n" aria-hidden="true">3</span><h3>Then a call</h3><p>About 30 minutes, at a time that suits you. We go through the review, answer your questions, and agree what, if anything, to change and when.</p></li>
   </ol>
  </div>
 </section>
 
-<section class="ax-ruled" aria-labelledby="ax-tax-h">
- <div class="ax-wrap ax-tax-grid">
-  <div>
-   <h2 id="ax-tax-h">The fund is half the question. The tax is the other half.</h2>
-   <div class="ax-lede-box ax-mt"><p class="ax-lede">The right change made on the wrong date can cost more than it gains. Because a chartered accountant does the review, the tax comes worked out.</p></div>
-   <ul class="ax-worklist">
-    <li><b>Old or new regime</b><span>Checked against each person’s own income and deductions.</span></li>
-    <li><b>The {inr(tx['allow'])} allowance</b><span>Long-term gains on equity funds are tax-free up to {inr(tx['allow'])} a person each tax year. Unused, it lapses on 31 March.</span></li>
-    <li><b>Which units, and when</b><span>The date each purchase turns long-term (after 12 months for equity funds), and when exit loads end.</span></li>
-    <li><b>Advance tax</b><span>Gains you intend to book are built into your instalments, so there is no interest to pay later.</span></li>
-   </ul>
-  </div>
-  <figure class="ax-sheet ax-comp">
-   <div class="ax-sheet-head"><span class="ax-t">Computation: taking {inr(REDEEM)} out of one equity fund</span><span class="ax-ref">Illustration</span></div>
-   <div class="ax-sheet-body">
-    <div class="ax-line"><span>Gain in the units being redeemed</span><span class="ax-amt">{inr(GAIN_LT + GAIN_ST)}</span><span class="ax-sub">{inr(GAIN_LT)} on units held over a year; {inr(GAIN_ST)} on units bought on {dmy(NEW_UNITS_BOUGHT)}</span></div>
-    <div class="ax-opt"><p class="ax-opt-h"><span>A. Redeem everything today</span><span class="ax-amt">{inr(tx['a'])}</span></p><p>{inr(GAIN_ST)} short-term at {tx['st'] * 100:g}% ({inr(tx['a_st'])}), plus {inr(GAIN_LT - tx['allow'])} long-term at {tx['lt'] * 100:g}% after the allowance ({inr(tx['a_lt'])}).</p></div>
-    <div class="ax-opt"><p class="ax-opt-h"><span>B. Wait until {dmy(tx['lt_from'])}</span><span class="ax-amt">{inr(tx['b'])}</span></p><p>All {inr(GAIN_LT + GAIN_ST)} is long-term by then: {inr(GAIN_LT + GAIN_ST - tx['allow'])} taxed at {tx['lt'] * 100:g}% after the allowance.</p></div>
-    <div class="ax-opt ax-win"><p class="ax-opt-h"><span>C. Split it across 31 March</span><span class="ax-amt">{inr(tx['c'])}</span></p><p>{tax_c}</p><span class="ax-dbl" aria-hidden="true"></span></div>
-    <p class="ax-note ax-tilt">Same fund, same money. {inr(tx['saving'])} less tax.</p>
-    <p class="ax-foot">Assumes no other equity gains in either year. Before surcharge and 4% cess; option A would usually also pay an exit load on the newer units. Rates for tax year {TAX_YEAR} under {TAX_ACT}.</p>
+<section class="ax-ruled ax-tax" aria-labelledby="ax-tax-h">
+ <div class="ax-wrap">
+  <div class="ax-tax-grid">
+   <div class="ax-tax-main">
+    <h2 id="ax-tax-h">The fund is half the question. The tax is the other half.</h2>
+    <p class="ax-lede">The right change made on the wrong date can cost more than it gains. Because a chartered accountant does the review, the tax comes worked out.</p>
+    <ul class="ax-worklist">
+     <li><b>Old or new regime</b><span>Checked against each person’s own income and deductions.</span></li>
+     <li><b>The {inr(tx['allow'])} allowance</b><span>Long-term gains on equity funds are tax-free up to {inr(tx['allow'])} a person each tax year. Unused, it lapses on 31 March.</span></li>
+     <li><b>Which units, and when</b><span>The date each purchase turns long-term (after 12 months for equity funds), and when exit loads end.</span></li>
+     <li><b>Advance tax</b><span>Gains you intend to book are built into your instalments, so there is no interest to pay later.</span></li>
+    </ul>
    </div>
-  </figure>
+   <figure class="ax-paper ax-comp">
+    {guilloche("ax-g2")}
+    <div class="ax-paper-head"><span class="ax-paper-title">Computation: taking {inr(REDEEM)} out of one equity fund</span><span class="ax-ref">Illustration</span></div>
+    <div class="ax-paper-body">
+     <div class="ax-line"><span>Gain in the units being redeemed</span><span class="ax-amt">{inr(GAIN_LT + GAIN_ST)}</span><span class="ax-sub">{inr(GAIN_LT)} on units held over a year; {inr(GAIN_ST)} on units bought on {dmy(NEW_UNITS_BOUGHT)}</span></div>
+     <div class="ax-opt"><p class="ax-opt-h"><span>A. Redeem everything today</span><span class="ax-amt">{inr(tx['a'])}</span></p><p>{inr(GAIN_ST)} short-term at {tx['st'] * 100:g}% ({inr(tx['a_st'])}), plus {inr(GAIN_LT - tx['allow'])} long-term at {tx['lt'] * 100:g}% after the allowance ({inr(tx['a_lt'])}).</p></div>
+     <div class="ax-opt"><p class="ax-opt-h"><span>B. Wait until {dmy(tx['lt_from'])}</span><span class="ax-amt">{inr(tx['b'])}</span></p><p>All {inr(GAIN_LT + GAIN_ST)} is long-term by then: {inr(GAIN_LT + GAIN_ST - tx['allow'])} taxed at {tx['lt'] * 100:g}% after the allowance.</p></div>
+     <div class="ax-opt ax-win"><p class="ax-opt-h"><span>C. Split it across 31 March</span><span class="ax-amt">{inr(tx['c'])}<span class="ax-dbl" aria-hidden="true"></span></span></p><p>{tax_c}</p></div>
+     <p class="ax-note ax-tilt">Same fund, same money. {inr(tx['saving'])} less tax.</p>
+     <p class="ax-foot">Assumes no other equity gains in either year. Before surcharge and 4% cess; option A would usually also pay an exit load on the newer units. Rates for tax year {TAX_YEAR} under {TAX_ACT}.</p>
+    </div>
+   </figure>
+  </div>
  </div>
 </section>
 
-<section class="ax-evidence" aria-labelledby="ax-ev-h">
+<section class="ax-ruled ax-evidence" aria-labelledby="ax-ev-h">
  <div class="ax-wrap ax-ev-grid">
   <div>
-   <span class="ax-bignum" aria-hidden="true">{ev['pct']}%<span class="ax-dbl" aria-hidden="true"></span></span>
+   <p class="ax-figure"><span class="ax-bignum">{ev['pct']}%</span><span class="ax-figure-cap">of actively managed equity funds returned less than their own index over three years</span></p>
    <h2 id="ax-ev-h">{ev_h}</h2>
-   <div class="ax-lede-box ax-mt"><p class="ax-lede">Of {ev['n']:,} actively managed equity funds (Regular plans) rated with a three-year record, {ev['behind']:,}, or {ev['pct']}%, returned less than their own index over the last three years. {med_txt}</p></div>
+   <p class="ax-lede">Of {ev['n']:,} actively managed equity funds (Regular plans) rated with a three-year record, {ev['behind']:,}, or {ev['pct']}%, returned less than their own index over the last three years. {med_txt}</p>
    <p class="ax-note ax-tilt">A past record, not a forecast.</p>
   </div>
-  <div>
+  <div class="ax-ev-fig">
    <div class="ax-units" role="img" aria-label="{ev['n']:,} squares, one per fund; {ev['behind']:,} are marked as behind their index over three years">{units}</div>
    <div class="ax-legend"><span><i class="t"></i>Behind its index: {ev['behind']:,}</span><span><i></i>Ahead of or level with its index: {ev['ahead']:,}</span></div>
    <p class="ax-small ax-muted">One square per fund, ordered from furthest behind its index to furthest ahead. Returns after each fund’s expenses, against its Total Return Index, three years to {dmy(asof)}. <a href="/method/">How we measure</a>.</p>
@@ -370,26 +411,24 @@ def render(B, funds, founders):
  </div>
 </section>
 
-<section aria-labelledby="ax-who-h">
- <div class="ax-wrap ax-founder">
-  {portrait(e(name), "ax-portrait")}
+<section class="ax-ruled" aria-label="Who reads your review, and how Aeterna is paid">
+ <div class="ax-wrap ax-who-grid">
   <div class="ax-letter">
-   <h2 id="ax-who-h" class="ax-eyebrow">Who reads your review</h2>
    <blockquote><p>“Most portfolios I see hold good funds bought for good reasons, and tax nobody planned. I look at both together, because that’s where a family’s money quietly gains or loses.”</p></blockquote>
-   <p class="ax-sig">{e(name)}</p>
-   <p class="ax-role">{e(role)}. Co-founder of {e(O['name'])} (AMFI-registered Mutual Fund Distributor, {O['arn']}){f' with {e(co_name)}, {e(co_role)}' if co_name else ''}. <a href="{linkedin}" target="_blank" rel="noopener">LinkedIn profile</a></p>
-   <div class="ax-paid">
-    <h3>How Aeterna is paid</h3>
-    <p>The review is free. If you invest through us in Regular plans, the fund house pays us a trail commission, which is already included in the fund’s expense ratio. You pay no separate fee, now or later. <a href="/disclosures/#commission">Commission we earn</a></p>
-   </div>
-   <a class="ax-textlink" href="/about/">About Aeterna</a>
+   {byline}
+   <p class="ax-role">Co-founder of {e(O['name'])}{f' with {e(co_name)}, {e(co_role)}' if co_name else ''}. <a href="{linkedin}" target="_blank" rel="noopener">LinkedIn profile</a></p>
+  </div>
+  <div class="ax-paid">
+   <h2>How Aeterna is paid</h2>
+   <p>The review is free. If you invest through us in Regular plans, the fund house pays us a trail commission, which is already included in the fund’s expense ratio. You pay no separate fee, now or later.</p>
+   <p class="ax-paid-links"><a href="/disclosures/#commission">Commission we earn</a><a href="/about/">About Aeterna</a></p>
   </div>
  </div>
 </section>
 
 <section class="ax-ruled" aria-labelledby="ax-faq-h">
- <div class="ax-wrap">
-  <div class="ax-sec-head"><h2 id="ax-faq-h">Questions people ask first</h2></div>
+ <div class="ax-wrap ax-split">
+  <div class="ax-split-head"><h2 id="ax-faq-h">Questions people ask first</h2></div>
   <div class="ax-faq">{faq_html}</div>
  </div>
 </section>
@@ -398,7 +437,7 @@ def render(B, funds, founders):
  <div class="ax-wrap ax-book-grid">
   <div>
    <h2 id="ax-book-h">Book your free review</h2>
-   <div class="ax-lede-box ax-mt"><p class="ax-lede">Tell us where to reach you. We’ll message you on WhatsApp within one working day to fix a time and explain how to send the CAS.</p></div>
+   <p class="ax-lede">Tell us where to reach you. We’ll message you on WhatsApp within one working day to fix a time and explain how to send the CAS.</p>
    <ul class="ax-plain">
     <li>Free: the written review and the call</li>
     <li>A chartered accountant works through the tax</li>
@@ -410,7 +449,7 @@ def render(B, funds, founders):
    <p class="ax-small ax-muted">Takes under a minute.</p>
    <form class="ax-form" id="axBook" data-wa="{B.WA}" novalidate>
     <div class="ax-field ax-full"><label for="ax-name">Your name</label><input id="ax-name" name="name" autocomplete="name" required></div>
-    <div class="ax-field"><label for="ax-phone">Mobile number</label><input id="ax-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" pattern="\+?[0-9 ]{{10,16}}" required><div class="ax-hint">We’ll WhatsApp you on this number.</div></div>
+    <div class="ax-field"><label for="ax-phone">Mobile number</label><input id="ax-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" pattern="\\+?[0-9 ]{{10,16}}" required><div class="ax-hint">We’ll WhatsApp you on this number.</div></div>
     <div class="ax-field"><label for="ax-city">City</label><input id="ax-city" name="city" autocomplete="address-level2"></div>
     <div class="ax-field ax-full"><label for="ax-size">Roughly how much is in mutual funds, across the family?</label>
      <select id="ax-size" name="size"><option value="">Choose a range</option><option>Under ₹10 lakh</option><option>₹10 lakh to ₹25 lakh</option><option>₹25 lakh to ₹50 lakh</option><option>₹50 lakh to ₹1 crore</option><option>Over ₹1 crore</option><option>Not sure</option></select></div>
@@ -418,7 +457,7 @@ def render(B, funds, founders):
     <div class="ax-hp" aria-hidden="true"><label for="ax-website">Leave this empty</label><input id="ax-website" name="website" tabindex="-1" autocomplete="off"></div>
     <div class="ax-full"><button class="ax-btn ax-primary" type="submit">Request a call back</button></div>
     <div class="ax-full ax-or">or</div>
-    <div class="ax-full"><a class="ax-btn ax-quiet" href="{wa}" target="_blank" rel="noopener">{ICO_WA}WhatsApp us: {e(phone)}</a></div>
+    <div class="ax-full"><a class="ax-btn ax-quiet" href="{wa}" target="_blank" rel="noopener">{ICO_WA}<span>WhatsApp us: <span class="ax-nw">{e(phone)}</span></span></a></div>
     <p class="ax-full ax-small ax-muted">We use these details only to arrange your review. See our <a href="/privacy/">privacy policy</a>.</p>
    </form>
    <div class="ax-done" role="status" tabindex="-1" hidden><p><b>Thank you<span data-n></span>.</b> <span data-msg></span></p></div>

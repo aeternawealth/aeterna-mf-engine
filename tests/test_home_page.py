@@ -71,3 +71,12 @@ def test_copy_rules_and_no_placeholders():
     assert "tax year 2026-27 under the Income-tax Act, 2025" in text
     assert "not a forecast" in text
     assert "/disclosures/#commission" in view
+
+
+def test_founder_is_a_byline_only_and_the_review_carries_the_seal(monkeypatch):
+    view, _, _, _ = HP.render(B, universe(), FOUNDERS)
+    assert "portrait" not in view and view.count('class="ax-avatar ax-mono"') == 2        # hero byline and the signed note
+    assert 'class="ax-seal"' in view and "AETERNA WEALTH PRIVATE LIMITED · ARN-317889" in view
+    assert view.count("M0 0H137V43H43V137H0Z") >= 2                                         # the mark, on the review's letterhead and in the seal
+    monkeypatch.setattr(HP, "FOUNDER_PHOTO", "founder.jpg")
+    assert 'src="/founder.jpg" alt="Harshit Aggarwal" width="44" height="44"' in HP.avatar("Harshit Aggarwal")

@@ -925,7 +925,10 @@ def main():
             shutil.copy(S / icon, DIST / icon)
     if (S / "og.png").exists():
         shutil.copy(S / "og.png", DIST / "og.png")
-    for g in ("rosette.svg",):   # the engraved rosette behind the home hero
+    import home_page as _HP
+    for g in ("rosette.svg", _HP.FOUNDER_PHOTO):   # the engraved rosette on the home page; the founder's byline photo, once there is one
+        if not g:
+            continue
         if (S / g).exists():
             shutil.copy(S / g, DIST / g)
 
@@ -1436,8 +1439,7 @@ def main():
     app_body = app_body[:_f0] + footer() + app_body[_f1:]   # one footer for every page
     _h = app_body.index('<div class="regstrip">')   # the app's font preloads and stylesheet belong in <head>, not the top of <body>
     app_head, app_body = app_body[:_h], app_body[_h:]
-    home_fonts = "".join(f'<link rel="preload" href="/fonts/{n}.v2.woff2" as="font" type="font/woff2" crossorigin>'
-                         for n in ("martel-800-latin", "mukta-400-latin", "mukta-600-latin"))
+    home_fonts = '<link rel="preload" href="/fonts/kalam-400-latin.v2.woff2" as="font" type="font/woff2" crossorigin>'   # the pen, on the hero's sample review
     index = ('<!doctype html>\n<html lang="en-IN" data-theme="light"><head>'
              + head(HOME_TITLE, home_desc, "/", (ORG_LD, site_ld, home_faq))
              + home_fonts

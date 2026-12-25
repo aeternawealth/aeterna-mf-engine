@@ -3,3 +3,4 @@ casparser>=1.5
 openpyxl>=3.1
 PyYAML>=6
 pytest>=8
+cryptography>=42                 # run_family.py --lock

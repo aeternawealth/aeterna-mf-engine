@@ -28,11 +28,11 @@ def slab_sections():
 
 
 COMMON = [
-    ("Rebate", "New regime: no tax if taxable income is up to ₹12 lakh (rebate up to ₹60,000), with relief just above it. Old regime: no tax up to ₹5 lakh (rebate up to ₹12,500). Residents only. In the new regime the rebate does not cover tax on capital gains at special rates; in the old regime it covers all but the 12.5% tax on equity funds and listed shares."),
+    ("Rebate", "New regime: no tax if taxable income is up to ₹12 lakh (rebate up to ₹60,000), with relief just above it. Old regime: no tax up to ₹5 lakh (rebate up to ₹12,500). Residents only. In the new regime the rebate does not cover tax on capital gains at special rates; in the old regime it covers all but the 12.5% tax on equity funds and listed shares. We count those gains towards the ₹12 lakh, as the Act is worded; the tax department's return utility for 2025-26 did not, so your final tax can be lower."),
     ("Standard deduction", "₹75,000 in the new regime, ₹50,000 in the old, for salaried people and pensioners."),
     ("Surcharge", "10% of the tax above ₹50 lakh of income, 15% above ₹1 crore, 25% above ₹2 crore, and 37% above ₹5 crore in the old regime only (the new regime stops at 25%). The 25% and 37% lines count only income other than dividends and capital gains taxed at 12.5% or 20%, and the surcharge on the tax on those never exceeds 15%. Marginal relief applies at each step."),
     ("Cess", "4% health and education cess on the tax and surcharge."),
-    ("Capital gains", "Equity funds and listed shares: 20% short term, 12.5% long term above ₹1.25 lakh a year. Other long-term gains: 12.5% without indexation. Debt funds purchased from April 2023: your slab rate."),
+    ("Capital gains", "Equity funds and listed shares: 20% short term, 12.5% long term above ₹1.25 lakh a year, counted after any unused basic exemption. Other long-term gains: 12.5% without indexation. Debt funds purchased from April 2023: your slab rate."),
 ]
 
 FAQ = [

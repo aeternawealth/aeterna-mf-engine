@@ -179,11 +179,12 @@ def changes(funds):
 
     def letters(p):
         with open(p / "rankings.csv", encoding="utf-8") as fh:
-            return {int(float(r["code"])): r["tier"] for r in csv.DictReader(fh) if r.get("tier") in RATED}
-    was, by = letters(runs[-2]), {f["code"]: f for f in funds if f.get("tier") in RATED}
+            rows = list(csv.DictReader(fh))
+        return {int(float(r["code"])): r["tier"] for r in rows if r.get("tier") in RATED}, (rows[0].get("as_of") or "")[:10] if rows else ""
+    (was, before), (_, day), by = letters(runs[-2]), letters(runs[-1]), {f["code"]: f for f in funds if f.get("tier") in RATED}
     both = [c for c in by if c in was]
     rows = [(by[c], was[c], by[c]["tier"]) for c in both if was[c] != by[c]["tier"]]
-    return {"month": runs[-1].name, "before": runs[-2].name, "both": len(both), "rows": rows, "was": was}
+    return {"month": runs[-1].name, "before": runs[-2].name, "day": day, "day_before": before, "both": len(both), "rows": rows, "was": was}
 
 
 _BAND = {"top 10%": "top tenth", "bottom 10%": "bottom tenth"}

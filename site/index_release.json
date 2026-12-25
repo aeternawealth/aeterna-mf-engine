@@ -1,0 +1,4 @@
+{
+ "note": "Addresses under /mutual-funds/ that may appear in search results and the sitemap although their page type is held back (fund pages, and kinds of fund without a reading written by hand in site/sections/_fund_kinds.py). Release in batches of 50 to 100, funds with the most data and demand first, once the earlier batch is indexed (seo-programmatic skill). Empty at launch.",
+ "pages": []
+}

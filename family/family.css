@@ -10,6 +10,7 @@ container-type:inline-size;color-scheme:only light;background:var(--fp-paper);co
 .fp a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em;white-space:nowrap}
 .fp h1,.fp h2,.fp h3,.fp h4{font-family:var(--fp-sans);font-weight:560;font-stretch:96%;letter-spacing:-.022em;text-wrap:balance;color:inherit}
 .fp-in{max-width:1280px;margin:0 auto;padding:0 var(--fp-gut)}
+.fp h1,.fp h2,.fp dt,.fp th,.fp-st,.fp-rows span{overflow-wrap:anywhere}
 .fp .fp-nb,.fp-n{white-space:nowrap}
 .fp .fp-small{font-size:15px;line-height:1.5;color:var(--fp-ink2);max-width:46em}
 .fp .fp-lead2{font:400 20px/1.45 var(--fp-serif);margin-top:16px;max-width:27em}
@@ -34,7 +35,7 @@ container-type:inline-size;color-scheme:only light;background:var(--fp-paper);co
 .fp-todo>p{margin-top:12px!important}
 .fp-todo .fp-d{border-color:var(--fp-onl)}
 .fp-todo .fp-d summary::after{border-color:var(--fp-on)}
-.fp-todo .fp-d summary small,.fp .fp-todo .fp-as{color:var(--fp-on2)}
+.fp-todo .fp-d summary small,.fp .fp-todo .fp-db .fp-as{color:var(--fp-on2)}
 .fp-todo .fp-rows li{border-color:var(--fp-onl)}
 .fp-todo .fp-st{font-weight:500}
 .fp-next p{margin-top:12px!important}
@@ -68,6 +69,7 @@ container-type:inline-size;color-scheme:only light;background:var(--fp-paper);co
 .fp .fp-db .fp-as{font-size:15px;color:var(--fp-ink2)}
 .fp-rows li{display:flex;justify-content:space-between;gap:4px 24px;padding:8px 0;border-bottom:1px solid var(--fp-line2);font-size:16px;line-height:1.4}
 .fp-rows b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums;max-width:60%}
+.fp-db>.fp-rows:last-child li:last-child,.fp-dl>div:last-child,.fp-un li:last-child,.fp-db>.fp-ahead li:last-child,.fp-more .fp-fs>li:last-child .fp-d{border-bottom:0}
 .fp-rows small{display:block;font-size:15px;color:var(--fp-ink2)}
 .fp .fp-sum{display:flex;justify-content:space-between;gap:4px 24px;padding:12px 0;border-top:1px solid var(--fp-ink);font-weight:600}
 .fp-sum b{font-weight:600;font-variant-numeric:tabular-nums}
@@ -250,7 +252,7 @@ container-type:inline-size;color-scheme:only light;background:var(--fp-paper);co
  .fp-un li{padding:2.5px 0}
  .fp .fp-sum{padding:4px 0}
  .fp .fp-grew p{margin-top:5px}
- .fp-ahead li{padding:2.5px 0;grid-template-columns:62px minmax(0,1fr) auto;gap:2px 8px;font-size:9pt}
+ .fp-ahead li{padding:2.5px 0;grid-template-columns:66px minmax(0,1fr) auto;gap:2px 8px;font-size:9pt}
  .fp-pile{grid-template-columns:minmax(0,1fr) 36px 165px;zoom:.64}
  .fp .fp-pile .fp-labels li{font-size:12pt;line-height:1.12}
  .fp-key{margin-top:6px!important;gap:1px 12px}

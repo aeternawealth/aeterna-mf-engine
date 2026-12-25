@@ -434,7 +434,7 @@ def _idle(fam, mk):
         want = sum(g.amount for g in gs)
         title = f"[[{inr(x)}]] is not needed this year. {_cap(joined([_low(g.name) for g in gs]))} of {inr(want)} {'comes' if len(gs) == 1 and not gs[0].name.lower().endswith('s') else 'come'} in {month_year(gs[0].when)}."
         due = [i for i in fam.items if i.matures and fam.on <= i.matures <= gs[-1].when and i.value and i.block == "money" and not fam.own(i)]
-        back = sum(i.value for i in due)
+        back = sum(i.maturity_value or i.value for i in due)
         more = f" Another {inr(back)} matures before then." if back else ""
         short = want - x - back
         why += more + (f" That would still leave {_low(gs[0].name)} {inr(short)} short." if short > 0 else f" Together that covers {_low(gs[0].name)}.")

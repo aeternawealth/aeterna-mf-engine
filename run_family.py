@@ -71,7 +71,7 @@ Arvind,loan,Home loan,3200000,30 Nov 2026,,8.4,5 Jun 2034,,5 Jan 2027,45000,,,St
 
 def ask_passphrase(known) -> str | None:
     """typed twice, or made by us and shown once. Never an argument, never written anywhere"""
-    from family.lock import make_passphrase, spaced, tidy, weakness
+    from family.lock import LONGEST, make_passphrase, spaced, tidy, weakness
     pw = getpass.getpass("Passphrase for the family (leave empty and we make one): ")
     if not tidy(pw):
         pw = make_passphrase()
@@ -82,6 +82,9 @@ def ask_passphrase(known) -> str | None:
         return None
     if tidy(getpass.getpass("Once more: ")) != tidy(pw):
         print("The two did not match. Nothing was written.", file=sys.stderr)
+        return None
+    if len(spaced(pw)) > LONGEST:
+        print(f"That is over {LONGEST} characters, and some PDF readers cannot take more. Use a shorter one.", file=sys.stderr)
         return None
     print(f'In a PDF reader, type it in small letters, exactly as: {spaced(pw)}')
     return pw

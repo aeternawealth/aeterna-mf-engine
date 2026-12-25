@@ -361,7 +361,7 @@ def events(fam) -> list:
             out.append((d, f"{p.name} turns 18. The folios need {p.name}’s own PAN and KYC, and instalments stop until then.", None, "note"))
     for m in fam.months:
         y, n = m.year, m.year + 1
-        for mm, d, t in ((3, 15, f"Advance tax for {y - 1}-{str(y)[2:]}, last part."), (3, 31, f"Tax year {y - 1}-{str(y)[2:]} closes, and its gain room with it."),
+        for mm, d, t in ((3, 15, f"Advance tax for {y - 1}-{str(y)[2:]}, last part."), (3, 31, f"Tax year {y - 1}-{str(y)[2:]} and its gain room close."),
                          (6, 15, f"Advance tax for {y}-{str(n)[2:]}, first part."), (7, 31, f"Tax return for {y - 1}-{str(y)[2:]}, without business income."),
                          (8, 31, f"Tax return for {y - 1}-{str(y)[2:]}, business, no audit."),
                          (9, 15, f"Advance tax for {y}-{str(n)[2:]}, second part."), (12, 15, f"Advance tax for {y}-{str(n)[2:]}, third part."),

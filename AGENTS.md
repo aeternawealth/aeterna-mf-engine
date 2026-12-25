@@ -186,17 +186,23 @@ and rebalance plan out (`clients/<name>/review_<date>.html`, plus lot-level tax 
 
 ## Family page (December 2026)
 
-`run_family.py` + `family/`: everything one family holds on one private page, prepared by our team and sent as a file locked with a
-passphrase. No login, no server, no upload. How to run it: `docs/family_page.md`.
+`run_family.py` + `family/`: what one family has and owes, what needs doing, and what to do if one of them is not here, on one
+private page. Our team prepares it; the family gets a password-protected PDF, and the same page as a locked HTML file. No login,
+no server, no upload. How to run it and why it is built this way: `docs/family_page.md`.
 
-- Statements are read by `rebalance/cas.py`, fund marks come from `rebalance.plan.judge` and `pick_held`, tax rules from
-  `rebalance/config.py`. Do not write a second set of rules.
-- An unknown figure is shown as unknown and named; it is never counted as 0. A finding needs a figure from the page behind it.
-- PANs are removed and account numbers cut to four digits on reading. `clients/` stays out of git; the passphrase is never an argument,
-  never stored.
-- The page makes no outside request. `family/sample/` is invented; keep real funds, companies and people out of it.
-- After any change: `python run_family.py --sample`, then `python -m pytest tests/test_family.py`.
-- Parts adapted from Chavanni (MIT): see `THIRD_PARTY_NOTICES.md`.
+- Statements are read by `rebalance/cas.py`, fund marks come from `rebalance.plan.judge`, tax rules from `rebalance/config.py` and
+  `rebalance/tax.py`. Do not write a second set of rules.
+- It is a record, not a pitch: funds are marked Keep or Review only, and nothing on it says where new money should go.
+- An unknown figure is shown as unknown and named; it is never counted as 0. Until loans and the home have been spoken about, the
+  total is called "Investments we have seen". A finding needs a figure from the page behind it. No rule that rests only on press
+  reports is printed as fact.
+- PANs are removed and account numbers cut to four digits on reading. Files are written only in a folder git ignores (`clients/`),
+  readable only by the person who ran the tool. The passphrase is never an argument, never stored, and weak ones are refused.
+- The page makes no outside request. `family/sample/` is invented; keep real funds, companies and people out of it, and no value
+  in it dated later than the day it is made.
+- After any change: `python run_family.py --sample`, then `python -m pytest tests/test_family.py`. Keep it to 8 phone screens folded
+  and 6 A4 pages for the sample.
+- Parts adapted from Chavanni (MIT), and the EFF word list: see `THIRD_PARTY_NOTICES.md`.
 
 ## Site messaging (owner's direction, 13 Nov 2026)
 

@@ -337,8 +337,19 @@ def test_locked_file_gives_nothing_away(fam):
 
 def test_made_passphrases():
     ps = {K.make_passphrase() for _ in range(200)}
-    assert len(set(K.word_list())) == 7776 and 7776 ** K.WORDS > 2 ** 60 > 7776 ** (K.WORDS - 1)
-    assert len(ps) == 200 and all(len(p.split()) == K.WORDS and set(p.split()) <= set(K.word_list()) and K.weakness(p) is None for p in ps)
+    # how many different passphrases there are, counted by word length: about 60 bits, and four words would not be enough
+    from collections import Counter
+    from math import log2
+    sizes, ways = Counter(len(w) for w in K.word_list() if "-" not in w), {0: 1}
+    for _ in range(K.WORDS):
+        nxt = Counter()
+        for a, n in ways.items():
+            for b, k in sizes.items():
+                nxt[a + b] += n * k
+        ways = nxt
+    bits = log2(sum(n for size, n in ways.items() if size + K.WORDS - 1 <= K.LONGEST))
+    assert len(set(K.word_list())) == 7776 and 59.5 < bits < 60 and 4 * log2(7776) < 52
+    assert len(ps) == 200 and all(len(p) <= K.LONGEST and len(p.split()) == K.WORDS and set(p.split()) <= set(K.word_list()) and K.weakness(p) is None for p in ps)
 
 
 @pytest.mark.parametrize("weak", ["Aeterna@2026", "12345678901234567890", "aaaa bbbb cccc dddd", "river river river river", "meera arvind rao family", "abcdefghijklmnopqrst",
@@ -641,3 +652,11 @@ def test_long_lists_are_cut_and_big_sums_fit(tmp_path):
     x = next(x for x in F.find(f) if x.key == "nominee")
     assert len(x.rows) == 7 and x.rows[-1][0] == "and 6 more"
     assert R.short(2_024_000_000) == "₹202.4\u00a0crore" and "₹202.4" in V.fragment(f)
+
+
+def test_the_blank_files_we_hand_out_load(tmp_path):
+    import run_family
+    (tmp_path / "family.yaml").write_text(run_family.EXAMPLE.replace("[meera_cas.pdf]", "[]"), encoding="utf-8")
+    (tmp_path / "other.csv").write_text(run_family.SHEET, encoding="utf-8")
+    f = S.load(tmp_path, on=D(2026, 12, 25), book=SampleBook())
+    assert len(f.items) == 5 and f.is_net_worth and "nan" not in V.fragment(f).lower().split()

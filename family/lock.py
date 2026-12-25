@@ -20,7 +20,8 @@ from functools import lru_cache
 from pathlib import Path
 
 ROUNDS = 600_000
-WORDS = 5                 # five of 7,776 words: 64.6 bits. Four would be 51.7, short of the 60 we want
+WORDS = 5                 # five of 7,776 words, kept to 32 characters: 59.8 bits. Four would be at most 51.7, short of the 60 we want
+LONGEST = 32              # some PDF readers look at no more than this many characters
 LEAST_WORDS = 4           # in a passphrase the family chooses itself
 PAD = 65_536
 _WEAK = set("password passphrase passcode aeterna wealth family login welcome letmein qwerty secret admin india money bank mutual fund one two three four five six "
@@ -51,7 +52,7 @@ def make_passphrase() -> str:
     """plain words that can be read out over the phone, chosen by the system's generator"""
     while True:
         got = " ".join(secrets.choice(word_list()) for _ in range(WORDS))
-        if "-" not in got and weakness(got) is None:
+        if "-" not in got and len(got) <= LONGEST and weakness(got) is None:
             return got
 
 
@@ -171,6 +172,7 @@ def encrypt_pdf(raw: bytes, passphrase: str) -> bytes:
     if why := weakness(passphrase):
         raise ValueError(why)
     w = PdfWriter(clone_from=PdfReader(io.BytesIO(raw)))
+    w.pdf_header = "%PDF-1.7"                # Chromium's file goes through as 1.3, too old to announce this encryption
     w.metadata = {"/Title": "A private page from Aeterna Wealth"}
     w.encrypt(user_password=spaced(passphrase), owner_password=tidy(passphrase), algorithm="AES-256")
     out = io.BytesIO()

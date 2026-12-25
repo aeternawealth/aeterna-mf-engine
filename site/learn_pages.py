@@ -168,7 +168,7 @@ def guides(d, f):
             ("The rates", ["ul", ["Equity funds (65%+ in Indian equity), held more than 12 months: 12.5% on gains above ₹1.25 lakh a year.",
                                   "Equity funds held 12 months or less: 20%.",
                                   "Debt funds bought from 1 April 2023: slab rate, no indexation.",
-                                  "Hybrid funds: taxed as equity or debt depending on their equity share.",
+                                  "Hybrid funds: taxed as equity or debt if they hold enough of either. Hybrid and gold funds that are neither: slab rate up to 24 months, 12.5% after that.",
                                   "A 4% health and education cess applies on top; surcharge for high incomes."]]),
             ("Five legal ways to pay less", ["ul", [f"Harvest the ₹1.25 lakh exemption every year: sell units with that much long-term gain and reinvest. That saves up to ₹{harvest:,.0f} a year, more for a family where each member has their own exemption.",
                                                    "Set off losses: short-term losses against any capital gains, long-term losses only against long-term gains. Carry unused losses forward for 8 years by filing on time.",

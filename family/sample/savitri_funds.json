@@ -3,7 +3,7 @@
  "cas_type": "SUMMARY",
  "statement_period": {
   "from": "01-Jan-1990",
-  "to": "31-Dec-2026"
+  "to": "30-Nov-2026"
  },
  "investor_info": {
   "name": "Savitri Rao",
@@ -31,7 +31,7 @@
      "close": 5500.0,
      "close_calculated": 5500.0,
      "valuation": {
-      "date": "2026-12-31",
+      "date": "2026-11-30",
       "nav": 100.0,
       "cost": 380000.0,
       "value": 550000

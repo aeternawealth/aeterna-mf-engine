@@ -64,6 +64,18 @@ def words(fig: Figure) -> str:
     return ("at least " if fig.state == INCOMPLETE else "") + inr(fig.value)
 
 
+def short(v) -> str:
+    """₹4.86 crore, ₹32 lakh, ₹45,000: for a first look, never for a sum"""
+    a = abs(v)
+    if a < 1e5:
+        return inr(v)
+    x, u = (a / 1e7, "crore") if a >= 0.9995e7 else (a / 1e5, "lakh")
+    t = f"{x:.2f}" if u == "crore" else f"{x:.1f}"
+    if x >= 1000:
+        t = inr(x)[1:]
+    return f"{'-' if v < 0 else ''}₹{t.rstrip('0').rstrip('.') if '.' in t else t}\u00a0{u}"
+
+
 def long_date(d: date) -> str:
     return f"{d.day} {MONTHS[d.month - 1]} {d.year}"
 

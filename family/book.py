@@ -11,6 +11,21 @@ def _company(s) -> str:
     return re.sub(r"[^a-z0-9]+", " ", re.sub(r"\b(limited|ltd|the)\b", " ", str(s).lower())).strip()
 
 
+@lru_cache(maxsize=512)
+def _price_2018(code: int, day) -> float | None:
+    from datetime import datetime, timedelta
+    from urllib.request import urlopen
+    url = f"https://api.mfapi.in/mf/{code}?startDate={day - timedelta(days=10)}&endDate={day}"
+    try:
+        with urlopen(url, timeout=20) as r:
+            rows = json.load(r).get("data") or []
+        got = {datetime.strptime(x["date"], "%d-%m-%Y").date(): float(x["nav"]) for x in rows}
+        ok = [d for d in got if day - timedelta(days=10) <= d <= day]
+        return got[max(ok)] if ok else None
+    except Exception:
+        return None
+
+
 class EngineBook:
     """ratings (site/data/funds.json) and monthly portfolios (data/holdings/), read through rebalance.data"""
     made_up = False
@@ -33,8 +48,13 @@ class EngineBook:
         return self.D.as_of()
 
     def nav_2018(self, code):
+        """the price of 31 January 2018, from data/nav or, when that is not here, asked for once. Only the scheme's public
+        code leaves this computer. None when it cannot be had: the page then says which fund was left out"""
         from rebalance import config as C
-        return self.D.nav_on(code, C.TAX["equity"]["grandfather_date"]) if code else None
+        if not code:
+            return None
+        day = C.TAX["equity"]["grandfather_date"]
+        return self.D.nav_on(code, day) or _price_2018(int(code), day)
 
     @lru_cache(maxsize=1)
     def _names(self):

@@ -1,8 +1,8 @@
 {
  "file_type": "NSDL",
  "statement_period": {
-  "from": "01-Dec-2026",
-  "to": "31-Dec-2026"
+  "from": "01-Nov-2026",
+  "to": "30-Nov-2026"
  },
  "investor_info": {
   "name": "Meera Rao",
@@ -58,8 +58,8 @@
      "name": "Flexi Cap Fund 1",
      "isin": "",
      "amfi": null,
-     "balance": 14200.0,
-     "nav": 100.0,
+     "balance": 14199.998,
+     "nav": 100.000014,
      "value": 1420000,
      "avg_cost": null,
      "total_cost": 900000.0,

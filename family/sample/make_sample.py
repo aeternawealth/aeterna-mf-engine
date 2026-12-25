@@ -6,7 +6,8 @@ from datetime import date
 from pathlib import Path
 
 HERE = Path(__file__).parent
-END = date(2026, 12, 31)
+END = date(2026, 11, 30)
+LAST = date(2026, 6, 20)          # the made-up page before this one
 
 
 def isin(n):
@@ -45,7 +46,10 @@ def book():
             "companies": {isin(c): f"Company {c}" for c in range(1, 157)}}
 
 
-def scheme(name, value, flows, code, nominee=True, nav=100.0):
+THEN: dict = {}                   # what each fund holding was worth on LAST
+
+
+def scheme(name, value, flows, code, nominee="Meera Rao", nav=100.0):
     """flows: [(date, rupees)], negative = redeemed. The price grows at one steady rate, chosen so that what is left is
     worth `value` today."""
     yrs = [(END - d).days / 365 for d, _ in flows]
@@ -61,6 +65,8 @@ def scheme(name, value, flows, code, nominee=True, nav=100.0):
         cost += a if a > 0 else 0
         txs.append({"date": d.isoformat(), "description": "Purchase" if a > 0 else "Redemption", "amount": a, "units": u, "nav": round(p, 4), "balance": bal,
                     "type": "PURCHASE_SIP" if a > 0 else "REDEMPTION"})
+    t = (END - LAST).days / 365
+    THEN[name, value] = round(sum(x["units"] for x in txs if date.fromisoformat(x["date"]) <= LAST) * nav / (1 + g) ** t)
     lots, need = [(x["amount"], x["units"]) for x in txs if x["units"] > 0], -sum(x["units"] for x in txs if x["units"] < 0)
     left = 0.0
     for a, u in lots:
@@ -68,7 +74,7 @@ def scheme(name, value, flows, code, nominee=True, nav=100.0):
         need -= used
         left += a * (u - used) / u
     return {"scheme": name, "advisor": None, "rta_code": f"S{code}", "rta": "SAMPLE", "type": None, "isin": None, "amfi": None,
-            "nominees": ["On record"] if nominee else [], "open": 0, "close": bal, "close_calculated": bal,
+            "nominees": [nominee] if nominee else [], "open": 0, "close": bal, "close_calculated": bal,
             "valuation": {"date": END.isoformat(), "nav": round(value / bal, 6), "cost": round(left, 2), "value": value}, "transactions": txs}
 
 
@@ -77,7 +83,7 @@ def monthly(y, m, n, amt):
 
 
 def cas(name, folios, cas_type="DETAILED"):
-    return {"file_type": "CAMS", "cas_type": cas_type, "statement_period": {"from": "01-Jan-1990", "to": "31-Dec-2026"},
+    return {"file_type": "CAMS", "cas_type": cas_type, "statement_period": {"from": "01-Jan-1990", "to": "30-Nov-2026"},
             "investor_info": {"name": name, "email": "", "address": "", "mobile": ""}, "parse_warnings": [],
             "folios": [{"folio": f, "amc": "", "PAN": None, "schemes": [s]} for f, s in folios]}
 
@@ -86,24 +92,24 @@ def main():
     def put(n, d):
         (HERE / n).write_text(json.dumps(d, indent=1), encoding="utf-8")
     put("funds.json", book())
-    flexi = scheme("Flexi Cap Fund 1", 1_420_000, monthly(2021, 7, 60, 15_000), 1)
+    flexi = scheme("Flexi Cap Fund 1", 1_420_000, monthly(2021, 7, 60, 15_000), 1, "Arvind Rao")
     put("meera_funds.json", cas("Meera Rao", [
         ("50000014411", flexi),
-        ("50000027302", scheme("Flexi Cap Fund 1", 380_000, monthly(2023, 1, 30, 9_000), 1)),
-        ("50000036120", scheme("Large Cap Fund 2", 900_000, monthly(2021, 1, 48, 12_000) + monthly(2026, 1, 6, 15_000), 3)),
-        ("50000049955", scheme("Small Cap Fund 1", 520_000, monthly(2022, 4, 36, 9_500), 5))]))
+        ("50000027302", scheme("Flexi Cap Fund 1", 380_000, monthly(2023, 1, 30, 9_000), 1, "Arvind Rao")),
+        ("50000036120", scheme("Large Cap Fund 2", 900_000, monthly(2021, 1, 48, 12_000) + monthly(2026, 1, 6, 15_000), 3, "Arvind Rao")),
+        ("50000049955", scheme("Small Cap Fund 1", 520_000, monthly(2022, 4, 36, 9_500), 5, "Arvind Rao"))]))
     put("arvind_funds.json", cas("Arvind Rao", [
         ("50000053847", scheme("Mid Cap Fund 1", 1_160_000, monthly(2020, 6, 60, 12_000) + [(date(2026, 7, 15), -150_000)], 4)),
         ("50000061206", scheme("Large Cap Fund 1", 700_000, monthly(2021, 10, 48, 10_000), 2)),
         ("50000078834", scheme("Corporate Bond Fund 1", 1_000_000, [(date(2024, 2, 12), 820_000)], 9)),
         ("50000085519", scheme("Tax Saver Fund 1", 360_000, [(date(2022, 3, 21), 100_000), (date(2023, 3, 20), 75_000), (date(2025, 3, 24), 75_000)], 6)),
         ("50000099240", scheme("Liquid Fund 1", 400_000, [(date(2026, 4, 6), 382_000)], 10))]))
-    s = scheme("Balanced Advantage Fund 1", 550_000, [(date(2019, 1, 1), 380_000)], 8, nominee=False)
+    s = scheme("Balanced Advantage Fund 1", 550_000, [(date(2019, 1, 1), 380_000)], 8, nominee=None)
     s["transactions"] = []
     put("savitri_funds.json", cas("Savitri Rao", [("50000101773", s)], "SUMMARY"))
-    put("ishaan_funds.json", cas("Ishaan Rao", [("50000112468", scheme("Hybrid Fund 1", 250_000, monthly(2023, 6, 24, 8_000), 7, nominee=False))]))
+    put("ishaan_funds.json", cas("Ishaan Rao", [("50000112468", scheme("Hybrid Fund 1", 250_000, monthly(2023, 6, 24, 8_000), 7, nominee=None))]))
     # a depository statement: the family's shares, and one of Meera's folios a second time
-    put("meera_demat.json", {"file_type": "NSDL", "statement_period": {"from": "01-Dec-2026", "to": "31-Dec-2026"},
+    put("meera_demat.json", {"file_type": "NSDL", "statement_period": {"from": "01-Nov-2026", "to": "30-Nov-2026"},
         "investor_info": {"name": "Meera Rao", "email": "", "address": "", "mobile": ""}, "parse_warnings": [], "nps": None,
         "accounts": [{"name": "Broker 1", "type": "NSDL", "dp_id": "", "client_id": "90000317", "folios": 1, "balance": 2_600_000,
                       "owners": [{"name": "Meera Rao", "PAN": ""}], "bonds": [], "mutual_funds": [],
@@ -112,6 +118,31 @@ def main():
                       "owners": [{"name": "Meera Rao", "PAN": ""}], "bonds": [], "equities": [],
                       "mutual_funds": [{"name": "Flexi Cap Fund 1", "isin": "", "amfi": None, "balance": flexi["close"], "nav": flexi["valuation"]["nav"],
                                         "value": 1_420_000, "avg_cost": None, "total_cost": flexi["valuation"]["cost"], "folio": "50000014411"}]}]})
+
+    last()
+
+
+def last():
+    """the values of the made-up page of June 2026, so that this one can say what changed"""
+    from datetime import date as D
+
+    from family.book import SampleBook
+    from family.history import NAME, values
+    from family.statements import load
+    fam = load(HERE, book=SampleBook())
+    then = {"Savings account 1": 4_010_000, "Savings account 3": 300_000, "Savings account 2": 410_000, "Fixed deposit 1": 775_000, "Fixed deposit 2": 1_160_000, "Government company bond 1": 500_000,
+            "Provident fund (PPF)": 1_640_000, "Employees’ provident fund": 4_200_000, "Equity PMS 1": 6_350_000, "Private credit AIF 1": 5_900_000,
+            "Gold jewellery": 820_000, "Home loan 1": 3_340_000, "The flat we live in": 14_000_000, "Company 1": 2_450_000}
+    was = values(fam)
+    was["on"] = LAST.isoformat()
+    for k, i in zip(list(was["items"]), [i for i in fam.items if i.counts]):
+        r = was["items"][k]
+        r["value"] = THEN.get((i.name, i.value), then.get(i.name)) if i.value is not None else None
+        if i.ref.endswith("27302"):
+            del was["items"][k]               # the folio traced since
+        elif i.name == "Balanced Advantage Fund 1":
+            r["value"] = 528_000
+    (HERE / NAME.format(D.fromisoformat(was["on"]))).write_text(json.dumps(was, indent=1, ensure_ascii=False), encoding="utf-8")
 
 
 if __name__ == "__main__":

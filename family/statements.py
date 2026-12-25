@@ -14,16 +14,21 @@ from pathlib import Path
 from rebalance import tax as T
 
 from . import config as C
-from .model import SHEET, Family, Goal, Item, Person, once
-from .money import ESTIMATED, EXACT, xirr
+from .model import SHEET, Cover, Family, Goal, Item, Person, before_2018, once, ref_key
+from .money import ESTIMATED, EXACT, inr, xirr
 
-PEOPLE_FIELDS = {"name", "relation", "birth_year", "statements", "gains_used"}
-FAMILY_FIELDS = {"family", "prepared_on", "monthly_expenses", "people", "goals", "keep", "funds"}
-FUND_FIELDS = {"folio_ends", "name", "held_with", "nominee", "where"}
-COLUMNS = ("owner", "kind", "name", "value", "as_of", "invested", "rate", "matures", "next_date", "next_amount", "nominee", "where", "ref", "isin")
+PEOPLE_FIELDS = {"name", "relation", "birth_year", "birth_date", "statements", "gains_used", "died", "resident", "separate", "will", "will_where", "will_to"}
+FAMILY_FIELDS = {"family", "prepared_on", "monthly_expenses", "people", "goals", "keep", "funds", "loans", "home", "cover", "contacts", "income", "decisions",
+                 "corrections", "jobs"}
+FUND_FIELDS = {"folio_ends", "name", "held_with", "nominee", "where", "held_as", "paper_seen"}
+COVER_FIELDS = {"who", "kind", "amount", "until", "name", "nominee", "where"}
+COLUMNS = ("owner", "kind", "name", "value", "as_of", "invested", "rate", "matures", "next_date", "next_amount", "nominee", "where", "ref", "isin",
+           "held_as", "maturity_value", "paper_seen", "counts")
 COLUMN_ALIASES = {"as of": "as_of", "date": "as_of", "maturity": "matures", "maturity date": "matures", "matures on": "matures", "next": "next_date",
                   "next instalment": "next_date", "amount due": "next_amount", "account": "ref", "account number": "ref", "type": "kind",
-                  "holding": "name", "person": "owner", "interest": "rate", "where kept": "where", "where the paper is": "where"}
+                  "holding": "name", "person": "owner", "interest": "rate", "where kept": "where", "where the paper is": "where",
+                  "held as": "held_as", "how held": "held_as", "value at maturity": "maturity_value", "maturity amount": "maturity_value", "paper seen on": "paper_seen",
+                  "seen": "paper_seen", "expected back": "counts"}
 
 
 class FamilyError(ValueError):
@@ -37,7 +42,7 @@ _LONG = re.compile(r"(?<![₹\d,.])\d(?:[ -]?\d){7,}(?!\d)")
 
 def clean(text) -> str:
     """text that may be shown: PANs removed, account and other long numbers cut to their last four digits"""
-    s = " ".join(str(text or "").split())
+    s = " ".join(str(text or "").replace("[[", "").replace("]]", "").split())
     s = _PAN.sub("[PAN removed]", s)
 
     def short(m):
@@ -45,6 +50,17 @@ def clean(text) -> str:
             return m.group()
         return "ending " + re.sub(r"\D", "", m.group())[-4:]
     return _LONG.sub(short, s)
+
+
+_SECRET = re.compile(r"\b(pw|pwd|password|passcode|pass ?word|pin|mpin|otp|cvv|locker code|combination)\b", re.I)
+
+
+def clean_where(text) -> str:
+    """where a paper is kept: no passwords, and numbers, e-mails and UPI ids cut short"""
+    if _SECRET.search(str(text or "")):
+        raise ValueError("'where' must not hold a password, PIN or code. Say who keeps it, never what it is")
+    s = re.sub(r"[\w.+-]+@[\w.-]+", "[address removed]", clean(text))
+    return re.sub(r"(?<![\d-])\d{6,}(?![\d-])", lambda m: "ending " + m.group()[-4:], s)
 
 
 def ends(ref) -> str:
@@ -57,7 +73,9 @@ def read_date(s) -> date | None:
     s = str(s or "").strip()
     if not s:
         return None
-    for f in ("%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y", "%d.%m.%Y", "%d %b %Y", "%d %B %Y", "%d-%b-%Y", "%d-%b-%y", "%d/%m/%y"):
+    given, s = s, re.sub(r"\bsept\b\.?", "Sep", re.sub(r"(?<=\d)(st|nd|rd|th)\b", "", s.replace(",", " "), flags=re.I), flags=re.I)
+    s = " ".join(s.split())
+    for f in ("%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y", "%d.%m.%Y", "%d %b %Y", "%d %B %Y", "%d-%b-%Y", "%d-%b-%y", "%d/%m/%y", "%d-%m-%y", "%d %b %y", "%d %B %y"):
         try:
             d = datetime.strptime(s, f).date()
         except ValueError:
@@ -65,10 +83,10 @@ def read_date(s) -> date | None:
         if not 1950 <= d.year <= 2100:
             break
         return d
-    raise ValueError(f"'{clean(s)}' is not a date we can read. Write it as 14 Aug 2027 or 2027-08-14")
+    raise ValueError(f"'{clean(given)}' is not a date we can read. Write it as 14 Aug 2027 or 2027-08-14")
 
 
-_AMT = re.compile(r"^(about|approx\.?|approximately|around|~)?\s*(?:₹|rs\.?|inr)?\s*([\d,]*\.?\d+)\s*(lakhs?|lacs?|l|crores?|crs?\.?)?$", re.I)
+_AMT = re.compile(r"^(about|approx\.?|approximately|around|~)?\s*(?:₹|rs\.?|inr)?\s*([\d,]*\.?\d+)\s*(lakhs?|lacs?|l|crores?|crs?)?\.?\s*(?:/-)?$", re.I)
 
 
 def read_amount(s) -> tuple[float | None, str]:
@@ -89,13 +107,33 @@ def read_yes_no(s) -> bool | None:
     if isinstance(s, bool):
         return s
     t = str(s if s is not None else "").strip().lower()
-    if t in ("yes", "y", "true", "done", "registered"):
+    if t in ("yes", "y", "true", "done", "registered", "on record"):
         return True
-    if t in ("no", "n", "false", "missing"):
+    if t in ("no", "n", "false", "missing", "nil", "none", "opted out", "not registered"):
         return False
     if t in ("", "unknown", "?", "not known", "not sure"):
         return None
     raise ValueError(f"'{clean(s)}' should be yes, no or unknown")
+
+
+def read_nominee(s) -> tuple:
+    """(yes, no or unknown; the name). Families may write yes, no or the nominee's name"""
+    try:
+        return read_yes_no(s), ""
+    except ValueError:
+        t = clean(s)
+        if re.search(r"\d", t) or len(t) > 60:
+            raise ValueError(f"'{t}' should be yes, no, unknown or the nominee’s name") from None
+        return True, t
+
+
+def statement_nominee(names) -> tuple:
+    """the same from a fund statement, which may print 'Not Registered' or 'Opted out' where a name would be"""
+    real = [clean(n) for n in names or [] if str(n).strip() and not re.search(r"\b(not|nil|none|opt\w*|no nominee|without)\b", str(n), re.I)]
+    if real:
+        shown = [n.title() if n.isupper() else n for n in real if not re.search(r"\b(record|registered|yes|available)\b", n, re.I)]
+        return True, ", ".join(shown)
+    return (False if names else None), ""
 
 
 # ------------------------------------------------------------------ the folder
@@ -122,6 +160,12 @@ def load(folder, on: date | None = None, ask=None, book=None) -> Family:
         raise FamilyError(_list(bad))
     fam = Family(name=clean(cfg.get("family")), on=on, people=people, items=[], book=book, made_up=book.made_up,
                  keep=[clean(k) for k in cfg.get("keep") or []])
+    core = [p for p in people if not p.own_line and not p.died and p.minor(on) is not True]
+    if not core:                           # everyone is somebody's mother or son: then the adults are the family
+        for p in people:
+            if p.separate is None and p.minor(on) is not True and not p.huf:
+                p.separate = False
+    _extras(cfg, fam, cfgs[0].name, bad)
     try:
         fam.monthly_expenses = read_amount(cfg.get("monthly_expenses"))[0]
     except ValueError as e:
@@ -143,7 +187,7 @@ def load(folder, on: date | None = None, ask=None, book=None) -> Family:
                 bad.append(f"{fn} is listed for {p.name} in {cfgs[0].name} but is not in the folder.")
                 continue
             try:
-                items, notes = read_statement(path, p, people, on, book, ask)
+                items, notes = read_statement(path, p, people, on, book, ask, fam.team, _typed(folder / SHEET))
                 fam.items += items
                 fam.notes += notes
             except ValueError as e:
@@ -153,7 +197,7 @@ def load(folder, on: date | None = None, ask=None, book=None) -> Family:
             bad.append(f"{clean(f.name)} is in the folder but {cfgs[0].name} does not say whose it is. Add it under that person's statements.")
     sheet = folder / SHEET
     if sheet.exists():
-        fam.items += read_sheet(sheet, people, on, bad)
+        fam.items += read_sheet(sheet, people, on, bad, book)
     if bad:
         raise FamilyError(_list(bad))
     _fund_details(cfg, fam, bad)
@@ -161,9 +205,103 @@ def load(folder, on: date | None = None, ask=None, book=None) -> Family:
         raise FamilyError(_list(bad))
     if not fam.items:
         raise FamilyError("Nothing to show: no statement was listed and there is no other.csv.")
-    fam.items, notes = once(fam.items, fam.who)
+    fam.items, notes, team, bad = once(fam.items, fam.who)
+    if bad:
+        raise FamilyError(_list([b + "." for b in bad]))
     fam.notes += notes
+    fam.team += team
+    _settle_gains(fam)
+    from .history import load_last
+    fam.last = load_last(folder, on)
+    old = [i for i in fam.items if i.kind == "fund" and i.exact_lots and i.tax_class == "equity" and before_2018(i) and book.nav_2018(i.fund["code"]) is None]
+    if old:
+        fam.team.append("No price of 31 January 2018 for " + ", ".join(sorted({i.name for i in old})) + ". Their gain is left out of the gain room.")
     return fam
+
+
+def _extras(cfg, fam, fn, bad):
+    """what only the family can say: loans, cover, whom to call, decisions"""
+    def rows(key, fields):
+        for r in cfg.get(key) or []:
+            r = {"on" if k is True else k: v for k, v in r.items()} if isinstance(r, dict) else r      # YAML reads a bare `on:` as true
+            if not isinstance(r, dict) or set(r) - fields:
+                bad.append(f"{fn}, {key}: each entry can have: {', '.join(sorted(fields))}.")
+                continue
+            yield r
+    for k in ("loans", "home"):
+        if k in cfg:
+            if str(cfg[k]).strip().lower() not in ("none", "no", "false"):
+                bad.append(f"{fn}, {k}: write 'none' if there are none. Otherwise leave it out and list each one in other.csv.")
+            else:
+                fam.told[k] = True
+    try:
+        for r in rows("cover", COVER_FIELDS):
+            who, kind = find_owner(r.get("who"), fam.people), str(r.get("kind") or "").lower()
+            if kind not in ("life", "health", "accident"):
+                raise ValueError("the kind of cover is life, health or accident")
+            for w in who:
+                fam.cover.append(Cover(w, kind, read_amount(r.get("amount"))[0], read_date(r.get("until")), clean(r.get("name")), clean(r.get("nominee")), clean_where(r.get("where"))))
+        for r in rows("contacts", {"who", "for", "phone"}):
+            tel = str(r.get("phone") or "").strip()
+            if tel and not re.fullmatch(r"[+\d][\d -]{4,17}", tel):
+                raise ValueError(f"{clean(r.get('who'))}: the phone number should be digits and spaces, in quotes")
+            fam.contacts.append((clean(r.get("who")), clean(r.get("for")), tel))
+        for r in rows("income", {"who", "what", "amount", "then"}):
+            fam.income.append((find_owner(r.get("who"), fam.people)[0], clean(r.get("what")), read_amount(r.get("amount"))[0], clean(r.get("then"))))
+        for r in rows("decisions", {"on", "what", "why", "again"}):
+            fam.decisions.append((read_date(r.get("on")), clean(r.get("what")), clean(r.get("why")), clean(r.get("again"))))
+        for r in rows("corrections", {"on", "what"}):
+            fam.corrections.append((read_date(r.get("on")), clean(r.get("what"))))
+        for r in rows("jobs", {"what", "by"}):
+            fam.jobs.append((clean(r.get("what")), read_date(r.get("by"))))
+    except ValueError as e:
+        bad.append(f"{fn}: {e}.")
+
+
+def _typed(sheet) -> dict:
+    """{last four of an account number: rupees typed in other.csv against it}: what a statement lists but cannot be read"""
+    out: dict = {}
+    if sheet.exists():
+        for r in csv.DictReader(io.StringIO(sheet.read_bytes().decode("utf-8-sig", errors="replace"))):
+            r = {str(k or "").strip().lower(): v for k, v in r.items()}
+            try:
+                v = read_amount(r.get("value"))[0]
+            except ValueError:
+                continue
+            ref = ref_key(r.get("ref"))
+            if v and len(ref) >= 4:
+                out[ref[-4:]] = out.get(ref[-4:], 0.0) + v
+    return out
+
+
+def _settle_gains(fam):
+    """long-term gain already taken this tax year, per person, each folio counted once however many files it is in"""
+    first, best = {}, {}
+    for p in fam.people:
+        for k, t in p.takings.items():
+            first.setdefault(k, p.key)
+            if k not in best or (t[1], t[0] is not None, t[2]) > (best[k][1], best[k][0] is not None, best[k][2]):
+                best[k] = t
+    holder = {(ref_key(i.ref), _what(i)): i.owners[0] for i in fam.items if i.kind == "fund"}
+    for p in fam.people:
+        mine = [t for k, t in best.items() if holder.get(k, first[k]) == p.key]
+        if not mine:
+            p.gains_unclear = p.gains_unclear or bool(p.takings) and not all(best[k][1] for k in p.takings)
+            p.gains_seen = 0.0 if p.takings and not p.gains_unclear else None
+            continue
+        p.gains_unclear = any(g is None or not ok for g, ok, _ in mine)
+        p.gains_seen = None if p.gains_unclear else sum(g for g, _, _ in mine)
+        if p.gains_used is not None and p.gains_seen is not None and abs(p.gains_used - p.gains_seen) > 1:
+            fam.team.append(f"{p.name}: the family file says {inr(p.gains_used)} of long-term gain was taken this tax year; the statements show {inr(p.gains_seen)}. "
+                            "The page uses the larger. Check which is right.")
+    for p in fam.people:
+        got = sum(t[0] or 0 for t in p.takings.values())
+        if got > 0 and p.minor(fam.on):
+            fam.notes.append(f"{p.name}’s statement shows {inr(got)} of gain taken this tax year. A child’s gain counts with a parent’s, and it has not been taken off the room shown.")
+
+
+def _what(i) -> str:
+    return i.same_fund_key + ("|direct" if i.direct else "")
 
 
 def _list(bad):
@@ -204,7 +342,24 @@ def _people(cfg, bad) -> list:
             key = name.lower()
         if any(p.key == key for p in out):
             bad.append(f"Two people are called {name}. Give one of them a second name so we can tell them apart.")
-        by = r.get("birth_year")
+        dates = {}
+        for f in ("birth_date", "died"):
+            try:
+                dates[f] = read_date(r.get(f))
+            except ValueError as e:
+                bad.append(f"{name}, {f}: {e}.")
+        yes = {}
+        for f in ("resident", "separate", "will"):
+            try:
+                yes[f] = read_yes_no(r.get(f))
+            except ValueError as e:
+                bad.append(f"{name}, {f}: {e}.")
+        try:
+            will_where = clean_where(r.get("will_where"))
+        except ValueError as e:
+            bad.append(f"{name}: {e}.")
+            will_where = ""
+        by = r.get("birth_year") or (dates["birth_date"].year if dates.get("birth_date") else None)
         if by is not None and not (isinstance(by, int) and 1900 <= by <= date.today().year + 1):
             bad.append(f"{name}: birth_year should be a year such as 1974.")
             by = None
@@ -213,7 +368,8 @@ def _people(cfg, bad) -> list:
         except ValueError as e:
             bad.append(f"{name}, gains_used: {e}.")
             used = None
-        out.append(Person(key, name, clean(r.get("relation")), by, used))
+        out.append(Person(key, name, clean(r.get("relation")), by, used, born=dates.get("birth_date"), died=dates.get("died"), resident=yes.get("resident") is not False,
+                          separate=yes.get("separate"), will=yes.get("will"), will_where=will_where, will_to=clean(r.get("will_to"))))
     return out
 
 
@@ -241,7 +397,7 @@ def _split_amount(row, head) -> bool:
     return bool(re.fullmatch(r"\d{1,3}\|\d{2,3}(\|\d{2,3})*", "|".join(c.strip() for c in row[k:k + 2])))
 
 
-def read_sheet(path, people, on, bad) -> list:
+def read_sheet(path, people, on, bad, book=None) -> list:
     raw = path.read_bytes()
     try:
         text = raw.decode("utf-8-sig")
@@ -283,7 +439,13 @@ def read_sheet(path, people, on, bad) -> list:
         value, state = get("value", read_amount, (None, "unknown"))
         inv, amt = get("invested", read_amount, (None, ""))[0], get("next_amount", read_amount, (None, ""))[0]
         as_of, mat, nxt = get("as_of", read_date), get("matures", read_date), get("next_date", read_date)
-        nominee = get("nominee", read_yes_no)
+        nominee, nominee_name = get("nominee", read_nominee, (None, ""))
+        mval = get("maturity_value", read_amount, (None, ""))[0]
+        seen, where, counts = get("paper_seen", read_date), get("where", clean_where, ""), get("counts", read_yes_no)
+        if kind in C.KINDS and kind != "loan" and re.search(C.LOAN_WORDS, r.get("name", ""), re.I) and kind != "lent":
+            errs.append("this reads like money you owe. Use the kind 'loan', with what is still owed as the value")
+        if str(r.get("value", "")).strip().startswith("-"):
+            errs = [x for x in errs if "is not an amount" not in x] + ["a value cannot be negative. Money owed goes under the kind 'loan', as a plain amount"]
         rate = None
         if r.get("rate"):
             m = re.fullmatch(r"(\d{1,2}(?:\.\d+)?)\s*%?", r["rate"])
@@ -300,13 +462,17 @@ def read_sheet(path, people, on, bad) -> list:
         if errs:
             bad.append(f"{path.name}, line {n}{' (' + clean(r['name']) + ')' if r.get('name') else ''}: " + "; ".join(errs) + ".")
             continue
-        out.append(Item(kind, clean(r["name"]), owners, value, EXACT if value is None else state, as_of, inv, rate, mat, nxt, amt, nominee,
-                        clean(r.get("where")), r.get("ref", ""), (r.get("isin") or "").strip().upper(), SHEET))
+        it = Item(kind, clean(r["name"]), owners, value, EXACT if value is None else state, as_of, inv, rate, mat, nxt, amt, nominee,
+                  where, r.get("ref", ""), (r.get("isin") or "").strip().upper(), SHEET, nominee_name=nominee_name, held_as=clean(r.get("held_as")).lower(),
+                  maturity_value=mval, paper_seen=seen, counts=counts is not False)
+        if kind == "fund" and book is not None:
+            it.fund = book.match(r["name"], "Direct" if re.search(r"\bdirect\b", r["name"], re.I) else "Regular", isin=it.isin or None)
+        out.append(it)
     return out
 
 
 # ------------------------------------------------------------------ statements
-def read_statement(path, person, people, on, book, ask=None) -> tuple[list, list]:
+def read_statement(path, person, people, on, book, ask=None, team=None, typed=None) -> tuple[list, list]:
     """Items and notes from one CAS (PDF) or from the same thing already parsed by casparser (.json)"""
     from rebalance import cas
     if path.suffix.lower() == ".json":
@@ -328,10 +494,16 @@ def read_statement(path, person, people, on, book, ask=None) -> tuple[list, list
             d = d.model_dump(by_alias=True, mode="json")
     else:
         raise ValueError("we read CAS statements as PDF files. Put anything else in other.csv.")
+    team = [] if team is None else team
     kind = cas.cas_kind(d)
     if kind == "unknown":
         raise ValueError("this is not a CAMS, KFintech, NSDL or CDSL statement. " + cas.SEND_INSTEAD)
     demat = kind == "demat"
+    if demat:
+        _check_demat(d, typed or {}, team, path.name)
+        if path.suffix.lower() == ".pdf":
+            team.append(f"{path.name}: compare the grand total printed on its first page with {inr(_demat_total(d))}, which is what we read. "
+                        "The reader skips AIF units, government securities, preference shares and NPS in an NSDL statement. Type those in other.csv.")
     has_funds = not demat or any(float(m.get("balance") or 0) > 1e-6 for a in d.get("accounts") or [] for m in a.get("mutual_funds") or [])
     items, notes = [], []
     as_of = cas._as_of(d)
@@ -351,11 +523,16 @@ def read_statement(path, person, people, on, book, ask=None) -> tuple[list, list
             s = schemes.get((h.folio, h.name))
             cost_known = h.exact_lots or not demat or s is None or s.get("total_cost") not in (None, "") or s.get("avg_cost") not in (None, "")
             it.invested = h.invested if cost_known and h.invested else None
+            if h.exact_lots and not demat:
+                lots = sum(l.units * l.cost for l in h.lots)
+                if it.invested and abs(it.invested - lots) > .01 * max(lots, 1):
+                    team.append(f"{it.name}: the statement prints a cost of {inr(it.invested)} but its own purchases come to {inr(lots)}. The page uses the purchases.")
+                it.invested = lots or None
             if it.value is None:
                 it.state = EXACT
                 notes.append(f"{it.name}: the statement shows units but no value.")
             if s is not None and not demat:
-                it.nominee = True if s.get("nominees") else None
+                it.nominee, it.nominee_name = statement_nominee(s.get("nominees"))
                 it.flows = cash_flows(s, h, as_of)
                 if it.flows:
                     it.ret = xirr(it.flows)
@@ -385,14 +562,35 @@ def read_statement(path, person, people, on, book, ask=None) -> tuple[list, list
             items.append(Item("nps", "National Pension System", [person.key], float(n["value"]), EXACT, as_of, where="NPS account " + ends(n.get("pran")),
                               ref=str(n.get("pran") or ""), source=path.name))
     else:
-        seen = None if kind == "summary" else _gains_seen(d, book, on)
-        if seen is None:
-            person.gains_unclear = True
-        else:
-            person.gains_seen = (person.gains_seen or 0.0) + seen
+        for k, t in _takings(d, book, on, as_of, kind == "summary").items():
+            old = person.takings.get(k)
+            if old is None or (t[1], t[0] is not None, t[2]) > (old[1], old[0] is not None, old[2]):
+                person.takings[k] = t
     if d.get("parse_warnings"):
         notes.append(f"{len(d['parse_warnings'])} line(s) of {person.name}’s statement did not add up when read. Our team is checking them.")
     return items, notes
+
+
+def _demat_total(d) -> float:
+    return sum(float(x.get("value") or 0) for a in d.get("accounts") or [] for b in ("equities", "bonds", "mutual_funds") for x in a.get(b) or []) \
+        + float((d.get("nps") or {}).get("value") or 0)
+
+
+def _check_demat(d, typed, team, fn):
+    """Our rows against the total the statement prints for each account. Whatever the reader skipped must be typed in
+    other.csv against that account number; until it is, there is no page"""
+    for a in d.get("accounts") or []:
+        printed = a.get("balance")
+        if printed in (None, "") or not float(printed):
+            continue
+        got = sum(float(x.get("value") or 0) for b in ("equities", "bonds", "mutual_funds") for x in a.get(b) or [])
+        tail = ref_key(a.get("client_id"))[-4:]
+        gap = float(printed) - got
+        if abs(gap) <= 1 or abs(gap - typed.get(tail, 0.0)) <= 1:
+            continue
+        raise ValueError(f"the account ending {tail or 'not shown'} prints a total of {inr(float(printed))}, but the holdings we could read come to {inr(got)}. "
+                         f"{inr(abs(gap))} is {'missing' if gap > 0 else 'too much'}. Look for an AIF, government security, preference share or NPS holding on that page and add it to "
+                         "other.csv with this account number as its ref.")
 
 
 def _schemes(d) -> dict:
@@ -455,31 +653,42 @@ def cash_flows(s, h, as_of) -> list | None:
     return flows + [(as_of, h.value)] if flows else None
 
 
-def _gains_seen(d, book, on) -> float | None:
-    """long-term equity gains already taken this tax year, as far as this statement shows them. None when a redemption's
-    purchase dates are not in it."""
-    start, total = T.fy_start(on), 0.0
+def _takings(d, book, on, as_of, summary) -> dict:
+    """{(folio, fund): (long-term equity gain taken this tax year or None, whether the statement covers the year, its date)}.
+    A statement that starts after 1 April, or ends long before the page, does not speak for the year."""
+    start, out = T.fy_start(on), {}
+    try:
+        begins = read_date((d.get("statement_period") or {}).get("from"))
+    except ValueError:
+        begins = None
+    covers = not summary and begins is not None and begins <= start and (on - as_of).days <= C.STATEMENT_FRESH
     for fo in d.get("folios") or []:
         for s in fo.get("schemes") or []:
-            txs = [{"date": read_date(str(t["date"])[:10]), "units": float(t["units"]), "nav": float(t.get("nav") or 0),
-                    "amount": float(t.get("amount") or 0), "type": t.get("type")} for t in s.get("transactions") or [] if t.get("units")]
-            txs = T.cancel_reversals(txs)
-            sales = [t for t in txs if t["units"] < 0 and start <= t["date"] <= on]
-            if not sales:
-                continue
             plan = "Direct" if re.search(r"\bdirect\b", s["scheme"], re.I) else "Regular"
             row = book.match(s["scheme"], plan, code=s.get("amfi"))
-            if row is None or T.tax_class(row) != "equity":
-                if row is None:
-                    return None
-                continue
-            if float(s.get("open") or 0) > 1e-6:
-                return None
-            for t in sales:
-                before = T.lots_fifo([x for x in txs if x["date"] < t["date"] or (x["date"] == t["date"] and x["units"] < 0 and txs.index(x) < txs.index(t))])
-                sc = T.sell(before, -t["units"], t["date"], t["nav"], cls="equity", category=str(row["category"]), code=row["code"],
-                            grandfather_nav=book.nav_2018(row["code"]))
-                total += sc.lt_gain
+            key = (ref_key(fo.get("folio")), str(row["pair_key"]) + ("|direct" if str(row["plan_type"]) == "Direct" else "") if row is not None else clean(s["scheme"]).lower())
+            out[key] = (_taken(s, row, book, start, on), covers, as_of)
+    return out
+
+
+def _taken(s, row, book, start, on) -> float | None:
+    txs = [{"date": read_date(str(t["date"])[:10]), "units": float(t["units"]), "nav": float(t.get("nav") or 0),
+            "amount": float(t.get("amount") or 0), "type": t.get("type")} for t in s.get("transactions") or [] if t.get("units")]
+    txs = T.cancel_reversals(txs)
+    sales = [t for t in txs if t["units"] < 0 and start <= t["date"] <= on]
+    if not sales or (row is not None and T.tax_class(row) != "equity"):
+        return 0.0
+    if row is None or float(s.get("open") or 0) > 1e-6:
+        return None
+    total = 0.0
+    for t in sales:
+        before = T.lots_fifo([x for x in txs if x["date"] < t["date"] or (x["date"] == t["date"] and x["units"] < 0 and txs.index(x) < txs.index(t))])
+        old = any(l.date and l.date <= T.C.TAX["equity"]["grandfather_date"] for l in before)
+        price = book.nav_2018(row["code"]) if old else None
+        sc = T.sell(before, -t["units"], t["date"], t["nav"], cls="equity", category=str(row["category"]), code=row["code"], grandfather_nav=price)
+        if old and price is None and any(x.lot_date and x.lot_date <= T.C.TAX["equity"]["grandfather_date"] for x in sc.slices):
+            return None
+        total += sc.lt_gain
     return total
 
 
@@ -500,8 +709,12 @@ def _fund_details(cfg, fam, bad):
                 if r.get("held_with"):
                     i.owners = list(dict.fromkeys(i.owners + find_owner(r["held_with"], fam.people)))
                 if "nominee" in r:
-                    i.nominee = read_yes_no(r["nominee"])
+                    i.nominee, i.nominee_name = read_nominee(r["nominee"])
                 if r.get("where"):
-                    i.where = clean(r["where"])
+                    i.where = clean_where(r["where"])
+                if r.get("held_as"):
+                    i.held_as = clean(r["held_as"]).lower()
+                if r.get("paper_seen"):
+                    i.paper_seen = read_date(r["paper_seen"])
             except ValueError as e:
                 bad.append(f"funds: {e}.")

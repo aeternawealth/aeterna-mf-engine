@@ -28,3 +28,15 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## EFF long word list
+
+https://www.eff.org/dice
+
+`family/words.txt` is the Electronic Frontier Foundation's list of 7,776 words for passphrases, unchanged, used under the
+Creative Commons Attribution licence (CC BY 3.0 US, https://creativecommons.org/licenses/by/3.0/us/).
+
+## Monido
+
+https://github.com/stanislav-petryashov/monido (MIT). An idea only, credited in `family/history.py`: growth is worked out
+where the money added is known, and left out where it is not. No code was copied.

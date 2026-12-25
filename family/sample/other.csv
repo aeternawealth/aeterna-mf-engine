@@ -1,12 +1,15 @@
-owner,kind,name,value,as_of,invested,rate,matures,next_date,next_amount,nominee,where
-Meera,savings,Savings account 1,3800000,31 Dec 2026,,,,,,yes,"Bank 1, the branch near home"
-Savitri,savings,Savings account 2,450000,31 Dec 2026,,,,,,no,"Bank 2, passbook in the steel almirah"
-Meera,fd,Fixed deposit 1,800000,31 Dec 2026,750000,7.1,14 Aug 2027,,,yes,"Bank 1, receipt in the blue file"
-Savitri,fd,Fixed deposit 2,1200000,30 Nov 2026,1100000,7.6,30 Nov 2026,,,no,"Bank 2, receipt in the steel almirah"
-Arvind,bond,Government company bond 1,500000,31 Dec 2026,500000,7.4,21 Sep 2027,,,yes,"Demat account, Broker 1"
-Meera,ppf,Provident fund (PPF),1640000,31 Mar 2024,,7.1,1 Apr 2031,,,yes,"Post office, passbook in the blue file"
-Arvind,epf,Employees’ provident fund,4200000,31 Mar 2026,,,1 Apr 2031,,,yes,"Employer’s records, online"
-Arvind,pms,Equity PMS 1,6800000,30 Nov 2026,5000000,,,,,yes,"Manager 1, monthly report by email"
-Arvind,aif,Private credit AIF 1,6000000,30 Sep 2026,6000000,,30 Jun 2031,17 May 2027,2000000,yes,"Manager 2, agreement in the blue file"
-Arvind,insurance,Savings policy 1,,,,,10 Mar 2034,10 Mar 2027,120000,unknown,"Insurer 1, bond not found yet"
-Savitri,gold,Gold jewellery,about 9 lakh,31 Dec 2026,,,,,,,"Bank 2, locker"
+owner,kind,name,value,as_of,invested,rate,matures,maturity_value,next_date,next_amount,nominee,held_as,where,paper_seen
+Meera,savings,Savings account 1,3600000,20 Dec 2026,,,,,,,Arvind,,"Bank 1, the branch near home",12 Dec 2026
+Arvind,savings,Savings account 3,300000,20 Dec 2026,,,,,,,Meera,,"Bank 1, salary account",12 Dec 2026
+Savitri,savings,Savings account 2,450000,18 Dec 2026,,,,,,,no,,"Bank 2, passbook in the steel almirah",12 Dec 2026
+Meera,fd,Fixed deposit 1,800000,30 Nov 2026,750000,7.1,14 Aug 2027,840000,,,Arvind,,"Bank 1, receipt in the blue file",12 Dec 2026
+Savitri,fd,Fixed deposit 2,1200000,30 Nov 2026,1100000,7.6,30 Nov 2026,,,,no,,"Bank 2, receipt in the steel almirah",12 Dec 2026
+Arvind,bond,Government company bond 1,500000,30 Nov 2026,500000,7.4,21 Sep 2027,500000,,,Meera,,"Demat account, Broker 1",
+Meera,ppf,Provident fund (PPF),1640000,31 Mar 2024,,7.1,1 Apr 2031,,,,Arvind,,"Post office, passbook in the blue file",12 Dec 2026
+Arvind,epf,Employees’ provident fund,4200000,31 Mar 2026,,,,,,,late Raghav,,"Employer 1, online passbook",
+Arvind,pms,Equity PMS 1,6800000,30 Nov 2026,5000000,,,,,,Meera,,"Manager 1, monthly report by email",
+Arvind,aif,Private credit AIF 1,6000000,30 Sep 2026,6000000,,30 Jun 2031,,17 May 2027,2000000,Meera,,"Manager 2, agreement in the blue file",12 Dec 2026
+Arvind,insurance,Savings policy 1,,,,,10 Mar 2034,,10 Mar 2027,120000,unknown,,"Insurer 1, bond not found yet",
+Meera and Arvind,home,The flat we live in,about 1.4 crore,1 Jun 2026,,,,,,,,both together,"Sale deed in Bank 1’s locker",
+Savitri,gold,Gold jewellery,about 9 lakh,30 Nov 2026,,,,,,,,,"Bank 2, locker",
+Arvind,loan,Home loan 1,3200000,30 Nov 2026,,8.4,5 Jun 2034,,5 Jan 2027,45000,,,"Bank 1, statement by email",

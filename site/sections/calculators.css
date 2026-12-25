@@ -21,7 +21,7 @@
 .cx-fold{border-top:1px solid var(--rule)}.cx-fold:last-child{border-bottom:1px solid var(--rule)}
 .cx-fold summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:12px;min-height:46px;font-weight:560}.cx-fold summary::-webkit-details-marker{display:none}
 .cx-fold summary::after{content:"";width:9px;height:9px;flex:none;border-right:2px solid var(--teal);border-bottom:2px solid var(--teal);transform:translateY(-3px) rotate(45deg);margin:0 4px 0 auto;transition:transform .16s ease-out}.cx-fold[open]>summary::after{transform:translateY(2px) rotate(225deg)}
-.cx-fold em{order:2;margin-left:auto;font-style:normal;font-weight:500;color:var(--teal);font-variant-numeric:tabular-nums}.cx-fold summary::after{order:3}.cx-fold em:not(:empty)~*,.cx-fold summary:has(em:not(:empty))::after{margin-left:0}
+.cx-fold em{order:2;white-space:nowrap;margin-left:auto;font-style:normal;font-weight:500;color:var(--teal);font-variant-numeric:tabular-nums}.cx-fold summary::after{order:3}.cx-fold em:not(:empty)~*,.cx-fold summary:has(em:not(:empty))::after{margin-left:0}
 .cx-fold .cx-g{padding-top:4px}.cx-sub{grid-column:1/-1;color:var(--ink-2);font-size:.95rem;margin-top:4px}
 .cx-dense .kt-led th,.cx-dense .kt-led td{padding-top:5px;padding-bottom:5px;line-height:1.4}.cx-dense .kt-led .total>*{padding:8px 0 7px}.cx-dense .kt-led td{padding-left:20px!important}
 .cx-dense .kt-res{gap:14px;padding-top:12px}.cx-dense .kt-in{padding-top:0}.cx-dense .kt-sent{font-size:clamp(1.35rem,2vw,1.7rem)}

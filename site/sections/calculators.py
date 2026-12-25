@@ -171,7 +171,7 @@ def income_tax(B, urls):
                     f"The rebate that makes ₹12 lakh free does not cover gains. Rent allowance counts half of basic pay in eight cities: {CITIES}. Elsewhere it is 40%.</p>"
                     + f'<p>{nav.link("/income-tax/slabs-fy-2026-27/", "Every slab, at every age")}. {nav.link("/income-tax/deductions/", "What each deduction needs")}.</p>', f"Tax year 2026-27, checked {CHECKED}")
     body += K.section(K.qa([
-        ("Is income up to ₹12 lakh free of tax?", "In the new regime, for a resident, yes: ₹12.75 lakh if it is salary. A gain can undo it. Salary of ₹11 lakh alone pays nothing; add a ₹3 lakh long-term gain on equity funds and the year’s tax is ₹66,950."),
+        ("Is income up to ₹12 lakh free of tax?", "In the new regime, for a resident, yes: ₹12.75 lakh if it is salary. A gain can undo it. Salary of ₹11 lakh alone pays nothing; add a ₹3 lakh long-term gain on equity funds and the year’s tax is ₹66,950. That is how the Act reads; the tax department’s return form for 2025-26 was kinder, so the final tax can be lower."),
         ("Can we change regime every year?", "With salary, pension or investments only, yes, each year when you file. With business or professional income you can leave the new regime, come back once, and then you stay."),
         ("Does age still matter?", "Only in the old regime: nothing is taxed up to ₹3 lakh from 60, and up to ₹5 lakh from 80. The new regime has one set of slabs for everyone."),
         ("What does it leave out?", "Farm income, HUFs and companies, foreign tax credit, income clubbed with yours, losses brought forward, treaty rates, and the 20% route with indexation for property.")]), "What people ask us")
@@ -208,7 +208,7 @@ def advance_tax(B, urls):
     r = RENDERED["advance"]
     body = K.opening("How much advance tax, and by when?", "Tax on interest, rent and gains is paid during the year, on four dates. An empty box means nothing.", "tool", path)
     body += K.calc("advance", [tax_form("advance", first, {"s3": pres, "s4": came}) + f'<details class="cx-fold" name="cx"><summary>Paid after 15 March</summary>{last}</details>'], r["sent"], r["short"],
-                   working=dates + slot("advance", "tips") + slot("advance", "led"), ask=("Ask us about this", r["ask"])).replace('class="kt-calc"', 'class="kt-calc cx-c cx-dense"', 1)
+                   drawing=slot("advance", "draw"), working=dates + slot("advance", "tips") + slot("advance", "led"), ask=("Ask us about this", r["ask"])).replace('class="kt-calc"', 'class="kt-calc cx-c cx-dense"', 1)
     body += K.section(K.table(("Pay by", "Of the year’s tax, in all", "No interest if you had paid"), (("15 June 2026", "15%", "12%"), ("15 September 2026", "45%", "36%"), ("15 December 2026", "75%", "75%"), ("15 March 2027", "100%", "100%")), num=(1, 2)),
                       "The four dates", "On a share of receipts (presumptive), there is one date: all of it by 15 March.")
     body += K.section(K.qa([
@@ -279,7 +279,7 @@ def goal(B, urls):
     body += K.section(slot("goal", "more"), "What moves it most?", "The same goal, one thing changed at a time.")
     body += K.aside("What it cannot know", slot("goal", "past") + "<p>The price rise and the return are your guesses, and small changes in them matter more than anything else on this page. College fees and hospital bills have often risen faster than other prices. "
                     "For the last three years before the date, money should leave shares a part at a time, so the return in those years will be lower than the one you typed.</p>")
-    body += K.section(K.ledger([("Under 1 year", "Bank or liquid fund"), ("1 to 3 years", "Deposits, short-term debt funds"), ("3 to 7 years", "Mostly debt, a part in shares"), ("Over 7 years", "Mostly shares, moving out before the date")]), "Where does the money wait?", "The date decides this, before any fund does.")
+    body += K.section(K.table(("Needed in", "Where it waits"), (("Under 1 year", "Bank or liquid fund"), ("1 to 3 years", "Deposits, short-term debt funds"), ("3 to 7 years", "Mostly debt, a part in shares"), ("Over 7 years", "Mostly shares, moving out before the date"))), "Where does the money wait?", "The date decides this, before any fund does.")
     body += K.nexts(("/calculators/sip/", "What if we can put aside a different amount?", "The same sum from the other end."), ("/learn/how-many-mutual-funds/", "How many funds does it need?", "Fewer than most people hold."), ("/invest/portfolio-review/", "Is it covered already?", "What you hold may be doing part of the job."))
     put(B, urls, path, "Goal calculator: how much a month for a date", "Goal calculator: put in today’s price and the month you need it. It works out the price on that day and the amount to set aside each month.", body + scripts(B, "calc", "n500"))
 
@@ -389,7 +389,7 @@ def falls(B, urls):
     mon = lambda i: f"{date(1995 + i // 12, i % 12 + 1, 1):%B %Y}"
     body = K.opening("How much could it fall?", "Percentages are easy to agree with. Look at it in rupees first.", "tool", path)
     body += tool("falls", [K.field("c", "What you have invested", x["c"], 100000, 1000000000), K.choice("e", "Part of it in Indian shares", tuple((str(n), f"{n}%") for n in range(0, 101, 10)), x["e"])], "Ask us about this", leaves="what the rest of your money did meanwhile")
-    body += K.wide("Every fall of a fifth or more since 1995", K.figure(K.falls([v / X[0] * 10000 for v in X], [(m, str(1995 + m // 12)) for m in (0, 180, 300)], K.words, "Nifty 500", .2, {l: str(1995 + l // 12) for _, l, _, _ in big}),
+    body += K.wide("Every fall of a fifth or more since 1995", K.figure(K.falls([v / X[0] * 10000 for v in X], [(m, str(1995 + m // 12)) for m in (180, 300)], K.words, "Nifty 500", .2, {l: str(1995 + l // 12) for _, l, _, _ in big}),
                    "₹10,000 in India’s 500 largest companies, dividends put back. Yellow is the time below the old high.", data=K.table(["Lowest in", "Fall", "Months going down", "Months coming back"], [[mon(l), f"−{d * 100:.0f}%", str(l - a), str(b - l) if b else "not yet"] for a, l, b, d in big], num=(1, 2, 3))))
     body += K.section(K.qa([("Do we need to do anything when it falls?", "Usually less than it feels like. Money needed within three years should not have been in shares in the first place. The rest can wait, and has had to wait years."),
                             ("What if we could not sit through this?", "Then hold less in shares today, while nothing is wrong. Move the part in shares above until the figure in rupees is one you could live with for three years."),

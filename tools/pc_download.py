@@ -32,7 +32,7 @@ EXT = (".xlsx", ".xls", ".xlsm", ".xlsb", ".zip")
 
 
 TASK_NAME = "Aeterna portfolio download"
-TASK_DAYS = (11, 16)       # holdings days; the GitHub monthly runs follow at 14:50 IST the same days
+TASK_DAYS = (11, 16)       # holdings days; the GitHub monthly run follows at 14:50 IST on the 16th
 TASK_TIME = "10:30"
 TASK_VERSION = "2"        # bump to make every PC re-register its task on its next run
 

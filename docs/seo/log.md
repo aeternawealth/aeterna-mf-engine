@@ -1,5 +1,14 @@
 # SEO log (newest first). One entry per daily run.
 
+## 2026-12-25 (staging: the whole site rebuilt)
+- Owner's decision: start from a blank sheet; no old page has to stay. About 4,100 pages become 1,686: active funds (Regular plan),
+  categories, discretionary PMS strategies, tax, four calculators, nine guides, the firm. Comparisons, stock and fund-house pages,
+  insights, index-fund and Direct-plan pages are gone, each with a 301 to the nearest page (about 1,300 plain rules, a few with *).
+- `tools/seo_guard.py`: the trust box is now required on /mutual-funds/ and /income-tax/ (the /compare/ and /insights/ prefixes no
+  longer exist). Every other protection is unchanged.
+- Structured data names the firm only, not its founders. Ratings are revised once a month, on the 16th.
+- After it goes live: submit the new sitemap in Search Console and watch "Page with redirect" and the indexed count for four weeks.
+
 ## 2026-12-25 (home page, fourth design: on staging only, not published)
 - The home page is rebuilt on `staging` for the owner to look at: "Nothing you hold changes without a reason", a sample
   written review, its year, its tax worked three ways, the five reasons, what was measured this month. Not on `main`.

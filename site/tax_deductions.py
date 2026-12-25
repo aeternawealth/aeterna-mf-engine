@@ -2,12 +2,11 @@
 
 Each entry: the old (1961 Act) section people search for, the rules, a small calculator and FAQs. `NEWSEC` holds the
 Income-tax Act, 2025 section numbers from the official mapping (site/tax_sections.py); a page shows a new number only
-when that mapping has it. Limits checked 25 Nov 2026.
+when that mapping has it. Limits checked 25 Dec 2026.
 """
 import json
 
-CHECKED = "25 Nov 2026"
-WA = "https://wa.me/918595993600?text="
+CHECKED = "25 December 2026"
 
 # calc kinds: "cap" = amount up to a limit x your slab; "hra"; "rebate"; "gg" (80GG)
 D = [
@@ -20,19 +19,19 @@ D = [
                 "ELSS mutual funds: the shortest lock-in of the 80C options, 3 years for each instalment.",
                 "Life insurance premiums for yourself, your spouse or your children. For policies issued from April 2012, only premiums up to 10% of the sum assured count.",
                 "Senior Citizens' Savings Scheme deposits.",
-                "Principal repaid on a home loan, plus stamp duty and registration in the year you buy.",
+                "Principal repaid on a home loan, plus stamp duty and registration in the year you purchase it.",
                 "Tuition fees for up to two children, at a school, college or university in India.",
                 "Not allowed in the new regime."],
          faq=[("Can I claim 80C in the new regime?", "No. The new regime allows the standard deduction and your employer's NPS contribution, but not 80C."),
               ("Does EPF count towards 80C?", "Yes, your own contribution. For many salaried people, EPF alone fills a large part of the ₹1.5 lakh, so check your payslip before investing more."),
-              ("What is the best 80C investment?", "It depends on how long you can lock money away and how much risk you take. ELSS has the shortest lock-in (3 years) and is invested in shares; PPF is a 15-year government scheme with a set interest rate."),
+              ("Which 80C investment suits me?", "It depends on how long you can lock money away and how much risk you take. ELSS has the shortest lock-in (3 years) and is invested in shares; PPF is a 15-year government scheme with a set interest rate."),
               ("Is the 80C limit ₹1.5 lakh per person?", "Yes, per taxpayer per year. Spouses each have their own limit, so a couple filing separately can claim up to ₹3 lakh between them.")],
-         links=[("/mutual-funds/elss/", "Every ELSS fund compared"), ("/calculators/income-tax-old-vs-new/", "What 80C saves you, old vs new regime"), ("/learn/elss-tax-saving-mutual-funds/", "ELSS explained")]),
+         links=[("/mutual-funds/elss/", "Every ELSS fund compared"), ("/learn/elss-tax-saving-mutual-funds/", "ELSS explained")]),
     dict(slug="section-80ccd-1b", sec="80CCD(1B)", name="Section 80CCD(1B): extra ₹50,000 for NPS", short="80CCD(1B): your own NPS, over and above 80C", limit=50000, calc="cap",
          lead="Up to ₹50,000 a year that you put into NPS Tier I comes off taxable income, on top of the ₹1.5 lakh under 80C, in the old regime only.",
          who="Any individual, salaried or self-employed, with an NPS Tier I account, filing under the old regime.",
          rules=["Limit: ₹50,000 a year, separate from the ₹1.5 lakh 80C limit.", "Only NPS Tier I contributions count; Tier II does not, except a special Tier II for government employees.",
-                "NPS money is mostly locked until 60: at retirement up to 60% can be withdrawn tax-free, and the rest buys an annuity whose income is taxed.",
+                "NPS money is mostly locked until 60: at retirement up to 60% can be withdrawn tax-free, and the rest goes into an annuity whose income is taxed.",
                 "Not allowed in the new regime. Your employer's contribution (80CCD(2)) is a separate deduction allowed in both."],
          faq=[("Can I claim both 80C and 80CCD(1B)?", "Yes. 80CCD(1B) is an extra ₹50,000 over the ₹1.5 lakh 80C limit, so the total can reach ₹2 lakh in the old regime."),
               ("Is 80CCD(1B) available in the new regime?", "No. Only the employer's NPS contribution, under 80CCD(2), is allowed in the new regime.")],
@@ -45,7 +44,7 @@ D = [
                 "Usually arranged by restructuring your CTC: part of the pay goes to NPS instead of your salary account."],
          faq=[("Does 80CCD(2) work in the new regime?", "Yes, up to 14% of basic + DA. For someone with ₹6 lakh basic in the 30% slab, ₹84,000 into NPS saves about ₹26,000 a year."),
               ("Can I ask my employer for NPS?", "Many employers offer it as a choice in the salary structure; ask HR whether you can route part of your CTC into corporate NPS.")],
-         links=[("/income-tax/calculator/", "See the effect in the full calculator")]),
+         links=[]),
     dict(slug="section-80d", sec="80D", name="Section 80D: health insurance deduction", short="80D: health insurance for you and your parents", limit=None, calc="80d",
          lead="Health insurance premiums are deductible up to ₹25,000 for yourself, your spouse and children (₹50,000 if you are 60 or over) and another ₹25,000 for your parents (₹50,000 if they are 60 or over), in the old regime only.",
          who="Individuals and HUFs filing under the old regime.",
@@ -56,7 +55,7 @@ D = [
          faq=[("Can I claim my parents' health insurance under 80D?", "Yes, up to ₹25,000, or ₹50,000 if either parent is 60 or above, even if they are not dependent on you."),
               ("Is GST on the premium included?", "Yes, the deduction is on the premium you pay, including GST."),
               ("Is 80D allowed in the new regime?", "No.")],
-         links=[("/income-tax/calculator/", "Full income tax calculator")]),
+         links=[]),
     dict(slug="hra-exemption", sec="10(13A)", name="HRA exemption", short="HRA: how much of your house rent allowance is tax-free", limit=None, calc="hra",
          lead="The tax-free part of your HRA is the least of three amounts: the HRA you receive, rent paid minus 10% of basic + DA, and 50% of basic + DA in Delhi, Mumbai, Kolkata or Chennai (40% elsewhere). It applies in the old regime only.",
          who="Salaried employees who receive HRA and pay rent for the home they live in, filing under the old regime.",
@@ -66,7 +65,7 @@ D = [
                 "If you get no HRA, see section 80GG instead."],
          faq=[("Can I claim HRA and a home-loan deduction together?", "Yes, if you live in a rented home and own another (for example in another city, or let out)."),
               ("Is HRA exempt in the new regime?", "No. HRA is fully taxable in the new regime.")],
-         links=[("/income-tax/deductions/section-80gg/", "No HRA? Section 80GG"), ("/income-tax/calculator/", "Full income tax calculator")]),
+         links=[("/income-tax/deductions/section-80gg/", "No HRA? Section 80GG")]),
     dict(slug="section-24b-home-loan-interest", sec="24(b)", name="Section 24(b): home-loan interest deduction", short="24(b): home-loan interest", limit=200000, calc="cap",
          lead="Interest on a home loan for the home you live in is deductible up to ₹2 lakh a year in the old regime. For a let-out home, all the interest is deductible against its rent in both regimes, but the old regime caps the loss set off against other income at ₹2 lakh, and the new regime allows no such set-off.",
          who="Owners repaying a home loan.",
@@ -76,7 +75,7 @@ D = [
                 "Principal repayments go under 80C, not 24(b).", "New regime: no deduction for a self-occupied home; for a let-out home, interest comes off its rent only."],
          faq=[("Can I claim home-loan interest in the new regime?", "Only for a let-out property, against its rent. Not for the home you live in."),
               ("Can both co-borrowers claim?", "Yes, each co-owner who is also a co-borrower can claim up to ₹2 lakh for a self-occupied home, in proportion to their share.")],
-         links=[("/calculators/home-loan-prepayment/", "Prepay the loan or invest?"), ("/calculators/emi/", "EMI calculator")]),
+         links=[]),
     dict(slug="section-80e", sec="80E", name="Section 80E: education-loan interest", short="80E: education-loan interest, no upper limit", limit=None, calc="cap",
          lead="All the interest paid on a loan for higher education is deductible, with no upper limit, for up to 8 years, in the old regime.",
          who="An individual who took the loan for their own, their spouse's or their children's higher education, or a student they are the legal guardian of.",
@@ -84,7 +83,7 @@ D = [
                 "The loan must come from a bank, a financial institution or an approved charitable institution; loans from relatives or employers do not count.",
                 "Courses in India or abroad qualify.", "Not allowed in the new regime."],
          faq=[("Is there a limit under 80E?", "No upper limit on the interest, but only for 8 years."), ("Can parents claim 80E?", "Yes, if the loan is in the parent's name for their child's higher education.")],
-         links=[("/income-tax/calculator/", "Full income tax calculator")]),
+         links=[]),
     dict(slug="section-80g", sec="80G", name="Section 80G: donations to charity", short="80G: donations", limit=None, calc="cap",
          lead="Donations to approved funds and charities are deductible at 100% or 50% of the amount, some with a cap of 10% of adjusted income, in the old regime only.",
          who="Any taxpayer filing under the old regime who donates to an eligible fund or institution.",
@@ -93,7 +92,7 @@ D = [
                 "Cash donations above ₹2,000 do not qualify.", "The charity reports your donation to the tax department; your deduction is checked against the certificate it issues.",
                 "Not allowed in the new regime."],
          faq=[("Can I claim 80G on a cash donation?", "Only up to ₹2,000 in cash. Larger donations must be by cheque, card or bank transfer.")],
-         links=[("/income-tax/calculator/", "Full income tax calculator")]),
+         links=[]),
     dict(slug="section-80gg", sec="80GG", name="Section 80GG: rent paid without HRA", short="80GG: rent if you get no HRA", limit=60000, calc="gg",
          lead="If you pay rent but receive no HRA, for example as a self-employed person, you can deduct up to ₹60,000 a year (₹5,000 a month) under 80GG in the old regime.",
          who="Individuals who get no HRA, and who (and whose spouse, minor child or HUF) own no home in the city where they live or work.",
@@ -114,7 +113,7 @@ D = [
          rules=["Covers interest from banks, co-operative banks and post office deposits, savings and fixed.", "Interest on corporate deposits and bonds does not count.",
                 "A senior citizen claiming 80TTB cannot claim 80TTA.", "Not allowed in the new regime, and not available to NRIs."],
          faq=[("Is 80TTB available to NRIs?", "No, only to resident senior citizens.")],
-         links=[("/income-tax/deductions/section-80tta/", "80TTA"), ("/income-tax/calculator/", "Full income tax calculator")]),
+         links=[("/income-tax/deductions/section-80tta/", "80TTA")]),
     dict(slug="section-80u", sec="80U", name="Section 80U: person with a disability", short="80U: ₹75,000 or ₹1.25 lakh for disability", limit=None, calc="dis",
          lead="A resident with a disability certified by a medical authority can deduct a flat ₹75,000, or ₹1.25 lakh for a severe disability (80% or more), in the old regime.",
          who="Resident individuals with a disability of 40% or more.",
@@ -141,7 +140,7 @@ D = [
          who="Salaried employees and pensioners. Family pension has its own deduction (the lower of one-third of it or ₹25,000 in the new regime, ₹15,000 in the old).",
          rules=["New regime: ₹75,000.", "Old regime: ₹50,000.", "Limited to your salary if it is lower.", "Applied automatically by your employer when deducting tax at source."],
          faq=[("Is the standard deduction available to pensioners?", "Yes, on pension from a former employer, which is taxed as salary.")],
-         links=[("/income-tax/calculator/", "Full income tax calculator")]),
+         links=[]),
     dict(slug="section-87a-rebate", sec="87A", name="Section 87A rebate", short="87A rebate: nil tax up to ₹12 lakh (new) or ₹5 lakh (old)", limit=None, calc="rebate",
          lead="Residents pay no income tax if taxable income is up to ₹12 lakh in the new regime (rebate up to ₹60,000) or up to ₹5 lakh in the old (up to ₹12,500). For salaried people, that is a salary up to ₹12.75 lakh in the new regime.",
          who="Resident individuals. Not available to NRIs, HUFs or companies.",
@@ -151,7 +150,7 @@ D = [
          faq=[("Is income up to ₹12 lakh tax-free?", "In the new regime, yes, for residents, except tax on capital gains at special rates."),
               ("Is the rebate available to NRIs?", "No."),
               ("What is marginal relief?", "Someone earning slightly over ₹12 lakh would pay more tax than the extra income without it. Relief caps the tax at the amount by which income exceeds ₹12 lakh.")],
-         links=[("/income-tax/slabs-fy-2026-27/", "Tax slabs FY 2026-27"), ("/income-tax/calculator/", "Full income tax calculator")]),
+         links=[("/income-tax/slabs-fy-2026-27/", "Tax slabs FY 2026-27")]),
 ]
 
 
@@ -199,47 +198,33 @@ const run=()=>K[__KIND__](__LIMIT__);document.querySelectorAll('#dCalc input,#dC
 """
 
 
+def cap(x):
+    return x[0].upper() + x[1:]
+
+
 def deduction_pages(B, urls, newsec=None, eng_v=""):
-    newsec = newsec or {}
-    e = B.e
-    cards = []
+    from company import links, opening, put, tab
+    from records import sect
+    from tax_pages import HOME_, qa
+    newsec, e = newsec or {}, B.e
+    up = (HOME_, ("Deductions", "/income-tax/deductions/"))
+    BOTH = ("section-80ccd-2", "standard-deduction", "section-87a-rebate")
+    rows = []
     for d in D:
         path = f"/income-tax/deductions/{d['slug']}/"
         ns = newsec.get(d["sec"])
-        nsl = f" It is section {ns} of the Income-tax Act, 2025." if ns else ""
-        title = f"{d['name']}, tax year 2026-27: limit, rules, old vs new regime | Aeterna Wealth"
-        desc = (d["lead"][:150].rsplit(" ", 1)[0] + "…") if len(d["lead"]) > 155 else d["lead"]
-        faq = d["faq"] + ([("What is the new section number under the Income-tax Act, 2025?", f"Section {ns}. The Income-tax Act, 2025 replaced the 1961 Act from 1 April 2026 and keeps the same limit under the new number; most people and many forms still call it {d['sec']}.")] if ns else [])
         js = CALC_JS.replace("__KIND__", json.dumps(d["calc"])).replace("__LIMIT__", json.dumps(d["limit"]))
-        rel = " · ".join(f"<a href='{u}'>{e(t)}</a>" for u, t in d["links"])
-        body = f"""<section class="band" style="padding-top:28px"><div class="wrap">
-<nav aria-label="Breadcrumb" class="muted" style="font-size:13.5px"><a href="/income-tax/">Income tax</a> › <a href="/income-tax/deductions/">Deductions</a> › {e(d['sec'])}</nav>
-<h1 style="font-size:clamp(28px,4vw,42px);margin-top:14px">{e(d['name'])}</h1>
-<p class="lede" style="margin-top:12px">{e(d['lead'])}{e(nsl)}</p>
-<div class="tool" id="dCalc" style="margin-top:22px"><div class="card stack">{calc_html(d)}</div><div class="stack"><div class="out" id="dOut"></div><div class="card"><p id="dTxt" style="font-size:14.5px"></p></div></div></div>
-<h2 style="font-size:24px;margin-top:36px">Who can claim it</h2><p style="margin-top:8px">{e(d['who'])}</p>
-<h2 style="font-size:24px;margin-top:28px">The rules for tax year 2026-27 (Income-tax Act, 2025)</h2><ul style="margin-top:8px">{''.join(f"<li style='margin-top:8px'>{e(r)}</li>" for r in d['rules'])}</ul>
-<h2 style="font-size:24px;margin-top:36px">Common questions</h2>{''.join(f"<details class='faq'><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in faq)}
-<div class="card stack" style="gap:8px;margin-top:28px;border-color:var(--teal)"><b>Not sure what you can claim?</b><span class="muted" style="font-size:14px">A chartered accountant can review your deductions and regime before you file.</span><a class="btn primary" style="justify-self:start" href="{WA}{'Hi%2C%20I%20have%20a%20question%20about%20' + d['sec'].replace('(', '%28').replace(')', '%29')}" target="_blank" rel="noopener">Ask on WhatsApp</a></div>
-<p style="margin-top:22px;font-size:14.5px">Related: {rel} · <a href="/income-tax/deductions/">All deductions</a> · <a href="/income-tax/calculator/">Full tax calculator</a></p>
-<p class="muted" style="font-size:12.5px;margin-top:18px">Rules last checked {CHECKED}, under the Income-tax Act, 2025. Shown by its familiar name; the new section number will be added from the tax department's official mapping. An estimate, not tax advice.</p>
-</div></section>{'<script src="/assets/tax-engine.js?v=' + eng_v + '"></script>' if d['calc'] == 'rebate' else ''}<script>{js}</script>"""
-        ld = {"@context": "https://schema.org", "@type": "FAQPage",
-              "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}
-        B.write(path, B.page(title, desc, path, body, (ld, B.crumbs([("Income tax", "/income-tax/"), ("Deductions", "/income-tax/deductions/"), (d["sec"], path)]))))
-        urls.append((path, "monthly", "0.7"))
-        cards.append((path, d, ns))
-    hasn = any(ns for _, _, ns in cards)
-    rows = "".join(f"<tr><td class='l'><a href='{p}'>{e(d['sec'])}</a></td>" + (f"<td class='l'>{e(ns or '–')}</td>" if hasn else "") + f"<td class='l'>{e(d['short'].split(': ', 1)[-1])}</td>"
-                   f"<td class='l'>{'Both' if d['slug'] in ('section-80ccd-2', 'standard-deduction', 'section-87a-rebate') else 'Old only'}</td></tr>" for p, d, ns in cards)
-    body = f"""<section class="band" style="padding-top:28px"><div class="wrap">
-<nav aria-label="Breadcrumb" class="muted" style="font-size:13.5px"><a href="/income-tax/">Income tax</a> › Deductions</nav>
-<h1 style="font-size:clamp(28px,4vw,42px);margin-top:14px">Income tax deductions and exemptions, tax year 2026-27</h1>
-<p class="lede" style="margin-top:12px">Every common deduction for individuals, with its limit, which regime allows it and a small calculator. The new regime allows only three of them: the standard deduction, your employer's NPS contribution and the rebate.</p>
-<div class="tablewrap" style="margin-top:20px"><table><thead><tr><th class="l">Deduction (familiar name)</th>{'<th class="l">Income-tax Act, 2025</th>' if hasn else ''}<th class="l">What it covers</th><th class="l">Regime</th></tr></thead><tbody>{rows}</tbody></table></div>
-<p style="margin-top:18px"><a class="btn primary" href="/income-tax/calculator/">Work out your tax with all of them</a></p>
-</div></section>"""
-    B.write("/income-tax/deductions/", B.page("Income tax deductions tax year 2026-27: 80C, 80D, HRA, NPS, 24(b), 87A and more | Aeterna Wealth",
-                                              "Every income tax deduction and exemption for individuals in FY 2026-27: limits, old vs new regime, with a calculator for each.",
-                                              "/income-tax/deductions/", body, (B.crumbs([("Income tax", "/income-tax/"), ("Deductions", "/income-tax/deductions/")]),)))
-    urls.append(("/income-tax/deductions/", "monthly", "0.8"))
+        body = opening(e(d["name"]), e(d["lead"]) + (f" It is section {ns} of the Income-tax Act, 2025." if ns else ""), up)
+        body += f'<div class="wrap"><div class="tool" id="dCalc"><div class="stack">{calc_html(d)}</div><div class="stack stay"><div class="out" id="dOut"></div><p id="dTxt" class="note"></p></div></div></div>'
+        body += sect("Who can claim it?", f'<div class="tx"><p>{e(d["who"])}</p></div>')
+        body += sect("The rules", '<ul class="pl">' + "".join(f"<li>{e(r)}</li>" for r in d["rules"]) + "</ul>", note=f"Tax year 2026-27, under the Income-tax Act, 2025, checked {CHECKED}. Shown by the name people know.")
+        body += sect("Questions people ask", qa(B, d["faq"]))
+        body += sect("Read next", links([(u, e(t), "") for u, t in d["links"]] + [("/income-tax/calculator/", "Your tax with every deduction", "")]).replace("<span></span>", ""))
+        body += ('<script src="/assets/tax-engine.js?v=' + eng_v + '"></script>' if d["calc"] == "rebate" else "") + f"<script>{js}</script>"
+        desc = (d["lead"][:150].rsplit(" ", 1)[0] + "…") if len(d["lead"]) > 155 else d["lead"]
+        put(B, urls, path, f"{d['name']}, 2026-27: limit and rules", desc, body, d["sec"], "0.7", up)
+        rows.append((f'<a href="{path}">{e(d["sec"])}</a>', e(cap(d["short"].split(": ", 1)[-1])), "Both" if d["slug"] in BOTH else "Old only"))
+    body = opening("What can I deduct?", "In the new regime, three things: the standard deduction, your employer’s NPS contribution, and the rebate. Everything else here needs the old regime.", (HOME_,),
+                   '<p class="ro-go"><a class="act" href="/income-tax/calculator/">Work out your tax</a></p>')
+    body += '<div class="wrap">' + tab(("Deduction", "What it covers", "Regime"), rows) + "</div>"
+    put(B, urls, "/income-tax/deductions/", "Income tax deductions 2026-27: 80C, 80D, HRA, NPS and more", "Every common income tax deduction for individuals in tax year 2026-27: the limit, the regime it needs, and a small calculator for each.", body, "Deductions", "0.8", (HOME_,))

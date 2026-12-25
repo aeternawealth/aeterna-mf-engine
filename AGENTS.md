@@ -165,10 +165,10 @@ python run_monthly.py --offline    # reuse cached data
 Do this without being asked.
 
 - **Before every publish to `main`:** build the site and run `python tools/audit.py`. Nothing marked FAIL may go live. Look at every CHECK line, confirm the flag is real, and fix it or explain it in the reply.
-- **Before telling the owner a change is done:** check it as a visitor would, in a real browser, at phone width (390px) and desktop width, in dark and light mode. That covers hidden elements, overlapping labels, sideways scrolling, placeholder text ('nan', 'undefined', 'None') and script errors.
+- **Before telling the owner a change is done:** check it as a visitor would, in a real browser, at phone width (390px) and desktop width. That covers hidden elements, overlapping labels, sideways scrolling, placeholder text ('nan', 'undefined', 'None') and script errors.
 - **Rating changes:** for every fund that is #1 in its group or scores 75+ but is not A+, the reason must be a real flag, shown on its page. A portfolio flag must survive data gaps: holdings missing from AMFI's market-cap list count towards the rule.
 - **Every run:** the daily and monthly workflows run the audit after building the site (`outputs/latest/audit.md`). The monthly run also writes `outputs/latest/revision_report.md`: what changed in the ratings and why, fund by fund. The monthly scheduled check emails it to the owner.
-- **When ratings change:** on the 11th (after fund houses publish portfolios by the 10th) and the 16th (late portfolios). Daily runs update NAVs and returns only.
+- **When ratings change:** once a month, on the 16th, when fund houses’ portfolios (due by the 10th, some late) are in. Daily runs update NAVs and returns only.
 - **Publishing (owner's standing approval, 11 Nov 2026):** the owner has approved publishing without asking each time. Work on `staging`, run the audit, and publish to `main` when nothing is marked FAIL. Keep the live site's data when merging (take `outputs/`, `site/data/`, `site/dist/`, `data/` from `main`). Then tell the owner what went live. Changes to the rating method still get a test and a written explanation first.
 - **Keep staging in step with live:** after every publish to `main`, merge `main` back into `staging` (live data included), so staging always holds everything that is live plus the work in progress. Before starting new work, run `git log origin/staging..origin/main`: it should list nothing but the daily data refreshes. Never commit a code change directly to `main`. If a publish holds back a file that is still in testing on staging, merge `main` back with that file kept from staging (`git checkout staging -- <file>` before committing the merge), or the merge undoes the work in progress.
 
@@ -201,7 +201,7 @@ Aeterna is a mutual fund distributor: its work is finding active funds that earn
 
 - Data: APMI monthly reports (`engine/pms_fetch.py`, `engine/pms.py`), history in `data/pms/apmi_monthly.csv`; refreshed on the
   20th by `.github/workflows/pms-monthly.yml` (`tools/pms_update.py`), built by `tools/pms_build.py` into `site/data/pms.json`,
-  pages by `site/pms_pages.py`.
+  pages by `site/pms_records.py`.
 - One yardstick per asset class: equity against the style index it tracks most closely (Nifty 50 / 500 / Multicap 50:25:25 /
   Midcap 150 / Smallcap 250 TRI), ranked within "Large and multi cap" or "Mid and small cap"; debt against the median
   high-quality bond mutual fund; hybrid against its fitted Nifty 500 + bond mix.
@@ -211,9 +211,9 @@ Aeterna is a mutual fund distributor: its work is finding active funds that earn
 
 ## Link audit (November 2026)
 
-`python tools/link_audit.py` after every build: no broken internal links, none through a redirect, no links into the app's
-hash copies of real pages. The header menu is on every page: every menu link must be a real, indexable page reached
-directly (no `#` view, no redirect, no noindex except /disclosures/); `link_audit.py` fails otherwise. The app's `#about`, `#contact`, `#disclosures` and `#method` views redirect to the real pages.
+`python tools/link_audit.py` after every build: no broken internal links, none through a redirect, no `/#` views, no missing
+anchors, and no redirect rule that hides a real page. The header menu is on every page: every menu link must be a real,
+indexable page reached directly.
 
 ## SEO and AI search (27 Nov 2026): applies to every chat that touches the site
 
@@ -235,8 +235,23 @@ directly (no `#` view, no redirect, no noindex except /disclosures/); `link_audi
 
 ## Layout check (November 2026)
 
-`python tools/layout_check.py` after every build (it serves `site/dist` itself): 51 page templates at 1280px and 390px, for tables
-wider than their box, anything off the right edge, headings or cards off their column, clipped text, cramped table cells,
-and (at 390px) any chart or table that needs sideways scrolling: charts come in a desktop and a phone version (`site/charts.py`),
-tables mark phone-only hidden columns with `ph-t ph-N`.
-Keep it at 0 findings.
+`python tools/layout_check.py` after every build (it serves `site/dist` itself): every page kind at 1280px and 390px, for tables
+wider than their box, anything off the right edge, headings or blocks off their column, clipped text, cramped table cells,
+and (at 390px) any chart or table that needs sideways scrolling. In tables, `ph` marks a column hidden on phones and `po` words
+shown only there. Keep it at 0 findings.
+
+## The website (rebuilt January 2027)
+
+One pattern for every page: a plain opening, then sections with the heading on the left and the answer on the right. Lines, not
+boxes. Light only: there is no night mode. Archivo for names, headings and figures; Newsreader for the opening sentence.
+
+- **Pages:** `/`; `/mutual-funds/` with a page per category and per fund (active funds, Regular plans); `/pms/` with a page per
+  discretionary strategy; `/invest/`, `/invest/portfolio-review/`, `/invest/bonds/`, `/aif/`; `/income-tax/` (calculator, advance tax,
+  slabs, deductions); `/calculators/` (sip, goal, swp, capital-gains-tax); `/learn/` (nine guides); `/method/`, `/about/`, `/contact/`
+  and the policies. Removed on purpose, with redirects: Direct-plan and index-fund pages, comparisons, stock and fund-house pages,
+  insights, rankings by period, the app and its data copies. Do not bring them back without the owner's word.
+- **Files:** `site/build_site.py` (the frame, redirects, search, sitemap, llms), `shell.py` + `shell.css` (bar, footer, closing band),
+  `pages.css` (everything else), `records.py` (funds), `pms_records.py`, `company.py` (firm pages, guides, calculators), `calcs.py`,
+  `tax_*.py`, `legal.py`, `names.py`, `home/` + `home_page.py`. `old_paths.txt` lists old addresses that need a redirect.
+- **Words:** the firm speaks as "we" or "our team" and names no person; never "signed"; review or redeem, never sell; purchase,
+  never buy; no em dashes or middle dots. `tests/test_home_page.py` checks every built page.

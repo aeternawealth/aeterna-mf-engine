@@ -41,7 +41,7 @@ def main():
 
     # G2 the trust box on every data and tax page, and the footer link to the policy
     missing, nolink, n = [], [], 0
-    for pre in ("mutual-funds", "compare", "insights", "income-tax"):
+    for pre in ("mutual-funds", "income-tax"):      # comparisons and insights were removed in the Jan 2027 rebuild (docs/seo/log.md)
         for f in (D / pre).rglob("index.html"):
             s = f.read_text(encoding="utf-8")
             if "http-equiv=\"refresh\"" in s:

@@ -1,80 +1,81 @@
 # Aeterna Wealth
 
-> Aeterna Wealth Private Limited (Aeterna Wealth) is a wealth management firm in New Delhi, India, working with families across India on mutual funds, portfolio management services (PMS), alternative investment funds (AIFs), bonds, unlisted shares and tax-aware planning. It is an AMFI-registered mutual fund distributor (ARN-317889); it is not a SEBI-registered investment adviser and does not advise on individual listed shares. Website: aeternawealth.com. Its website compares every Indian equity and index mutual fund using public data from AMFI, NSE Indices and fund houses: track-record ratings, returns against total-return indices, risk, costs and holdings for every Indian equity and index mutual fund, updated every weekday. It also publishes, for each listed Indian stock, which mutual fund schemes hold it and which bought or sold it last month, from the funds' monthly portfolio disclosures; and free income tax calculators for individuals. Ratings describe past track records and are not forecasts or investment advice.
+> Aeterna Wealth Private Limited (Aeterna Wealth) is a firm in New Delhi, India, that looks after what a family has invested: mutual funds first, then PMS, AIFs and bonds when they fit, and the tax across them. It is an AMFI-registered mutual fund distributor (ARN-317889); it is not a SEBI-registered investment adviser and does not advise on individual listed shares. Its website rates India's active equity, hybrid and debt mutual funds and PMS strategies on their past record, after costs, from public data (AMFI, NSE Indices, fund houses' portfolios, APMI), and has income tax and capital gains pages for individuals. Ratings describe the past; they are not forecasts or investment advice.
 
-Contact: +91-85959-93600 · contact@aeternawealth.com · B-5/7, 2nd Floor, Safdarjung Enclave, Africa Avenue Marg, New Delhi 110029
+Contact: +91-85959-93600, contact@aeternawealth.com, B-5/7, 2nd Floor, Safdarjung Enclave, Africa Avenue Marg, New Delhi 110029
 Profiles: https://www.linkedin.com/company/aeterna-wealth, https://www.instagram.com/aeternawealth/, https://x.com/AeternaWealth
 
-## Fund data
-- [All categories](https://aeternawealth.com/mutual-funds/)
-- [Large Cap funds](https://aeternawealth.com/mutual-funds/large-cap/)
-- [Mid Cap funds](https://aeternawealth.com/mutual-funds/mid-cap/)
-- [Small Cap funds](https://aeternawealth.com/mutual-funds/small-cap/)
-- [Large & Mid Cap funds](https://aeternawealth.com/mutual-funds/large-and-mid-cap/)
-- [Multi Cap funds](https://aeternawealth.com/mutual-funds/multi-cap/)
-- [Flexi Cap funds](https://aeternawealth.com/mutual-funds/flexi-cap/)
-- [Focused funds](https://aeternawealth.com/mutual-funds/focused/)
-- [Value / Contra funds](https://aeternawealth.com/mutual-funds/value-contra/)
-- [Dividend Yield funds](https://aeternawealth.com/mutual-funds/dividend-yield/)
-- [ELSS funds](https://aeternawealth.com/mutual-funds/elss/)
-- [Sectoral/Thematic funds](https://aeternawealth.com/mutual-funds/sectoral-thematic/)
-- [Index Fund funds](https://aeternawealth.com/mutual-funds/index-fund/)
-- [Aggressive Hybrid funds](https://aeternawealth.com/mutual-funds/aggressive-hybrid/)
-- [Balanced Advantage funds](https://aeternawealth.com/mutual-funds/balanced-advantage/)
-- [Multi Asset Allocation funds](https://aeternawealth.com/mutual-funds/multi-asset-allocation/)
-- [Balanced Hybrid funds](https://aeternawealth.com/mutual-funds/balanced-hybrid/)
-- [Equity Savings funds](https://aeternawealth.com/mutual-funds/equity-savings/)
-- [Conservative Hybrid funds](https://aeternawealth.com/mutual-funds/conservative-hybrid/)
-- [Arbitrage funds](https://aeternawealth.com/mutual-funds/arbitrage/)
-- [Banking & PSU funds](https://aeternawealth.com/mutual-funds/banking-and-psu/)
-- [Corporate Bond funds](https://aeternawealth.com/mutual-funds/corporate-bond/)
-- [Credit Risk funds](https://aeternawealth.com/mutual-funds/credit-risk/)
-- [Debt Sectoral funds](https://aeternawealth.com/mutual-funds/debt-sectoral/)
-- [Dynamic Term funds](https://aeternawealth.com/mutual-funds/dynamic-term/)
-- [Floating Rate funds](https://aeternawealth.com/mutual-funds/floating-rate/)
-- [Gilt funds](https://aeternawealth.com/mutual-funds/gilt/)
-- [Gilt 10-Year Constant Maturity funds](https://aeternawealth.com/mutual-funds/gilt-10-year-constant-maturity/)
-- [Liquid funds](https://aeternawealth.com/mutual-funds/liquid/)
-- [Long Term funds](https://aeternawealth.com/mutual-funds/long-term/)
-- [Medium Term funds](https://aeternawealth.com/mutual-funds/medium-term/)
-- [Medium to Long Term funds](https://aeternawealth.com/mutual-funds/medium-to-long-term/)
-- [Money Market funds](https://aeternawealth.com/mutual-funds/money-market/)
-- [Overnight funds](https://aeternawealth.com/mutual-funds/overnight/)
-- [Short Term funds](https://aeternawealth.com/mutual-funds/short-term/)
-- [Ultra Short Term funds](https://aeternawealth.com/mutual-funds/ultra-short-term/)
-- [Ultra Short to Short Term funds](https://aeternawealth.com/mutual-funds/ultra-short-to-short-term/)
+## What the firm does
+- [What we do](https://aeternawealth.com/invest/)
+- [A written review of a family's mutual funds](https://aeternawealth.com/invest/portfolio-review/): each fund against its index and its own kind, and the tax on each purchase. No charge.
+- [Bonds](https://aeternawealth.com/invest/bonds/)
+- [AIFs](https://aeternawealth.com/aif/)
+- [PMS research](https://aeternawealth.com/pms/)
 
-## Downloadable data
-- [All funds, latest metrics (CSV)](https://aeternawealth.com/data/funds.csv)
-- [All funds (JSON)](https://aeternawealth.com/data/funds.json)
-- [Data dates and sources (JSON)](https://aeternawealth.com/data/meta.json)
-- [This month's insights (JSON)](https://aeternawealth.com/data/insights.json)
+## Fund ratings
+- [Every category](https://aeternawealth.com/mutual-funds/)
+- [Large cap funds](https://aeternawealth.com/mutual-funds/large-cap/): At least 80% in India’s 100 largest companies.
+- [Mid cap funds](https://aeternawealth.com/mutual-funds/mid-cap/): At least 65% in the 101st to 250th largest companies.
+- [Small cap funds](https://aeternawealth.com/mutual-funds/small-cap/): At least 65% in companies below the 250 largest.
+- [Large and mid cap funds](https://aeternawealth.com/mutual-funds/large-and-mid-cap/): At least 35% in large companies and 35% in mid-sized ones.
+- [Multi cap funds](https://aeternawealth.com/mutual-funds/multi-cap/): At least a quarter each in large, mid-sized and small companies.
+- [Flexi cap funds](https://aeternawealth.com/mutual-funds/flexi-cap/): Large, mid-sized or small: the manager decides.
+- [Focused funds](https://aeternawealth.com/mutual-funds/focused/): No more than 30 shares, so each one matters.
+- [Value  and  contra funds](https://aeternawealth.com/mutual-funds/value-contra/): Shares the manager thinks are priced too low.
+- [Dividend yield funds](https://aeternawealth.com/mutual-funds/dividend-yield/): Companies that pay out more of their profit.
+- [Tax-saving (ELSS) funds](https://aeternawealth.com/mutual-funds/elss/): Shares, with a three-year lock-in and the old regime’s deduction.
+- [Sectoral and thematic funds](https://aeternawealth.com/mutual-funds/sectoral-thematic/): One industry or one idea. The widest gap between the best and the worst.
+- [Aggressive hybrid funds](https://aeternawealth.com/mutual-funds/aggressive-hybrid/): About two-thirds shares, one-third bonds.
+- [Balanced advantage funds](https://aeternawealth.com/mutual-funds/balanced-advantage/): Moves between shares and bonds as prices change.
+- [Multi asset allocation funds](https://aeternawealth.com/mutual-funds/multi-asset-allocation/): Shares, bonds and gold in one fund.
+- [Balanced hybrid funds](https://aeternawealth.com/mutual-funds/balanced-hybrid/): Shares and bonds, near half each.
+- [Equity savings funds](https://aeternawealth.com/mutual-funds/equity-savings/): A third in shares; the rest hedged or in bonds.
+- [Conservative hybrid funds](https://aeternawealth.com/mutual-funds/conservative-hybrid/): Mostly bonds, up to a quarter in shares.
+- [Arbitrage funds](https://aeternawealth.com/mutual-funds/arbitrage/): Shares held against futures: steady like a deposit, taxed like shares.
+- [Overnight funds](https://aeternawealth.com/mutual-funds/overnight/): Money lent for one day at a time.
+- [Liquid funds](https://aeternawealth.com/mutual-funds/liquid/): Loans of up to 91 days. For cash you may need this month.
+- [Money market funds](https://aeternawealth.com/mutual-funds/money-market/): Loans of up to a year.
+- [Ultra short term funds](https://aeternawealth.com/mutual-funds/ultra-short-term/): Loans of three to six months, on average.
+- [Ultra short to short term funds](https://aeternawealth.com/mutual-funds/ultra-short-to-short-term/): Loans of six months to a year, on average.
+- [Short term funds](https://aeternawealth.com/mutual-funds/short-term/): Loans of one to three years, on average.
+- [Medium term funds](https://aeternawealth.com/mutual-funds/medium-term/): Loans of three to four years, on average.
+- [Medium to long term funds](https://aeternawealth.com/mutual-funds/medium-to-long-term/): Loans of four to seven years, on average.
+- [Long term funds](https://aeternawealth.com/mutual-funds/long-term/): Loans of more than seven years, on average.
+- [Dynamic term funds](https://aeternawealth.com/mutual-funds/dynamic-term/): The manager lengthens or shortens the loans as rates change.
+- [Corporate bond funds](https://aeternawealth.com/mutual-funds/corporate-bond/): At least 80% lent to the highest-rated companies.
+- [Credit risk funds](https://aeternawealth.com/mutual-funds/credit-risk/): Lends to weaker companies for more interest. The risk is a borrower who cannot pay.
+- [Banking and PSU funds](https://aeternawealth.com/mutual-funds/banking-and-psu/): At least 80% lent to banks and public companies.
+- [Gilt funds](https://aeternawealth.com/mutual-funds/gilt/): Lent to the government. No default risk; the price still moves with rates.
+- [Gilt 10-year constant maturity funds](https://aeternawealth.com/mutual-funds/gilt-10-year-constant-maturity/): Government bonds of ten years, always.
+- [Floating rate funds](https://aeternawealth.com/mutual-funds/floating-rate/): Loans whose interest moves with the market.
+- [Debt sectoral funds](https://aeternawealth.com/mutual-funds/debt-sectoral/): Lends within one sector.
+- [All funds, latest figures (CSV)](https://aeternawealth.com/data/funds.csv)
 
-## Market data (from mutual funds' monthly portfolios)
-- [Which mutual funds hold a stock: one page per listed stock](https://aeternawealth.com/mutual-funds/holding/)
-- [What fund managers bought and sold this month](https://aeternawealth.com/mutual-funds/what-funds-bought-sold/)
-- [Crowded stocks: what funds own most of](https://aeternawealth.com/mutual-funds/crowded-stocks/)
-- [Where the money is going: net flows by category and fund house](https://aeternawealth.com/mutual-funds/money-flows/)
-- [Fund houses and how tightly each house's funds move together](https://aeternawealth.com/mutual-funds/amc/)
-
-## Income tax (tax year 2026-27)
-- [Income tax calculator, old vs new regime](https://aeternawealth.com/income-tax/calculator/)
+## Income tax, tax year 2026-27
+- [Dates and rates](https://aeternawealth.com/income-tax/)
+- [Income tax calculator, old and new regime](https://aeternawealth.com/income-tax/calculator/)
 - [Advance tax calculator](https://aeternawealth.com/income-tax/advance-tax-calculator/)
-- [Tax slabs](https://aeternawealth.com/income-tax/slabs-fy-2026-27/)
+- [Slabs](https://aeternawealth.com/income-tax/slabs-fy-2026-27/)
 - [Deductions](https://aeternawealth.com/income-tax/deductions/)
+- [Capital gains tax calculator](https://aeternawealth.com/calculators/capital-gains-tax/)
 
-## Tools and guides
-- [Calculators: SIP, lump sum, goal, SWP, EMI, inflation, capital-gains tax](https://aeternawealth.com/calculators/)
-- [Fund houses](https://aeternawealth.com/mutual-funds/amc/)
-- [Insights](https://aeternawealth.com/insights/)
+## Guides
+- [How do you choose a mutual fund?](https://aeternawealth.com/learn/how-to-choose-a-mutual-fund/): Start with the date the money is needed, not with the fund. The date decides the kind of fund. Only then does it matter which one.
+- [How many mutual funds are enough?](https://aeternawealth.com/learn/how-many-mutual-funds-should-i-own/): For most families, four to seven. Each should do a job no other does. Beyond that, you mostly own the same shares again.
+- [When should you redeem a fund?](https://aeternawealth.com/learn/when-to-sell-a-mutual-fund/): When the money is needed, when the fund has stopped doing its job, or when it no longer fits. A fall in the market is not on that list.
+- [How are mutual funds taxed?](https://aeternawealth.com/learn/capital-gains-tax-on-mutual-funds/): You pay only when you redeem, and only on the gain. For equity funds it is 20% within a year, and 12.5% after that on what is above ₹1,25,000 in a tax year.
+- [All at once, or month by month?](https://aeternawealth.com/learn/sip-vs-lump-sum/): If you earn it monthly, invest it monthly. If it is already in the bank, going in a little each week over six to nine months is a fair middle: less regret, little lost.
+- [Is a tax-saving fund worth it?](https://aeternawealth.com/learn/elss-tax-saving-mutual-funds/): Only in the old tax regime, and only if your ₹1.5 lakh limit is not already filled by provident fund, insurance and school fees. In the new regime it saves nothing.
+- [A PMS, or more mutual funds?](https://aeternawealth.com/learn/pms-vs-mutual-funds/): A PMS should earn its place by doing something your funds do not. If it holds the same fifty companies, you are paying more for the same thing.
+- [What does it cost to leave a fund?](https://aeternawealth.com/learn/mutual-fund-exit-load/): For most equity funds, 1% of what you take out in the first year, and nothing after that. It is taken from the money before it reaches you.
+- [How do you turn investments into a monthly income?](https://aeternawealth.com/learn/stp-and-swp/): Keep two or three years of spending in steady funds and take a fixed sum from it each month. Refill it from equity in the years that go well.
 
 ## How to cite
-Cite as: Aeterna Wealth (aeternawealth.com), with the page address and the data date shown on the page. Ratings are track-record assessments by an AMFI-registered mutual fund distributor, not investment advice.
+Cite as: Aeterna Wealth (aeternawealth.com), with the page address and the data date shown on the page. Ratings are assessments of a past record by an AMFI-registered mutual fund distributor, not investment advice.
 
 ## More
 - [Full text for language models](https://aeternawealth.com/llms-full.txt)
-- [Method and backtest](https://aeternawealth.com/method/)
-- [Editorial and corrections policy](https://aeternawealth.com/editorial-policy/)
-- [About Aeterna Wealth](https://aeternawealth.com/about/)
+- [How we rate, and how well it has worked](https://aeternawealth.com/method/)
+- [Sources and corrections policy](https://aeternawealth.com/editorial-policy/)
+- [About](https://aeternawealth.com/about/)
 - [Disclosures](https://aeternawealth.com/disclosures/)
-- [Privacy](https://aeternawealth.com/privacy/)

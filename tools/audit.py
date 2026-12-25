@@ -13,8 +13,8 @@ Data checks (outputs/latest/rankings.csv, latest holdings):
   D4  categories with no A+ fund, and A+ counts per category
   D5  share of funds whose rating changed since the saved monthly snapshot (large swings need a reason)
   D6  rated funds with a stale NAV
-Page checks (site/dist, served locally, phone 390px and desktop 1280px, dark and light):
-  P1  elements still invisible after scrolling the whole page (stuck fade-ins, hidden cards)
+Page checks (site/dist, served locally, phone 390px and desktop 1280px):
+  P1  elements still invisible after scrolling the whole page (the home page's papers and a chart's pointer line are hidden by design)
   P2  horizontal overflow of the page body
   P3  overlapping chart labels (SVG text boxes that intersect)
   P4  'nan', 'NaN', 'undefined', 'None' or '[object' in visible text
@@ -200,7 +200,7 @@ PAGE_JS = r"""async () => {
   const out = {hidden: [], overflow: document.documentElement.scrollWidth > innerWidth + 1, overlap: [], text: []};
   for (const e of document.querySelectorAll('main *')) {
     const cs = getComputedStyle(e), b = e.getBoundingClientRect();
-    if (cs.opacity === '0' && b.height > 30 && cs.visibility !== 'hidden' && !e.closest('[hidden]')) out.hidden.push((e.className || e.tagName) + '');
+    if (cs.opacity === '0' && b.height > 30 && cs.visibility !== 'hidden' && !e.closest('[hidden],.slips,.gr')) out.hidden.push((e.className || e.tagName) + '');
   }
   for (const svg of document.querySelectorAll('main svg')) {
     const t = [...svg.querySelectorAll('text')].filter(x => x.textContent.trim()).map(x => [x.getBoundingClientRect(), x.textContent.trim()]);
@@ -212,7 +212,7 @@ PAGE_JS = r"""async () => {
   // P6 ragged right: a block that stops well short of the column its siblings use (left-aligned, not in a grid/flex row)
   out.short = [];
   for (const e of document.querySelectorAll('main p, main .card, main .note, main .lede, main .tablewrap, main figure, main .ss')) {
-    const par = e.parentElement; if (!par || e.closest('header,footer,nav,[hidden],.hero-top,.prose,details,.ddmenu,[data-measure]')) continue;   // data-measure: a paragraph held to a reading width on purpose (the home page: 66 characters a line)
+    const par = e.parentElement; if (!par || e.closest('header,footer,nav,[hidden],.hero-top,.prose,details,[data-measure],.tx,.ro,.qa,.who,.rs-n,.rs-l,.fine,.most,.lt-n,.lu-c,.rs-h')) continue;   // data-measure: a paragraph held to a reading width on purpose (the home page and the inner pages' text classes: about 66 characters a line)
     const ps = getComputedStyle(par); if (/(flex|grid)/.test(ps.display)) continue;
     const cs = getComputedStyle(e); if (cs.display === 'inline' || cs.position === 'absolute' || cs.textAlign === 'center' || cs.marginLeft !== '0px' && cs.marginLeft === cs.marginRight) continue;
     const col = par.clientWidth - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight), b = e.getBoundingClientRect();
@@ -226,10 +226,9 @@ PAGE_JS = r"""async () => {
 
 
 def pick_pages():
-    pages = ["/", "/mutual-funds/", "/calculators/", "/ratings-update/", "/invest/", "/portfolio-check/", "/mutual-funds/dynamic-term/canara-robeco-dynamic-term-fund-direct/",
-             "/mutual-funds/mid-cap/", "/mutual-funds/small-cap/top-rated/", "/compare/hdfc-flexi-cap-fund-vs-parag-parikh-flexi-cap-fund/", "/mutual-funds/liquid/", "/mutual-funds/amc/", "/insights/", "/invest/mutual-funds/", "/pms/", "/calculators/sip/",
-             "/pms/ratings/equity/", "/pms/stallion-asset/stallion-asset-core-fund/", "/pms/how-pms-returns-are-measured/", "/aif/",
-             "/insights/category-returns-by-year/", "/insights/fund-choice-gap/", "/about/", "/method/", "/#ratings", "/#compare"]
+    pages = ["/", "/mutual-funds/", "/mutual-funds/mid-cap/", "/mutual-funds/liquid/", "/mutual-funds/sectoral-thematic/", "/pms/", "/pms/stallion-asset/stallion-asset-core-fund/", "/aif/", "/invest/",
+             "/invest/portfolio-review/", "/invest/bonds/", "/income-tax/", "/income-tax/calculator/", "/income-tax/advance-tax-calculator/", "/income-tax/deductions/section-80c/", "/calculators/", "/calculators/sip/",
+             "/calculators/goal/", "/calculators/swp/", "/learn/", "/learn/capital-gains-tax-on-mutual-funds/", "/about/", "/contact/", "/method/", "/disclosures/"]
     f = json.loads((ROOT / "site" / "data" / "funds.json").read_text()) if (ROOT / "site" / "data" / "funds.json").exists() else []
     urls = json.loads((DIST / "data" / "fund-urls.json").read_text()) if (DIST / "data" / "fund-urls.json").exists() else {}
     flagged = [x for x in f if x.get("flags") and str(x["code"]) in urls][:3]
@@ -258,18 +257,17 @@ def page_checks():
             except Exception:
                 b = p.chromium.launch(executable_path=str(exe.resolve()), args=["--headless", "--no-sandbox"])   # a pre-installed browser
             for path in pick_pages():
-                for w, theme in ((390, "dark"), (1280, "light")):
+                for w in (390, 1280):
                     pg = b.new_page(viewport={"width": w, "height": 900})
                     errs = []
                     pg.on("pageerror", lambda e: errs.append(str(e)[:120]))
-                    pg.add_init_script(f"try{{localStorage.setItem('aw-theme','{theme}')}}catch(e){{}}")
                     try:
                         pg.goto(f"http://localhost:8791{path}", wait_until="networkidle", timeout=30000)
                         res = pg.evaluate(PAGE_JS)
                     except Exception as e:
                         say("FAIL", "P0", f"{path} ({w}px) did not load: {str(e)[:100]}")
                         pg.close(); continue
-                    tag = f"{path} ({w}px {theme})"
+                    tag = f"{path} ({w}px)"
                     if res["hidden"]:
                         say("FAIL", "P1", f"{tag}: invisible after scrolling: {', '.join(sorted(set(res['hidden']))[:4])}")
                     if res["overflow"]:

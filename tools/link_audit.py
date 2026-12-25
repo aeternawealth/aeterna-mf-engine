@@ -3,8 +3,7 @@
     python tools/link_audit.py [site/dist]
 
 Reports: links to pages that do not exist (404), links that go through a redirect (should point at the final page),
-links into the single-page app's hash views (/#...) where a real page exists, and #anchors that are missing on the
-target page. Exit code 1 if any link is broken.
+links into a hash view of the home page (/#..., none exist since Jan 2027), and #anchors that are missing on the target page. Exit code 1 if any link is broken.
 
 Menu check (30 Nov 2026): every link in the site header must be a real, indexable page reached directly: no #hash
 view, no redirect, no 404, no noindex (except /disclosures/, kept for compliance). Exit code 1 if not.
@@ -15,10 +14,6 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 DIST = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / "site/dist")
-APP_VIEWS = {"home", "ratings", "fund", "compare", "method", "insights", "solutions", "tools", "about", "contact", "disclosures"}
-REAL_FOR_VIEW = {"about": "/about/", "contact": "/contact/", "disclosures": "/disclosures/", "method": "/method/", "insights": "/insights/"}  # ratings and compare are the interactive app views
-_OLD = {
-                 "solutions": "/invest/", "ratings": "/mutual-funds/"}
 
 
 def page_exists(path):
@@ -37,11 +32,10 @@ def menu_problems(red):
         return ["no home page built"]
     for src in (home, next(DIST.glob("mutual-funds/*/index.html"), home)):
         s = src.read_text(encoding="utf-8", errors="ignore")
-        m = re.search(r'<header class="site"[^>]*>(.*?)</header>', s, re.S)
+        m = re.search(r'<header class="[^"]*\bsite\b[^"]*"[^>]*>(.*?)</header>', s, re.S)
         if not m:
             out.append(f"{src}: no header"); continue
-        own = re.search(r'<header class="hx-head"[^>]*>(.*?)</header>', s, re.S)   # the home page's own one-line header (site/home_page.py): same rule
-        for u in re.findall(r'href="([^"]+)"', m.group(1) + (own.group(1) if own else "")):
+        for u in re.findall(r'href="([^"]+)"', m.group(1)):
             if u.startswith("http"):
                 continue
             if "#" in u:
@@ -58,13 +52,17 @@ def menu_problems(red):
 
 
 def main():
-    red = {}
+    red, shadow = {}, []
     rf = DIST / "_redirects"
     if rf.exists():
         for ln in rf.read_text().splitlines():
             a = ln.split()
             if len(a) >= 2:
                 red[a[0]] = a[1]
+                if page_exists(a[0]) and "*" not in a[0]:
+                    shadow.append(a[0])
+                if not page_exists(a[1]):
+                    shadow.append(f"{a[0]} -> {a[1]} (no such page)")
     ids = {}
     broken, via, spa, anchors = defaultdict(set), defaultdict(set), defaultdict(set), defaultdict(set)
     pages = list(DIST.rglob("*.html"))
@@ -82,11 +80,7 @@ def main():
             path, _, frag = u.partition("#")
             path = path.split("?")[0] or "/"
             if path == "/" and frag:
-                v = frag.split("-")[0].split("/")[0]
-                if v in REAL_FOR_VIEW:
-                    spa[u].add(src)
-                elif v not in APP_VIEWS:
-                    spa[u].add(src)
+                spa[u].add(src)
                 continue
             if path in red or path.rstrip("/") in red:
                 via[f"{u} -> {red.get(path) or red.get(path.rstrip('/'))}"].add(src)
@@ -94,7 +88,7 @@ def main():
             if not page_exists(path):
                 broken[u].add(src)
                 continue
-            if frag and path.endswith("/") and path in ids and frag not in ids[path] and not frag.startswith(("tools", ":~")):
+            if frag and path.endswith("/") and path in ids and frag not in ids[path] and not frag.startswith(":~"):
                 anchors[u].add(src)
     def show(title, d, n=40):
         print(f"\n== {title}: {len(d)} distinct links")
@@ -103,13 +97,14 @@ def main():
     print(f"{len(pages)} pages, {sum(len(v) for v in hrefs.values())} internal links")
     show("BROKEN (no such page)", broken)
     show("Through a redirect", via)
-    show("Into the app's hash views where a real page exists, or unknown views", spa)
+    show("Into a hash view of the home page", spa)
     show("Missing #anchor on the target page", anchors)
+    print(f"\n== Redirect rules that hide a real page, or lead nowhere: {len(shadow)}", *shadow[:10], sep="\n  ")
     mp = menu_problems(red)
     print(f"\n== Menu (header) links that are not direct, indexable pages: {len(mp)}")
     for x in mp:
         print("  " + x)
-    return 1 if broken or mp else 0
+    return 1 if broken or mp or via or spa or anchors or shadow else 0
 
 
 if __name__ == "__main__":

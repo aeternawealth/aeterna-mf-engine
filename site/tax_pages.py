@@ -8,12 +8,14 @@ import json
 import shutil
 from pathlib import Path
 
-FY, AY, CHECKED = "2026-27", "2027-28", "25 Nov 2026"
+from company import lead, links, opening, para, put, tab, ul
+from records import crumbs, sect
+
+FY, AY, CHECKED = "2026-27", "2027-28", "25 December 2026"
 NEW = [(0, 4e5, 0), (4e5, 8e5, 5), (8e5, 12e5, 10), (12e5, 16e5, 15), (16e5, 20e5, 20), (20e5, 24e5, 25), (24e5, None, 30)]
 OLD = {"Below 60": [(0, 2.5e5, 0), (2.5e5, 5e5, 5), (5e5, 10e5, 20), (10e5, None, 30)],
        "60 to 79 (senior citizen)": [(0, 3e5, 0), (3e5, 5e5, 5), (5e5, 10e5, 20), (10e5, None, 30)],
        "80 and above (super senior citizen)": [(0, 5e5, 0), (5e5, 10e5, 20), (10e5, None, 30)]}
-WA = "https://wa.me/918595993600?text="
 
 FIELDS = [  # id, label, group, default, hint
     ("age", "Your age on 31 March 2027", "You", "<60", [("<60", "Below 60"), ("60-79", "60 to 79"), ("80+", "80 or above")]),
@@ -58,7 +60,7 @@ def _inp(B, f):
         return (f"<label class='field'><span>{B.e(label)}</span><select id='{i}'>"
                 + "".join(f"<option value='{k}'{' selected' if k == d else ''}>{B.e(t)}</option>" for k, t in h) + "</select></label>")
     return (f"<label class='field'><span>{B.e(label)}</span><input type='number' inputmode='numeric' id='{i}' min='0' step='1000' value='{d}'>"
-            + (f"<small class='muted' style='font-size:12.5px'>{B.e(h)}</small>" if h else "") + "</label>")
+            + (f"<small>{B.e(h)}</small>" if h else "") + "</label>")
 
 
 def _form(B):
@@ -67,25 +69,19 @@ def _form(B):
         if f[2] not in groups:
             groups.append(f[2])
     for k, g in enumerate(groups):
-        out.append(f"<details class='card tx-g'{' open' if k < 2 else ''}><summary><b>{B.e(g)}</b></summary><div class='stack' style='gap:14px;margin-top:12px'>"
+        out.append(f"<details class='grpd'{' open' if k < 2 else ''}><summary>{B.e(g)}</summary><div class='stack'>"
                    + "".join(_inp(B, f) for f in FIELDS if f[2] == g) + "</div></details>")
     return "".join(out)
 
 
-def _slab_rows(S):
-    def L(x):
-        return "₹" + (f"{x / 1e5:g} lakh" if x else "0")
-    return "".join(f"<tr><td class='l'>{L(lo)} to {L(hi)}</td><td class='num'>{r}%</td></tr>" if hi else
-                   f"<tr><td class='l'>Above {L(lo)}</td><td class='num'>{r}%</td></tr>" for lo, hi, r in S)
+def slabs(S):
+    L = lambda x: "₹" + (f"{x / 1e5:g} lakh" if x else "0")
+    return tab(("Taxable income", "Rate"), [(f"{L(lo)} to {L(hi)}" if hi else f"Above {L(lo)}", f"{r}%") for lo, hi, r in S]).replace("rt words", "rt fig")
 
 
-def slab_tables():
-    t = ("<h3 style='font-size:20px;margin-top:22px'>New regime (the default), every age</h3><div class='tablewrap'><table><thead><tr><th class='l'>Taxable income</th><th>Rate</th></tr></thead><tbody>"
-         + _slab_rows(NEW) + "</tbody></table></div>")
-    for k, S in OLD.items():
-        t += (f"<h3 style='font-size:20px;margin-top:22px'>Old regime, age {k}</h3><div class='tablewrap'><table><thead><tr><th class='l'>Taxable income</th><th>Rate</th></tr></thead><tbody>"
-              + _slab_rows(S) + "</tbody></table></div>")
-    return t
+def slab_sections():
+    return (sect("New regime", slabs(NEW), note="The default, for every age.")
+            + "".join(sect(f"Old regime, {k[0].lower() + k[1:]}" if not k[0].isdigit() else f"Old regime, age {k}", slabs(v)) for k, v in OLD.items()))
 
 
 COMMON = [
@@ -93,7 +89,7 @@ COMMON = [
     ("Standard deduction", "₹75,000 in the new regime, ₹50,000 in the old, for salaried people and pensioners."),
     ("Surcharge", "10% of the tax above ₹50 lakh of income, 15% above ₹1 crore, 25% above ₹2 crore, and 37% above ₹5 crore in the old regime only (the new regime stops at 25%). On capital gains and dividends it never exceeds 15%. Marginal relief applies at each step."),
     ("Cess", "4% health and education cess on the tax and surcharge."),
-    ("Capital gains", "Equity funds and listed shares: 20% short term, 12.5% long term above ₹1.25 lakh a year. Other long-term gains: 12.5% without indexation. Debt funds bought from April 2023: your slab rate."),
+    ("Capital gains", "Equity funds and listed shares: 20% short term, 12.5% long term above ₹1.25 lakh a year. Other long-term gains: 12.5% without indexation. Debt funds purchased from April 2023: your slab rate."),
 ]
 
 FAQ = [
@@ -102,9 +98,9 @@ FAQ = [
     ("What deductions are allowed in the new regime?", "The standard deduction (₹75,000), your employer's NPS contribution (up to 14% of basic and DA), and deductions within house property for a let-out home. 80C, 80D, HRA and home-loan interest on a self-occupied home are not allowed."),
     ("Do senior citizens get a higher exemption?", "Only in the old regime: ₹3 lakh at 60 to 79 and ₹5 lakh at 80 and above, for residents. The new regime has one set of slabs for every age. Seniors also get a ₹50,000 deduction for deposit interest under 80TTB and a ₹50,000 health insurance limit under 80D in the old regime."),
     ("How are NRIs taxed?", "On income earned or received in India, at the same slabs. NRIs do not get the rebate, the higher exemption for seniors, 80TTB, or the use of the unused basic exemption against capital gains."),
-    ("What changed with the Income-tax Act, 2025?", "It replaced the 1961 Act from 1 April 2026. It keeps the rates and limits, renumbers the sections, and replaces the old 'previous year' and 'assessment year' with a single tax year: tax year 2026-27 is 1 April 2026 to 31 March 2027, what used to be FY 2026-27 / AY 2027-28. Returns for it are due by 31 July 2027 for most individuals."),
-    ("What is not included in this calculator?", "Agricultural income, HUFs, firms and companies, alternative minimum tax, foreign tax credits, clubbing of income, set-off of brought-forward losses and some rare deductions. If any apply to you, have a CA check the result."),
-    ("When is the last date to save tax for FY 2026-27?", "31 March 2027 for investments and payments that count (80C, 80D, NPS). The return is due by 31 July 2027 for most individuals, and advance tax instalments fall on 15 June, 15 September, 15 December and 15 March."),
+    ("What changed with the Income-tax Act, 2025?", "It replaced the 1961 Act from 1 April 2026. It keeps the rates and limits, renumbers the sections, and replaces the old 'previous year' and 'assessment year' with a single tax year: tax year 2026-27 is 1 April 2026 to 31 March 2027, what used to be FY 2026-27 / AY 2027-28. Returns for it are due by 31 July 2027, or 31 August 2027 with business income and no audit."),
+    ("What is not included in this calculator?", "Agricultural income, HUFs, firms and companies, alternative minimum tax, foreign tax credits, clubbing of income, set-off of brought-forward losses and some rare deductions. If any apply to you, have the result checked."),
+    ("When is the last date to save tax for FY 2026-27?", "31 March 2027 for investments and payments that count (80C, 80D, NPS). The return is due by 31 July 2027, or 31 August 2027 with business income and no audit, and advance tax instalments fall on 15 June, 15 September, 15 December and 15 March."),
 ]
 
 RUN_JS = r"""
@@ -120,23 +116,33 @@ function run(){const p=read(),{N,O,best,saving}=txBoth(p);
   ['Tax at slab rates',inr(N.tN),inr(O.tN)],['Tax at special rates',inr(N.tSpecial),inr(O.tSpecial)],['Rebate',N.reb?'− '+inr(N.reb):'–',O.reb?'− '+inr(O.reb):'–'],
   ['Surcharge',inr(N.sur),inr(O.sur)],['Cess, 4%',inr(N.cess),inr(O.cess)],['Tax payable',inr(N.payable),inr(O.payable)],
   ['Tax as a share of taxable income',(N.eff*100).toFixed(1)+'%',(O.eff*100).toFixed(1)+'%'],['Tax a month',inr(N.payable/12),inr(O.payable/12)]];
- $('#txTbl').innerHTML=`<table><thead><tr><th class="l">FY __FY__</th><th>New regime</th><th>Old regime</th></tr></thead><tbody>${R.map((r,i)=>row(...r,i===12?'tx-tot':'')).join('')}</tbody></table>`;
- $('#txDed').innerHTML=O.D.length?'<b>Old-regime deductions counted:</b> '+O.D.map(([k,v])=>`${k} ${inr(v)}`).join(' · '):'';
+ $('#txTbl').innerHTML=`<table><thead><tr><th class="l">FY __FY__</th><th>New regime</th><th>Old regime</th></tr></thead><tbody>${R.map((r,i)=>row(...r,i===12?'tot':'')).join('')}</tbody></table>`;
+ $('#txDed').innerHTML=O.D.length?'Counted in the old regime: '+O.D.map(([k,v])=>`${k} ${inr(v)}`).join(', '):'';
  // what could lower the tax
  const T=[],room=Math.max(0,150000-Math.min(p.c80,150000));
  if(room>0){const O2=txCompute({...p,c80:150000},'old'),s=O.payable-O2.payable;
   if(s>0)T.push(O2.payable<N.payable?`Filling 80C with another ${inr(room)} (for example in an <a href="/mutual-funds/elss/">ELSS fund</a>) would cut old-regime tax by ${inr(s)} and make the old regime the lower one.`:`Another ${inr(room)} in 80C would cut old-regime tax by ${inr(s)}, but the new regime would still be lower, so it would save you nothing.`)}
  if(!p.nps1b){const O3=txCompute({...p,nps1b:50000},'old'),s=O.payable-O3.payable;if(s>0&&O3.payable<N.payable)T.push(`₹50,000 in NPS under 80CCD(1B) would save ${inr(s)} in the old regime.`)}
  if(p.salary>0&&!p.employerNPS&&p.basic>0){const k=Math.round(.14*p.basic),N4=txCompute({...p,employerNPS:k},'new'),s=N.payable-N4.payable;if(s>0)T.push(`If your employer offers NPS, routing ${inr(k)} of your pay into it (14% of basic + DA) would save ${inr(s)} in the new regime too.`)}
- if(p.ltcg112A<125000)T.push(`You can book ${inr(125000-p.ltcg112A)} more of long-term gains on equity funds this year tax-free, by selling and buying back before 31 March. <a href="/learn/capital-gains-tax-on-mutual-funds/">How it works</a>.`);
- $('#txTips').innerHTML=T.length?'<h3 style="font-size:19px">Ways to pay less</h3><ul style="margin-top:8px">'+T.map(t=>`<li style="margin-top:6px">${t}</li>`).join('')+'</ul>':'';
- const msg=encodeURIComponent(`Hi, I used the Aeterna tax calculator (FY __FY__): new regime ${inr(N.payable)}, old regime ${inr(O.payable)}. I would like a CA to check my tax.`);
- $('#txCA').href='__WA__'+msg}
+ if(p.ltcg112A<125000)T.push(`You can book ${inr(125000-p.ltcg112A)} more of long-term gains on equity funds this year tax-free, by redeeming and investing again before 31 March. <a href="/learn/capital-gains-tax-on-mutual-funds/">How it works</a>.`);
+ $('#txTips').innerHTML=T.length?'<h3>Ways to pay less</h3><ul class="pl">'+T.map(t=>`<li>${t}</li>`).join('')+'</ul>':'';}
 document.querySelectorAll('#txForm input,#txForm select').forEach(el=>el.addEventListener('input',run));run();
 """
 
-CSS = """<style>.tx-g summary{cursor:pointer;list-style:none;font-size:16px}.tx-g summary::-webkit-details-marker{display:none}.tx-g summary::after{content:'＋';float:right;color:var(--ink-3)}
-.tx-g[open] summary::after{content:'−'}.tx-tot td{font-weight:600;border-top:2px solid var(--ink-3)}#txSide{position:sticky;top:84px}@media(max-width:900px){#txSide{position:static}}</style>"""
+def qa(B, faq):
+    return '<div class="qa">' + "".join(f"<h3>{B.e(q)}</h3><p>{B.e(a)}</p>" for q, a in faq) + "</div>"
+
+
+def app_ld(B, name, path, desc):
+    return {"@context": "https://schema.org", "@type": "WebApplication", "name": f"{name} by Aeterna Wealth", "url": B.SITE + path, "applicationCategory": "FinanceApplication", "operatingSystem": "Any",
+            "isAccessibleForFree": True, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"}, "publisher": {"@id": B.SITE + "/#org"}, "description": desc}
+
+
+def rules(B):
+    return '<ul class="pl">' + "".join(f"<li><b>{B.e(k)}.</b> {B.e(x)}</li>" for k, x in COMMON) + "</ul>"
+
+
+HOME_ = ("Tax", "/income-tax/")
 
 
 def tax_pages(B, urls):
@@ -146,91 +152,43 @@ def tax_pages(B, urls):
     v = hashlib.sha1(eng.encode()).hexdigest()[:10]
     (B.DIST / "assets").mkdir(parents=True, exist_ok=True)
     shutil.copyfile(S / "tax_engine.js", B.DIST / "assets" / "tax-engine.js")
-    e = B.e
-    faq_html = "".join(f"<details class='faq'><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in FAQ)
-    faq_ld = {"@context": "https://schema.org", "@type": "FAQPage",
-              "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]}
-    rules = "".join(f"<li style='margin-top:8px'><b>{e(k)}.</b> {e(t)}</li>" for k, t in COMMON)
-    js = RUN_JS.replace("__IDS__", json.dumps([f[0] for f in FIELDS])).replace("__FY__", FY).replace("__WA__", WA)
+    js = RUN_JS.replace("__IDS__", json.dumps([f[0] for f in FIELDS])).replace("__FY__", FY)
 
-    # ---------------------------------------------------------------- the calculator
     path = "/income-tax/calculator/"
-    title = f"Income tax calculator tax year {FY} (FY {FY}): old vs new regime | Aeterna Wealth"
     desc = (f"Free income tax calculator for tax year {FY} under the Income-tax Act, 2025: salary, HRA, house property, business, "
-            "capital gains, crypto, every deduction, rebate, surcharge and cess, for residents, NRIs and senior citizens, old and new regime side by side.")
-    body = f"""{CSS}<section class="band" style="padding-top:28px"><div class="wrap">
-<nav aria-label="Breadcrumb" class="muted" style="font-size:13.5px"><a href="/income-tax/">Income tax</a> › Calculator</nav>
-<h1 style="font-size:clamp(30px,4vw,44px);margin-top:14px">Income tax calculator, tax year {FY}: old vs new regime</h1>
-<p class="lede" style="margin-top:12px">Your tax for tax year {FY} (1 April 2026 to 31 March 2027) under the Income-tax Act, 2025, in both regimes, for any individual: salaried or self-employed, resident or NRI, any age. Fill in what applies; leave the rest at zero.</p>
-<div class="tool" id="txForm" style="margin-top:22px"><div class="stack" style="gap:12px">{_form(B)}</div>
-<div class="stack" id="txSide"><div class="out" id="txOut"></div><div class="tablewrap" id="txTbl" tabindex="0"></div>
-<p class="muted" id="txDed" style="font-size:13px"></p><div class="card" id="txTips"></div>
-<div class="card stack" style="gap:8px;border-color:var(--teal)"><b>Have a CA check this before you file</b><span class="muted" style="font-size:14px">A chartered accountant reviews your regime choice, deductions and capital gains, and can file your return.</span><a class="btn primary" id="txCA" href="{WA}" target="_blank" rel="noopener">Ask on WhatsApp</a></div></div></div>
-<noscript><p class="note">This calculator needs JavaScript; the rules below show the method.</p></noscript>
-<h2 style="font-size:26px;margin-top:40px">How your tax is worked out</h2>
-<ol style="margin-top:10px"><li>Income under each head: salary (after the standard deduction, and HRA and professional tax in the old regime), house property, business, capital gains and other sources.</li>
-<li>Deductions come off income taxed at slab rates (most of them in the old regime only). They never reduce capital gains taxed at special rates.</li>
-<li>Slab income is taxed at the regime's slab rates; capital gains, crypto and winnings at their own flat rates. Residents whose slab income is below the exemption limit use the unused part against equity capital gains.</li>
-<li>The rebate, then surcharge with marginal relief, then the 4% cess.</li></ol>
-<h2 style="font-size:24px;margin-top:28px">FY {FY} slab rates</h2>{slab_tables()}
-<h2 style="font-size:24px;margin-top:28px">Rebate, surcharge, cess and capital gains</h2><ul style="margin-top:6px">{rules}</ul>
-<p class="muted" style="font-size:13px;margin-top:12px">Rules last checked {CHECKED}, under the Income-tax Act, 2025. Deductions are shown by their familiar names (80C, 80D and so on); the new section numbers will be added from the tax department's official mapping.</p>
-<h2 style="font-size:24px;margin-top:36px">Common questions</h2>{faq_html}
-<p style="margin-top:22px;font-size:14.5px">Related: <a href="/income-tax/advance-tax-calculator/">Advance tax calculator</a> · <a href="/income-tax/deductions/">Every deduction explained</a> · <a href="/income-tax/slabs-fy-2026-27/">Tax slabs FY {FY}</a> · <a href="/calculators/income-tax-old-vs-new/">What ELSS saves you</a> · <a href="/calculators/capital-gains-tax/">Capital gains tax calculator</a> · <a href="/learn/elss-tax-saving-mutual-funds/">ELSS explained</a></p>
-<p class="muted" style="font-size:12.5px;margin-top:22px">An estimate from the figures you enter, not tax advice. Have a CA check your return before you file.</p>
-</div></section><script src="/assets/tax-engine.js?v={v}"></script><script>{js}</script>"""
-    app_ld = {"@context": "https://schema.org", "@type": "WebApplication", "name": f"Income tax calculator FY {FY} by Aeterna Wealth", "url": B.SITE + path,
-              "applicationCategory": "FinanceApplication", "operatingSystem": "Any", "isAccessibleForFree": True,
-              "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"}, "publisher": {"@id": B.SITE + "/#org"}, "description": desc}
-    B.write(path, B.page(title, desc, path, body, (app_ld, faq_ld, B.crumbs([("Income tax", "/income-tax/"), ("Calculator", path)]))))
-    urls.append((path, "weekly", "0.9"))
+            "capital gains and every deduction, old and new regime side by side, for residents, NRIs and senior citizens.")
+    body = opening("Old regime or new?", f"Fill in what applies to you and leave the rest at zero. Your tax for tax year {FY} appears in both regimes, with what would lower it.", (HOME_,))
+    body += f"""<div class="wrap"><div class="tool" id="txForm"><div>{_form(B)}</div>
+<div class="stack stay"><div class="out" id="txOut"></div><div id="txTips"></div><div class="tablewrap" id="txTbl" tabindex="0"></div><p class="note" id="txDed"></p></div></div>
+<noscript><p class="note">This calculator needs JavaScript; the rules below show the method.</p></noscript></div>"""
+    body += sect("How it is worked out", '<ol class="st"><li>Income under each head: salary after the standard deduction (and HRA and professional tax in the old regime), house property, business, capital gains, and the rest.</li>'
+                 "<li>Deductions come off income taxed at slab rates, most of them in the old regime only. They never reduce gains taxed at their own rates.</li>"
+                 "<li>Slab income is taxed at the slabs; capital gains, crypto and winnings at their own rates. A resident whose slab income is below the exemption limit uses the unused part against capital gains.</li>"
+                 "<li>Then the rebate, the surcharge with its relief, and the 4% cess.</li></ol>")
+    body += sect("The rules it uses", rules(B), note=f'Under the Income-tax Act, 2025, checked {CHECKED}. Deductions are shown by the names people know, such as 80C. <a href="/income-tax/slabs-fy-2026-27/">The slabs</a>')
+    body += sect("Questions people ask", qa(B, FAQ))
+    body += f'<script src="/assets/tax-engine.js?v={v}"></script><script>{js}</script>'
+    put(B, urls, path, f"Income tax calculator {FY}: old vs new regime", desc, body, "Income tax calculator", "0.9", (HOME_,), (app_ld(B, f"Income tax calculator {FY}", path, desc),))
 
     import tax_deductions as TD
     TD.deduction_pages(B, urls, {}, v)
     import tax_advance as TA
-    adv = TA.advance_page(B, urls, v)
+    TA.advance_page(B, urls, v)
 
-    # ---------------------------------------------------------------- slabs
-    sp = "/income-tax/slabs-fy-2026-27/"
-    sfaq = FAQ[1:2] + FAQ[3:6]
-    body = f"""<section class="band" style="padding-top:28px"><div class="wrap">
-<nav aria-label="Breadcrumb" class="muted" style="font-size:13.5px"><a href="/income-tax/">Income tax</a> › Slabs FY {FY}</nav>
-<h1 style="font-size:clamp(30px,4vw,44px);margin-top:14px">Income tax slabs, tax year {FY}: new and old regime</h1>
-<p class="lede" style="margin-top:12px">Budget 2026 left the slabs unchanged. In the new regime, the default, income up to ₹12 lakh is tax-free for residents through the rebate (₹12.75 lakh of salary after the standard deduction). The old regime keeps its slabs and its deductions.</p>
-<p style="margin-top:16px"><a class="btn primary" href="{path}">Work out your tax in both regimes</a></p>
-{slab_tables()}
-<h2 style="font-size:24px;margin-top:28px">Rebate, surcharge, cess and capital gains</h2><ul style="margin-top:6px">{rules}</ul>
-<p class="muted" style="font-size:13px;margin-top:12px">Rules last checked {CHECKED}.</p>
-<h2 style="font-size:24px;margin-top:36px">Common questions</h2>{''.join(f"<details class='faq'><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in sfaq)}
-</div></section>"""
-    sld = {"@context": "https://schema.org", "@type": "FAQPage",
-           "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in sfaq]}
-    B.write(sp, B.page(f"Income tax slabs FY {FY} (tax year {FY}): new and old regime, senior citizens | Aeterna Wealth",
-                       f"Income tax slab rates for tax year {FY} under the Income-tax Act, 2025: new regime, old regime for below 60, senior and super senior citizens, the ₹12 lakh rebate, surcharge, cess and capital gains rates.",
-                       sp, body, (sld, B.crumbs([("Income tax", "/income-tax/"), (f"Slabs FY {FY}", sp)]))))
-    urls.append((sp, "monthly", "0.8"))
+    body = opening("What are the slabs?", "In the new regime, which applies unless you choose the old one, a resident pays nothing on income up to ₹12 lakh, or ₹12.75 lakh of salary. The old regime keeps its slabs and its deductions.", (HOME_,),
+                   f'<p class="ro-go"><a class="act" href="{path}">Work out your tax</a></p>')
+    body += slab_sections() + sect("Rebate, surcharge, cess and gains", rules(B), note=f"Checked {CHECKED}.") + sect("Questions people ask", qa(B, FAQ[1:2] + FAQ[3:6]))
+    put(B, urls, "/income-tax/slabs-fy-2026-27/", f"Income tax slabs {FY}: new and old regime", f"Income tax slab rates for tax year {FY}: the new regime, the old regime for every age, the ₹12 lakh rebate, surcharge, cess and capital gains rates.",
+        body, f"Slabs {FY}", "0.8", (HOME_,))
+    hub(B, urls)
 
-    # ---------------------------------------------------------------- hub
-    cards = [(path, "Income tax calculator", "Both regimes, every individual: salary, HRA, house property, capital gains, crypto, all deductions."),
-             (adv, "Advance tax calculator", "What to pay by 15 June, September, December and March, and the interest if you are late."),
-             (sp, f"Tax slabs FY {FY}", "New and old regime rates for every age, rebate, surcharge and cess."),
-             ("/income-tax/deductions/", "Deductions and exemptions", "80C, 80D, HRA, NPS, home-loan interest, 87A and more: limits, regime, a calculator each."),
-             ("/calculators/income-tax-old-vs-new/", "Old vs new regime, quick check", "Your income and deductions in, the lower regime and what ELSS saves you out."),
-             ("/calculators/capital-gains-tax/", "Capital gains tax calculator", "Equity and debt funds, bonds and unlisted shares."),
-             ("/learn/capital-gains-tax-on-mutual-funds/", "Tax on mutual fund gains", "Short and long term, equity and debt, SIPs and switches."),
-             ("/learn/elss-tax-saving-mutual-funds/", "ELSS and 80C", "The tax saving, the 3-year lock-in, and when it is worth it.")]
-    dates = [("15 December 2026", "Third advance tax instalment (75% of the year's tax paid by now)"), ("15 March 2027", "Last advance tax instalment (100%)"),
-             ("31 March 2027", f"Last day for FY {FY} tax-saving investments and payments"), ("31 July 2027", f"Return due for FY {FY}, for individuals without a tax audit"),
-             ("31 December 2027", "Last day for a belated or revised return for FY " + FY)]
-    body = f"""<section class="band" style="padding-top:28px"><div class="wrap">
-<h1 style="font-size:clamp(30px,4vw,44px)">Income tax for individuals, tax year {FY}</h1>
-<p class="lede" style="margin-top:12px">Calculators and plain guides for the first year under the Income-tax Act, 2025: which regime to choose, what you can deduct, how capital gains are taxed, and when to pay and file.</p>
-<div class="grid g3" style="margin-top:26px">{''.join(f"<a class='card stack sol' href='{u}' style='gap:6px;text-decoration:none;color:inherit'><b style='font:500 18px var(--f-display)'>{e(n)}</b><span class='muted' style='font-size:14px'>{e(d)}</span></a>" for u, n, d in cards)}</div>
-<h2 style="font-size:26px;margin-top:40px">Key dates</h2><div class="tablewrap" style="margin-top:12px"><table><thead><tr><th class="l">Date</th><th class="l">What</th></tr></thead><tbody>{''.join(f"<tr><td class='l'>{d}</td><td class='l'>{e(w)}{' · <a href=' + chr(39) + adv + chr(39) + '>work out yours</a>' if 'advance tax' in w else ''}</td></tr>" for d, w in dates)}</tbody></table></div>
-<p class="muted" style="font-size:13px;margin-top:8px">Under current rules, checked {CHECKED}. The tax department can extend a due date; we update this page when it does.</p>
-<div class="card stack" style="gap:8px;margin-top:30px;border-color:var(--teal)"><b>Tax planning and return filing, with a CA</b><span class="muted" style="font-size:14px">A chartered accountant reviews your regime, deductions and capital gains, and can file your return.</span><a class="btn primary" href="{WA}{'Hi%2C%20I%20would%20like%20help%20with%20my%20income%20tax.'}" target="_blank" rel="noopener" style="justify-self:start">Ask on WhatsApp</a></div>
-</div></section>"""
-    B.write("/income-tax/", B.page(f"Income tax FY {FY}: calculator, slabs, deductions and due dates | Aeterna Wealth",
-                                   f"Income tax for individuals in tax year {FY}, under the Income-tax Act, 2025: a full old vs new regime calculator, slab rates, deductions, capital gains and the key dates for paying and filing.",
-                                   "/income-tax/", body, (B.crumbs([("Income tax", "/income-tax/")]),)))
-    urls.append(("/income-tax/", "weekly", "0.9"))
+
+def hub(B, urls):
+    dates = [("15 March 2027", "Last instalment of advance tax. By now, all of the year’s tax is paid."), ("31 March 2027", "Last day to use this year’s ₹1,25,000 of tax-free gain, and for old-regime savings such as ELSS and PPF."), ("31 July 2027", "Last day to file the return, if you have no business income."), ("31 August 2027", "The same, with business or professional income and no audit."), ("31 December 2027", "Last day for a late return, or to correct one without a fee.")]
+    body = opening("Tax is mostly a matter of dates.", "What you pay on an investment depends on when you purchased it, when you redeem it, and which side of 31 March that falls. These pages are for tax year 2026-27, the first under the Income-tax Act, 2025.")
+    body += '<div class="wrap">' + links([("/income-tax/calculator/", "Old regime or new?", "Your tax in both, side by side: salary, rent, business, capital gains, deductions."), ("/calculators/capital-gains-tax/", "What is the tax on this gain?", "Funds, bonds and unlisted shares."),
+                                          ("/learn/capital-gains-tax-on-mutual-funds/", "How are mutual funds taxed?", "The rates, the one-year line, and what a SIP does to it."), ("/income-tax/advance-tax-calculator/", "How much advance tax, and by when?", "The four dates, what to pay next, and the interest if you are late."),
+                                          ("/income-tax/slabs-fy-2026-27/", "What are the slabs?", "Both regimes, every age, with the rebate and surcharge."), ("/income-tax/deductions/", "What can I deduct?", "80C, 80D, HRA, home loan, NPS: the limit, and the regime it needs.")]) + "</div>"
+    body += sect("Dates to remember", tab(("By", "What"), dates).replace('class="rt words"', 'class="rt words dates"'), note=f"Under current rules, checked {CHECKED}. The department sometimes extends a date.")
+    body += sect("How investments are taxed", tab(("", "Held a short time", "Held longer"), (("Equity funds and listed shares", "20%, up to 12 months", "12.5% above ₹1,25,000 a year"), ("Debt funds purchased from 1 April 2023", "At your slab", "At your slab"), ("Hybrid and gold funds that are neither", "At your slab, up to 24 months", "12.5%"), ("Listed bonds", "At your slab, up to 12 months", "12.5%"), ("PMS", "As if you held each share yourself", "The same"))) + '<p class="rs-n">Before surcharge and the 4% cess.</p>')
+    put(B, urls, "/income-tax/", "Income tax and capital gains, tax year 2026-27", "Income tax for tax year 2026-27 under the Income-tax Act, 2025: both regimes compared, slabs, deductions, advance tax dates, and how funds, bonds and PMS are taxed.", body, "Tax", "0.9")

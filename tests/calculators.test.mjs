@@ -1,12 +1,12 @@
-// Tests for the website's calculator maths (the CALC block in site/app.html).
+// Tests for the website's calculator maths (the CALC block in site/calc.js).
 //   node tests/calculators.test.mjs
 // Each check compares CALC with an answer worked out independently (closed-form formula, textbook value or
 // hand calculation), so a change that breaks a formula fails here and in the GitHub "Tests" workflow.
 import { readFileSync } from 'node:fs';
 
-const html = readFileSync(new URL('../site/app.html', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../site/calc.js', import.meta.url), 'utf8');
 const a = html.indexOf('/* CALC-START'), b = html.indexOf('/* CALC-END */');
-if (a < 0 || b < 0) throw new Error('CALC block not found in site/app.html');
+if (a < 0 || b < 0) throw new Error('CALC block not found in site/calc.js');
 const CALC = new Function(html.slice(a, b) + '; return CALC;')();
 
 let pass = 0, fail = 0;

@@ -1,17 +1,16 @@
-# Weekday-morning refresh, Tuesday-Saturday (after each trading day): AMFI publishes NAVs late at night and some AMCs
-# only the next morning. Starts at 08:48 IST (owner, 8 Dec 2026). GitHub starts scheduled jobs up to about two hours
-# late, so several early schedules are set: whichever fires first holds in the gate job until 08:48 IST, and the
-# others queue behind it (concurrency group) and skip themselves once a run has succeeded today. 11:30 IST is the
-# last backup. A manual "Run workflow" starts at once.
-# Updates NAVs, index data, returns and period ranks. Overall tiers stay as set by the monthly run.
+# Trading-day mornings, Tuesday to Saturday: new NAVs live before 09:00 IST. Starts at 07:45 (a run takes 25 to 30 minutes).
+# GitHub starts scheduled jobs hours late, so there are many starts through the night: the first to arrive after 02:15 waits
+# for 07:45, one more queues behind it as the retry, and the rest stop at once (tools/gate.py). 11:37 IST is the last backup.
+# A manual "Run workflow" starts at once. Updates NAVs, index data, returns and period ranks; the Overall ratings stay as the
+# monthly run set them.
 name: Daily NAV refresh
 on:
   schedule:
-    - cron: "48 23 * * 1-5"   # 05:18 IST: early start, waits for 08:48
-    - cron: "48 0 * * 2-6"    # 06:18 IST: early start, waits for 08:48
-    - cron: "48 1 * * 2-6"    # 07:18 IST: early start, waits for 08:48
-    - cron: "48 2 * * 2-6"    # 08:18 IST: early start, waits for 08:48
-    - cron: "0 6 * * 2-6"     # 11:30 IST: last backup
+    - cron: "7 16,17 * * 1-5"         # 21:37, 22:37 IST
+    - cron: "23 18,19,20,21 * * 1-5"  # 23:53 to 02:53
+    - cron: "41 22,23 * * 1-5"        # 04:11, 05:11
+    - cron: "19 0,1,2 * * 2-6"        # 05:49, 06:49, 07:49
+    - cron: "7 6 * * 2-6"             # 11:37
   workflow_dispatch:
     inputs:
       history:
@@ -24,36 +23,28 @@ on:
         default: false
 permissions:
   contents: write
-  actions: read
-concurrency: { group: data-refresh, cancel-in-progress: false }
+concurrency: { group: "daily-${{ github.event_name == 'schedule' && 'scheduled' || github.run_id }}", cancel-in-progress: false }
 env:
   AETERNA_EQUITY_MODEL: v8   # tested on the live engine (audit/validate_live.py); set v3 here to return to the old ratings
 jobs:
-  gate:   # scheduled runs: skip if a refresh already succeeded today (IST); otherwise hold until 08:48 IST
+  gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
-    outputs:
-      skip: ${{ steps.c.outputs.skip }}
+    timeout-minutes: 345
+    outputs: { go: "${{ steps.g.outputs.go }}" }
     steps:
-      - id: c
+      - uses: actions/checkout@v5
+      - id: g
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          if [ "${{ github.event_name }}" != "schedule" ]; then echo "skip=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          since=$(TZ=Asia/Kolkata date -d 'today 00:00' -u +%Y-%m-%dT%H:%M:%SZ)
-          n=$(gh api "repos/${{ github.repository }}/actions/workflows/daily.yml/runs?status=success&created=>=$since&per_page=5" --jq '.total_count' || echo 0)
-          echo "successful runs today: $n"
-          if [ "${n:-0}" -gt 0 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          echo "skip=false" >> "$GITHUB_OUTPUT"
-          start=$(TZ=Asia/Kolkata date -d 'today 08:48' +%s); now=$(date +%s)
-          if [ "$now" -lt "$start" ]; then echo "holding $(( (start-now)/60 )) min until 08:48 IST"; sleep $(( start-now )); fi
+        run: python3 tools/gate.py daily
   refresh:
     needs: gate
-    if: needs.gate.outputs.skip != 'true'
+    if: needs.gate.outputs.go == 'true'
+    concurrency: { group: data-refresh, cancel-in-progress: false }   # never at the same time as the monthly ratings
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
-        with: { fetch-depth: 30 }   # enough history to rebase onto commits pushed during the run
+        with: { ref: "${{ github.ref_name }}", fetch-depth: 30 }   # the branch as it is now, not when the run was queued (4 Dec 2026)
       - uses: actions/setup-python@v6
         with: { python-version: "3.12", cache: pip }
       - run: pip install -r requirements.txt && python -m playwright install --with-deps chromium

@@ -1,7 +1,6 @@
 """Agent 9 - Holdings analysis.
 
-Input : AMC monthly portfolio disclosures (SEBI format Excel, usually one sheet per scheme)
-        dropped in data/holdings/<YYYY-MM>/  (any file name, .xlsx/.xls)
+Input : the month's portfolios, collected and read by engine/portfolios.py
         + AMFI half-yearly market-cap list (data/manual/amfi_mcap.xlsx) for Large/Mid/Small tagging.
 Output: one row per scheme portfolio (pair_key, shared by Direct & Regular) with
         concentration, market-cap mix, mandate check, active share, cash, turnover, liquidity.
@@ -9,6 +8,7 @@ Output: one row per scheme portfolio (pair_key, shared by Direct & Regular) with
 from __future__ import annotations
 
 import difflib
+import functools
 import re
 from pathlib import Path
 
@@ -36,32 +36,12 @@ MANDATES = {
 }
 
 
-# ----------------------------------------------------------- parsing
+# ----------------------------------------------------------- reading names and ISINs
 def _is_equity_isin(isin: str) -> bool:
     if isinstance(isin, str) and len(isin) == 12 and not isin.startswith("IN"):
         return True    # foreign security held by an international fund (stock or overseas fund unit)
     # Indian ISIN: IN + issuer-type(E) + 4 company + 2 security type ('01' = equity shares)
     return isinstance(isin, str) and len(isin) == 12 and isin.startswith("INE") and isin[7:9] == "01"
-
-
-def _find_header(raw: pd.DataFrame):
-    for i in range(min(len(raw), 40)):
-        vals = [re.sub(r"\s+", " ", str(v)).strip().lower() for v in raw.iloc[i].tolist()]
-        if any("isin" in v for v in vals) and any(re.search(r"nav|net assets?\b|aum", v) for v in vals):
-            return i, vals
-    return None, None
-
-
-def _col(vals, *pats):
-    for p in pats:
-        for j, v in enumerate(vals):
-            if re.search(p, v):
-                return j
-    return None
-
-
-_JUNK = re.compile(r"portfolio statement|riskomet|product label|suitable for|registered office|toll free|"
-                   r"^name of (the )?mutual fund|inception|^nan$|^nat$|back to index|^scheme name\s*:?$", re.I)
 
 
 def _clean_title(t: str) -> str:
@@ -74,115 +54,12 @@ def _clean_title(t: str) -> str:
     return t.strip(" -:")
 
 
-def _title_candidates(top: pd.DataFrame, sheet_name: str) -> list[str]:
-    c = []
-    for v in top.values.flatten():
-        s = str(v).strip()
-        if re.search(r"(?i)portfolio (statement )?of ", s):
-            s = _clean_title(s)
-        if len(s) < 4 or len(s) > 260 or _JUNK.search(s) or " " not in s:
-            continue
-        s2 = _clean_title(s)
-        if s2 and not re.fullmatch(r"(?i)[a-z0-9 &.]*mutual fund( \(live schemes\))?", s2):
-            c.append(s2)
-    return c + [sheet_name]
-
-
-def parse_sheet(raw: pd.DataFrame, sheet_name: str):
-    h, vals = _find_header(raw)
-    if h is None:
-        return None
-    ci = _col(vals, r"\bisin\b")
-    cw = _col(vals, r"% ?(to|of) ?(net ?assets?|nav|aum)", r"%.*(nav|aum|net assets?)", r"net assets")
-    cn = _col(vals, r"name of (the )?instrument", r"instrument", r"name of (the )?(security|issuer|company)", r"^name")
-    cs = _col(vals, r"industry", r"sector", r"rating")
-    if ci is None or cw is None:
-        return None
-    title = _title_candidates(raw.iloc[:h], sheet_name)
-    body = raw.iloc[h + 1:]
-    df = pd.DataFrame({
-        "isin": body.iloc[:, ci].astype(str).str.strip().str.upper(),
-        "security": body.iloc[:, cn].astype(str).str.strip() if cn is not None else "",
-        "industry": body.iloc[:, cs].astype(str).str.strip() if cs is not None else "",
-        "weight": pd.to_numeric(body.iloc[:, cw], errors="coerce"),
-    }).dropna(subset=["weight"])
-    df = df[df["isin"].str.match(r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$")]   # Indian AND foreign ISINs (international funds)
-    if df.empty:
-        return None
-    if df.weight.sum() <= 1.5:      # some AMCs report fractions
-        df["weight"] *= 100
-    df["is_equity"] = df["isin"].map(_is_equity_isin)
-    return title, df
-
-
-def _header_rows(raw: pd.DataFrame) -> list[int]:
-    rows = []
-    for i in range(len(raw)):
-        vals = [re.sub(r"\s+", " ", str(v)).strip().lower() for v in raw.iloc[i].tolist()]
-        if any(re.fullmatch(r"isin( (no|number|code)\.?)?", v) for v in vals) and any(re.search(r"nav|net assets?\b|aum", v) for v in vals):
-            rows.append(i)
-    return rows
-
-
-def parse_sheet_blocks(raw: pd.DataFrame, sheet_name: str):
-    """A sheet may stack many schemes vertically (e.g. UTI: one 'EXPOSURE' sheet for all schemes).
-    Split at every repeated header row; each block = the rows from ~12 lines above its header to the next block."""
-    hs = _header_rows(raw)
-    if len(hs) <= 1:
-        r = parse_sheet(raw, sheet_name)
-        return [r] if r else []
-    out = []
-    for k, h in enumerate(hs):
-        start = max(hs[k - 1] + 1 if k else 0, h - 12)
-        end = hs[k + 1] - 12 if k + 1 < len(hs) else len(raw)
-        end = max(end, h + 2)
-        r = parse_sheet(raw.iloc[start:end].reset_index(drop=True), sheet_name)
-        if r:
-            out.append(r)
-    return out
-
-
-def parse_file(path: Path) -> list[tuple[str, pd.DataFrame, str]]:
-    out = []
-    try:
-        sheets = pd.read_excel(path, sheet_name=None, header=None)
-    except Exception as e:
-        print(f"  ! cannot read {path.name}: {e}")
-        return out
-    for sn, raw in sheets.items():
-        for r in parse_sheet_blocks(raw, sn):
-            out.append((r[0], r[1], path.name, path.parent.name))
-    return out
-
-
 # ----------------------------------------------------------- mapping sheets -> schemes
 def _norm(s: str) -> str:
     s = s.lower()
     s = re.sub(r"\(.*?\)", " ", s)
     s = re.sub(r"\b(direct|regular|plan|growth|option|idcw|the|scheme|an open ended.*)\b", " ", s)
     return re.sub(r"[^a-z0-9&]+", " ", s).strip()
-
-
-def _amc_for(folder: str, amcs: list[str]):
-    k = folder.replace("-", " ").lower()
-    for a in amcs:
-        if a.lower() == k:
-            return a
-    # every word of the folder name must be in the fund house's name, and the first word must lead it:
-    # 'Mahindra-Mutual-Fund' is Mahindra Manulife, never Kotak Mahindra (Nov 2026: a closest-match pick mixed them up)
-    words = [w for w in re.findall(r"[a-z0-9]+", k) if w not in ("mutual", "fund", "the")]
-    if words:
-        fits = [a for a in amcs if set(words) <= set(re.findall(r"[a-z0-9]+", a.lower()))]
-        lead = [a for a in fits if re.findall(r"[a-z0-9]+", a.lower())[0] == words[0]]
-        if len(lead) == 1:
-            return lead[0]
-        if len(fits) == 1:
-            return fits[0]
-    m = difflib.get_close_matches(k, [a.lower() for a in amcs], n=1, cutoff=0.6)
-    hit = next((a for a in amcs if m and a.lower() == m[0]), None)
-    if hit and words and not re.findall(r"[a-z0-9]+", hit.lower())[0] == words[0]:
-        return None      # a different fund house's leading name: safer unmatched than mismatched
-    return hit
 
 
 def _strip_brand(s: str, amc: str) -> str:
@@ -228,11 +105,17 @@ def _cat_words(s: str) -> set:
     return out
 
 
+@functools.lru_cache(maxsize=None)
+def _likeness(a: str, b: str, amc: str) -> float:
+    """How alike two scheme names are, with or without the fund house's own name in them."""
+    return max(difflib.SequenceMatcher(None, *p).ratio() for p in ((a, b), (_strip_brand(a, amc), _strip_brand(b, amc))))
+
+
 def map_to_schemes(parsed, universe: pd.DataFrame, cutoff=0.80) -> pd.DataFrame:
-    """Match each portfolio to a pair_key, searching only within the AMC the file came from."""
+    """Match each portfolio (engine/portfolios.py: titles, holdings, file, fund house) to a pair_key, only among the schemes
+    of its own fund house. A fund house we do not know matches nothing."""
     base = universe.drop_duplicates("pair_key")[["pair_key", "name", "amc"]].copy()
     base["n"] = base["name"].map(_norm)
-    amcs = sorted(base.amc.dropna().unique())
     alias_f = C.MANUAL / "scheme_aliases.csv"      # columns: sheet_title, scheme_name  (exact AMFI scheme name)
     aliases = {}
     if alias_f.exists():
@@ -243,30 +126,29 @@ def map_to_schemes(parsed, universe: pd.DataFrame, cutoff=0.80) -> pd.DataFrame:
     per_file = {}
     for _, _, fname, folder in parsed:
         per_file[(folder, fname)] = per_file.get((folder, fname), 0) + 1
-    for cands, df, fname, folder in parsed:
-        if per_file[(folder, fname)] == 1 and _title_from_file(fname):   # one portfolio per file: its name is a title too
+    for cands, df, fname, amc in parsed:
+        if per_file[(amc, fname)] == 1 and _title_from_file(fname):   # one portfolio per file: its name is a title too
             cands = list(cands) + [_title_from_file(fname)]
         hit = next((aliases[_norm(t)] for t in cands if aliases.get(_norm(t))), None)
         if hit:
             rows.append({"title": cands[0], "file": fname, "amc": None, "score": 1.0, "pair_key": hit, "holdings": df})
             continue
-        amc = _amc_for(folder, amcs)
-        pool = base[base.amc == amc] if amc else base
+        pool = base[base.amc == amc]
         best = (0.0, None, None)
         for t in cands:
             tn = _norm(t)
             if not tn:
                 continue
-            for pk, n in zip(pool.pair_key, pool.n):
-                r1 = difflib.SequenceMatcher(None, tn, n).ratio()
-                r2 = difflib.SequenceMatcher(None, _strip_brand(tn, amc), _strip_brand(n, amc)).ratio() if amc else 0
-                r = max(r1, r2)
+            same = pool[pool.n == tn]
+            for pk, n in zip(*((same if len(same) else pool)[c] for c in ("pair_key", "n"))):     # an exact name needs no search
+                r = _likeness(tn, n, amc)
                 if r > best[0]:
                     best = (r, pk, t)
         ok = best[0] >= cutoff
         if ok:   # reject hybrid/arbitrage/ETF etc. sheets matched to a similarly named equity fund
-            tl = (best[2] or "").lower()
-            nm = base.loc[base.pair_key == best[1], "name"].iloc[0].lower()
+            # a former name in brackets does not count: 'Sundaram Focused Fund (Formerly Known as Principal Focused Multicap Fund)'
+            tl, nm = (re.sub(r"\((formerly|erstwhile|earlier|ex)\b.*", " ", x.lower())
+                      for x in (best[2] or "", base.loc[base.pair_key == best[1], "name"].iloc[0]))
             ok = not any(w in tl and w not in nm for w in _GUARD)
             ct, cn = _cat_words(tl), _cat_words(nm)
             ok = ok and not (ct and cn and ct != cn)      # a Midcap sheet never lands on a Flexi Cap fund
@@ -304,6 +186,13 @@ def load_mcap_list(path: Path | None = None) -> pd.Series | None:
 # ----------------------------------------------------------- metrics
 def _check(val, op, lim):
     return val >= lim if op == ">=" else val <= lim
+
+
+class Top(dict):
+    """The top holdings kept in a table's .attrs. pandas copies .attrs in full at every column it reads; this is never changed
+    in place, so the copy can be itself (minutes of a monthly run)."""
+    def __deepcopy__(self, memo):
+        return self
 
 
 def portfolio_metrics(df: pd.DataFrame, category: str, mcap: pd.Series | None) -> dict:
@@ -354,19 +243,16 @@ def active_share(w_f: pd.Series, w_b: pd.Series) -> float:
     return 0.5 * (a.reindex(idx, fill_value=0) - b.reindex(idx, fill_value=0)).abs().sum() * 100
 
 
-def analyse(month: str, universe_with_peers: pd.DataFrame, prev_month: str | None = None, log=print) -> pd.DataFrame:
+def analyse(month: str, universe_with_peers: pd.DataFrame, parsed: list[tuple], prev_month: str | None = None, log=print) -> pd.DataFrame:
+    """One row of portfolio measures per fund. `parsed`: the month's portfolios (engine/portfolios.py: load or collect)."""
+    from .portfolios import match
     folder = HOLD_DIR / month
-    files = sorted([p for p in folder.rglob("*") if p.suffix.lower() in (".xlsx", ".xls", ".xlsm", ".xlsb")
-                    and not re.search(r"debt|fortnight|^~", p.name, re.I)])
-    if not files:
-        log(f"  holdings: no files in {folder}")
+    ok, refused = match(parsed, universe_with_peers)
+    log(f"  holdings: {len(parsed)} portfolios, {len(ok)} matched to schemes, {len(refused)} refused on their weights")
+    if not len(ok):
         return pd.DataFrame()
-    parsed = [x for f in files for x in parse_file(f)]
-    parsed = [x for x in parsed if x[1]["is_equity"].any()]   # equity portfolios only
-    mapped = map_to_schemes(parsed, universe_with_peers)
-    ok = mapped.dropna(subset=["pair_key"]).drop_duplicates("pair_key")
-    log(f"  holdings: {len(parsed)} portfolios parsed from {len(files)} files, {len(ok)} mapped to schemes")
-    mapped.drop(columns="holdings").to_csv(folder / "_mapping_report.csv", index=False)
+    folder.mkdir(parents=True, exist_ok=True)
+    ok.drop(columns="holdings").to_csv(folder / "_mapping_report.csv", index=False)
 
     mcap = load_mcap_list()
     meta = universe_with_peers.drop_duplicates("pair_key").set_index("pair_key")
@@ -380,10 +266,10 @@ def analyse(month: str, universe_with_peers: pd.DataFrame, prev_month: str | Non
             bench_w[b] = pd.concat(ws, axis=1).fillna(0).median(axis=1)
 
     rows = []
-    for pk, h in zip(ok.pair_key, ok.holdings):
+    for pk, h, source, as_on in zip(ok.pair_key, ok.holdings, ok.source, ok.as_on):
         cat = meta.at[pk, "category"]
         m = portfolio_metrics(h, cat, mcap)
-        m["pair_key"] = pk
+        m["pair_key"], m["holdings_source"], m["holdings_as_on"] = pk, source, as_on
         b = meta.at[pk, "benchmark"]
         if cat != "Index Fund":
             if isinstance(b, str) and b in bench_w:
@@ -427,39 +313,11 @@ def analyse(month: str, universe_with_peers: pd.DataFrame, prev_month: str | Non
         e = h[h.is_equity].groupby("isin").agg(security=("security", "first"), weight=("weight", "sum"))
         e = e.sort_values("weight", ascending=False)
         top[pk] = [[i, str(n)[:40], round(float(w), 2)] for i, n, w in zip(e.index, e["security"], e["weight"]) if w > 0.05]
-    out.attrs["top"] = top
+    out.attrs["top"] = Top(top)
     import json as _json
     (folder / "_top.json").write_text(_json.dumps(top, separators=(",", ":")))
     out.to_csv(folder / "holdings_valid.csv", index=False)
     return out
-
-
-def merge_inbox(month: str, log=print) -> int:
-    """Copy data/holdings_inbox/<month>/<AMC>/ (uploaded by tools/pc_download.py) into the month's folder.
-    Zips are extracted so the downloader sees those AMCs as already downloaded and skips them."""
-    import shutil
-    import zipfile
-    inbox = C.DATA / "holdings_inbox" / month
-    if not inbox.exists():
-        return 0
-    n = 0
-    for amc in sorted(p for p in inbox.iterdir() if p.is_dir()):
-        dst = HOLD_DIR / month / amc.name
-        dst.mkdir(parents=True, exist_ok=True)
-        for f in amc.rglob("*"):
-            if not f.is_file():
-                continue
-            if f.suffix.lower() == ".zip":
-                with zipfile.ZipFile(f) as z:
-                    for m in z.namelist():
-                        if re.search(r"\.(xlsx|xls|xlsm|xlsb)$", m, re.I):
-                            z.extract(m, dst)
-                            n += 1
-            elif f.suffix.lower() in (".xlsx", ".xls", ".xlsm", ".xlsb"):
-                shutil.copy2(f, dst / f.name)
-                n += 1
-        log(f"  holdings inbox: {amc.name} from the office PC")
-    return n
 
 
 def latest_cached_month(before: str | None = None) -> str | None:
@@ -491,7 +349,7 @@ def with_fallback(hold: pd.DataFrame, month: str, log=print, same_month: pd.Data
         if len(keep):
             top = {**same_month.attrs.get("top", {}), **(hold.attrs.get("top", {}) if len(hold) else {})}
             hold = pd.concat([hold, keep], ignore_index=True) if len(hold) else keep.copy()
-            hold.attrs["top"] = top
+            hold.attrs["top"] = Top(top)
             log(f"  holdings: kept {len(keep)} portfolios already parsed for {month} that this run did not re-download")
     prev_m = latest_cached_month(before=month)
     if not prev_m:
@@ -508,9 +366,10 @@ def with_fallback(hold: pd.DataFrame, month: str, log=print, same_month: pd.Data
     for c in [c for c in carry.columns if c == "turnover_1m" or c.startswith("drift_")]:
         carry[c] = np.nan   # month-on-month measures are not valid for a carried-forward portfolio
     top = dict(prev.attrs.get("top", {}))
-    top = {k: v for k, v in top.items() if k in set(carry.pair_key)}
+    mine = set(carry.pair_key)
+    top = {k: v for k, v in top.items() if k in mine}
     out = pd.concat([hold, carry], ignore_index=True)
-    out.attrs["top"] = {**top, **hold.attrs.get("top", {})}
+    out.attrs["top"] = Top({**top, **hold.attrs.get("top", {})})
     log(f"  holdings: {len(hold)} portfolios from {month}, {len(carry)} carried forward from {prev_m} "
         f"(AMCs not published / not downloaded) -> {len(out)} total")
     return out, month
@@ -608,5 +467,5 @@ def load_cached(month: str) -> pd.DataFrame:
     if not (folder / "holdings_valid.csv").exists():
         return pd.DataFrame()
     out = pd.read_csv(folder / "holdings_valid.csv")
-    out.attrs["top"] = _json.loads((folder / "_top.json").read_text()) if (folder / "_top.json").exists() else {}
+    out.attrs["top"] = Top(_json.loads((folder / "_top.json").read_text()) if (folder / "_top.json").exists() else {})
     return out

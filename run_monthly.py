@@ -1,7 +1,7 @@
 """Aeterna MF Engine - monthly run (pure Python, no AI tokens).
 
     python run_monthly.py                    # full run: data + AMC portfolios + ranking + dashboard
-    python run_monthly.py --no-download      # skip AMC portfolio downloads (use files already in data/holdings)
+    python run_monthly.py --no-download      # skip AMC portfolio downloads (use what is already in data/holdings)
     python run_monthly.py --offline          # reuse cached data only, no internet
     python run_monthly.py --backtest         # also run walk-forward validation (~5-10 min)
 Results: outputs/<YYYY-MM>/dashboard.html, rankings.xlsx, rankings.csv, run_log.txt
@@ -84,21 +84,16 @@ def main():
         done = sorted(p.name for p in (C.DATA / "holdings").glob("20??-??") if (p / "holdings_valid.csv").exists())
         hmonth = done[-1] if done else hmonth
         log(f"  daily mode: re-using holdings of {hmonth}")
-    if not a.daily:
-        H.merge_inbox(hmonth, log=log)   # files uploaded from the office PC for AMCs that block GitHub
-    if not (a.offline or a.no_download or a.daily):
-        try:
-            from engine import amc_downloader
-            amc_downloader.run(hmonth, log=log)
-        except Exception as e:
-            log(f"  downloader failed: {type(e).__name__}: {e}")
     up = assign_peers(u, tri)
     hold = H.load_cached(hmonth) if a.daily else pd.DataFrame()
     if len(hold):   # today's mandate rule, applied to this month and the month before
         hold = H.add_prev_mandate(H.recheck_mandates(H.relabel_copies(hold, hmonth)), hmonth)
     before = H.load_cached(hmonth) if not a.daily else pd.DataFrame()   # a re-run must not lose portfolios already parsed
     if not len(hold):
-        hold = H.analyse(hmonth, up, prev_month=(pd.Period(hmonth) - 1).strftime("%Y-%m"), log=log)
+        from engine import portfolios as P
+        # the collecting run already has most fund houses; this asks every one once more, for corrected and late files
+        parsed = P.load(hmonth, log=log)[0] if a.offline or a.no_download or a.daily else P.collect(hmonth, everyone=True, log=log)[0]
+        hold = H.analyse(hmonth, up, parsed, prev_month=(pd.Period(hmonth) - 1).strftime("%Y-%m"), log=log)
     if not a.daily:   # AMCs publish by the 10th and some late: never rate on fewer holdings than last month
         hold, hmonth = H.with_fallback(hold, hmonth, log=log, same_month=before)
         if len(hold):

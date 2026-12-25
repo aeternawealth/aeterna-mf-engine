@@ -14,8 +14,8 @@ Read this file, `AGENTS.md` (methodology), `README.md` and `DEPLOY.md` before st
   - Pre-launch: build_site.py adds noindex + robots Disallow until `site/LAUNCHED` exists; create that file at launch
 - Methodology audit doc: https://claude.ai/artifact/XsWiyNEVcnsaCBd9kQirf2
 - GitHub Actions:
-  - Daily refresh, Tue–Sat at 08:45 IST
-  - Monthly re-rating on the 11th and 16th at 14:50 IST (office PC uploads at 10:30 the same days)
+  - Daily refresh, Tue–Sat, live before 09:00 IST
+  - Monthly re-rating once, between the 16th and the 19th (`tools/gate.py`)
 
 ## Backend, 5 Nov (afternoon session)
 - Repo pushed to `aeternawealth/aeterna-mf-engine`. Daily and monthly workflows tested on GitHub; both pass.
@@ -26,11 +26,9 @@ Read this file, `AGENTS.md` (methodology), `README.md` and `DEPLOY.md` before st
   - HDFC was never attempted (advisorkhoj `selected` option bug): fixed, but hdfcfund.com blocks GitHub (403).
 - Safety: a month with no or partial portfolios falls back to the previous month for each fund (`holdings_month` column).
   Health checks fail the run below 450 funds with holdings, so a bad run is never committed.
-- Blocked or unsolved from GitHub: HDFC, Navi, Union, Angel One, WhiteOak, Sundaram, Mahindra Manulife, Bandhan, LIC, HSBC.
-  These go through the **office-PC download** (`tools/pc_download.py`, `PC_SETUP.md`), which pushes to
-  `data/holdings_inbox/<month>/`; the monthly run merges it first. Set up on DESKTOP-2PPBSHC (C:\Claude Data\MF Data\Aeterna); first run worked for HDFC, WhiteOak, Angel One. The script re-registers its Task Scheduler entry (11th and 16th, 10:30) itself.
-- Tools: the `Probe AMC pages` workflow (manual) inspects AMC pages and runs single-AMC download tests from GitHub;
-  results go to the `probe-results` branch.
+- Portfolios (replaced 25 Dec 2026): `engine/portfolios.py` collects them from each fund house's own site with the downloaders in
+  `engine/portfolio_open/`, daily from the 1st (workflow "Fund portfolios"). Navi, Union and WhiteOak refuse GitHub's servers: the open
+  project's published copy, then the office computer (`tools/pc_download.py`, `PC_SETUP.md`). Schedules: `tools/gate.py`.
 - Ops log (runs, AMC status, anomalies): https://claude.ai/artifact/8tQP7qmdP55yJGPpHFMp1b
   Scheduled checks in the Claude session: daily Tue–Sat 09:22 IST, monthly checks on the 11th and 16th at 17:17 IST (push + email).
 

@@ -1,0 +1,459 @@
+"""Monthly fund portfolios: list, fetch, parse, check. One command per step (.claude/skills/data-pipeline).
+
+    python -m engine.portfolios list    --month 2026-11 [--only hdfc,quant]   what each fund house has published
+    python -m engine.portfolios fetch   --month 2026-11                       download what we lack; one manifest row per file
+    python -m engine.portfolios parse   --month 2026-11                       read the files; one line per portfolio
+    python -m engine.portfolios check   --month 2026-11 [--strict]            received against expected, fund by fund
+    python -m engine.portfolios collect --month 2026-11 [--strict]            all of the above for whatever is missing
+
+Publishing is the rating run's step (run_monthly.py: collect, load, holdings.analyse).
+
+Sources for a fund, in order:
+  site       the fund house's own site, read by our copy of the downloaders (engine/portfolio_open, one file per fund house)
+  office     the same downloaders run on an ordinary computer in India (tools/pc_download.py), or a file dropped by hand
+             into data/holdings_inbox/<month>/<fund house>/ (PC_SETUP.md)
+  published  the parsed copy github.com/captn3m0/india-mutual-funds-info publishes. What we take is saved in our repository.
+  otherwise  last month's portfolio with its date (holdings.with_fallback)
+Every fund house is asked first at its own site, so nothing depends on the last source.
+
+A fund house is "in" only when every rated equity and hybrid fund of it has arrived and passed the checks.
+
+Files, in data/holdings/<month>/: raw/<fund house>/ (kept out of git), manifest.csv, office_<fund house>.csv.gz and
+published_<fund house>.csv.gz (our saved tables). Result: outputs/latest/portfolio_coverage.{md,json}.
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import csv
+import datetime
+import gzip
+import hashlib
+import io
+import json
+import os
+import re
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import pandas as pd
+
+from . import config as C
+from .portfolio_open.amcs import registry
+from .portfolio_open.base import month_end, session
+from .portfolio_open.parse import parse_file
+
+REPO = "captn3m0/india-mutual-funds-info"
+RELEASE = f"https://github.com/{REPO}/releases/download/holdings/{{}}.csv.zst"
+MANIFEST = ["amc", "period", "filename", "url", "scheme", "sha256", "size", "fetched", "source"]
+COLUMNS = ["scheme", "source", "sheet", "section", "as_on", "name", "isin", "industry_rating", "quantity", "pct_nav"]
+SOURCES = ["site", "office", "published"]     # first choice first
+RATED = ["A+", "A", "B", "C", "Watch"]
+BAND = (98, 102)            # a fund's holdings add to its net assets
+BAND_HEDGED = (90, 125)     # hybrids and arbitrage: futures and hedges are printed on both sides
+LATE_DAY = 12               # fund houses publish by the 10th: from this day the summary asks for the office command
+HOLD_DIR = C.DATA / "holdings"
+INBOX = C.DATA / "holdings_inbox"
+OUT = C.OUT / "latest"
+
+
+def previous_month(today: datetime.date | None = None) -> str:
+    return (pd.Period(today or datetime.date.today(), "M") - 1).strftime("%Y-%m")
+
+
+def _key(name) -> str:
+    return re.sub(r"[^a-z0-9]", "", str(name).lower())
+
+
+# ------------------------------------------------------------------ list
+def list_files(slug: str, month: str) -> list:
+    mod, out = registry()[slug], []
+    for d in mod.list_disclosures(session(getattr(mod, "IMPERSONATE", None))):
+        if d.period == month:
+            out.append(d)
+        elif d.period < month and getattr(mod, "NEWEST_FIRST", False):
+            break
+    return out
+
+
+# ----------------------------------------------------------------- fetch
+def valid_file(body: bytes) -> bytes:
+    """The bytes of a spreadsheet, or an error: a web page saved as .xls is a failed download."""
+    if len(body) < 512:
+        raise ValueError(f"not a spreadsheet ({len(body)} bytes)")
+    head = body.lstrip()[:2048].lower()
+    if head[:1] == b"<" and (b"<html" in head or b"<!doctype html" in head):
+        raise ValueError(f"a web page, not a spreadsheet ({len(body)} bytes)")
+    return body
+
+
+def _download(mod, s, d) -> bytes:
+    r = s.request(d.method, d.url, headers=d.headers, data=d.data, timeout=180)
+    if r.status_code == 403:      # some file hosts take one kind of client only
+        r = session(None if getattr(mod, "IMPERSONATE", None) else "chrome").request(d.method, d.url, headers=d.headers, data=d.data, timeout=180)
+    r.raise_for_status()
+    body = valid_file(r.content)
+    return mod.follow(s, d, body) if hasattr(mod, "follow") else body
+
+
+def _row(slug, month, filename, url, scheme, body, source):
+    return {"amc": slug, "period": month, "filename": filename, "url": url, "scheme": scheme, "source": source, "size": len(body),
+            "sha256": hashlib.sha256(body).hexdigest(), "fetched": datetime.date.today().isoformat()}
+
+
+def fetch_site(slug: str, month: str, known: dict) -> tuple[list[dict], list[str]]:
+    """Download the files we lack from the fund house's own site: (new manifest rows, problems)."""
+    mod, folder, rows, bad = registry()[slug], HOLD_DIR / month / "raw" / slug, [], []
+    try:
+        files = list_files(slug, month)
+    except Exception as e:
+        return [], [f"site did not answer: {type(e).__name__}: {str(e)[:140]}"]
+    if not files:
+        return [], ["nothing for the month on its site yet"]
+    s = session(getattr(mod, "IMPERSONATE", None))
+    for d in files:
+        path = folder / d.filename
+        if (slug, d.filename) in known and path.exists():
+            continue
+        try:
+            body = _download(mod, s, d)
+        except Exception as e:
+            bad.append(f"{d.filename}: {type(e).__name__}: {str(e)[:120]}")
+            continue
+        folder.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(body)
+        rows.append(_row(slug, month, d.filename, d.url, d.scheme, body, "site"))
+        time.sleep(0.3)
+    return rows, bad
+
+
+def table_path(month: str, slug: str, source: str) -> Path:
+    return HOLD_DIR / month / f"{source}_{slug}.csv.gz"
+
+
+def save_table(month: str, slug: str, source: str, rows: pd.DataFrame) -> bytes:
+    """Our own copy, in git, of rows that did not come from the site during this run."""
+    p = table_path(month, slug, source)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    body = gzip.compress(rows[COLUMNS].to_csv(index=False).encode(), mtime=0)     # same rows, same bytes
+    p.write_bytes(body)
+    return body
+
+
+def read_published(content: bytes, month: str) -> pd.DataFrame:
+    """One month's rows of a published file (it holds every month of the fund house)."""
+    import zstandard
+    keep = []
+    with zstandard.ZstdDecompressor().stream_reader(io.BytesIO(content)) as z:
+        for part in pd.read_csv(io.TextIOWrapper(z, encoding="utf-8"), dtype=str, chunksize=200_000, keep_default_na=False):
+            lost = set(COLUMNS + ["period"]) - set(part.columns)
+            if lost:
+                raise ValueError(f"file layout changed: no {', '.join(sorted(lost))}")
+            keep.append(part.loc[part["period"] == month, COLUMNS])
+    return pd.concat(keep, ignore_index=True) if keep else pd.DataFrame(columns=COLUMNS)
+
+
+def fetch_published(slug: str, month: str) -> tuple[list[dict], list[str]]:
+    """The project's parsed copy of the same files. Never raises: the project may be late, changed or gone."""
+    url = RELEASE.format(slug)
+    try:
+        r = session().get(url, timeout=180)
+        if r.status_code == 404:
+            return [], ["no published copy"]
+        r.raise_for_status()
+        rows = read_published(r.content, month)
+    except Exception as e:
+        return [], [f"published copy: {type(e).__name__}: {str(e)[:120]}"]
+    if rows.empty:
+        return [], ["the published copy does not have the month yet"]
+    body = save_table(month, slug, "published", rows)
+    return [_row(slug, month, table_path(month, slug, "published").name, url, "", body, "published")], []
+
+
+def read_manifest(month: str) -> dict:
+    p = HOLD_DIR / month / "manifest.csv"
+    if not p.exists():
+        return {}
+    with open(p, newline="", encoding="utf-8") as f:
+        return {(r["amc"], r["filename"]): r for r in csv.DictReader(f)}
+
+
+def write_manifest(month: str, rows: dict) -> None:
+    p = HOLD_DIR / month / "manifest.csv"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with open(p, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=MANIFEST, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows[k] for k in sorted(rows))
+
+
+def fetch(month: str, slugs=None, published=False, log=print) -> dict:
+    """Every fund house on its own, in parallel; one failure never stops the rest. Returns {fund house: problems}."""
+    slugs = list(slugs if slugs is not None else registry())
+    known, problems = read_manifest(month), {}
+
+    def one(slug):
+        try:
+            return fetch_published(slug, month) if published else fetch_site(slug, month, known)
+        except Exception as e:
+            return [], [f"{type(e).__name__}: {str(e)[:140]}"]
+    with ThreadPoolExecutor(8) as pool:
+        for slug, (rows, bad) in zip(slugs, pool.map(one, slugs)):
+            known.update({(r["amc"], r["filename"]): r for r in rows})
+            if bad:
+                problems[slug] = bad
+            log(f"  {slug:14s} {len(rows):3d} new" + (f"   {'; '.join(bad[:3])}" + (f" and {len(bad) - 3} more" if len(bad) > 3 else "") if bad else ""))
+    write_manifest(month, known)
+    return problems
+
+
+# ----------------------------------------------------------------- parse
+def read_files(slug: str, month: str, files: list[Path]) -> tuple[pd.DataFrame, list[str]]:
+    """One table from a fund house's spreadsheets, and warnings."""
+    parse, rows, used, warn = getattr(registry()[slug], "parse", parse_file), [], set(), []
+    for p in files:
+        try:
+            got = parse(str(p), amc=slug, period=month)
+        except Exception as e:
+            warn.append(f"cannot read {p.name}: {type(e).__name__}: {str(e)[:100]}")
+            continue
+        for h in got:
+            h.as_on = h.as_on or month_end(month).isoformat()     # an undated sheet: the site lists the file under this month
+            rows.append(["" if getattr(h, c) is None else getattr(h, c) for c in COLUMNS])
+        if got:
+            used.add(p.name)
+    if len(used) < len(files) / 2:
+        warn.append(f"only {len(used)} of {len(files)} files gave holdings")
+    t = pd.DataFrame(rows, columns=COLUMNS).astype(str)
+    if len(used) >= 5 and t["scheme"].map(_key).nunique() < len(used) / 2:
+        warn.append(f"{len(used)} files share {t['scheme'].map(_key).nunique()} scheme names; names may collide")
+    return t, warn
+
+
+def inbox_files(slug: str, month: str) -> list[Path]:
+    """Files dropped by hand: data/holdings_inbox/<month>/<fund house>/, the folder named as we or the fund house write it."""
+    names = {_key(slug), _key(registry()[slug].AMC), _key(registry()[slug].AMC.replace("Mutual Fund", ""))}
+    folder = INBOX / month
+    return sorted(p for d in (folder.iterdir() if folder.exists() else []) if d.is_dir() and _key(d.name) in names
+                  for p in d.rglob("*") if p.suffix.lower() in (".xls", ".xlsx", ".xlsm", ".xlsb", ".zip"))
+
+
+def in_month(as_on: str, month: str) -> bool:
+    """A month-end portfolio of this month; the 1st of the next month is how some fund houses print it."""
+    d = pd.to_datetime(as_on, errors="coerce")
+    if pd.isna(d):
+        return False
+    p = pd.Period(month)
+    return (d.to_period("M") == p and d.day >= 20) or (d.to_period("M") == p + 1 and d.day == 1)
+
+
+def split_portfolios(rows: pd.DataFrame, month: str, amc: str, source: str) -> tuple[list[tuple], list[str]]:
+    """Rows of one fund house -> [(titles, holdings, file, fund house)] for holdings.map_to_schemes, and what was dropped.
+    The holdings carry their date, their total weight (every line, cash and hedges included) and their source in .attrs."""
+    from .holdings import _clean_title, _is_equity_isin
+    best, dropped = {}, []
+    rows = rows.assign(w=pd.to_numeric(rows["pct_nav"], errors="coerce"))
+    for (scheme, file, sheet), g in rows.groupby(["scheme", "source", "sheet"], sort=False):
+        as_on = next((x for x in g["as_on"] if x), "")
+        if not in_month(as_on, month):
+            dropped.append(f"wrong month, dropped: {scheme} ({source} file dated {as_on or 'nowhere'})")
+            continue
+        df = pd.DataFrame({"isin": g["isin"].str.strip().str.upper(), "security": g["name"].str.strip(),
+                           "industry": g["industry_rating"].str.strip(), "weight": g["w"]})
+        df = df[df["isin"].str.match(r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$", na=False)].dropna(subset=["weight"]).reset_index(drop=True)
+        df["is_equity"] = df["isin"].map(_is_equity_isin)
+        total, deriv = g["w"].sum(), (g["section"] + " " + g["name"]).str.contains(r"\bfutures?\b|\boptions?\b|derivative", case=False)
+        if not BAND[0] <= total <= BAND[1] and BAND[0] <= g["w"][~deriv].sum() <= BAND[1]:
+            total = g["w"][~deriv].sum()     # futures listed on top of the assets, whose cash cover is already in them
+        df.attrs.update(as_on=as_on, total=round(float(total), 2), source=source)
+        if _key(scheme) not in best or len(df) > len(best[_key(scheme)][1]):     # one scheme in two files: the fuller one
+            best[_key(scheme)] = ([_clean_title(scheme)], df, f"{file}#{sheet}", amc)
+    return list(best.values()), dropped
+
+
+def tables(slug: str, month: str) -> tuple[dict, list[str]]:
+    """{source: table} of everything on disk for a fund house."""
+    out, warn = {}, []
+    raw = HOLD_DIR / month / "raw" / slug
+    for source, files in (("site", sorted(raw.glob("*")) if raw.exists() else []), ("office", inbox_files(slug, month))):
+        if files:
+            out[source], w = read_files(slug, month, files)
+            warn += w
+    for source in ("office", "published"):
+        p = table_path(month, slug, source)
+        if p.exists() and source not in out:
+            out[source] = pd.read_csv(p, dtype=str, keep_default_na=False)
+    return out, warn
+
+
+def load(month: str, slugs=None, log=print) -> tuple[list[tuple], dict]:
+    """Every portfolio on disk for the month: (portfolios, {fund house: warnings})."""
+    out, warn = [], {}
+    for slug in slugs if slugs is not None else registry():
+        try:
+            found, w = tables(slug, month)
+            for source, t in found.items():
+                got, dropped = split_portfolios(t, month, registry()[slug].AMC, source)
+                out += got
+                w = w + dropped
+        except Exception as e:      # one unreadable table never stops the rest
+            w = [f"cannot read its files: {type(e).__name__}: {str(e)[:120]}"]
+        if w:
+            warn[slug] = w
+    log(f"  portfolios on disk for {month}: {len(out)} from {len({p[3] for p in out})} fund houses")
+    return out, warn
+
+
+# ----------------------------------------------------------------- check
+def weight_ok(total: float, category: str) -> bool:
+    lo, hi = BAND_HEDGED if category in C.HYBRID_COMPOSITE or category == "Arbitrage" else BAND
+    return lo <= total <= hi
+
+
+def match(portfolios: list[tuple], universe: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """Portfolios matched to our schemes, one each: the best match that passes the weight check, from the first source that
+    has it. Returns (matches, {pair_key: why its portfolio was refused})."""
+    from .holdings import map_to_schemes
+    portfolios = [p for p in portfolios if p[1]["is_equity"].any()]
+    cols = ["title", "file", "amc", "score", "pair_key", "holdings", "source", "as_on", "total"]
+    if not portfolios:
+        return pd.DataFrame(columns=cols), {}
+    m = map_to_schemes(portfolios, universe).dropna(subset=["pair_key"]).copy()
+    cat = universe.drop_duplicates("pair_key").set_index("pair_key")["category"]
+    for c in ("source", "as_on", "total"):
+        m[c] = m["holdings"].map(lambda h: h.attrs[c])
+    # a sheet matched loosely (0.83) must not stand in for a scheme whose own sheet (1.00) is there but fails
+    m = m[m["score"] >= m.groupby("pair_key")["score"].transform("max") - 0.05]
+    m["ok"] = [weight_ok(t, cat[k]) for t, k in zip(m["total"], m["pair_key"])]
+    refused = {k: f"its weights add to {t:.0f}%" for k, t, ok in zip(m["pair_key"], m["total"], m["ok"]) if not ok}
+    m["rank"] = m["source"].map(SOURCES.index)
+    m = m[m["ok"]].sort_values(["score", "rank"], ascending=[False, True], kind="stable").drop_duplicates("pair_key")
+    return m[cols], {k: v for k, v in refused.items() if k not in set(m["pair_key"])}
+
+
+def universe() -> pd.DataFrame:
+    """The published ratings: which funds exist, and which of them are rated (the ones we expect)."""
+    return pd.read_csv(OUT / "rankings.csv", low_memory=False)
+
+
+def expected(u: pd.DataFrame) -> pd.DataFrame:
+    r = u[u["tier"].isin(RATED) & ~u["asset_class"].eq("Debt") & ~u["category"].eq("Index Fund")]
+    return r.drop_duplicates("pair_key")[["pair_key", "name", "amc", "category", "asset_class"]]
+
+
+def check(month: str, portfolios: list[tuple], u: pd.DataFrame, notes: dict | None = None, today: datetime.date | None = None) -> dict:
+    """Received against expected, fund by fund. A fund house is in only when every rated fund is."""
+    want, notes = expected(u), notes or {}
+    got, refused = match(portfolios, u)
+    src = got.set_index("pair_key")["source"]
+    slug_of = {m.AMC: s for s, m in registry().items()}
+    houses = []
+    for amc, g in want.groupby("amc"):
+        slug = slug_of.get(amc, "")
+        n = collections.Counter(src[k] for k in g["pair_key"] if k in src.index)
+        missing = [name + (f" ({refused[k]})" if k in refused else "") for k, name in zip(g["pair_key"], g["name"]) if k not in src.index]
+        houses.append({"amc": amc, "slug": slug, "expected": len(g), "received": len(g) - len(missing), "in": not missing,
+                       "source": " + ".join(f"{s} {n[s]}" if len(n) > 1 else s for s in SOURCES if n[s]) or "none",
+                       "missing": missing, "notes": notes.get(slug, [])})
+    eq, have = want["asset_class"].ne("Hybrid"), want["pair_key"].isin(src.index)
+    late = (today or datetime.date.today()) >= datetime.date.fromisoformat(f"{pd.Period(month) + 1}-{LATE_DAY}")
+    return {"month": month, "complete": bool(houses) and all(h["in"] for h in houses),
+            "houses_expected": len(houses), "houses_in": sum(h["in"] for h in houses),
+            "equity_expected": int(eq.sum()), "equity_received": int((eq & have).sum()),
+            "hybrid_expected": int((~eq).sum()), "hybrid_received": int((~eq & have).sum()),
+            "refused": [f"{n} ({refused[k]})" for k, n in u.drop_duplicates("pair_key")[["pair_key", "name"]].values if k in refused and k not in set(want["pair_key"])],
+            "office": [h["slug"] for h in houses if not h["in"]] if late else [], "houses": houses}
+
+
+def to_markdown(c: dict) -> str:
+    L = [f"# Fund portfolios for {c['month']}", "",
+         f"{'Complete' if c['complete'] else 'NOT complete'}: {c['houses_in']} of {c['houses_expected']} fund houses, "
+         f"{c['equity_received']} of {c['equity_expected']} rated equity funds, {c['hybrid_received']} of {c['hybrid_expected']} rated hybrid funds.", ""]
+    if c["office"]:
+        L += [f"**Past the {LATE_DAY}th and still short.** On the office computer run "
+              f"`python tools/pc_download.py --month {c['month']} --only {','.join(c['office'])}` (PC_SETUP.md).", ""]
+    L += ["Source: site = the fund house's own site; office = the office computer or a file dropped by hand; published = the copy at "
+          f"github.com/{REPO}. A missing fund keeps its last portfolio, with that month's date.", "",
+          "| Fund house | Expected | Received | Source | Missing |", "|---|---|---|---|---|"]
+    houses = sorted(c["houses"], key=lambda h: (h["in"], h["amc"].lower()))
+    L += [f"| {h['amc']} | {h['expected']} | {h['received']} | {h['source']} | {'; '.join(h['missing'])} |" for h in houses]
+    notes = [f"- {h['amc']}: {x}" for h in houses for x in h["notes"][:4] if not h["in"] or h["source"] != "site"]
+    notes += [f"- not rated, portfolio refused: {x}" for x in c.get("refused", [])]
+    return "\n".join(L + (["", "What went wrong:", ""] + notes if notes else [])) + "\n"
+
+
+def write_coverage(c: dict) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "portfolio_coverage.json").write_text(json.dumps(c, indent=1), encoding="utf-8")
+    (OUT / "portfolio_coverage.md").write_text(to_markdown(c), encoding="utf-8")
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+            f.write(to_markdown(c))
+
+
+def collect(month: str, slugs=None, everyone=False, log=print, today=None) -> tuple[list[tuple], dict]:
+    """Ask the fund houses that are not in yet (`everyone`: all, for the rating run), take the published copy for those still
+    short, and check. Returns (portfolios, coverage)."""
+    slugs, u, problems = list(slugs if slugs is not None else registry()), universe(), {}
+
+    def look():
+        portfolios, warn = load(month, log=log)
+        return portfolios, check(month, portfolios, u, {s: problems.get(s, []) + warn.get(s, []) for s in registry()}, today)
+
+    def short(c):       # not in, or nothing at all from a young fund house we show but do not rate
+        got = {_key(p[3]) for p in portfolios}
+        rated = {h["slug"]: h["in"] for h in c["houses"]}
+        return [s for s in slugs if not rated.get(s, _key(registry()[s].AMC) in got)]
+    portfolios, c = look()
+    for published in (False, True):
+        todo = slugs if everyone and not published else short(c)
+        if not todo:
+            continue
+        log(f"[fetch] {'the published copy' if published else 'own sites'}: {len(todo)} fund houses")
+        for s, bad in fetch(month, todo, published, log).items():
+            problems[s] = problems.get(s, []) + bad
+        portfolios, c = look()
+    write_coverage(c)
+    log(to_markdown(c))
+    return portfolios, c
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("step", choices=["list", "fetch", "parse", "check", "collect"])
+    ap.add_argument("--month", default=previous_month())
+    ap.add_argument("--only", help="fund houses, by the file names in engine/portfolio_open/amcs, e.g. hdfc,quant")
+    ap.add_argument("--published", action="store_true", help="fetch: the published copy instead of the fund houses' sites")
+    ap.add_argument("--strict", action="store_true", help="check, collect: exit 1 when a rated fund is missing")
+    a = ap.parse_args(argv)
+    slugs = a.only.split(",") if a.only else list(registry())
+    if a.step == "list":
+        for s in slugs:
+            try:
+                files = list_files(s, a.month)
+                print(f"{s}: {len(files)} files for {a.month}", *[f"  {d.filename}  {d.url}" for d in files], sep="\n")
+            except Exception as e:
+                print(f"{s}: FAILED {type(e).__name__}: {str(e)[:160]}")
+        return 0
+    if a.step == "fetch":
+        return 1 if fetch(a.month, slugs, a.published) else 0
+    if a.step == "parse":
+        got, warn = load(a.month, slugs)
+        for t, h, _, amc in got:
+            print(f"{h.attrs['as_on']} {h.attrs['total']:7.2f}% {len(h):4d} lines {int(h.is_equity.sum()):4d} shares  {amc}: {t[0][:70]} [{h.attrs['source']}]")
+        print(*[f"WARN {s}: {x}" for s, w in warn.items() for x in w], sep="\n")
+        return 0
+    if a.step == "collect":
+        _, c = collect(a.month, slugs)
+    else:
+        portfolios, warn = load(a.month)
+        c = check(a.month, portfolios, universe(), warn)
+        write_coverage(c)
+        print(to_markdown(c))
+    return 1 if a.strict and not c["complete"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

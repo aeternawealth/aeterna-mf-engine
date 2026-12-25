@@ -7,3 +7,10 @@ scipy
 amfipy
 playwright
 pyxlsb
+
+# fund portfolios (engine/portfolio_open, engine/portfolios.py)
+python-calamine==0.9.1
+curl_cffi==0.17.1
+cryptography==50.0.1
+msoffcrypto-tool==6.1.2
+zstandard==0.26.0

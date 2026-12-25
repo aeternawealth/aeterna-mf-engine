@@ -1,10 +1,12 @@
-# Monthly full run on the 11th and 16th at 14:50 IST (09:20 UTC): new AMC portfolios (due by the 10th; the 16th
-# picks up late publishers), expense ratios, AUM, market-cap list, full re-rating (Overall tiers), dashboard.
-# The office PC uploads blocked AMCs at 10:30 IST on the same days (tools/pc_download.py), before these runs.
+# One re-rating a month (tools/gate.py): on the first day from the 16th when the portfolios of every fund house are in, and on
+# the 19th whatever is missing, so new ratings are live by the 20th. "Fund portfolios" collects them from the 1st.
+# Once a month is rated (outputs/monthly_state.json, committed with the ratings) later starts stop at once; a failed run leaves
+# no mark, so the next start tries again. A fund with no new portfolio keeps its last one, with its date.
 name: Monthly ratings
 on:
   schedule:
-    - cron: "20 9 11,16 * *"
+    - cron: "23 20 15-20 * *"       # 01:53 IST, 16th to 21st
+    - cron: "51 3,7,11 16-21 * *"   # 09:21, 13:21, 17:21 IST
   workflow_dispatch:
     inputs:
       holdings_month:
@@ -13,22 +15,38 @@ on:
         default: ""
 permissions:
   contents: write
-concurrency: { group: data-refresh, cancel-in-progress: false }
+concurrency: { group: monthly-ratings, cancel-in-progress: false }
 env:
   AETERNA_EQUITY_MODEL: v8   # tested on the live engine (audit/validate_live.py); set v3 here to return to the old ratings
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    outputs: { go: "${{ steps.g.outputs.go }}" }
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: "${{ github.ref_name }}" }
+      - id: g
+        run: python3 tools/gate.py monthly
   rate:
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
+    concurrency: { group: data-refresh, cancel-in-progress: false }   # never at the same time as the morning refresh
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5
-        with: { fetch-depth: 30 }   # enough history to rebase onto commits pushed during the run
+        with: { ref: "${{ github.ref_name }}", fetch-depth: 30 }   # the branch as it is now, not when the run was queued
       - uses: actions/setup-python@v6
         with: { python-version: "3.12", cache: pip }
       - run: pip install -r requirements.txt && python -m playwright install --with-deps chromium
-      - name: Run engine
+      - id: m
         env: { HMONTH: "${{ inputs.holdings_month }}" }
-        run: python run_monthly.py ${HMONTH:+--holdings-month "$HMONTH"}
+        run: echo "month=${HMONTH:-$(TZ=Asia/Kolkata date -d "$(TZ=Asia/Kolkata date +%Y-%m-01) -1 day" +%Y-%m)}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4      # the files "Fund portfolios" has downloaded
+        with: { path: "data/holdings/*/raw", key: "portfolios-${{ steps.m.outputs.month }}-none", restore-keys: "portfolios-${{ steps.m.outputs.month }}-" }
+      - name: Run engine
+        run: python run_monthly.py --holdings-month "${{ steps.m.outputs.month }}"
       - run: python site/build_data.py && python site/build_series.py && python site/build_site.py
       - name: Audit (tools/audit.py; findings in outputs/latest/audit.md)
         run: python tools/audit.py; python tools/revision_report.py || echo 'audit could not run'
@@ -48,7 +66,8 @@ jobs:
       - name: Commit results
         run: |
           git config user.name "aeterna-bot"; git config user.email "actions@users.noreply.github.com"
+          python tools/gate.py rated "${{ steps.m.outputs.month }}"
           git add outputs data site/data site/dist && git commit -m "Monthly ratings $(date -u +%F)" || echo "nothing to commit"
-          # main may have moved during the run (code pushes, the office-PC upload): rebase our data commit onto it
+          # main may have moved during the run (code pushes, new portfolios): rebase our data commit onto it
           for i in 1 2 3; do git push && exit 0; git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || { git rebase --abort; exit 1; }; done
           echo "push failed 3 times"; exit 1

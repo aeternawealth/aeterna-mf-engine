@@ -79,8 +79,12 @@ K.on_path("/calculators/property-sale/", "/when/property-sold/", 2)   # that pag
 
 Put the body in `K.figure(body, caption, label=, data=K.table(...))`. The caption says what it shows. Each is drawn separately for a phone.
 Bodies: `bars`, `lines` (named at their ends), `range_band` (what happened, in place of a promise; `low=True` in calculators),
-`falls`, `flows` (money out and in, year by year), `year_line` (dates, with today).
+`falls` (one line for the whole period, each big fall filled yellow with its depth; `deep_falls` finds them), `flows` (money out and in, year by year), `year_line` (dates, with today).
 `strip` with `find_box` is a kind's line-up; `scatter` is every fund on one chart, and carries its own table.
+
+**A drawing must be understood in three seconds, by someone who has never seen it.** Use a form people already read: one line graph, plain bars, a table.
+Mark the point on it in yellow, with the words beside it. No invented shapes, no picture that needs a legend or an explanation, no many small charts where one
+will do. If a sentence or a table says it better, there is no drawing. (Owner, 26 Dec 2026, on the first `falls`: "weirdly placed triangles".)
 
 ## Calculators
 

@@ -3,12 +3,15 @@
     KIT=1 python3 site/build_site.py && python3 -m http.server 8130 -d site/dist   ->  http://localhost:8130/kit/
 
 Read the code beside the page: each block is a working example of the call. The family, its sums and its funds are made up."""
+import json
 import random
 from datetime import date
+from pathlib import Path
 
 import kit as K
 import nav
 
+ROOT = Path(__file__).resolve().parent.parent
 SAMPLE = "Made-up figures, to show the piece."
 
 
@@ -55,7 +58,9 @@ def build(B, urls):
             z = r.gauss(0, 1)
             pts.append(dict(name=f"{(k := r.choice(kinds))} Fund {i + 1}", url="#", tier="A+" if z > 1.3 else "A" if z > .6 else "C" if z < -.7 else "B", group=g, kind=k, x=max(.4, r.gauss(mu, mu / 9)), y=(z * 3.1 + 1 if g == "Equity" else z * 1.2, z * 5 + r.gauss(0, 4) if g == "Equity" else z * 2 + r.gauss(0, 1))))
     b += K.wide("Every fund on one chart", K.scatter(pts, ("Swings over three years", "%"), [("3 years", "ahead of its yardstick, points a year"), ("1 year", "ahead of its yardstick, points")], note="Higher is a bigger lead. Further left is a calmer ride. " + SAMPLE), "Each dot is a fund. Its colour is our rating.")
-    b += K.wide("How far they fell, and how long the way back took", K.figure(K.falls([("2008", .59, 14, 57), ("2011", .27, 13, 21), ("2015", .22, 12, 13), ("2020", .38, 2, 8, True), ("2022", .16, 8, 10), ("2025", .19, 5, None)]), "Six falls in the index, on one scale. The depth is how much was lost, and the width is how many months it lasted.", data=K.table(("Fall", "Depth", "Months down", "Months back"), [("2008", "59%", 14, 57), ("2020", "38%", 2, 8)], num=(1, 2, 3), fit=True)), SAMPLE)
+    n5 = json.load(open(ROOT / "data" / "manual" / "nifty500_tri_monthly.json")); v5 = [v / n5["v"][59] * 10000 for v in n5["v"][59:]]   # from December 1999
+    yr = {m: str(1999 + (m + 11) // 12) for _, m, _, _ in K.deep_falls(v5, .2)}
+    b += K.wide("Every big fall since 2000, and the climb back", K.figure(K.falls(v5, [(m, str(2000 + m // 12)) for m in range(1, len(v5), 60)], K.words, "Nifty 500", .2, yr), "₹10,000 put into India’s 500 largest companies in December 1999, dividends included. Yellow is the time spent below the old high.", data=K.table(["Lowest in", "Fall", "Months going down", "Months coming back"], [[yr[l], f"−{d * 100:.0f}%", str(l - a), str(e - l) if e else "not yet"] for a, l, e, d in K.deep_falls(v5, .2)], num=(1, 2, 3))))
     fund, idx = [100.0], [100.0]
     for i in range(84):
         m = r.gauss(.011, .04)

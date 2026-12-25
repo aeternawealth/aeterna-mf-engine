@@ -1,0 +1,41 @@
+/* The review pages. The document is the kit's sheet, one after another; everything here sits inside a sheet, but for the message box. */
+.kt-s-sheet + .kt-s-sheet{padding-top:30px}
+.kt-s-sheet[id^=p]{scroll-margin-top:70px}.kt-s-sheet[id=p1]{padding-top:72px}
+.kt-sheet>header b small{font:450 1rem/1 var(--sans);color:var(--ink-3);letter-spacing:0}
+.kt-sheet h4{font-size:1.12rem;letter-spacing:-.01em;margin:34px 0 14px}.kt-sheet>header + h4{margin-top:0}
+.kt-sheet p + .kt-bars,.kt-sheet p + .kt-led,.kt-sheet .kt-tb + p,.kt-sheet .kt-bars + p,.kt-sheet .kt-led + p{margin-top:26px}
+.kt-sheet .kt-bars{border-top:0}.kt-sheet .kt-bars li{grid-template-columns:minmax(0,15rem) minmax(0,1fr) auto;gap:20px;padding:12px 0;font-size:1rem}.kt-sheet .kt-bars b{font-size:1.35rem;min-width:5.6em}.kt-sheet .kt-bars i{height:18px}.kt-sheet .kt-bars small{display:block;color:var(--ink-3);font-size:.92rem}
+.rv-l{font:400 1.42rem/1.42 var(--serif);max-width:none!important;text-wrap:pretty}
+
+.rv-toc{margin-top:52px;border-top:1px solid var(--ink)}.rv-toc ol{list-style:none;padding:14px 0 0;counter-reset:p;columns:4;column-gap:32px}
+.rv-toc li{counter-increment:p;break-inside:avoid}.rv-toc a{display:flex;gap:10px;padding:9px 0;color:var(--ink);text-decoration:none}.rv-toc a::before{content:counter(p);color:var(--ink-3);min-width:1.2em;font-variant-numeric:tabular-nums}
+@media (hover:hover){.rv-toc a:hover{text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1px}}
+
+.rv-seven{list-style:none;padding:0;margin-top:26px;border-top:1px solid var(--ink)}.rv-seven li{display:grid;grid-template-columns:8.6rem minmax(0,1fr);gap:4px 20px;padding:14px 0;border-bottom:1px solid var(--rule)}.rv-seven li:last-child{border:0;padding-bottom:0}
+.rv-seven li>p{color:var(--ink-2)}.rv-seven b{display:block;font-weight:600}.rv-seven span{color:var(--ink-2);line-height:1.5}.rv-seven a{white-space:nowrap}
+
+.rv-all tbody tr:not(.tot) th{font-weight:450;padding-left:18px}.rv-all .tot>*{border-top:0;border-bottom:1px solid var(--ink);padding-top:26px;font-size:1.08rem}.rv-all .tot:first-child>*{padding-top:14px}.rv-all tbody tr:last-child>*{border-bottom:3px double var(--ink)}
+.rv-t{font:640 1.3rem/1.1 var(--sans);letter-spacing:-.02em}
+.rv-do{display:inline-block;font-weight:600;border:1px solid var(--ink-3);border-radius:3px;padding:2px 8px 3px;margin-right:6px;line-height:1.25;font-size:.95rem}.rv-do.add{background:var(--teal);border-color:var(--teal);color:#F1F6F2}.rv-do.rev{background:var(--mark);border-color:var(--mark);color:#10221C}
+.rv-funds th:first-child{width:25%}.rv-funds td:nth-child(2){white-space:nowrap}.rv-funds thead th{white-space:nowrap}.kt-sheet p + .kt-tb{margin-top:22px}.kt-sheet .kt-tb + footer{margin-top:24px}
+
+.rv-year{list-style:none;padding:0}.rv-year li{display:grid;grid-template-columns:11.5rem minmax(0,1fr);gap:2px 22px;padding:11px 0 11px 20px;border-bottom:1px solid var(--rule);position:relative;line-height:1.5}.rv-year b{font-weight:600}
+.rv-year li.you::before,.rv-key i{content:"";position:absolute;left:0;top:19px;width:9px;height:9px;border-radius:50%;background:var(--mark)}
+.rv-key{color:var(--ink-3);font-size:.95rem;position:relative;padding-left:20px;margin-top:14px}.rv-key i{top:7px}.rv-key + p{margin-top:22px!important}
+
+.rv-left,.rv-entry{margin-top:22px}.rv-left div,.rv-entry div{display:grid;grid-template-columns:12.5rem minmax(0,1fr);gap:2px 22px;padding:12px 0;border-top:1px solid var(--rule);line-height:1.5}.rv-left dt{font-weight:600}.rv-left dd,.rv-entry dd{margin:0}
+.rv-entry{margin-top:0}.rv-entry div{grid-template-columns:9.5rem minmax(0,1fr);font-size:1.06rem}.rv-entry dt{color:var(--ink-3)}.rv-entry div:first-child{border-top:0;padding-top:0}
+
+.kt-slip.rv-msg{line-height:1.62;max-width:24rem}
+.rv-steps{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 36px;counter-reset:s}.rv-steps li{counter-increment:s;border-top:1px solid var(--ink);padding-top:14px;line-height:1.5}.rv-steps li::before{content:counter(s);display:block;font:560 2.3rem/1 var(--sans);letter-spacing:-.03em;margin-bottom:16px;color:var(--teal)}.rv-steps b{display:block;font-weight:600;font-size:1.12rem;margin-bottom:4px}.rv-steps span{color:var(--ink-2)}.rv-steps + .kt-fine{margin-top:28px}
+.rv-send th:first-child{width:27%}.rv-send td:last-child{color:var(--ink-2);width:32%}
+
+.rv-ask{background:#0B4A3C;color:#F1F6F2;margin-top:112px;padding:88px 0}.rv-ask .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:36px 72px}.rv-ask h2{font-size:clamp(2.2rem,4.4vw,3.7rem);line-height:1.02;letter-spacing:-.03em;color:inherit}.rv-ask p{font:400 1.25rem/1.42 var(--serif);color:#C3D8CE;margin-top:18px}
+.rv-ask textarea{box-sizing:border-box;width:100%;font:400 1.06rem/1.62 var(--sans);color:#10221C;background:#FBFDFB;border:0;border-radius:3px;padding:20px 22px;resize:vertical;min-height:17rem}.rv-ask textarea:focus-visible,.rv-go:focus-visible{outline:3px solid #F2B321;outline-offset:3px}
+.rv-ask form>div{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin-top:18px}.rv-ask form p{font:400 .95rem/1.45 var(--sans);margin:0;flex:1 1 14rem}.rv-go{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;border-radius:3px;background:#F2B321;color:#10221C;font-weight:600;font-size:1.06rem;text-decoration:none}
+
+@media (max-width:60rem){.rv-toc ol{columns:2}.rv-steps{grid-template-columns:1fr 1fr;gap:32px 36px}.rv-ask .wrap{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:639px){.rv-toc ol{columns:1}.rv-toc a{padding:11px 0}.rv-steps{grid-template-columns:1fr;gap:0}.rv-steps li{display:grid;grid-template-columns:44px minmax(0,1fr);padding:16px 0;border-color:var(--rule)}.rv-steps li::before{grid-row:1/3;margin:0;font-size:1.8rem}.rv-steps li>*{grid-column:2}
+ .rv-seven li,.rv-year li,.rv-left div,.rv-entry div{grid-template-columns:minmax(0,1fr)}.rv-l{font-size:1.28rem}.kt-sheet .kt-bars li{grid-template-columns:minmax(0,1fr) auto}.kt-sheet .kt-bars b{min-width:0;font-size:1.2rem}.rv-all .n{font-size:.98rem}.rv-all tbody tr:not(.tot) th{padding-left:0}
+ .rv-funds td:nth-child(2) small{display:inline;margin-left:8px}.rv-funds th:first-child,.rv-send th:first-child,.rv-send td:last-child{width:auto}.rv-ask{padding:64px 0;margin-top:80px}}
+@media print{.kt-s-sheet{break-before:page;padding-top:0!important}.kt-s-sheet[id=p1]{break-before:auto}.kt-sheet{box-shadow:none;border:0;padding:0}.rv-toc,.kt-s-nx,.ask-band,.hdr,footer.ft{display:none!important}.rv-do,.rv-year li::before,.kt-bars i{print-color-adjust:exact;-webkit-print-color-adjust:exact}}

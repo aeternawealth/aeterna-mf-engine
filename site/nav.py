@@ -41,7 +41,8 @@ _p("/invest/loan-against-mutual-funds/", "A loan against your funds", "Borrowing
 _p("/invest/living-abroad/", "Investing while living abroad", "Which accounts, and what is allowed", "nri nre nro fcnr abroad dubai usa uk singapore overseas indian oci repatriation fatca kyc")
 _p("/invest/overseas/", "Investing overseas", "Owning companies outside India", "us stocks foreign shares lrs gift city international global nasdaq apple tcs remittance overseas fund")
 _p("/invest/portfolio-review/", "Your review, in writing", "What to keep, and what to change", "review portfolio check cas statement too many funds clean up mutual fund overlap analysis second opinion")
-_p("/invest/sample-review/", "A full sample", "Every page of a made-up family’s review", "sample review example report pdf what do i get")
+_p("/invest/portfolio-review/sample/", "A full sample", "Every page of a made-up family’s review", "sample review example report pdf what do i get")
+_p("/invest/portfolio-review/family-page/", "The family page", "Everything a family owns and owes, on one private page", "net worth family balance sheet all investments in one place nominee list assets")
 _p("/start/", "When you message us", "What happens, day by day", "start begin onboarding process kyc how does it work first step join new client")
 _p("/when/", "When something happens", "Start with the line that sounds like you", "life event situation what now help")
 _p("/when/money-in-the-bank/", "A large sum in the bank", "Where it waits, and what comes first", "large sum lump sum lumpsum bonus idle cash savings account maturity windfall 1 crore 50 lakh where to invest business sale")
@@ -143,7 +144,7 @@ MENU = (
     ("do", "What we do", "/invest/", (
         ("When something happens", 2, ("/when/money-in-the-bank/", "/when/retiring/", "/when/property-sold/", "/when/leaving-your-bank/", "/when/someone-has-died/", "/when/company-shares/", "/when/studying-abroad/", "/when/")),
         ("Where money can go", 1, ("/invest/mutual-funds/", "/invest/pms/", "/invest/aifs/", "/invest/bonds/", "/invest/deposits-and-schemes/")),
-        ("What you get", 1, ("/invest/portfolio-review/", "/invest/sample-review/", "/start/"))), None),
+        ("What you get", 1, ("/invest/portfolio-review/", "/invest/portfolio-review/sample/", "/invest/portfolio-review/family-page/", "/start/"))), None),
     ("ratings", "Ratings", "/mutual-funds/", (
         ("Equity funds", 1, ("/mutual-funds/large-cap/", "/mutual-funds/mid-cap/", "/mutual-funds/small-cap/", "/mutual-funds/flexi-cap/", "/mutual-funds/elss/")),
         ("Hybrid and debt funds", 1, ("/mutual-funds/aggressive-hybrid/", "/mutual-funds/balanced-advantage/", "/mutual-funds/multi-asset-allocation/", "/mutual-funds/corporate-bond/", "/mutual-funds/liquid/")),

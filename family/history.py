@@ -27,6 +27,10 @@ def ident(i: Item) -> str:
     return hashlib.sha256("|".join((i.kind, ref, what, "" if ref else "+".join(sorted(i.owners)))).encode()).hexdigest()[:20]
 
 
+def _r(v):
+    return None if v is None else round(v, 2)
+
+
 def values(fam: Family) -> dict:
     out: dict = {}
     for i in fam.items:
@@ -35,7 +39,7 @@ def values(fam: Family) -> dict:
         k = ident(i)
         while k in out:                    # two rows nothing tells apart
             k += "+"
-        out[k] = {"kind": i.kind, "name": i.name, "value": i.value, "invested": i.invested, "matures": i.matures.isoformat() if i.matures else None}
+        out[k] = {"kind": i.kind, "name": i.name, "value": _r(i.value), "invested": _r(i.invested), "matures": i.matures.isoformat() if i.matures else None}
     return {"on": fam.on.isoformat(), "items": out}
 
 

@@ -41,7 +41,7 @@ class Person:
     def own_line(self) -> bool:
         if self.separate is not None:
             return self.separate
-        return self.huf or bool(re.search(r"\b(grand)?(mother|father|parents?|son|daughter|child)\b|\bminor\b", self.relation, re.I))
+        return self.huf or bool(re.search(r"\b(grand)?(mother|father|parents?|(son|daughter)(?!.in.law)|child)\b|\bminor\b", self.relation, re.I))
 
     def turns_18(self) -> date | None:
         return T.years_on(self.born, 18, leap_to_march=True) if self.born else None

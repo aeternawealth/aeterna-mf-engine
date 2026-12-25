@@ -185,7 +185,7 @@ def _gone_lines(fam, p) -> list:
         out.append(("By will or law", f"{joined([i.name for i in things])}."))
     life = [c for c in fam.cover if c.who == p.key and c.kind in ("life", "accident")]
     out.append(("Life cover", " ".join(f"{c.name}: {inr(c.amount) if c.amount else 'amount not known'}{f', until {long_date(c.until)}' if c.until else ''}{f', paid to {c.nominee}' if c.nominee else ''}. {c.where + '.' if c.where else ''}" for c in life)
-                or "None that we have seen."))
+                or "No cover that we have seen."))
     owes = [i for i in mine if i.block == "owed"]
     if owes:
         out.append(("Still to be paid", " ".join(f"{i.name}: {words(i.held)}{f', {inr(i.next_amount)} a month' if i.next_amount else ''}. Tell the lender, and ask if the loan is insured." for i in owes)))
@@ -327,7 +327,7 @@ def _reach(fam, H) -> str:
             partly = " (part of it)" if len(xs) == 1 and p.value is not None and p.item.value and p.value < p.item.value - 1 else ""
             when = f"<small>{'was due ' if b == 'weeks' else ''}{long_date(p.on)}</small>" if p.on and b not in ("today", "week") else ""
             lis.append((f"{e(name.split('|')[0])}{partly}{when}", money(f1)))
-        cols += "<li>" + fold(f'<i class="fp-s fp-{b}"></i>{C.STEPS[b]}', rows(lis) + f"<p class='fp-small'>{names[b]}</p>", amount=money(f)) + "</li>"
+        cols += "<li>" + fold(f'<i class="fp-s fp-{b}"></i>{C.STEPS[b]}', rows(lis) + f"<p class=fp-small>{names[b]}</p>", amount=money(f)) + "</li>"
     goals = [(e(g.name) + (f"<small>{month_year(g.when)}</small>" if g.when else ""), inr(g.amount) if g.amount else "amount not decided") for g in fam.goals]
     goals = f'<div class="fp-for"><{H[3]}>What you have told us it is for</{H[3]}>{rows(goals)}</div>' if goals else ""
     return (f'<section class="fp-sec fp-two fp-flow"><div class="fp-in"><div><{H[2]}>{_figwrap(head)}</{H[2]}><p class="fp-lead2">{e(say)}</p>{goals}</div>'
@@ -420,7 +420,7 @@ def _since(fam, H) -> str:
     d = c["now"] - c["then"]
     lines = [(e(w), _nb(("plus " if v > 0 else "less ") + inr(abs(v)))) for _, w, v in c["lines"]]
     tab = rows([(f"On {long_date(c['on'])}", inr(c["then"])), *lines]) + f'<p class="fp-sum"><span>On {long_date(fam.on)}</span><b>{inr(c["now"])}</b></p>'
-    fixed = "".join(f"<p class='fp-small'>{long_date(on) + ': ' if on else ''}{e(t)}</p>" for on, t in fam.corrections)
+    fixed = "".join(f"<p class=fp-small>{long_date(on) + ': ' if on else ''}{e(t)}</p>" for on, t in fam.corrections)
     growth = next((v for k, _, v in c["lines"] if k == "growth"), 0.0)
     say = f"Of this, {inr(abs(growth))} is {'growth' if growth >= 0 else 'a fall'} on what you held. The rest is money added or taken out, loans, estimates and corrections." if growth else ""
     head = f"{'Up' if d >= 0 else 'Down'} {inr(abs(d))} since {month_year(c['on'])}."

@@ -340,7 +340,7 @@ def reach(i: Item, on: date) -> list:
     step = C.KINDS[i.kind][2]
     if i.kind == "fund" and i.category == "ELSS":
         if not i.exact_lots or not i.nav or i.value is None:
-            return [Part(i, "date", i.value, None, "each purchase is locked for three years")]
+            return [Part(i, "unknown", i.value, None, "each purchase is locked for three years")]
         locked: dict = {}
         for l in i.lots:
             until = T.elss_free_on(l.date)
@@ -353,6 +353,8 @@ def reach(i: Item, on: date) -> list:
         return out
     if i.matures and i.matures <= on and i.kind not in ("fund", "share", "pms"):
         return [Part(i, "weeks", i.value, i.matures, "past its date, and not yet seen in the bank")]
+    if step == "date" and not i.matures:
+        step = "unknown"
     return [Part(i, step, i.value, i.matures if step in ("cond", "date") else None)]
 
 

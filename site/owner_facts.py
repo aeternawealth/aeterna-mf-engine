@@ -4,15 +4,21 @@ filled in here (the footer in site/shell.py, and any page that uses line()). Nev
     import owner_facts as OF
     OF.line("Looking after families since {}.", OF.START_YEAR)   # "" while the fact is missing
 """
-CIN = None                   # "U66190DL20XXPTC......"
-REGISTERED_OFFICE = None     # the address on the company's register, if it is not the office in the footer
+CIN = None                   # public company sites say U66301DL2024PTC440019; owner to compare with his certificate, then fill in
+REGISTERED_OFFICE = None     # the same sites and AMFI's register say "B-5/7, Safdarjung Enclave, New Delhi 110029"
+INCORPORATED = None          # the same sites say "18 December 2024"
 START_YEAR = None            # the year the company was incorporated
 GRIEVANCE_NAME = None        # the person who answers complaints (footer, /grievances/, /privacy/ only)
 GRIEVANCE_PHONE = None       # if not the office number
 GRIEVANCE_EMAIL = None       # if not contact@
-TEAM_SIZE = None
+TEAM_SIZE = None             # "six" : how many people work here
+TEAM_WORK = ()               # what each does, without names: ("reads the funds and writes the reviews", ...)
+TEAM_EXPERIENCE = None       # one sentence, for example "Between us, ... years with ..."
+WHO_REPLIES = None           # one sentence: who answers the WhatsApp number
+OFFICE_PHOTO = None          # ("office.jpg", "Our door on Africa Avenue Marg"): our own photograph, put in site/, no people in it
+FUND_HOUSES = ()             # (name, SEBI registration number) of each fund house we work with (/disclosures/#fund-houses)
 APRN = None                  # APMI distributor number, "APRN-....."
-COMMISSION_FUNDS = None      # ("0.3%", "1.2%"): the range a year
+COMMISSION_FUNDS = None      # ("0.3%", "1.2%"): the range a year, of what the investment is worth; the other three have the same shape
 COMMISSION_PMS = None
 COMMISSION_AIF = None
 COMMISSION_BONDS = None

@@ -49,6 +49,9 @@ def _a(u):
     return f'href="{html.escape(u, quote=True)}"'
 
 
+EVERY = {"do": "Everything we do", "ratings": "Every kind of fund", "tax": "All of tax", "calc": "All calculators", "know": "All of know-how", "firm": "About the firm"}
+
+
 def _group(key, label, front, cols, side):
     """one label's contents: the open sheet on a desktop, a group that opens in place on a phone"""
     out = ""
@@ -64,9 +67,8 @@ def _group(key, label, front, cols, side):
                 '<p class="moff"><b>B-5/7, 2nd Floor, Safdarjung Enclave</b><span>Africa Avenue Marg, New Delhi 110029</span></p></div>')
     if side == "find":
         out += f'<div class="mside find1"><button type="button" data-srch>{FIND}Find your fund by name</button></div>'
-    every = {"do": "Everything we do", "ratings": "Every kind of fund", "tax": "All of tax", "calc": "All calculators", "know": "All of know-how", "firm": "About the firm"}[key]
     return (f'<details class="mg" id="m-{key}" name="mg"><summary><b>{label}</b><span>{nav.PAGES[front]["line"]}</span></summary>'
-            f'<div class="mc">{out}</div><p class="mall"><a {_a(front)}>{every}</a></p></details>')
+            f'<div class="mc">{out}</div><p class="mall"><a {_a(front)}>{EVERY[key]}</a></p></details>')
 
 
 def header(wa, home=False, path=""):
@@ -83,7 +85,7 @@ def header(wa, home=False, path=""):
             f'<a class="talk" {_a(wa)} target="_blank" rel="noopener">Talk to us</a>'
             f'<button class="mbtn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu">{LIST}{CLOSE}</button></div>'
             f'<div class="menu" id="menu"><button class="mfind" type="button" data-srch>{FIND}Find a page or a fund</button><div class="mgs">{groups}</div>'
-            f'<div class="mfoot"><a class="m1" {_a(wa)} target="_blank" rel="noopener">Message us</a><a href="tel:+918595993600">Call</a><a {_a(CLIENT_LOGIN)} target="_blank" rel="noopener">Client login</a></div></div></header><div class="dim"></div>')
+            f'<div class="mfoot"><a class="m1" {_a(wa)} target="_blank" rel="noopener">WhatsApp</a><a href="tel:+918595993600">Call</a><a {_a(CLIENT_LOGIN)} target="_blank" rel="noopener">Client login</a></div></div></header><div class="dim"></div>')
 
 
 def js():
@@ -94,15 +96,15 @@ def footer(org, social=()):
     e = html.escape
     name = lambda u: "LinkedIn" if "linkedin" in u else "Instagram" if "instagram" in u else "X" if "x.com" in u else "YouTube" if "youtube" in u else u
     soc = "".join(f'<a href="{e(u)}" target="_blank" rel="noopener me">{name(u)}</a>' for u in social)
-    cols = ""
+    cols, seen = "", {m[2] for m in nav.MENU} | {"/disclosures/"}
     for key, label, front, groups, _ in nav.MENU:
-        seen, li = {front}, ""
-        for _, _, paths in groups:
-            for p in paths:
-                to = nav.resolve(p)
-                if to and p not in seen:
-                    seen.add(p)
-                    li += f'<li><a href="{to}">{"All PMS ratings" if p == "/pms/" else nav.name(p) + (" PMS" if p.startswith("/pms/") else "")}</a></li>'
+        # the first of each group in turn, up to eight, then the front page that lists the rest: the menu holds every one
+        mine = [p for i in range(9) for _, _, ps in groups for p in ps[i:i + 1] if nav.resolve(p) and p not in seen]
+        few = mine if len(mine) < 10 else mine[:8]
+        seen |= set(few)
+        li = "".join(f'<li><a href="{nav.resolve(p)}">{"All PMS ratings" if p == "/pms/" else nav.name(p) + (" PMS" if p.startswith("/pms/") else "")}</a></li>' for _, _, ps in groups for p in ps if p in few)
+        if len(few) < len(mine):
+            li += f'<li class="evr"><a href="{front}">{EVERY[key]}</a></li>'
         cols += f'<div><h2><a href="{front}">{label}</a></h2><ul>{li}</ul></div>'
     phone, tel = org["phone"].replace("-", " "), org["phone"].replace("-", "")
     who = OF.line("CIN {}.", OF.CIN) + " " + OF.line("Registered office: {}.", OF.REGISTERED_OFFICE)
@@ -110,7 +112,7 @@ def footer(org, social=()):
     who += " " + OF.line("Registered with APMI as a distributor of portfolio management services, {}.", OF.APRN)
     legal = " ".join(f'<a href="{p}">{nav.name(p)}</a>' for p in ("/disclosures/", "/grievances/", "/privacy/", "/terms/") if nav.resolve(p))
     return (f'<footer class="ft site"><div class="in"><div class="co"><p class="nm">{e(org["name"])}<span>AMFI-registered Mutual Fund Distributor, {e(org["arn"])}</span></p>'
-            f'<address>{e(org["street"])},<br>{e(org["city"])} {e(org["pin"])}</address><p class="ways"><a href="tel:{e(tel)}">{e(phone)}</a><a href="mailto:{e(org["email"])}">{e(org["email"])}</a></p>'
+            f'<address>{e(org["street"]).replace(", Africa", ",<br>Africa")},<br>{e(org["city"])} {e(org["pin"])}</address><p class="ways"><a href="tel:{e(tel)}">{e(phone)}</a><a href="mailto:{e(org["email"])}">{e(org["email"])}</a></p>'
             f'<p class="soc">{soc}</p></div><div class="cols">{cols}</div>'
             f'<div class="legal"><p class="risk">Mutual Fund investments are subject to market risks, read all scheme related documents carefully.</p>'
             f'<p>We distribute Regular plans and earn commission from fund houses, included in the scheme’s expense ratio. Ratings describe a past record and are not a forecast or a recommendation.</p>'

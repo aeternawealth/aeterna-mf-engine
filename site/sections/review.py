@@ -9,6 +9,7 @@ everything else the review prints; check() stops the build if a sum is off. Mark
 the PMS, the AIF and the bond are tracked. Nothing is dated after the day the sample was prepared, except the plan itself."""
 import itertools
 import json
+import re
 import shutil
 import statistics
 import sys
@@ -338,8 +339,30 @@ def family_sample():
     return render.sample_fragment()
 
 
+def swap(html, cls, new):
+    """the element <div class="cls" ...>, with everything in it, replaced by `new`"""
+    m = re.search(rf'<div class="{cls}"[^>]*>', html)
+    if not m:
+        return html
+    depth, end = 1, m.end()
+    while depth:
+        t = re.compile(r"<(/?)div\b[^>]*>").search(html, end)
+        depth, end = depth + (-1 if t.group(1) else 1), t.end()
+    return html[:m.start()] + new + html[end:]
+
+
+def lakhs(text):
+    """₹43.5 lakh as a number; nothing for "not known", and any other words stop the build"""
+    m = re.fullmatch(r"₹([\d.,]+)( lakh| crore)?", text.replace("\u00a0", " "))
+    return float(m.group(1).replace(",", "")) * {" lakh": 1e5, " crore": 1e7, None: 1}[m.group(2)] if m else {"not known": 0}[text.replace("\u00a0", " ")]
+
+
 def family(B, urls, made):
     html, css = made
+    # Two of its drawings need a key to be read. Here the first is plain bars, and the second gives way to the list of dates under it.
+    kinds = re.findall(r'<li style="top:[^"]*"><b>(.*?)</b><span>(.*?)</span></li>', html)
+    html = swap(html, "fp-pile", K.bars([(a, lakhs(b), b) for a, b in kinds]) if kinds else "")
+    html = re.sub(r'<ul class="fp-key".*?</ul>', "", swap(html, "fp-draw", ""), flags=re.S)
     nav.PAGES.setdefault(FAMILY, {**nav.PAGES["/invest/sample-review/"], "name": "The family page", "line": "Everything the family owns", "was": None})
     b = K.opening("Everything the family owns, on one private page.", "Who has what, where the papers are, what comes back when, and who to call. We keep it up to date, and it opens only with the family’s own password. The Raos below are a second made-up family, not the one in the sample review.", "question", FAMILY,
                   actions=K.say("Hello Aeterna, we would like one page with everything our family owns. Here is what I remember: ", "Start our family’s page"))

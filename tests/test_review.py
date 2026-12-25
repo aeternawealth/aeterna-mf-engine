@@ -55,3 +55,12 @@ def test_notes_and_marks_match():
         ids = re.findall(r' id="([^"]+)"', t)
         assert len(ids) == len(set(ids)), "two things share an id"
         assert not [r for r in re.findall(r'class="kt-ref"[^>]*href="#([^"]+)"', t) if r not in ids]
+
+
+def test_family_sample_is_a_second_family():
+    made = R.family_sample()
+    assert made and "made-up family" in made[0]
+    kinds = re.findall(r'<li style="top:[^"]*"><b>(.*?)</b><span>(.*?)</span></li>', made[0])
+    assert kinds and all(R.lakhs(b) > 0 or b.split() == ["not", "known"] for _, b in kinds)
+    left = R.swap(R.swap(made[0], "fp-pile", ""), "fp-draw", "")
+    assert "fp-slab" not in left and "fp-months" not in left and left.count("<div") == left.count("</div>")

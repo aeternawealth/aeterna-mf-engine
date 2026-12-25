@@ -74,10 +74,23 @@ def exit_load(code, category) -> dict:
     return o or C.EXIT_LOAD_BY_CATEGORY.get(category, C.EXIT_LOAD_DEFAULT)
 
 
-def _lt_days(cls: str, lot_date: date | None) -> int:
-    if cls == "equity":
-        return C.TAX["equity"]["lt_days"]
-    return C.TAX[cls]["lt_days"]
+def years_on(d: date, n: int, *, leap_to_march: bool = False) -> date:
+    """the same day n calendar years later; 29 February becomes 28 February (or 1 March)"""
+    try:
+        return d.replace(year=d.year + n)
+    except ValueError:
+        return date(d.year + n, 3, 1) if leap_to_march else date(d.year + n, 2, 28)
+
+
+def long_term_from(cls: str, lot_date: date) -> date:
+    """the first day units bought on lot_date are long-term: held for MORE than 12 (or 24) calendar months. A count of 365
+    days is one day early whenever the year holds a 29 February. The same rule as gains.classify."""
+    return years_on(lot_date, C.TAX[cls]["lt_years"]) + timedelta(days=1)
+
+
+def elss_free_on(lot_date: date) -> date:
+    """the first day an ELSS purchase can be redeemed: three calendar years on"""
+    return years_on(lot_date, C.ELSS_LOCK_YEARS, leap_to_march=True)
 
 
 def sell(lots: list[Lot], units: float, on: date, nav: float, *, cls: str = "equity", category: str = "",
@@ -99,11 +112,11 @@ def sell(lots: list[Lot], units: float, on: date, nav: float, *, cls: str = "equ
         if days is None:
             term = "?"
         else:
-            term = "LT" if days > _lt_days(cls, lot.date) else "ST"
+            term = "LT" if on >= long_term_from(cls, lot.date) else "ST"
         if cls == "debt" and lot.date and lot.date >= C.TAX["debt"]["slab_from"]:
             term = "ST"                     # slab rate whatever the holding period
         ld = u * nav * load["pct"] if (days is None and load["pct"] > 0) or (days is not None and days < load["days"]) else 0.0
-        locked = bool(elss and (days is None or days < C.ELSS_LOCK_DAYS))
+        locked = bool(elss and (days is None or on < elss_free_on(lot.date)))
         s = Slice(lot.date, u, basis, u * nav, u * (nav - basis), days, term, ld, locked)
         out.slices.append(s)
         out.proceeds += s.proceeds
@@ -157,9 +170,9 @@ def cheaper_on(lots: list[Lot], on: date, nav: float, *, cls: str = "equity", ca
             continue
         steps = [l.date + timedelta(days=load["days"]) if load["days"] else None]
         if not (cls == "debt" and l.date >= C.TAX["debt"]["slab_from"]):
-            steps.append(l.date + timedelta(days=_lt_days(cls, l.date) + 1))
+            steps.append(long_term_from(cls, l.date))
         if category == "ELSS":
-            steps.append(l.date + timedelta(days=C.ELSS_LOCK_DAYS))
+            steps.append(elss_free_on(l.date))
         d = max((x for x in steps if x), default=None)
         if d and d > on and (last is None or d > last):
             last = d
@@ -174,8 +187,8 @@ def mature_units(lots: list[Lot], on: date, *, cls: str = "equity", category: st
         if not l.date:
             continue
         d = (on - l.date).days
-        lt = cls == "debt" and l.date >= C.TAX["debt"]["slab_from"] or d > _lt_days(cls, l.date)
-        if d >= load["days"] and lt and not (category == "ELSS" and d < C.ELSS_LOCK_DAYS):
+        lt = cls == "debt" and l.date >= C.TAX["debt"]["slab_from"] or on >= long_term_from(cls, l.date)
+        if d >= load["days"] and lt and not (category == "ELSS" and on < elss_free_on(l.date)):
             u += l.units
     return u
 

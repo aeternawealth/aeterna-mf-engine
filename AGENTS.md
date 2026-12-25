@@ -184,6 +184,20 @@ and rebalance plan out (`clients/<name>/review_<date>.html`, plus lot-level tax 
 - `clients/` is git-ignored: no CAS, password or PAN ever goes into the repository.
 - Tests: `python -m pytest tests/test_rebalance.py` (also in the Tests workflow).
 
+## Family page (December 2026)
+
+`run_family.py` + `family/`: everything one family holds on one private page, prepared by our team and sent as a file locked with a
+passphrase. No login, no server, no upload. How to run it: `docs/family_page.md`.
+
+- Statements are read by `rebalance/cas.py`, fund marks come from `rebalance.plan.judge` and `pick_held`, tax rules from
+  `rebalance/config.py`. Do not write a second set of rules.
+- An unknown figure is shown as unknown and named; it is never counted as 0. A finding needs a figure from the page behind it.
+- PANs are removed and account numbers cut to four digits on reading. `clients/` stays out of git; the passphrase is never an argument,
+  never stored.
+- The page makes no outside request. `family/sample/` is invented; keep real funds, companies and people out of it.
+- After any change: `python run_family.py --sample`, then `python -m pytest tests/test_family.py`.
+- Parts adapted from Chavanni (MIT): see `THIRD_PARTY_NOTICES.md`.
+
 ## Site messaging (owner's direction, 13 Nov 2026)
 
 Aeterna is a mutual fund distributor: its work is finding active funds that earn their place. The site argues that.

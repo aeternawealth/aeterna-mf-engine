@@ -140,15 +140,16 @@ def _reach(fam, H) -> str:
                 partly = " (part of it)" if p.value is not None and p.item.value and p.value < p.item.value - 1 else ""
                 when = f"<small>{'from ' if p.item.kind in ('ppf', 'epf', 'nps') else ''}{long_date(p.on)}</small>" if p.on else ""
                 lines.append(f"<li><span>{e(p.item.name)}{partly}{when}</span><b>{money(Figure(p.value, p.item.state if p.value is not None else 'unknown'))}</b></li>")
-        cols += (f'<div class="fp-col fp-c-{b}" style="--f:{max(24, known[b] / tot * 100):.0f}"><{H[3]}>{REACH[b]}</{H[3]}><strong>{money(f)}</strong>'
+        cols += (f'<div class="fp-col"><{H[3]}><i class="fp-c-{b}"></i>{REACH[b]}</{H[3]}><strong>{money(f)}</strong>'
                  f'<ul>{"".join(lines)}</ul></div>')
+    bar = "".join(f'<i class="fp-c-{b}" style="flex:{v / tot * 100:.2f} 1 0"></i>' for b, v in known.items() if v)
     notes = []
     if any(i.kind == "pms" for i in fam.items):
         notes.append("A PMS can take a few weeks to pay out.")
     notes.append("Taking money out early can mean tax, an exit load or a lower rate. This shows what is possible. It does not suggest you should.")
     goals = "".join(f"<li><span>{e(g.name)}{f'<small>{month_year(g.when)}</small>' if g.when else ''}</span><b>{inr(g.amount) if g.amount else 'amount not decided'}</b></li>" for g in fam.goals)
     goals = f'<div class="fp-for"><{H[3]}>What you have told us it is for</{H[3]}><ul>{goals}</ul></div>' if goals else ""
-    return (f'<section class="fp-sec"><div class="fp-in"><{H[2]}>{_figwrap(head)}</{H[2]}><div class="fp-cols">{cols}</div><p class="fp-small">{" ".join(notes)}</p>{goals}</div></section>')
+    return (f'<section class="fp-sec"><div class="fp-in"><div class="fp-keep"><{H[2]}>{_figwrap(head)}</{H[2]}><div class="fp-bar" aria-hidden="true">{bar}</div><div class="fp-cols">{cols}</div></div><p class="fp-small">{" ".join(notes)}</p>{goals}</div></section>')
 
 
 def _figwrap(s) -> str:
@@ -234,21 +235,26 @@ def _year(fam, H) -> str:
             quiet.append(m)
             continue
         lis = "".join(f'<li{" class=fp-soft" if k == "tax" else ""}><i>{f"{d.day} {long_date(d).split()[1][:3]}" if d else ""}</i><span>{e(t)}</span>'
-                      f'<b>{("comes back " if a > 0 else "to pay ") + inr(abs(a)) if a else ""}</b></li>' for _, d, t, a, k in mine)
+                      f'<b>{("Comes back " if a > 0 else "To pay ") + inr(abs(a)) if a else ""}</b></li>' for _, d, t, a, k in mine)
         rows += f'<li><{H[3]}>{month_year(m)}</{H[3]}><ul>{lis}</ul></li>'
-    q = f'<p class="fp-quiet">{joined([month_year(m) if m.year != fam.on.year else month_year(m).split()[0] for m in quiet])}: nothing on our papers needs doing.</p>' if quiet else ""
+    q = f'<p class="fp-quiet">{joined([month_year(m) if m.year != fam.on.year else month_year(m).split()[0] for m in quiet])}: no dates on our papers.</p>' if quiet else ""
     inn, out = sum(top.values()), sum(low.values())
     head = ("The year ahead: " + " and ".join(filter(None, [f"{inr(inn)} comes back" if inn else "", f"{inr(out)} is to be paid" if out else ""])) + ".") if inn or out else "The year ahead."
     return (f'<section class="fp-sec"><div class="fp-in"><{H[2]}>{_figwrap(head)}</{H[2]}>{draw}<ol class="fp-ahead">{rows}</ol>{q}</div></section>')
 
 
 # ------------------------------------------------------------------ people and holdings
+def _n(x) -> str:
+    return NUM[x] if x < len(NUM) else str(x)
+
+
 def _people(fam, H) -> str:
     rows = ""
     for keys, f, items in fam.by_owner():
         ps = [fam.person(k) for k in keys]
         name = ps[0].name if len(ps) == 1 else f"{joined([p.name for p in ps])}, jointly"
         rel = ps[0].relation if len(ps) == 1 else ""
+        rel = rel[:1].upper() + rel[1:]
         kinds = []
         for k, (label, *_x) in C.KINDS.items():
             vs = [i for i in items if i.kind == k]
@@ -257,7 +263,7 @@ def _people(fam, H) -> str:
                 kinds.append((sum(known), f"{label} {_nb(inr(sum(known)) if known else 'not known')}"))
         what = "; ".join(t for _, t in sorted(kinds, key=lambda x: -x[0]))
         no, unk = sum(i.nominee is False for i in items), sum(i.nominee is None for i in items)
-        nom = "Named on all" if not no and not unk else "; ".join(filter(None, [f"Missing on {no}" if no else "", f"not known on {unk}" if unk else ""]))
+        nom = "Named on all" if not no and not unk else "; ".join(filter(None, [f"Missing on {_n(no)}" if no else "", f"not known on {_n(unk)}" if unk else ""]))
         nom = nom[:1].upper() + nom[1:]
         room = ""
         if len(ps) == 1:
@@ -289,20 +295,19 @@ def _facts(fam, i, mk) -> str:
         if i.fund is not None:
             from .findings import rank_line
             m, tier = mk[int(i.fund["code"])], str(i.fund.get("tier") or "")
-            rated = f"<b>{e(tier)}</b> {e(rank_line(i.fund))}" if tier in ("A+", "A", "B", "C") else "Not rated yet"
-            out.append(f'{rated}<br><span class="fp-do fp-{m.word.lower()}">{m.word}</span> {e(m.line)}')
+            rated = f"<b>{e(tier)}</b>, {e(rank_line(i.fund))}" if tier in ("A+", "A", "B", "C") else "Not rated yet"
+            out.append(f'{rated}<br><span class="fp-do fp-{m.word.lower()}">{m.word}.</span> {e(m.line)}')
         else:
             out.append("Not in our fund data, so not rated.")
         if i.ret.rate is not None:
             r = i.ret.rate * 100
-            out.append(f"{'Grew' if r >= 0 else 'Fell'} {abs(r):.1f}% {'a year' if i.ret.yearly else 'in all, over less than a year'}, on {inr(i.invested)} still in it." if i.invested else
-                       f"{'Grew' if r >= 0 else 'Fell'} {abs(r):.1f}% {'a year' if i.ret.yearly else 'in all, over less than a year'}.")
+            out.append((f"Cost {inr(i.invested)}. " if i.invested else "") + f"{'Grew' if r >= 0 else 'Fell'} {abs(r):.1f}% {'a year' if i.ret.yearly else 'in all, over less than a year'}.")
         elif i.invested:
-            out.append(f"{inr(i.invested)} put in. Return not known.")
+            out.append(f"Cost {inr(i.invested)}. Return not known.")
     else:
         terms = joined(filter(None, [f"{i.rate:g}% a year" if i.rate else "", f"{'until' if i.matures >= fam.on else 'matured on'} {long_date(i.matures)}" if i.matures else ""]), ",").replace(" , ", ", ")
         if terms:
-            out.append(terms + ".")
+            out.append(terms[:1].upper() + terms[1:] + ".")
         if i.invested:
             out.append(f"{inr(i.invested)} put in.")
         if i.next_date:
@@ -313,9 +318,9 @@ def _facts(fam, i, mk) -> str:
 def _holdings(fam, mk, H) -> str:
     body = ""
     for k, f in fam.by_kind().items():
-        body += f'<tbody><tr class="fp-g"><th scope="rowgroup" colspan="1">{e(C.KINDS[k][0])}</th><td class="fp-v">{money(f)}</td><td colspan="3"></td></tr>'
+        body += f'<tbody><tr class="fp-g"><th scope="rowgroup" colspan="1">{e(C.KINDS[k][0])}</th><td class="fp-v">{money(f) if sum(i.kind == k for i in fam.items) > 1 else ""}</td><td colspan="3"></td></tr>'
         for i in sorted((i for i in fam.items if i.kind == k), key=lambda i: -(i.value or 0)):
-            nom = {True: "Yes", False: '<span class="fp-miss">Missing</span>', None: "Not known"}[i.nominee]
+            nom = {True: "Yes", False: '<span class="fp-miss">Missing</span>', None: "Not&nbsp;known"}[i.nominee]
             body += (f'<tr><th scope="row">{e(i.name)}<small>{e(fam.who(i))}</small></th><td class="fp-v">{money(i.held)}<small>{long_date(i.as_of) if i.as_of and i.value is not None else "no value on our papers"}</small></td>'
                      f'<td>{_facts(fam, i, mk)}</td><td data-l="Nominee">{nom}</td><td data-l="Where">{e(i.where or "Not known")}</td></tr>')
         body += "</tbody>"
@@ -380,7 +385,7 @@ PRINT_JS = ("<script>addEventListener('beforeprint',function(){document.querySel
 def page(fam) -> str:
     title = "The family’s investments"
     return (f'<!doctype html><html lang="en-IN"><head>{HEAD}<title>{title}</title><style>{font_css()}'
-            f'html{{-webkit-text-size-adjust:100%}}body{{margin:0;background:#EEF2EE}}{css()}</style></head><body>{fragment(fam)}{PRINT_JS}</body></html>')
+            f'html{{-webkit-text-size-adjust:100%}}body{{margin:0;background:#EEF2EE}}@media print{{body{{background:#fff}}}}{css()}</style></head><body>{fragment(fam)}{PRINT_JS}</body></html>')
 
 
 def sample_fragment() -> tuple[str, str]:

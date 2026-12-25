@@ -12,7 +12,7 @@ KINDS = {
     "fd": ("Fixed deposits", "date", 400),
     "bond": ("Bonds", "date", 400),
     "aif": ("AIFs", "date", 200),
-    "insurance": ("Insurance policies with savings", "date", 400),
+    "insurance": ("Savings policies", "date", 400),
     "ppf": ("PPF", "date", 400),
     "epf": ("EPF", "date", 400),
     "nps": ("NPS", "date", 200),

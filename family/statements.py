@@ -235,6 +235,12 @@ def find_owner(text, people) -> list:
 
 
 # ------------------------------------------------------------------ other.csv
+def _split_amount(row, head) -> bool:
+    """5,00,000 typed without double quotes lands in three cells: 5 | 00 | 000"""
+    k = head.index("value")
+    return bool(re.fullmatch(r"\d{1,3}\|\d{2,3}(\|\d{2,3})*", "|".join(c.strip() for c in row[k:k + 2])))
+
+
 def read_sheet(path, people, on, bad) -> list:
     raw = path.read_bytes()
     try:
@@ -256,7 +262,7 @@ def read_sheet(path, people, on, bad) -> list:
     for n, row in enumerate(rows[1:], 2):
         if not any(c.strip() for c in row):
             continue
-        if len(row) > len(head) and any(c.strip() for c in row[len(head):]):
+        if len(row) > len(head) and (any(c.strip() for c in row[len(head):]) or _split_amount(row, head)):
             bad.append(f"{path.name}, line {n}: more columns than the first line. If an amount has commas, put it in double quotes.")
             continue
         r = dict(zip(head, (c.strip() for c in row)))

@@ -169,11 +169,11 @@ def _overdue(fam, mk):
     tot = add_up((i.value, i.state) for i in xs)
     amt = f"[[{inr(tot.value)}]]" if tot.value is not None else "An amount we do not know"
     one = xs[0]
-    title = f"{one.name} matured on {long_date(one.matures)}, and [[{inr(one.value)}]] is waiting." if len(xs) == 1 and one.value is not None else \
+    title = f"{one.name}, held by {fam.who(one)}, matured on {long_date(one.matures)}, and [[{inr(one.value)}]] is waiting." if len(xs) == 1 and one.value is not None else \
         f"{amt} has already matured and is waiting."
     return Finding("overdue", title, "After the date a deposit usually earns a lower rate or is renewed without anyone asking you.",
                    "Ask the bank this week what it has done with the money. Then decide what it is for.",
-                   [(_with(fam, i), f"matured {long_date(i.matures)}") for i in xs], 100, _asof(xs))
+                   [(_with(fam, i), f"matured {long_date(i.matures)}") for i in xs] if len(xs) > 1 else [], 100, _asof(xs))
 
 
 def _nominee(fam, mk):
@@ -209,7 +209,7 @@ def _aif(fam, mk):
         why += f"Savings and liquid funds hold {inr(ready.value)}, which is {inr(need - ready.value)} short."
         do = "Decide now where the rest comes from, so that nothing has to be redeemed in a hurry."
     return Finding("aif", title, why, do, [(_with(fam, i), f"{inr(i.next_amount)} on {long_date(i.next_date)}") for i in xs] if len(xs) > 1 else [],
-                   99 if late or (ready.value is not None and ready.value < need) else 80, _asof(ready_items(fam) + xs))
+                   99 if late or (ready.value is not None and ready.value < need) else 80, _asof(ready_items(fam)))
 
 
 def _short(fam, mk):
@@ -277,6 +277,8 @@ def _company(fam, mk):
         f"{_cap(_count(len(big), 'company', 'companies'))} are each more than {C.COMPANY_MAX:.0%} of everything you own. The largest is {c.name}, at [[{part}]]."
     rows = [(x.name, f"{inr(x.total)}: " + joined(filter(None, [f"{inr(x.direct)} in shares" if x.direct else "", f"{inr(x.funds)} through {_count(len(x.via), 'fund')}" if x.via else ""])))
             for x in big[:5]]
+    if len(big) == 1 and c.direct and c.via:
+        rows = [(f"In {c.name}’s own shares", inr(c.direct)), (f"Through {_count(len(c.via), 'fund')}", "about " + inr(round(c.funds, -3)))]
     why = f"One company’s bad year should not be the family’s bad year. We look again when a single company passes {C.COMPANY_MAX:.0%}."
     if s.unseen:
         why += " This is the least it can be, because we cannot see inside every fund."
@@ -331,7 +333,7 @@ def _matures(fam, mk):
     tot = add_up((i.value, i.state) for i in xs)
     amt = f"[[{inr(tot.value)}]]" if tot.value is not None else "Money"
     return Finding("matures", f"{amt} comes back to you by {long_date(xs[-1].matures)}.", "A deposit that is not spoken for is often renewed at whatever rate the bank offers that day.",
-                   "We ask you a month before each date what the money is for next.",
+                   "Ask you a month before each date what the money is for next.",
                    [(_with(fam, i), f"{inr(i.value) if i.value is not None else 'amount not known'} on {long_date(i.matures)}") for i in xs], 60,
                    "Amounts are today’s values. What arrives will differ by the interest still to come.")
 
@@ -395,7 +397,7 @@ def _gain_room(fam, mk):
             continue
         take = min(g["left"], g["there"])
         if take >= C.GAIN_MIN_RS:
-            rows.append((p.name, f"{inr(take)} of gain, from {joined([i.name for i, _ in g['funds'][:2]])}"))
+            rows.append((f"{p.name}, from {joined(list(dict.fromkeys(i.name for i, _ in g['funds']))[:2])}", inr(take)))
             total += take
             est = est or not g["known"]
     if not rows:
@@ -414,10 +416,10 @@ def _stale(fam, mk):
     if not xs:
         return None
     i, days = xs[0]
-    title = f"Our last figure for {i.name} is from [[{long_date(i.as_of)}]]." if len(xs) == 1 else \
+    title = f"Our last figure for {i.name}, held by {fam.who(i)}, is from [[{long_date(i.as_of)}]]." if len(xs) == 1 else \
         f"{_cap(_count(len(xs), 'figure'))} on this page are old. The oldest is from [[{long_date(i.as_of)}]]."
-    return Finding("stale", title, "The total is only as good as its oldest figure.", "Send us a photo of the latest passbook page or statement for " + ("it." if len(xs) == 1 else "each."),
-                   [(_with(fam, i), long_date(i.as_of)) for i, _ in xs[:8]], 45)
+    return Finding("stale", title, "The total is only as good as its oldest figure.", "Ask you for a photo of the latest passbook page or statement for " + ("it." if len(xs) == 1 else "each."),
+                   [(_with(fam, i), long_date(i.as_of)) for i, _ in xs[:8]] if len(xs) > 1 else [], 45)
 
 
 def _add(fam, mk):

@@ -1,0 +1,237 @@
+"""When something happens: /when/ and a page for each event. Facts are from primary texts, listed with their dates at the foot of
+each page; every figure a page works out is worked again in tests/test_when_figures.py."""
+import json
+import subprocess
+from datetime import date
+from functools import lru_cache
+from pathlib import Path
+
+import kit as K
+import nav
+
+B = None
+ROOT = Path(__file__).resolve().parents[2]
+READ = "read 25 December 2026"
+CHECKED = "25 December 2026"
+TEL = "+918595993600"
+PHONE = "+91 85959 93600"
+WA_DEATH = "Hello Aeterna, my husband has died and I do not know what we have."
+
+CLOSING = (
+    ("/when/someone-has-died/", "Would it help to have someone go through the papers with you?",
+     f'Send this, or call <a href="tel:{TEL}">{PHONE}</a>. You will not be asked to decide anything.', "Write to us", WA_DEATH, None),
+    ("/when/money-in-the-bank/", "Before you say yes to anyone, tell us where it came from.",
+     "We tell you what to keep for tax, by which date, and how long the rest can wait. We do not discuss one family with another.", "Tell us what has come",
+     "Hello Aeterna, ₹____ has come into my account from ____. What should I keep for tax?", None),
+)
+
+
+# ================================================================ figures. The tests work these again from the rules.
+@lru_cache
+def engine(js):
+    """runs site/tax_engine.js, the engine behind the calculators: engine("T.txCompute({...},'new').payable")"""
+    r = subprocess.run(["node", "-e", f"const T=require('./site/tax_engine.js');console.log(JSON.stringify({js}))"], capture_output=True, text=True, check=True, cwd=ROOT)
+    return json.loads(r.stdout)
+
+
+def tax(**p):
+    return engine(f"T.txCompute({json.dumps(p)},'new').payable")
+
+
+@lru_cache
+def three_crore():
+    """the printing business: price 3 crore, book net worth 60 lakh, 18 lakh earned from April to the day it was sold, 18 December 2026"""
+    f = dict(price=30000000, worth=6000000, earned=1800000)
+    f["gain"] = f["price"] - f["worth"]
+    f["all"], f["usual"] = tax(business=f["earned"], ltcgOther=f["gain"]), tax(business=f["earned"])
+    f["paid"] = f["usual"] * 75 // 100                         # the June, September and December instalments on the usual income
+    f["due"] = f["all"] - f["paid"]
+    f["late"] = engine(f"T.txAdvance({f['all']},[{f['usual'] * .15},{f['usual'] * .3},{f['usual'] * .3},0,0],{{gains:[0,0,0,{f['all'] - f['usual']},0]}}).interest")
+    f["left"] = f["price"] - f["due"]
+    f["home"], f["course"] = 2400000, 4000000
+    f["long"] = f["left"] - f["home"] - f["course"]
+    f["dividend"] = tax(dividends=10000000)
+    f["bonus"], f["bonus_tax"] = 1200000, tax(salary=4000000) - tax(salary=2800000)
+    return f
+
+
+@lru_cache
+def record():
+    """what our own data says: liquid funds, and portfolio managers against their index"""
+    fs = [x for x in json.loads((ROOT / "site/data/funds.json").read_text()) if x["peer_group"] == "Liquid" and x["plan_type"] == "Regular" and x.get("ret_3Y") is not None and x.get("ret_1Y") is not None]
+    y = sorted(x["ret_1Y"] for x in fs)
+    ps = [s for s in json.loads((ROOT / "site/data/pms.json").read_text())["strategies"] if s.get("peer_group") == "Large and multi cap" and s.get("service") == "D" and s.get("tier") in ("A+", "A", "B", "C")]
+    ps = [s for s in ps if s["apmi"].get("r3y") is not None and (s.get("yr") or {}).get("r3y") is not None]
+    return dict(n=len(fs), bad=sum(1 for x in fs if x.get("neg_months_3y")), lo=y[0], mid=(y[len(y) // 2] + y[(len(y) - 1) // 2]) / 2, hi=y[-1], pms=len(ps), ahead=sum(1 for s in ps if s["apmi"]["r3y"] > s["yr"]["r3y"]))
+
+
+def tax_foot():
+    return f'<p class="kt-fine">General information for tax year 2026-27, checked on {CHECKED}. Your own case may differ, so ask before you act.</p>'
+
+
+def call(label="Call us", cls="act"):
+    return f'<a class="{cls}" href="tel:{TEL}">{label}</a>'
+
+
+# ================================================================ someone has died
+# Who opens it: a widow, or the son or daughter helping her, days or weeks after. The worry: that something will be lost, and that
+# somebody will take advantage. After a minute they know that nothing about the money is urgent, the two dates that exist, and that a
+# bank statement and a phone call are enough to begin.
+def died(B, urls):
+    p, today = "/when/someone-has-died/", date.today()
+    rows = [("Within 21 days", "<b>Register the death.</b> A hospital reports it for you. After a death at home, the family tells the local registrar. Ask for several copies of the certificate: every office wants one."),
+            ("When you feel able", "<b>Tell his bank, in writing.</b> Any branch has to take your papers and give you a receipt. Keep his loan instalments and the insurance on the house and car paid."),
+            ("When you find a policy", "<b>Tell the insurer.</b> It has 15 days from hearing of the death to settle, or 45 if it needs to investigate."),
+            ("After six months", "<b>PPF and post office accounts with no nominee.</b> Up to ₹5 lakh can then be paid without a court paper.")]
+    if today <= date(2026, 12, 31):
+        rows.append(("By 31 December 2026", "<b>His return for the year to March 2026,</b> only if he had not filed it."))
+    if today <= date(2027, 7, 31):
+        rows.append(("By 31 July 2027", "<b>The return for his last year,</b> if he died after 1 April 2026 and had income to report. With business income it is 31 August, and 31 October if the books are audited."))
+    rows.append(("No date", "<b>His funds, shares, deposits and locker.</b> The rules give the bank 15 days and the fund house 21, once your papers are complete. They give you no last day."))
+    dates = K.table(["When", "What"], rows, cls="wh-dates")
+
+    st = K.table(["Date", "Entry", "Amount"], [
+        ("5 Nov", f"Mutual fund instalment, by standing order {K.ref(1)}", "−₹25,000"),
+        ("2 Nov", f"Home loan instalment {K.ref(2)}", "−₹42,000"),
+        ("30 Sep", f"Interest on fixed deposit {K.ref(3)}", "₹61,250"),
+        ("12 Aug", f"Life insurance premium {K.ref(4)}", "−₹48,600"),
+        ("28 Jul", f"Dividend {K.ref(5)}", "₹1,840"),
+        ("1 Apr", f"Locker rent {K.ref(6)}", "−₹5,900")], num=(2,), fit=True)
+    find = K.sheet("His savings account, last twelve months", st, notes=(
+        "He held mutual funds, and money is still going in each month. The fund house or the bank can stop it when you ask.",
+        "There is a loan. Ask the lender one thing first: was his life insured with it? If so, the insurer may clear it.",
+        "There is a deposit at this bank. Ask whether it names a nominee.",
+        "There is a policy. The insurer’s name is in the entry, and that is enough to begin a claim.",
+        "He held shares, so there is a demat account somewhere.",
+        "There is a locker at this branch."),
+        foot="A made-up account. Every bank words its entries in its own way.", heading="Do not know what he had? Begin with one bank statement.",
+        line="If the account was joint you can ask for it today. If not, ask the branch what it needs to see. A year is enough: almost everything a person owns leaves a mark at the bank once in twelve months.", id="find")
+
+    who = K.table(["Who is asking", "Joint holder or nominee", "Neither"], [
+        ("The bank, for accounts and deposits", "Its claim form, the death certificate, and proof of who you are and where you live. No court paper, no indemnity and no guarantor, whatever the amount.",
+         "Below ₹15 lakh in all (₹5 lakh at a co-operative bank): also an indemnity, a letter of no objection from the other heirs, and a legal heir certificate or a declaration by someone who knows the family. From there up: a succession certificate, or a legal heir certificate with more papers."),
+        ("The bank, for the locker", "The same papers. The locker is opened and listed in front of two witnesses.", "Similar papers. No court paper, if nobody in the family objects."),
+        ("Each mutual fund house", "Joint holder: a copy of the death certificate, nothing else. Nominee: a request form, the death certificate and the fund statement.",
+         "Up to ₹10 lakh at that fund house: also an indemnity and one affidavit from all the heirs, both before a notary. Above it: the affidavit, with a will, a legal heir certificate or a succession certificate."),
+        ("The demat account, for shares", "The same as for funds, with the new holder’s demat details.", "The same as for funds, but the simpler papers go up to ₹30 lakh."),
+        ("The insurer", "Its claim form, the policy and the death certificate. It tells you if it needs more.", "The legal heirs claim. Ask the insurer for its list in writing."),
+        ("PPF, post office, senior citizens’ scheme", "The scheme’s form, the passbook and the death certificate. A wife who is the joint holder or only nominee can keep a senior citizens’ account running, if she could have opened one herself.",
+         "Up to ₹5 lakh: the simpler papers, from six months after the death. Above it: probate, a succession certificate or a legal heir certificate."),
+        ("His employer", "Ask for one written list: provident fund, gratuity, unused leave, group life cover, family pension.", "The same list, and the paper each one needs.")],
+        cls="wh-who", note="Several websites still print the older limits. These are from RBI’s directions of September 2025, in force since March 2026, and SEBI’s circular of 23 July 2026, in force since August 2026. A bank may set its own limit higher.")
+
+    each = K.table(["Where", "Held", "Nominee", "What they ask for"], [
+        ("First fund house", "₹6 lakh", "You", "Form, death certificate, statement"),
+        ("Second fund house", "₹8 lakh", "Nobody", "Also the indemnity and the heirs’ affidavit"),
+        ("Third fund house", "₹14 lakh", "Nobody", "Also a will or a legal heir certificate")], num=(1,), note="A made-up family. Had the last two held ₹9 lakh and ₹9 lakh, no will or certificate would be asked for at either, though together they come to ₹18 lakh.")
+
+    body = (
+        '<div class="wh-quiet">'
+        + K.opening("Nothing has to be decided this week.", "We are sorry. If someone in your family has died, the money will wait for you. A few papers have a date. Here are those dates, who asks for which paper, and what you can leave alone.",
+                    "question", p, actions=call() + K.say(WA_DEATH, "Write to us"),
+                    facts=(("Has a date", "The death certificate, and later his tax return"), ("To begin", "One bank statement and one phone call"), ("Can wait", "Every decision about where the money goes")),
+                    meta="We have written “his” and “he”. The rules are the same for a wife, a mother or a child.")
+        + K.wide("What does have a date", dates, id="dates")
+        + find
+        + K.section(who, "Who asks for which paper", "Two questions decide it: is there a joint holder or a nominee, and how much is held there. Every office asks for the death certificate.", "papers", "wide", "wh-p2")
+        + K.aside("The limit is counted at each place, not on the total", each, "It can save a family one certificate.")
+        + K.pair(("A nominee", ["Can claim the money, and is the person the bank or fund house pays.", "Holds it for the heirs. SEBI and RBI both say so in as many words.", "Does not become the owner by being named."]),
+                 ("The heirs", ["Own what he left. Who they are depends on his will or, without one, on the law your family follows.", "Joint holders come first: a nominee is paid only when every joint holder has died.", "If the family does not agree, a lawyer comes before any form. We cannot settle that, and neither can the bank."]),
+                 "A nominee receives the money. The heirs own it.", id="nominee")
+        + K.aside("His tax, and yours",
+                  "<p><b>His last return.</b> It covers his income up to the day he died. An heir files it, after registering on the income tax site as his representative with his PAN, the death certificate and proof of being an heir.</p>"
+                  "<p><b>After that day</b> the income belongs to whoever now owns the money, and goes in their return.</p>"
+                  "<p><b>Not taxed:</b> life insurance paid because of a death, and what you inherit. When you redeem his funds one day, the tax is worked out from his purchase price and his purchase date, so keep his old statements.</p>"
+                  "<p><b>One caution.</b> His unpaid tax is paid out of what he left. An heir who gives it all away while tax is still due can be asked for it personally, up to the value given away. Settle his tax first, then divide.</p>" + tax_foot(), id="tax")
+        + K.pair(("Leave alone for now", ["His funds and shares. Transfer them first. What to keep is a later question.", "The bank account his income comes into. Once it is closed, money sent to it goes back.", "His card, PIN and net banking, even to pay his bills. The claim is the way to that money.", "A loan you were about to clear, until the lender says whether his life was insured.", "Dividing jewellery, cash or property, until you know what he owed."]),
+                 ("Say no to", ["Anyone who asks for an OTP, a PIN or a password. That includes us.", "Anyone who says it must be decided this week. That includes us.", "A form with blanks in it.", "A new policy or fund offered at the counter where you came to claim. From 1 January 2027 RBI requires a bank to have your clear consent, and it may not make one product a condition of another.", "A caller who wants a fee to release his money."]),
+                 "What to leave alone, and who to refuse", id="refuse")
+        + K.section(K.qa([("What we do", "We go through his papers with you and make one list of what there is, where it is, and what each office still wants. We fill in the claim forms for his mutual funds. If you want to talk about where the money goes after that, you tell us when."),
+                          ("What needs somebody else", "Wills, disputes and court papers need a lawyer. Bank, insurance and post office claims are made by the family at their counters. We tell you what to carry."),
+                          ("Accounts nobody remembers", 'RBI’s <a href="https://udgam.rbi.org.in" target="_blank" rel="noopener">UDGAM</a> site searches many banks for deposits nobody has claimed. MITRA, on the MF Central site, does the same for mutual fund accounts left untouched for ten years.')]), "What we can do, and what we cannot", id="ask")
+        + K.sources((("RBI, settlement of claims of deceased customers of banks, Directions 2025", "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12901&Mode=0", f"26 September 2025, {READ}"),
+                     ("SEBI, transmission of securities, circular of 23 July 2026", "https://www.sebi.gov.in/sebi_data/attachdocs/jul-2026/1784869499027.pdf", READ),
+                     ("IRDAI, master circular on protection of policyholders’ interests", "https://irdai.gov.in/document-detail?documentId=5625829", f"5 September 2024, {READ}"),
+                     ("RBI, how banks may offer other companies’ products", "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13485&Mode=0", f"15 June 2026, {READ}"),
+                     ("RBI, questions on the UDGAM site", "https://www.rbi.org.in/Scripts/FAQDisplay.aspx?Id=166", READ),
+                     ("Government of Delhi, registration of births and deaths", "https://des.delhi.gov.in/des/frequently-asked-questions-faq", READ),
+                     ("Income-tax Act, 2025: sections 73, 263 and 302, Schedule II", "https://www.incometaxindia.gov.in/", READ)),
+                    method="Everything on this page is a rule we have read in the original. The senior citizens’ scheme and PPF lines come from the scheme’s own notification and State Bank of India’s published answers. We found no official page we could open for provident fund and employer’s insurance amounts, so we print none.")
+        + B.trust_box("/income-tax/")
+        + K.nexts(None, ("/learn/nominee-or-heir/", "Is a nominee an heir?", "What to set up now, so that the next person has less to do."),
+                  ("/income-tax/gifts-and-inheritance/", "Gifts and inheritance", "What is taxed later, when something he left is redeemed or sold as property."))
+        + f'<p class="wrap wh-paper">From aeternawealth.com/when/someone-has-died/, checked on {CHECKED}. Aeterna Wealth, {PHONE}. The sources are listed on the page.</p></div>')
+    K.put(B, urls, p, "When someone has died: what to do first, and what can wait", "What has a date after a death in the family, which papers each bank, fund house and insurer asks for, the 2026 claim limits, and what to leave alone.", body, "0.7")
+
+
+# ================================================================ money in the bank
+# Who opens it: a man of about fifty whose business or property money has just come. Three bankers have called. The worry: tax, and
+# being rushed. After a minute he knows it has a kind and an owner, that most of the tax is due on 15 March, and that it can wait safely.
+WA_MONEY = "Hello Aeterna, ₹____ has come into my account from ____. What should I keep for tax?"
+
+
+def money(B, urls):
+    p, f, r, R = "/when/money-in-the-bank/", three_crore(), record(), K.inr
+    kinds = K.table(["Where it came from", "What is taxed", "First thing to do"], [
+        ("A business, sold whole", "The price less what the books say the business was worth. 12.5% if you ran it for more than three years.", "Ask for the net worth on the day of the deed."),
+        ("A customer paid a large bill", "Only your profit on it. Suppliers, salaries and GST come out first.", "List what is owed out of it. Much of it may already be spoken for."),
+        ("A flat or land was sold", "The gain, usually at 12.5%.", nav.link("/when/property-sold/", "The dates start from the day of the deed")),
+        ("A dividend from your own company", "All of it, at your slab rate.", "Check the tax the company took off before paying."),
+        ("A loan from your own company", "It can be taxed as if it were a dividend.", "Ask before the money is spent. The papers matter."),
+        ("A gift, or an inheritance", "Nothing when it comes from a relative or by inheritance. Later income from it is yours.", "Keep the letter, the will or the claim papers."),
+        ("A bonus", "All of it, but your employer has usually taken the tax off.", "Look at the payslip, not the bank entry.")], cls="wh-kind")
+    whose = ("<p><b>Yours.</b> You pay the tax in your own return, and you may invest it or spend it as you like.</p>"
+             f"<p><b>Your company’s.</b> The company pays the tax and invests in its own name, after a board resolution. The family can spend it only when it is paid out as salary or dividend, and that is taxed again. On a dividend of ₹1 crore, someone with no other income pays {R(f['dividend'])}.</p>"
+             "<p><b>The HUF’s.</b> It has its own PAN and its own return, and the karta invests in its name. The money belongs to the whole family, not to the karta alone.</p>")
+    led = K.ledger([("Price received", R(f["price"]), ""), (f"Net worth in the books {K.ref(1)}", R(f["worth"]), "less"), ("Gain", R(f["gain"]), "sum"),
+                    (f"Tax on the year, the gain and ₹18 lakh of business income together {K.ref(2)}", R(f["all"]), ""),
+                    (f"Already paid by 15 December {K.ref(3)}", R(f["paid"]), "less"), ("To pay by 15 March 2027", R(f["due"]), "total")])
+    led2 = K.ledger([("Price received", R(f["price"]), ""), ("Tax to pay by 15 March 2027", R(f["due"]), "less"), ("What is his to keep", R(f["left"]), "sum"),
+                     ("Two years of running the house, at ₹1 lakh a month", R(f["home"]), "less"), ("His daughter’s course, from July 2028", R(f["course"]), "less"),
+                     ("Money nobody needs for ten years", R(f["long"]), "total")])
+    wait = K.table(["Where", "Who stands behind it", "When it comes back", "Good for"], [
+        ("Savings account", "The bank. Deposit insurance covers ₹5 lakh.", "The same day", "This month’s spending"),
+        ("Fixed deposit ending before 15 March", "The bank, with the same ₹5 lakh", "On its date. Earlier, with less interest", "The tax"),
+        ("Treasury bill", "The Government of India", "On its date, within a year. Earlier, at the day’s price", "The tax, and money with a date"),
+        ("Liquid mutual fund", "Short loans to banks, companies and the government. Not insured.", "Usually the next working day", "The rest, while you think")],
+        note=f"We looked at the {r['n']} liquid funds with a three-year record, Regular plans. {'Not one has had' if not r['bad'] else str(r['bad']) + ' of them have had'} a losing month in those three years. In the past year they returned between {r['lo'] * 100:.1f}% and {r['hi'] * 100:.1f}%, and the middle one {r['mid'] * 100:.1f}%. That is the past, and it can change. A deposit stays with your bank; we keep it on your page.")
+    act = K.act_by(date(2027, 3, 15), f"Pay {R(f['due'])}", "The business was sold on 18 December, after the third instalment of advance tax. So the tax on the gain is due with the last one, on 15 March, and there is no interest for the instalments that came before the sale of the business.") if date.today() <= date(2027, 3, 15) else ""
+    bonus = K.ledger([("Bonus", R(f["bonus"]), ""), ("Tax the employer took off", R(f["bonus_tax"]), "less"), ("What reached the bank", R(f["bonus"] - f["bonus_tax"]), "total")])
+    body = (
+        K.opening("The money has come. Let it sit for a week.", "First find out what kind of money it is, and what tax it owes. Then give it a safe place to wait. Where it should go comes third, whoever is calling.",
+                  "said", p, actions=K.say(WA_MONEY, "Tell us what has come") + call("Or call today", ""),
+                  slips=(K.slip("₹3,00,00,000 credited to your account, 18 December", "stub"), K.slip("Sir, a special rate for you, only till Friday."), K.slip("Is all of this mine?", "note")))
+        + K.wide("What kind of money is it?", kinds, "Seven kinds of money look the same in a bank statement. The tax on them runs from nothing to more than a third of the whole.")
+        + K.aside("Whose money is it?", whose, "The name on the account decides who is taxed, and in whose name it can be invested.", "whose")
+        + K.sheet("A printing business, sold whole on 18 December 2026", led, notes=(
+            "The books showed assets less loans of ₹60 lakh on that day. He had run the business since 2009, so the gain is long term. The price is assumed to be no lower than the value the tax rules give the business.",
+            "New regime, resident, no other income. The gain is taxed at 12.5%. Surcharge and cess are in the figure.",
+            f"Three instalments on the {R(f['usual'])} he would have owed without the sale of the business."),
+            total=K.words(f["price"]), foot="A made-up owner, aged 52. Tax worked with the same engine as our calculators.", id="worked", heading="₹3 crore, worked through", line=f"Of every ₹100 that came in, about ₹{f['due'] / f['price'] * 100:.0f} is not his.")
+        + (K.section(act, "", "", "march", "act") if act else "")
+        + K.consequence("What if he remembers the tax in July?", f"It costs {R(f['late'])} in interest.", "<p>Miss 15 March and the last day of March, and the rule that spared him the earlier instalments no longer helps. Interest then runs on all of them, and at 1% a month from April until he pays.</p>", "Worked for payment in July 2027 with his return. Income-tax Act, 2025, sections 424 and 425.")
+        + K.wide("Where it can wait safely", wait, f"With ₹3 crore in one bank, ₹5 lakh is insured and ₹2.95 crore rests on the bank itself. That is no reason to panic about a sound bank. It is a reason not to leave it all in one place for a year.", "wait")
+        + K.section('<div class="wh-two"><div>' + led2 + "</div><div><p>Only now is there a question about investing, and it is about the last line.</p><p>That money can go into equity funds in parts, over months. A portfolio manager needs at least ₹50 lakh in one account, and an alternative fund usually ₹1 crore, so both are open to him. "
+                    f"Being able to is a poor reason. Of {r['pms']} large and multi cap portfolio managers we rate, {r['ahead']} beat their index over three years after fees.</p>"
+                    "<p>Your money never passes through us. It goes from your bank to the fund house, manager or platform.</p></div></div>", "Then, where it goes", "The dates come first. What is left after them is the money that can grow.", "goes", "goes")
+        + K.pair(("What a bank must do from 1 January 2027", ["Check that a product suits you before offering it.", "Have your clear consent. It may not tie one product to another.", "Call only between 9 in the morning and 7 in the evening, unless you agree otherwise, and visit only if you say yes.", "Refund all you paid if it is shown that you were given the wrong product. Complain within 30 days of getting the papers, unless that product’s own regulator sets another limit."]),
+                 ("What to ask anyone who calls, us included", ["What are you paid if I say yes, and by whom?", "If I need the money in six months, what do I get back?", "Who owes me this money, if something goes wrong?", "Will you put that in writing?"]),
+                 "Three bankers have called", id="calls")
+        + K.aside("A smaller one: a bonus of ₹12 lakh", bonus + "<p>She earns ₹28 lakh, and the bonus takes her to ₹40 lakh. The tax has gone before the money arrives, so nothing more is due in March unless she has other income. If the family has no reserve, six months of spending comes first. An expensive loan comes next. What is left can go in over a year.</p>" + tax_foot(), "Here the bank entry is already after tax.")
+        + K.sources((("Income-tax Act, 2025, with the Finance Act, 2026: sections 2(40), 77, 197, 403 to 408, 424 and 425", "https://www.incometaxindia.gov.in/", READ),
+                     ("Deposit Insurance and Credit Guarantee Corporation, questions and answers", "https://www.dicgc.org.in/faqs", READ),
+                     ("RBI, how banks may offer other companies’ products", "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13485&Mode=0", f"15 June 2026, {READ}"),
+                     ("Our own ratings of liquid funds and portfolio managers", "/method/", f"data to {B.dmy(B.DATA_AS_OF)}")),
+                    method="The tax is worked for the whole year with the sale of the business and once without it, using the engine behind our income tax calculator. Fund figures are recounted each time the site is built. Portfolio managers that closed during the three years are not in the count.")
+        + B.trust_box("/income-tax/")
+        + K.nexts(("/income-tax/advance-tax-calculator/", "Advance tax calculator", "Put in your own receipt and see what is due on 15 March."),
+                  ("/learn/sip-vs-lump-sum/", "All at once, or month by month?", "What spreading it has done in the past, and what it cost."),
+                  ("/invest/pms/", "Portfolio managers", "What ₹50 lakh gets you there, and when it adds something.")))
+    K.put(B, urls, p, "A large sum in the bank: what to do first, tax and a safe place", "₹3 crore has come in. What kind of money it is, whose it is, the tax due on 15 March 2027 worked out, where it can wait safely, and only then where it goes.", body)
+
+
+def build(b, urls):
+    global B
+    B = b
+    died(b, urls)
+    money(b, urls)

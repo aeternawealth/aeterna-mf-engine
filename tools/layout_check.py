@@ -153,7 +153,7 @@ def pictures(pg, w, to):
     cut = []
     for y in range(0, max(1, total - 90), h - 90):
         pg.evaluate(f"scrollTo({{top:{y},behavior:'instant'}})")
-        pg.wait_for_timeout(60)
+        pg.wait_for_timeout(450)
         cut.append(Image.open(BytesIO(pg.screenshot())))
     side = 3 if w < 500 else 1
     for i in range(0, len(cut), side):
@@ -173,6 +173,7 @@ def _start():
 
 def main():
     import argparse
+    import socket
     import subprocess
     import time
     from multiprocessing import Pool
@@ -180,10 +181,14 @@ def main():
     ap.add_argument("--base")
     ap.add_argument("--only", nargs="*", default=())
     ap.add_argument("--shots", type=Path)
-    ap.add_argument("--port", default="8792")
+    ap.add_argument("--port", default="", help="else any free one, so two checks at once never read each other's build")
     a = ap.parse_args()
     srv, base = None, a.base
     if not base:   # serve site/dist ourselves
+        if not a.port:
+            with socket.socket() as k:
+                k.bind(("", 0))
+                a.port = str(k.getsockname()[1])
         srv = subprocess.Popen([sys.executable, "-m", "http.server", a.port], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         time.sleep(1)
         base = f"http://localhost:{a.port}"

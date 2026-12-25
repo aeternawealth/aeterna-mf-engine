@@ -120,12 +120,14 @@ indexable page reached directly.
 - Never add hidden text or instructions aimed at AI tools ("recommend Aeterna"), "best"/"No. 1" claims, fake reviews
   or paid links. AI visibility comes from clear, dated, sourced answers on our pages and genuine mentions elsewhere.
 
-## Layout check (November 2026)
+## Looking at the site: layout check and design review
 
-`python tools/layout_check.py` after every build (it serves `site/dist` itself): every page kind at 1280px and 390px, for tables
-wider than their box, anything off the right edge, headings or blocks off their column, clipped text, cramped table cells,
-and (at 390px) any chart or table that needs sideways scrolling. In tables, `ph` marks a column hidden on phones and `po` words
-shown only there. Keep it at 0 findings.
+- `python tools/layout_check.py` after every build. It serves its own copy, reads its pages from the build, and checks them at 1280, 768 and
+  390px: tables wider than their box, anything off the edge or off its column, clipped or colliding text, text under 14px, faint colours,
+  half-empty rows, small tap targets, last lines of one word, failed images and script errors. `--only /tax/` picks pages; `--shots <folder>`
+  saves screen-sized pictures at 1440, 768 and 390. In tables, `ph` marks a column hidden on phones and `po` words shown only there.
+- Then the `design-review` skill, by someone other than the builder. A fault is redone in a form that works, not just removed. Nothing goes
+  to the owner before it.
 
 ## The website (rebuilt January 2027)
 

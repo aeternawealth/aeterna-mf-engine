@@ -374,28 +374,57 @@ def range_band(lo, mid, hi, x, fmt=str, names=("one in ten did worse", "typical"
     return _three(draw, ((1152, 340), (720, 250), (350, 236))) if low else _three(draw)
 
 
-def falls(items, unit="months"):
-    """Falls, hanging from zero, with the climb back: [(name, depth as 0.38, months down, months back or None)].
-    All on one scale. Mark one with a fifth value True."""
-    deep, longest = max(i[1] for i in items), max(i[2] + (i[3] or i[2]) for i in items)
+def deep_falls(vals, least=.15):
+    """Every fall of `least` or more, high to high: [(high, low, back again or None, depth)], as positions in vals."""
+    out, hi, lo = [], 0, 0
+    for i, v in enumerate(vals):
+        if v >= vals[hi] or i == len(vals) - 1:
+            lo = i if v < vals[lo] else lo
+            if 1 - vals[lo] / vals[hi] >= least:
+                out.append((hi, lo, i if v >= vals[hi] else None, 1 - vals[lo] / vals[hi]))
+            if v >= vals[hi]:
+                hi = lo = i
+        elif v < vals[lo]:
+            lo = i
+    return out
+
+
+def falls(vals, x, fmt=str, name="", least=.15, names=None, unit="month"):
+    """One line over the whole period, with the ground lost in each big fall filled in yellow and its depth written under it.
+    vals: month-end values. x: [(position, words)]. least: the smallest fall to mark. names: {position of the low: words}.
+    The scale is by ratio, so a fall of half looks the same in any year."""
+    n, lo_v, hi_v, big = len(vals) - 1, min(vals), max(vals), deep_falls(vals, least)
 
     def draw(w, h, s):
-        per = (2 if s else 3 if w < 1000 and len(items) in (5, 6) else len(items) if len(items) < 7 else math.ceil(len(items) / 2))
-        rows_, z = math.ceil(len(items) / per), 13 if s else 15
-        cw, rh = w / per, h / rows_
-        o = ""
-        for k, it in enumerate(items):
-            nm, dp, dn, bk, me = (*it, False)[:5]
-            x0, y0 = (k % per) * cw, (k // per) * rh + 30
-            sc, dy = (cw - 26) / longest, (rh - 92) * dp / deep
-            xa, xb = x0 + dn * sc, x0 + (dn + (bk or dn)) * sc
-            tail = f'L{xb:.1f} {y0:.1f}Z' if bk else f'L{xb:.1f} {y0 + dy * .6:.1f}V{y0:.1f}Z'
-            o += _t(x0, y0 - 12, nm, c=INK, b=True, z=z) + f'<path d="M{x0:.1f} {y0:.1f}H{x0 + cw - 18:.1f}" stroke="{INK}" stroke-width="1.5"/>'
-            o += f'<path d="M{x0:.1f} {y0:.1f}L{xa:.1f} {y0 + dy:.1f}{tail}" fill="{YEL if me else "#5E897A"}"/>'
-            o += _t(x0, y0 + dy + 24, f"−{dp * 100:.0f}%", c=INK, b=True, z=z + 4) + _t(x0, y0 + dy + 43, f"{dn} down, {bk} back" if bk else f"{dn} down, not back yet", z=z - (1 if s else 0))
+        z = 13 if s else 15
+        lg = math.log
+        tk = [m * 10 ** e for e in range(-2, 12) for m in (1,) if lo_v <= m * 10 ** e <= hi_v] or _ticks(lo_v, hi_v, 3)
+        L, R = max(len(fmt(t)) for t in tk) * (7.4 if s else 8.2) + 10, w - max(len(fmt(vals[-1])) * 9.4, len(name) * (7 if s else 8)) - 14
+        X, Y = lambda i: L + (R - L) * i / n, lambda v: h - 84 - (h - (136 if s else 112)) * lg(v / lo_v) / lg(hi_v / lo_v)
+        R = w - 4 if s else R
+        o = "".join(f'<path d="M{L:.0f} {Y(t):.1f}H{R:.0f}" stroke="{RULE}"/>' + _t(L - 10, Y(t) + 5, fmt(t), "end", "#55665E", z=z) for t in tk)
+        for i, t in (x if not s or len(x) < 5 else x[::2]):
+            o += _t(X(i), h - 8, t, "start" if i == 0 else "end" if i == n else "middle", "#55665E", z=z)
+        for a, _, b, _ in big:
+            e = n if b is None else b
+            low = "L".join(f"{X(i):.1f} {min(Y(vals[a]), Y(vals[i])) if i == e and b else Y(vals[i]):.1f}" for i in range(a, e + 1))
+            o += f'<path d="M{low}V{Y(vals[a]):.1f}H{X(a):.1f}Z" fill="{YEL}"/>'
+        o += f'<path d="M{"L".join(f"{X(i):.1f} {Y(v):.1f}" for i, v in enumerate(vals))}" fill="none" stroke="{TEAL}" stroke-width="{2 if s else 2.5}" stroke-linejoin="round"/>'
+        o += _t(R + 12, Y(vals[-1]) - 2, fmt(vals[-1]), b=True, c=INK, z=z + 2) + _t(R + 12, Y(vals[-1]) + 15, name, z=z) if not s else _t(R, Y(vals[-1]) - 32, fmt(vals[-1]), "end", INK, True, z + 2) + _t(R, Y(vals[-1]) - 15, name, "end", z=z)
+        # on a phone only the four deepest are named; labels that would touch step down
+        keep = sorted(sorted(big, key=lambda f: -f[3])[:4 if s else 99]) if s else big
+        last = (-99, -99)
+        for a, l, b, d in keep:
+            t = f"−{d * 100:.0f}%"
+            sub = (names or {}).get(l, "") if s else ", ".join(q for q in ((names or {}).get(l, ""), f"{b - a} {unit}s to get back" if b else "not back yet") if q)
+            wd = max(len(t) * 11, len(sub) * (6.6 if s else 7.4)) / 2
+            cx, cy = min(max(X(l), L + wd), R - wd), Y(vals[l]) + 26
+            if cx - wd < last[0] and abs(cy - last[1]) < 40:
+                cy = last[1] + 42
+            o += _t(cx, cy, t, "middle", INK, True, z + 3) + _t(cx, cy + 18, sub, "middle", z=z)
+            last = (cx + wd + 8, cy)
         return o
-    rows_s = math.ceil(len(items) / 2)
-    return _three(draw, ((1152, 330 if len(items) < 7 else 560), (720, 330 if len(items) < 5 else 520), (350, 172 * rows_s)))
+    return _three(draw, ((1152, 520), (720, 420), (350, 340)))
 
 
 def flows(rows, out="Paid in", back="Received", mark=None, note=""):

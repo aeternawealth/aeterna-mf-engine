@@ -19,8 +19,10 @@ const CALC={
  last(C,w,rise,Y,ret){let b=C,a=w;for(let k=0;k<12*Y;k++){if(k&&k%12===0)a*=1+rise/100;if(b<a)return {dead:k,left:0};b=(b-a)*(1+ret(k))}return {dead:null,left:b}},
  // the same, begun in every month since 1995. eq: share in Indian shares, 0 to 1; rest: yearly return on the remainder;
  // cut: points a year taken off the shares' past. After the last month on record it carries on from January 1995.
- lastPast(X,C,w,rise,eq,rest,cut,Y){const h=Math.pow(1-cut/100,1/12),d=CALC.mrate(rest),R=X.length-1,mix=[];for(let i=0;i<R;i++)mix.push(eq*(X[i+1]/X[i]*h-1)+(1-eq)*d);
-  const out=[];for(let t=0;t<R;t++)out.push(CALC.last(C,w,rise,Y,k=>mix[(t+k)%R]));return out},
+ mix(X,eq,rest,cut){const h=Math.pow(1-cut/100,1/12),d=CALC.mrate(rest),out=[];for(let i=0;i<X.length-1;i++)out.push(eq*(X[i+1]/X[i]*h-1)+(1-eq)*d);return out},
+ lastPast(X,C,w,rise,eq,rest,cut,Y){const R=CALC.mix(X,eq,rest,cut);return R.map((_,t)=>CALC.last(C,w,rise,Y,k=>R[(t+k)%R.length]))},
+ // one of those starts: what is left after each year, in today's money
+ lastPath(X,C,w,rise,eq,rest,cut,Y,t){const R=CALC.mix(X,eq,rest,cut),out=[C];for(let y=1;y<=Y;y++)out.push(CALC.last(C,w,rise,y,k=>R[(t+k)%R.length]).left/Math.pow(1+rise/100,y));return out},
  // every fall of `min` or more in the index: top, lowest point, and the month it was whole again (null: not yet)
  falls(X,min=.2){const out=[];let top=0,low=0;for(let i=1;i<=X.length;i++){if(i===X.length||X[i]>=X[top]){if(1-X[low]/X[top]>=min)out.push({top,low,back:i===X.length?null:i,depth:1-X[low]/X[top]});top=low=i}else if(X[i]<X[low])low=i}return out},
  // a deposit taxed every year against a fund taxed on the way out. s, s2: tax rates now and in the year of redemption

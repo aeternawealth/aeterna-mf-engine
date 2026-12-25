@@ -1,0 +1,225 @@
+"""The calculators: the maths (site/calc.js) against tests/calc_ref.py, the words and forms (site/sections/calculators.js) on
+awkward input, and the pages as printed. Needs node, as the site's build does."""
+import json
+import random
+import re
+import subprocess
+import sys
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "site"), str(ROOT / "tests")]
+import calc_ref as R  # noqa: E402
+
+NOW = "2026-12-25"
+
+
+def node(expr, data=()):
+    js = ("const C=require('./site/calc.js');global.CALC=C;Object.assign(global,require('./site/tax_engine.js'));const CX=require('./site/sections/calculators.js');"
+          "const {X,D}=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(JSON.stringify(" + expr + "))")
+    r = subprocess.run(["node", "-e", js], input=json.dumps({'X': R.X, 'D': data}), capture_output=True, text=True, cwd=ROOT)
+    assert not r.returncode, r.stderr
+    return json.loads(r.stdout)
+
+
+def views(runs, now=NOW):
+    return node(f"D.map(([n,v])=>CX.V[n](v,{{X,now:{json.dumps(now)}}}))", runs)
+
+
+def near(a, b, tol=.01):
+    assert a == pytest.approx(b, abs=tol, rel=1e-9)
+
+
+def text(h):
+    return re.sub(r"<[^>]+>", " ", h)
+
+
+# ---------------------------------------------------------------- the maths
+def test_sip():
+    cases = [(25000, 120, 10, 0), (25000, 180, 10, 10), (50000, 240, 8, 5), (0, 36, 13, 25), (500, 300, 2, 0), (1e7, 60, 13, 25)]
+    for c, g in zip(cases, node(f"{json.dumps(cases)}.map(a=>{{const s=C.sip(...a);return [s.bal,s.put]}})")):
+        near(g[0], R.sip(*c)[0]), near(g[1], R.sip(*c)[1])
+    assert round(R.sip(25000, 120, 10)[0]) == 5036440
+    for m, n, s in ((25000, 120, 0), (25000, 180, 10), (25000, 60, 0)):
+        want = R.sip_hist(m, n, s)[0]
+        got = node(f"C.sipPast(X,{m},{n},{s})")
+        assert len(got) == len(want) and all(abs(a - b) < .01 for a, b in zip(got, want))
+
+
+def test_goal_and_retirement():
+    for c in ((2500000, 144, 7, 10, 0, 0), (2500000, 144, 7, 10, 500000, 10), (10000000, 60, 6, 7, 6000000, 0), (100000, 24, 0, 2, 500000, 0)):
+        g = node(f"C.goal(...{json.dumps(c)})")
+        for a, b in zip((g["fv"], g["hv"], g["need"], g["sip"]), R.goal(*c)):
+            near(a, b)
+    for c in ((100000, 15, 30, 6, 10, 8, 0, 5000000, 0), (150000, 20, 30, 6, 10, 8, 30000, 0, 10), (100000, 1, 10, 0, 0, 0, 0, 0, 0)):
+        g = node(f"C.retire(...{json.dumps(c)})")
+        for a, b in zip((g["w"], g["sum"], g["sip"]), R.retire(*c)):
+            near(a, b)
+
+
+def test_how_long_it_lasts():
+    for c, lasted in (((3e7, 100000, 6, .5, 7, 2, 30), 379), ((3e7, 125000, 6, .5, 7, 2, 30), 195), ((3e7, 150000, 6, .5, 7, 2, 30), 82), ((1e7, 60000, 6, .3, 7, 2, 25), 5)):
+        got, want = node(f"C.lastPast(X,...{json.dumps(c)})"), R.last_hist(*c)
+        assert [g["dead"] for g in got] == [w[0] for w in want] and all(abs(g["left"] - w[1]) < 1 for g, w in zip(got, want))
+        assert len(got) == 382 and sum(g["dead"] is None for g in got) == lasted
+    # the path drawn ends where the count says it does
+    p = node("[155,0].map(t=>[C.lastPath(X,3e7,125000,6,.5,7,2,30,t),C.lastPast(X,3e7,125000,6,.5,7,2,30)[t]])")
+    for path, end in p:
+        assert (path[-1] == 0) == (end["dead"] is not None) and len(path) == 31
+        near(path[-1], end["left"] / 1.06 ** 30, 1)
+
+
+def test_deposit_or_fund():
+    for c in ((1e6, 5, 6.75, 7, .312, .312), (1e6, 5, 6.75, 6.75, .312, 0), (5e6, 3, 7.25, 7, .312, .208), (5e6, 10, 6.75, 7, .39, .312)):
+        g = node(f"C.fd(...{json.dumps(c)})")
+        for a, b in zip((g["fd"], g["fund"], g["fdPa"], g["fundPa"], g["level"]), R.fd_debt(*c)):
+            near(a, b)
+
+
+def test_bond():
+    D = date
+    for c in ((100, 9, 1, D(2026, 12, 28), D(2029, 12, 28), .312), (98.5, 9.5, 12, D(2027, 1, 15), D(2029, 6, 30), .312), (108, 10, 1, D(2027, 1, 15), D(2028, 10, 15), .312), (95, 7, 2, D(2027, 1, 15), D(2031, 1, 15), .312), (90, 0, 1, D(2027, 1, 15), D(2027, 8, 31), .208)):
+        g = node("C.bond(%s,%s,%s,'%s','%s',%s)" % c)
+        for a, b in zip((g["acc"], g["cost"], g["run"], g["gross"], g["net"]), R.bond(*c)):
+            near(a, b, .001)
+
+
+def test_redeem_or_wait():
+    for V, G, load, m in ((1e6, 2e5, 1, 3), (5e6, 1.5e6, 1, 2), (1e6, -5e4, 1, 3), (1e6, 9e5, 0, 11)):
+        g, w = node(f"C.wait({V},{G},{load},{m},125000,.208,.13,X)"), R.wait(V, G, load, m, 125000, months=m)
+        for a, b in zip((g["now"], g["later"], g["saved"], g["room"] * 100, g["hit"], g["of"]), w):
+            near(a, b)
+
+
+def test_loan():
+    """against a month-by-month run written here; the level return is where the two paths meet"""
+    for P, rate, years, extra, once in ((5e6, 8, 15, 20000, 0), (5e6, 8, 15, 0, 1e6), (8e6, 8.5, 20, 25000, 0), (3e5, 9, 2, 0, 5e5)):
+        g = node(f"(o=>({{...C.prepay(o),level:C.prepayLevel(o)}}))({{P:{P},rate:{rate},years:{years},extra:{extra},once:{once},r:10}})")
+        i, n = rate / 1200, years * 12
+        emi = P * i * (1 + i) ** n / ((1 + i) ** n - 1)
+        near(g["emi"], emi)
+        bal, k, paid = max(0, P - once), 0, 0.0
+        while bal > .01:
+            paid += bal * i
+            bal = max(0, bal * (1 + i) - emi - extra)
+            k += 1
+        assert g["A"]["closed"] == k
+        near(g["A"]["interest"], paid, 1), near(g["B"]["interest"], emi * n - P, 1)
+        if P == 5e6:
+            assert round(g["level"], 2) == (9.00 if extra else 8.94)
+
+
+def test_set_off():
+    """the page tries every order the law allows; it is never worse than the reference's fixed one, and never below a full search on a grid"""
+    rnd = random.Random(7)
+    cases = [dict(lteq=300000), dict(st20=200000, lteq=400000, stl=250000), dict(lteq=500000, ltoth=1000000, ltl=300000), dict(sslab=300000), dict(st20=100000, ltl=50000)]
+    cases += [{k: rnd.randrange(0, 9) * 75000 for k in ("st20", "sslab", "lteq", "ltoth", "stl", "ltl")} for _ in range(60)]
+    L = []
+    for c in cases:
+        row = [dict(kind="s20", gain=c.get("st20", 0)), dict(kind="slab", gain=c.get("sslab", 0)), dict(kind="lteq", gain=c.get("lteq", 0), long=True), dict(kind="ltoth", gain=c.get("ltoth", 0), long=True)]
+        L.append([row, 3000000, "new", c.get("stl", 0), c.get("ltl", 0)])
+    for c, g in zip(cases, node(f"{json.dumps(L)}.map(a=>CX.gainsTax(...a))")):
+        want = R.cg(**c)
+        assert g["tax"] <= want[0] + 10, c                 # the engine rounds to ₹10
+        assert abs(g["n"]["stl"] + g["n"]["ltl"] - want[1] - want[2]) < 1, c
+        if len(c) < 4:
+            assert abs(g["tax"] - want[0]) <= 10, c
+
+
+def test_holding_periods():
+    lot = lambda *a: node("CX.lot(...%s)" % json.dumps(a))
+    a = lot("eq", "2025-12-10", "2026-12-10", 100, 200, 0)
+    assert not a["long"] and a["from"] == "2026-12-11"      # exactly twelve months is still short term
+    assert lot("eq", "2025-12-10", "2026-12-11", 100, 200, 0)["long"]
+    assert lot("debt", "2023-04-01", "2026-12-11", 100, 200, 0)["never"] and lot("debt", "2023-03-31", "2026-12-11", 100, 200, 0)["long"]
+    assert lot("eq", "2015-01-01", "2026-12-11", 100, 500, 300)["gain"] == 200 and lot("eq", "2015-01-01", "2026-12-11", 100, 250, 300)["gain"] == 0
+    assert lot("eq", "2015-01-01", "2026-12-11", 400, 250, 300)["gain"] == -150
+    assert "err" in lot("eq", "", "2026-12-11", 1, 2, 0) and "err" in lot("eq", "2026-12-12", "2026-12-11", 1, 2, 0) and lot("eq", "2020-01-01", "2027-04-01", 1, 2, 0)["out"]
+
+
+def test_property():
+    for price, cost, y, ex, inc, bonds in ((25000000, 8000000, 2012, 250000, 2000000, 0), (25000000, 8000000, 2012, 250000, 2000000, 5000000), (9000000, 7000000, 2016, 0, 0, 0), (9000000, 3000000, 2005, 0, 1000000, 0)):
+        g = node(f"CX.V.property({{k:'home',p:{price},b:{cost},y:'{y}',x:{ex},inc:{inc},bd:{bonds},hm:0,res:'1'}},{{X}})")
+        _, _, a, b = R.prop(price, cost, y, ex, inc, bonds)
+        assert node(f"CX.I({min(a, b)})") in text(g["sent"]) or min(a, b) == 0
+    assert node("TAXRULES.r112") == .125                    # the 20% route leaves the engine as it was
+
+
+# ---------------------------------------------------------------- what people type
+def test_typed_amounts():
+    want = {"25 lakh": 2500000, "25,00,000": 2500000, "₹ 2.5 cr": 25000000, "40k": 40000, "Rs. 12,50,000/-": 1250000, "": 0, "0": 0, ".5 lac": 50000, "-5000": -5000, "1.2 crores": 12000000, "abc": None, "12..5": None, "5 lakh 3": None}
+    assert node(f"{json.dumps(list(want))}.map(CX.parse)") == list(want.values())
+
+
+def opening():
+    from sections import calculators as P
+    P.EX["goal"].update(gy=2038, gm=11)
+    return {n: {**({f"{k}{i}": "" for i in range(1, 9) for k in "apdcgf"} if n == "gains" else {}), **v} for n, v in P.EX.items()}
+
+
+def test_awkward_input_never_breaks_a_page():
+    """zero, blank, negative, huge, and pairs of them, in every box of every page: a plain sentence, no broken figure"""
+    runs = []
+    for n, v in opening().items():
+        keys = [k for k in v if not isinstance(v[k], str) or v[k] == ""]
+        if n in ("tax", "advance"):
+            keys += ["rent", "basic", "ltcg112A", "stcg111A", "vda", "letInterest", "c80", "axP0", "axP3", "axG4", "business"]
+        years = {"y", "n", "gy", "gm", "m"} if n in ("sip", "goal", "income", "fd", "prepay", "wait", "gains") else set()
+        for k in keys:
+            if k in years and k != "m" or (n == "wait" and k == "m") or (n == "retire" and k in "atu"):
+                continue
+            small = k in ("i", "r", "s", "q", "k", "l", "f", "d", "e") or n == "bond"
+            for x in ((0, 13) if small else (0, "", -500000, 1e12)):
+                runs.append((n, {**v, k: x}))
+        runs.append((n, {**v, **{k: 0 for k in keys if k not in years and not (n == "retire" and k in "atu") and k != "p" or n in ("property",)}}))
+    runs += [("retire", {**opening()["retire"], "a": 70}), ("retire", {**opening()["retire"], "a": 60}), ("retire", {**opening()["retire"], "u": 60}), ("goal", {**opening()["goal"], "gy": 2026, "gm": 3}), ("goal", {**opening()["goal"], "gy": 2027, "gm": 3}),
+             ("goal", {**opening()["goal"], "h": 99999999}), ("bond", {**opening()["bond"], "mt": "2026-01-01"}), ("bond", {**opening()["bond"], "pd": ""}), ("sip", {"m": 25000, "y": 25, "r": 2, "s": 0, "i": 0, "d": 10}), ("sip", {"m": 25000, "y": 3})]
+    for (n, v), r in zip(runs, views(runs)):
+        s = json.dumps(r, ensure_ascii=False)
+        assert not re.search(r"NaN|undefined|Infinity|null|\[object", s), (n, v, s[:400])
+        assert text(r["sent"]).strip() and r["short"] and r["ask"].startswith("Hello Aeterna"), (n, v)
+
+
+def test_advance_tax_page():
+    v = opening()["advance"]
+    a = views([("advance", v)])[0]
+    assert "₹1,27,200" in a["sent"] and "15 March 2027" in a["sent"] and a["out"]["due1"] == "₹57,240"
+    assert "up to date" in views([("advance", {**v, "axP0": 19080, "axP1": 38160, "axP2": 38160, "axP3": 31800})])[0]["sent"]
+    assert "does not pay advance tax" in views([("advance", {**v, "age": "60-79"})])[0]["sent"]
+    assert "have passed" in views([("advance", v)], "2027-03-20")[0]["sent"] and "15 June 2026" in views([("advance", v)], "2026-05-02")[0]["sent"]
+
+
+def test_income_tax_page():
+    v = opening()["tax"]
+    new, gain = views([("tax", v), ("tax", {**v, "salary": 1100000, "ltcg112A": 300000})])
+    assert "₹3,19,800" in new["sent"] and "₹2,49,600" in new["sent"] and "₹8,00,000" in new["tips"]
+    assert "₹66,950" in gain["led"] and "rebate is lost" in gain["tips"]
+
+
+# ---------------------------------------------------------------- the pages as printed
+PAGES = {"tax": "income-tax/calculator", "advance": "income-tax/advance-tax-calculator", "sip": "calculators/sip", "goal": "calculators/goal", "income": "calculators/monthly-income", "gains": "calculators/capital-gains-tax", "retire": "calculators/retirement",
+         "property": "calculators/property-sale", "falls": "calculators/how-much-could-it-fall", "fd": "calculators/fd-or-debt-fund", "prepay": "calculators/prepay-or-invest", "bond": "calculators/bond-yield", "wait": "calculators/redeem-or-wait"}
+DIST = ROOT / "site" / "dist"
+
+
+@pytest.mark.skipif(not (DIST / "calculators/monthly-income/index.html").exists(), reason="the site has not been built")
+def test_pages():
+    assert "/calculators/swp/ /calculators/monthly-income/ 301" in re.sub(r" +", " ", (DIST / "_redirects").read_text())
+    for name, path in PAGES.items():
+        h = (DIST / path / "index.html").read_text(encoding="utf-8")
+        assert f'data-calc="{name}"' in h and re.search(r'class="kt-sent">[^<]*<', h), path
+        for lo, hi in re.findall(r'data-kind="pct" data-lo="([\d.]+)" data-hi="([\d.]+)".{0,60}Return', h):
+            assert float(hi) <= 13, path                   # AMFI's ceiling for an assumed return
+        ids = re.findall(r'<(?:input|select)[^>]* id="([^"]+)"', h)
+        assert len(ids) == len(set(ids)), path
+        for i in re.findall(r'data-slot="([^"]+)"></', h):
+            assert re.fullmatch(r"l[4-8]|s\d|note|tips|draw|more|past", i), (path, i)
+    from sections import calculators as P
+    for p, own in (("tax", {"salary"}), ("advance", {"salary", "axTDS", "interestFD"})):
+        h = (DIST / PAGES[p] / "index.html").read_text(encoding="utf-8")
+        filled = {i for i, v in re.findall(r'<input id="([^"]+)" data-x="money"[^>]* value="([^"]*)"', h) if v != "0"}
+        assert filled == own, p                            # nothing is deducted that nobody entered
+        assert all(f'id="{f[0]}"' in h for g in P.GROUPS for f in g[2])

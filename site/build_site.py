@@ -14,8 +14,8 @@ The pages of the site as it was (site/sections/legacy.py runs them):
 - /                                     the home page                         site/home_page.py, site/home/
 - /mutual-funds/, /<category>/, /<fund>/ fund ratings, Regular plans          site/records.py
 - /pms/, /pms/<manager>/<strategy>/      PMS research                         site/pms_records.py
-- /invest/, /aif/, /learn/, /calculators/, /about/, /method/ and the policies site/company.py
-- /income-tax/                          tax pages and calculators            site/tax_*.py
+- /invest/, /aif/, /learn/, /about/, /method/ and the policies site/company.py
+- /income-tax/                          tax pages                            site/tax_*.py
 The bar, footer and closing band: site/shell.py. Styles: site/shell.css + site/pages.css.
 Also sitemap.xml, robots.txt, llms.txt, llms-full.txt, data/funds.csv, data/search.json, 404.html, _redirects, _headers.
 

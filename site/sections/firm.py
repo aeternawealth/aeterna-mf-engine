@@ -12,6 +12,7 @@ import shutil
 from datetime import date
 
 import closings
+import home_page as HP
 import kit as K
 import nav
 import owner_facts as OF
@@ -71,9 +72,21 @@ def register(B):
             f'<div class="fm-ans"><p>What the register answers</p>{row}<p class="kt-fine">Read on {REG_READ}. An ARN is a distributor’s registration number.</p></div></div>')
 
 
-def dated(title, rows):
-    """work and when it is done: [(when, what, the yellow one)]"""
-    return f"<div><h3>{title}</h3><dl>" + "".join(f"<div><dt>{K.hl(w) if mark else w}</dt><dd>{t}</dd></div>" for w, t, mark in rows) + "</dl></div>"
+def family_page():
+    """the first page of what a family receives: the home page's made-up family, its figures read from site/home_page.py"""
+    H = {**HP.KEPT, **HP.DATED, **HP.YEARS}
+    funds = [k for k in H if "Fund" in k and "fund (PPF)" not in k]
+    review = "Large Cap Fund 2"
+    rest = sum(H[k] for k in funds if k != review)
+    rows = [("Savings account", H["Savings account"], "₹8,00,000 of it goes into funds, a little each week", ""), (review, H[review], K.hl("Redeem in two parts, 19 March and 5 April. Tax: ₹0") + K.ref(2), "In one go today, the tax would be " + K.inr(HP.tax_example()["now"])),
+            ("Six other funds", rest, "Keep. One nominee was left blank: add it" + K.ref(3), ""), ("Equity PMS 1", H["Equity PMS 1"], "Nothing needed", ""), ("Private credit AIF 1", H["Private credit AIF 1"], "₹20,00,000 to pay in May. Kept ready", ""),
+            ("Provident fund (PPF)", H["Provident fund (PPF)"], "Nothing needed", ""), ("Fixed deposit", H["Fixed deposit"], "Matures in August. We ask in July what it is for next", ""), ("Government company bond 1", H["Government company bond 1"], "Comes back in September", "")]
+    total = sum(v for _, v, _, _ in rows)
+    if total != sum(H.values()) or len(funds) != 8:      # seven funds, one of them in two folios
+        raise SystemExit("the family page on /about/ does not match site/home_page.py")
+    body = '<ul class="fm-fam">' + "".join(f"<li><b>{n}</b><span>{K.inr(v)}</span><p>{w}{f'<small>{x}</small>' if x else ''}</p></li>" for n, v, w, x in rows) + "</ul>"
+    return K.sheet("Everything the family owns" + K.ref(1), body, ("Fourteen investments, from apps, a bank and a steel almirah. Now there is one total.", "What to do, on which date, and what the tax will be. Nothing happens until you say yes.", "The gaps in the paperwork, found before anyone needs them."),
+                   K.inr(total), foot="A made-up family. Funds are numbered, not named, and every figure is an example. " + nav.link(SAMPLE, "Read their whole review", missing="drop"), heading="This is what you get from us.", id="page")
 
 
 def put(B, urls, path, title, desc, body, og="og-firm.png", **kw):
@@ -100,49 +113,29 @@ def about(B, urls):
                      "Investments, wealth and the tax on them, looked after by one team in New Delhi. We put everything a family owns on one page, say what needs doing and by when, and then see that it is done.",
                      "question", "/about/", actions=K.say(CLOSING[0][4], "Talk to us") + f'<a href="tel:{R["tel"]}">Call {R["phone"]}</a>',
                      facts=[("Where", "Safdarjung Enclave, New Delhi"), ("Registered", '<a class="fm-nb" href="#check">ARN-317889</a>, with AMFI'),
-                            ("Who pays us", nav.link("/how-we-are-paid/", "Fund houses and managers")), ("After you write", nav.link("/start/", "A reply within one working day"))])
-    checks = K.rows([(SAMPLE, "What our work looks like", "One made-up family’s page and written review, from the first line to the last sum of tax."),
-                     ("/method/", "How we judge a fund", "The rules, how often the letters were right, and how often they were not."),
-                     ("/how-we-are-paid/", "What we earn", "Twice a year your own fund statement prints it, in rupees."),
-                     ("/editorial-policy/#corrections", "Where we were wrong", "Mistakes on this site, with the date we put each one right.")])
-    body += K.section(register(B) + f'<div class="fm-gap">{checks}</div>', "We are a young firm.", "So here is what you can check, instead of what you have to believe.", id="check")
-    body += people()
+                            ("How we are paid", nav.link("/how-we-are-paid/", "By commission. No separate fee")), ("After you write", nav.link("/start/", "A reply within one working day"))])
     L = nav.link
-    body += K.section('<ul class="fm-do">' + "".join(f"<li><h3>{h}</h3><p>{t}</p></li>" for h, t in (
-        ("The mutual funds", f"Every folio, in every name. We rate them, arrange them, and check them each month. {L('/mutual-funds/', 'Fund ratings', missing='drop')}"),
-        ("The larger sums", f"{L('/invest/pms/', 'PMS')} from ₹50 lakh and {L('/invest/aifs/', 'AIFs')} from ₹1 crore, when they do something your funds do not."),
-        ("The money with a date on it", f"{L('/invest/bonds/', 'Bonds')}, deposits, college fees, a house. We ask what it is for a month before it comes back."),
-        ("The cash", f"What must stay ready, and what has been lying in a savings account by accident. {L('/when/money-in-the-bank/', 'A large sum in the bank', missing='drop')}"),
-        ("The tax on all of it", f"Which date to redeem on, how much gain is free of tax this year, and the sheet for whoever files your return. {L('/income-tax/', 'Tax', missing='drop')}"),
-        ("The paperwork", f"KYC, nominees, a changed bank account, folios that should be one, units to be claimed. {L('/when/someone-has-died/', 'When someone has died', missing='drop')}"),
-        ("The memory", "What you hold, why you hold it, and what was decided. Written so that whoever does not handle the money today could pick it up tomorrow."))) + "</ul>",
-        "What a family hands over to us", "Bring one of these or all seven. The page works better with all seven.")
-    month = dated("In a month", [("Each working day", "Every fund’s price comes in, and our checks run on it.", 0),
-                                 ("1st to 10th", "Fund houses publish what they own. We read each portfolio as it arrives.", 0),
-                                 ("16th to 19th", f"{K._group(len(B.FUNDS))} active funds are measured again, by the same rules.", 0),
-                                 ("By the 20th", "Each fund you hold is checked against the new ratings. If one needs a decision, we call. If none does, we leave you alone.", 1),
-                                 ("From the 20th", f"The PMS managers’ figures come in, for {K._group(pms)} strategies.", 0)])
-    year = dated("In a year", [("April to July", "Every gain of the year that has closed, worked out for whoever files your return.", 0),
-                               ("June", "The yearly review. We go through everything with you and write it down again.", 0),
-                               ("June, September, December, March", "Before each advance tax date, what your investments add to it.", 0),
-                               ("December", "A shorter check: what has changed, and what is worth doing before 31 March.", 0),
-                               ("January to March", "Which gains to take free of tax before the year closes, and what is better left until April.", 0)])
-    body += K.section(f'<div class="fm-when">{month}{year}</div>', "What we do when nothing is happening", "Most months need nothing from you. This is the work that lets us say so.")
-    body += K.pair(("You will feel at home here if", ["The family’s money is in six places and no one has the whole list.", "Something has happened: a property sold, a retirement, a death, a large sum in the bank.",
-                                                      "You want to hear why, in writing, before you say yes.", "You would like the tax looked at before the order is placed."]),
-                   ("We will say no if you want", ["A tip on a share, or quick trades.", "A promise of returns. Nobody can keep one.", "Insurance as an investment. We put your policy dates on the page, and arrange no policies.", "Someone to hold your money for you. We never do."]),
-                   "Whom we suit, and whom we turn away", id="who-we-suit")
-    body += K.consequence("If we closed tomorrow, your investments would be where they are today.", "We hold none of it.",
-                          dl([("Mutual funds", "With the fund house, in your name. Its registrar goes on sending your statements."), ("PMS", "In accounts in your own name. The manager goes on reporting to you."), ("Bonds", "In your own demat account."),
-                              ("Deposits and PPF", "With your bank or post office."), ("The page we wrote", "With you. It is yours whether or not you stay.")]))
+    body += family_page()
+    body += K.section(register(B) + f'<p class="fm-also">You can also read {L("/method/", "how we rate a fund")} and {L("/editorial-policy/", "where our numbers come from")}.</p>', "Check us in half a minute.", id="check")
+    body += people()
+    body += K.section(f"""<p class="fm-all"><b>{L("/mutual-funds/", "Mutual funds")}</b>, every folio in every name. <b>{L("/invest/pms/", "PMS")} and {L("/invest/aifs/", "AIFs")}</b>, when they do something your funds do not.
+        <b>{L("/invest/bonds/", "Bonds")} and deposits</b>, and what each is for once it comes back. <b>The cash</b> that has been lying in savings by accident. <b>{L("/income-tax/", "The tax")}</b> on all of it, with the gains sheet for whoever files your return.
+        <b>The paperwork</b>: KYC, nominees, a changed bank account, {L("/when/someone-has-died/", "units to be claimed")}. And <b>the memory</b>: what you hold, and why, written so that anyone at home could pick it up tomorrow.</p>""", "Hand all of it to one office.")
+    when = (("Every month", f"We read the figures of {K._group(len(B.FUNDS))} funds and {K._group(pms)} PMS strategies. {K.hl('By the 20th')}, each fund you hold is checked against our latest ratings."),
+            ("January to March", "Which gains to take free of tax before 31 March, and what is better left until April."), ("April to July", "Last year’s gains, worked out for whoever files your return."),
+            ("June", "The yearly review. We go through everything with you, and write it down again."), ("December", "A shorter check: what has changed, and what is worth doing before 31 March."))
+    body += K.section('<dl class="fm-cal">' + "".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a, b in when) + "</dl>", "Our year, for your money", "Most months need nothing from you. The work goes on.")
+    body += K.pair(("Come to us if", ["The family’s money is in six places and no one has the whole list.", "A property is sold, someone retires, or a large sum comes in.", "You want the reason, and the tax, before you say yes."]),
+                   ("We say no to", ["Tips on shares, and quick trades.", "A promise of returns. Nobody can keep one.", "Insurance as an investment."]), "Whom we suit", id="who-we-suit")
+    body += K.consequence("Your money never passes through us.", "It goes from your bank to the fund house, manager or platform, and what you hold stays in your own name. The page we write is yours too.", "")
     photo = ""
     if OF.OFFICE_PHOTO:
         shutil.copy(B.S / OF.OFFICE_PHOTO[0], B.DIST / OF.OFFICE_PHOTO[0])
         photo = f'<img class="fm-ph" src="/{OF.OFFICE_PHOTO[0]}" alt="{K.esc(OF.OFFICE_PHOTO[1])}" loading="lazy">'
-    body += K.aside("The company", photo + dl([("Name", B.ORG["name"]), ("Incorporated", OF.INCORPORATED), ("CIN", OF.CIN), ("Registered office", OF.REGISTERED_OFFICE),
+    body += K.section(photo + K.more("The company: name, registration, office and hours", dl([("Name", B.ORG["name"]), ("Incorporated", OF.INCORPORATED), ("CIN", OF.CIN), ("Registered office", OF.REGISTERED_OFFICE),
                                                ("Registration", f"AMFI-registered Mutual Fund Distributor, ARN-317889, valid from {d(ARN_FROM)} to {d(ARN_TO)}"), ("Office", R["office"]), ("Hours", "Monday to Saturday, 10 am to 7 pm"),
-                                               ("Phone and WhatsApp", R["call"]), ("Email", R["mail"])]), "Everything here can be looked up.")
-    put(B, urls, "/about/", "About us: who we are and how to check us", "One team in New Delhi for a family’s investments, wealth and tax. What we do each month, whom we turn away, and how to check our registration, ARN-317889.", body, pr="0.9", ld=(B.ORG_LD,))
+                                               ("Phone and WhatsApp", R["call"]), ("Email", R["mail"])])), cls="fm-co")
+    put(B, urls, "/about/", "About us: who we are and how to check us", "One team in New Delhi for a family’s investments, wealth and tax. The page you get, our year, whom we suit, and how to check our registration, ARN-317889.", body, pr="0.9", ld=(B.ORG_LD,))
 
 
 # ---------------------------------------------------------------- /start/
@@ -164,24 +157,24 @@ def start(B, urls):
     body = ('<div class="wrap kt-o kt-o-said fm-st"><div class="kt-ol">' + K.crumbs("/start/") + "<h1>You message us. Then what?</h1>"
             '<p class="kt-say">We are Aeterna Wealth, an office in New Delhi that looks after families’ investments and the tax on them. Here is what happens, before you send a word.</p>'
             f'<div class="kt-go">{K.say(hello, "Message us on WhatsApp")}<a href="tel:{R["tel"]}">Call {R["phone"]}</a></div>'
-            + dl([("Who replies", OF.WHO_REPLIES or "Our own team, within one working day"), ("Registered", '<a class="fm-nb" href="#check">ARN-317889</a>, with AMFI'), ("What you pay us", f"Nothing for the call or the review. {L('/how-we-are-paid/', 'Fund houses pay us')}"),
+            + dl([("Who replies", OF.WHO_REPLIES or "Our own team, within one working day"), ("Registered", '<a class="fm-nb" href="#check">ARN-317889</a>, with AMFI'), ("What you pay us", f"Nothing for the call or the review. {L('/how-we-are-paid/', 'How we are paid')}"),
                   ("Where we are", "Safdarjung Enclave, New Delhi")], "fm-four")
             + f'</div><figure class="fm-chat"><div>{chat}</div><figcaption>An example. The family is made up.</figcaption></figure></div>')
     body += K.spine([
         dict(when="First", now=True, title="A reply within one working day", body="<p>Three questions: what the money is for, when you need it, and where it is today. Answer them in a line each, or say that you would rather talk.</p>"),
-        dict(when="Then", title="A talk, on the phone or at our office", body="<p>About half an hour, and no papers yet. We ask who depends on this money, what is coming up in the family, and how large a fall you could sit through. We write your answers down.</p><p>If it is not our kind of work, we say so here, and tell you who does it.</p>"),
+        dict(when="Then", title="A talk, on the phone or at our office", body="<p>About half an hour, and no papers yet. We ask who depends on this money, what is coming up in the family, and how large a fall you could sit through. We write your answers down.</p>"),
         dict(when="When you are ready", title="You send what you have", body=f"<p>For mutual funds, one free statement lists every fund in your name: {L(STATEMENT, 'how to get it')}. For everything else, the last statement you can find, or a list typed on WhatsApp. Send it messy. Sorting it is our part.</p>"
-             "<p>Send its password separately. If you do not become a client, we delete your statements within 30 days.</p>"),
-        dict(when="On a date we give you", title="The review, in writing", body=f"<p>{OF.line('It takes about {} working days. ', OF.REVIEW_DAYS)}When we have your statements, we tell you the date you will have it. It says what to keep, what to change, when, and what the tax will be. If nothing needs to change, it says that.</p><p>We go through it together, line by line. {L(SAMPLE, 'See a full sample', missing='drop')}</p>"),
+             "<p>Send its password separately.</p>"),
+        dict(when="When it is ready", title="The review, in writing", body=f"<p>{OF.line('It takes about {} working days. ', OF.REVIEW_DAYS)}It says what to keep, what to change, when, and what the tax will be. If nothing needs to change, it says that.</p><p>We go through it together, line by line. {L(SAMPLE, 'See a full sample', missing='drop')}</p>"),
         dict(when="After that", title="You decide", body="<p>There is no last date for an answer.</p>", ways=[
             ("We look after it from here", "<p>You approve every order yourself, on your own phone. Each month we check your funds. Each June we write the review again, and in December we do a shorter check.</p>"),
             ("You keep the review", "<p>Act on it yourself, or on part of it, or put it in a drawer. It is yours, and we send no bill.</p>")])],
         "Five steps, and you can stop at any of them.", rail='<div><h4>What we never ask for</h4><ul><li>An OTP</li><li>A bank password or a card number</li><li>Money in our own account</li><li>A decision the same day</li></ul></div>', name="The five steps", id="steps")
     body += K.section(register(B), "Check us first.", "It takes half a minute, and you should do it with anyone who offers to look after your money.", id="check")
     body += K.section(K.qa([
-        ("Is it too little, or too untidy?", "Tell us the rough sum in your first message. If we are the wrong office for it, we say so at once. Untidy is normal."),
+        ("Is it too little, or too untidy?", "Untidy is normal, and sorting it is our part. Tell us the rough sum in your first message, and we will tell you what we would do first."),
         ("Do I have to move everything to you?", "No. " + DIRECT),
-        ("Will you keep calling?", "You choose how we reach you: WhatsApp, phone or email. Tell us to stop, and we stop."),
+        ("Will you keep calling?", "Tell us how you like to be reached: WhatsApp, phone or email. If you would rather not hear from us, say so."),
         ("Who sees my papers?", f"Only the people here who are working on them. We do not discuss one family with another. {L('/privacy/', 'What we keep, and for how long')}"),
         ("Can my wife, husband or father join the talk?", "Please ask them to. The page is written for the person who does not handle the money."),
         ("I live abroad.", (OF.TAKES_NRI and "We look after families living abroad. Tell us which country, and we will find an hour that suits you.") or "Tell us which country, and we will tell you whether we can help."),
@@ -193,7 +186,7 @@ def start(B, urls):
 
 # ---------------------------------------------------------------- /how-we-are-paid/
 # for people who hold Direct plans: fact, no comparison
-DIRECT = ("Leave your Direct plans where they are. We put them on your page and look at them the same way, and no one pays us for that. What you invest through us is in Regular plans, and there the fund house pays us.")
+DIRECT = ("Leave your Direct plans where they are. We put them on your page and look at them the same way, and no one pays us for that. What you invest through us is in Regular plans, and there the fund house pays a commission.")
 
 
 def paid(B, urls):
@@ -203,33 +196,33 @@ def paid(B, urls):
     earn = round(hold * c["rate"] / 100, -2)
     lakh_crore = f"{c['assets_crore'] / 1e5:.2f}"
     rng = lambda f, on: OF.line(f" On {on} it is between {{}} and {{}} a year.", *f) if f else ""
-    body = K.opening("Fund houses pay us. You pay us no separate fee.", "You should never have to wonder how the people across the table earn a living. Here is who pays, how much, and where to check.", "question", "/how-we-are-paid/",
-                     facts=[("Who pays us", "The fund house, from the fund’s own running costs"), ("How much, on ₹10 lakh for a year", f'About {K.inr(earn)}, <a href="#rupees">an industry average</a>'),
-                            ("Where you can check", '<a href="#check">Your own fund statement</a>'), ("Where your money goes", "From your bank straight to the fund house, in your name")])
+    body = K.opening("Our pay comes from the fund house. You pay no separate fee.", "You should never have to wonder how the people across the table earn a living. Here is who pays, and where you can see it.", "question", "/how-we-are-paid/",
+                     facts=[("Who pays", "The fund house, by a commission inside the fund’s running costs"), ("What you pay us", "No separate fee"), ("Where your money goes", "From your bank to the fund house, in your name"),
+                            ("Where you see it", '<a href="#check">Your own fund statement, in rupees</a>')])
     led = K.ledger([(f"Paid to {K._group(c['distributors'])} distributors in {yr}", f"₹{K._group(c['paid_crore'])} crore"), ("On the money they looked after, on average that year", f"₹{lakh_crore} lakh crore"),
                     ("So, on every ₹100, for one year", f"{c['rate'] * 100:.0f} paise", "sum"), ("On ₹10,00,000 held for the year", f"about {K.inr(earn)}", "total")])
     body += K.section(f'<div class="fm-2"><div class="fm-tx"><p>On a mutual fund, the commission is a small share of what your investment is worth, paid each year for as long as you stay. It sits inside the fund’s expense ratio, so the value you see each day is already after it.</p>'
                       f"<p>It rises and falls with your investment. When you leave, it stops.</p><p>This is not our own rate. It is the average for the distributors that AMFI lists, from AMFI’s own table, with GST included. Eight in ten of them were paid between {c['low'] * 100:.0f} paise and ₹{c['high']:.2f} on every ₹100.</p>"
-                      f"<p><b>Ours differs from fund to fund. We tell you the rate, and the sum in rupees, before you invest.</b>{rng(OF.COMMISSION_FUNDS, 'the funds we suggest')}</p></div><div>{led}</div></div>", "How much is that in rupees?", id="rupees")
-    body += K.section(K.table(("What you hold", "Who pays us", "When you hear the amount"), [
-        ("Mutual funds", "The fund house, each year, for as long as you stay." + rng(OF.COMMISSION_FUNDS, "the funds we suggest"), "Before you invest, and on your statement twice a year"),
-        ("PMS", "The portfolio manager, year by year, out of the fee it receives." + rng(OF.COMMISSION_PMS, "a PMS"), "Before you commit"),
-        ("AIFs", "The AIF’s manager." + rng(OF.COMMISSION_AIF, "an AIF"), "Before you commit"),
-        ("Bonds, and anything else", "If anyone pays us, we name them." + rng(OF.COMMISSION_BONDS, "a bond"), "Before you decide"),
-        ("Direct plans you already hold", "No one.", "There is nothing to tell")]), "Who pays, on what", "The amount comes from us before you say yes. You should not have to ask.")
+                      f"<p><b>The rate differs from fund to fund. Ask us for it before you invest.</b>{rng(OF.COMMISSION_FUNDS, 'the funds we suggest')}</p></div><div>{led}</div></div>", "How much is that in rupees?", id="rupees")
+    body += K.section(K.table(("What you hold", "Who pays", "Where you see it"), [
+        ("Mutual funds", "The fund house, each year, for as long as you stay." + rng(OF.COMMISSION_FUNDS, "the funds we suggest"), "On your statement, twice a year"),
+        ("PMS", "The portfolio manager, year by year, out of the fee it receives." + rng(OF.COMMISSION_PMS, "a PMS"), "Ask us before you invest"),
+        ("AIFs", "The AIF’s manager." + rng(OF.COMMISSION_AIF, "an AIF"), "Ask us before you invest"),
+        ("Bonds, and anything else", "It depends on the product." + rng(OF.COMMISSION_BONDS, "a bond"), "Ask us before you invest"),
+        ("Direct plans you already hold", "No one.", "No commission is paid")]), "Who pays, on what", "Ask us for the amount on any product before you invest.")
     body += K.aside("Do you hold Direct plans?", f'<p class="fm-big">{DIRECT}</p>', id="direct")
-    body += K.section(f'<div class="fm-3"><div><h3>The pull is real.</h3><p>We are paid when you invest, and not when you repay a home loan. Some funds pay more than others. Anyone who earns this way should say so first.</p></div>'
-                      f'<div><h3>The rating does not know.</h3><p>A fund’s rating is worked out from public numbers, and commission is not one of them. {L("/method/", "How we rate")}</p></div>'
-                      "<div><h3>You see both sums.</h3><p>When we suggest a fund, we tell you what we earn on it, and on the others we compared it with. If we suggest the one that pays us more, the reason is written there too.</p></div></div>", "Does it change what we suggest?")
+    decide = (("What the money is for", "A daughter’s college and a retirement need different things, even in the same family."), ("The date you need it", "Money for next year and money for 2040 do not belong in the same fund."),
+              ("The tax", "What it costs to move from where you are, and whether another month changes it."), ("The rating", f"Worked out from public numbers, by rules anyone can read. Commission is not one of them. {L('/method/', 'How we rate')}"))
+    body += K.section('<ol class="fm-4">' + "".join(f"<li><h3>{a}</h3><p>{b}</p></li>" for a, b in decide) + "</ol>", "What decides a suggestion", "Four things, in this order.")
     body += K.spine([dict(when="April and October", title="Find the half-yearly statement", now=True, body="<p>If you hold mutual funds, a consolidated account statement for the half year must be sent to you by the 21st of the month that follows it: April, or October. It usually comes by email.</p>"),
-                     dict(when="In it", title="Look for the commission paid to your distributor", body="<p>It is printed for each fund, in rupees, before the distributor’s own tax and costs. The fund houses report that number. We do not.</p>"),
+                     dict(when="In it", title="Look for the commission paid to your distributor", body="<p>It is printed for each fund, in rupees, before the distributor’s own tax and costs. The fund house reports that number.</p>"),
                      dict(when="Any day", title="Ask us about a line you do not follow", body="<p>Send us a photograph of it.</p>")], "Check it without us.", "The rules make the fund houses tell you.", name="Where to look", id="check")
-    body += K.pair(("If you want to leave us", ["Write to the fund house and name another distributor.", "You do not need a letter from us, or our permission.", "Nothing is redeemed, so there is no tax."]),
-                   ("If you come to us from someone else", ["The same form, the same units, the same purchase dates.", "Under the industry’s rules, fund houses may start paying us on those units only after 12 months.", "We look after them from the first day."]), "Moving, in either direction")
+    body += K.aside("Coming to us from someone else?", "<p>One form moves a fund into our care. You keep the same units, the same folio and the same purchase dates. Nothing is redeemed, so there is no tax.</p>"
+                    "<p>Under the industry’s rules, a fund house may pay commission on those units to the new distributor only after 12 months. That changes nothing for you.</p><p>You can change your distributor at any time by writing to the fund house.</p>", id="moving")
     body += K.sources([(f"AMFI: commission paid to distributors, {yr}", c["url"], "Our own addition of every line, 25 December 2026"), (SEBI_MF[0], SEBI_MF[1], "Paras 11.5 (commission), 15.7.4 (your statement), 15.9.1 (leaving)"),
                        (CODE[0], CODE[1], "Para 6.1 (changing distributor), code of conduct 4(c) and 4(f)"), (SEBI_PMS[0], SEBI_PMS[1], "Paras 2.4.1.2 and 2.4.1.3")],
                       method=f"The average is all the commission in AMFI’s table divided by all the average assets in it. The table covers the distributors large enough to be listed, and {yr} is the latest year AMFI has put up.")
-    put(B, urls, "/how-we-are-paid/", "How we are paid: who pays us, and how much", "Fund houses pay us a commission on Regular plans. You pay us no separate fee. A worked sum from AMFI’s own figures, and where your statement prints what we earn.", body, pr="0.8")
+    put(B, urls, "/how-we-are-paid/", "How we are paid, and where you can see it", "Our pay is a commission from the fund house on Regular plans. You pay no separate fee. What decides a suggestion, and where your statement prints the sum.", body, pr="0.8")
 
 
 # ---------------------------------------------------------------- /contact/
@@ -248,7 +241,7 @@ def contact(B, urls):
                       "Not sure how to begin?", "Three choices write the first message for you.", id="first")
     maps = "https://www.google.com/maps/search/?api=1&query=" + "B-5%2F7+Safdarjung+Enclave+New+Delhi+110029"
     body += K.pair(("Come and see us", f'<p class="fm-ad">{B.ORG["street"].replace(", Safdarjung", ",<br>Safdarjung").replace(", Africa", ",<br>Africa")},<br>{B.ORG["city"]} {B.ORG["pin"]}</p><p>{out(maps, "Open in Google Maps")}</p><p>Tell us before you come, so that the right person is in and has read what you sent. Not in Delhi? We do the same work over a call.</p>'),
-                   ("Before you send papers", ["Send a statement by email or WhatsApp, and its password separately.", "Never send an OTP, a card number or a bank password. We do not need them, and no one who asks for them is from here.", "Send another person’s statement only if they have agreed.", f"If you do not become a client, we delete statements within 30 days. {L('/privacy/', 'Privacy')}"]))
+                   ("Before you send papers", ["Send a statement by email or WhatsApp, and its password separately.", "Never send an OTP, a card number or a bank password. We do not need them, and no one who asks for them is from here.", "Send another person’s statement only if they have agreed.", L("/privacy/", "What we keep, and for how long")]))
     body += K.section(K.qa([
         ("Already with us?", f"Your holdings and statements are behind {out(SH.CLIENT_LOGIN, 'Client login')}. It opens our investment platform, which another company runs, so the address and the look change."),
         ("Living abroad?", (OF.TAKES_NRI and "Tell us which country, and an hour that suits you.") or "Tell us which country, and we will tell you whether we can help."),
@@ -282,13 +275,13 @@ def policies(B, urls):
         ("registration", "Registration", P(f"{B.ORG['name']} is an AMFI-registered Mutual Fund Distributor, ARN-317889, valid from {d(ARN_FROM)} to {d(ARN_TO)}. You can check it on {out(AMFI, 'AMFI’s register')}.",
                                            "We are not registered with SEBI as an investment adviser or a research analyst. What we tell you is limited to the products we distribute. You may also consider products we do not offer.",
                                            OF.line("For portfolio management services we are registered with APMI, {}.", OF.APRN) or "<!-- -->")),
-        ("commission", "Commission on mutual funds", P("You invest in Regular plans through us. The fund house pays us a commission each year for as long as you stay invested. It is included in the fund’s expense ratio, and the value you see each day is already after it. You pay us no separate fee.",
-                                                       "The commission is a share of what your investment is worth, so it rises and falls with it. Rates differ between funds and fund houses. When we suggest a fund, we tell you what we earn on it, and on the others we compared it with. Your consolidated account statement for each half year shows the commission paid, in rupees.",
+        ("commission", "Commission on mutual funds", P("You invest in Regular plans through us. The fund house pays a commission each year for as long as you stay invested, and that is what we earn. It is included in the fund’s expense ratio, and the value you see each day is already after it. You pay us no separate fee.",
+                                                       "The commission is a share of what your investment is worth, so it rises and falls with it. Rates differ between funds and fund houses. Ask us for the rate on any fund before you invest. Your consolidated account statement for each half year shows the commission paid, in rupees.",
                                                        L("/how-we-are-paid/", "How we are paid, with a worked sum"))),
         *houses,
-        ("pms", "PMS and AIFs", P("The portfolio manager, or the AIF’s manager, pays us. We tell you the amount before you commit. The least investment is ₹50 lakh for a PMS and ₹1 crore for most AIFs.",
+        ("pms", "PMS and AIFs", P("The portfolio manager, or the AIF’s manager, pays the commission. Ask us for the amount on any product before you invest. The least investment is ₹50 lakh for a PMS and ₹1 crore for most AIFs.",
                                   "These are not guaranteed. They can lose value, may be hard to leave for years, and cost more to run than mutual funds do. Read the disclosure document or the private placement memorandum before you invest.")),
-        ("bonds", "Bonds", P("An order for a bond goes through a SEBI-registered bond platform or stockbroker, in your own demat account. A bond can lose value when interest rates rise, can be hard to leave early, and depends on the borrower paying. A credit rating is an opinion and no guarantee. If anyone pays us on a bond, we tell you who and how much before you decide.")),
+        ("bonds", "Bonds", P("An order for a bond goes through a SEBI-registered bond platform or stockbroker, in your own demat account. A bond can lose value when interest rates rise, can be hard to leave early, and depends on the borrower paying. A credit rating is an opinion and no guarantee. Ask us what we earn on a bond before you invest.")),
         ("ratings", "Ratings and data", P(f"Our ratings and figures are worked out from public data: AMFI, NSE Indices, APMI and the fund houses’ own disclosures, by the rules on {L('/method/', 'our method page')}. They describe a past record. They are not a forecast, or a recommendation to purchase, hold or redeem anything.",
                                           "In our own tests, funds rated A+ were ahead of their index more often than others over the next year. Over three years we found no reliable link. Data can carry errors or arrive late, so check the scheme documents before you invest.")),
         ("risk", "Risk", P("Mutual Fund investments are subject to market risks, read all scheme related documents carefully. Past performance may or may not be sustained in future."))],
@@ -310,7 +303,7 @@ def policies(B, urls):
         ("dates", "When they change", P("Fund prices and returns, every weekday morning. Fund ratings, once a month, live by the 20th. PMS figures each month, and PMS ratings each quarter. Every page of figures carries the date of its data.")),
         ("corrections", "What we have corrected", P("Mistakes that changed an answer on this site, newest first.", fix)),
         ("report", "Tell us when something is wrong", P(f"Write to {R['mail']} or message {R['call']} with the page and what looks wrong. We reply within one working day. We correct the source or the rule, so the correction reaches every page that uses it, and we list it here.")),
-        ("paid", "How we are paid", P(f"Fund houses pay us a commission on Regular plans, included in the expense ratio. You pay us no separate fee. Commission is no part of any rating. {L('/how-we-are-paid/', 'How we are paid')}"))],
+        ("paid", "How we are paid", P(f"We earn commission from fund houses on Regular plans, included in the expense ratio. You pay us no separate fee. Commission is no part of any rating. {L('/how-we-are-paid/', 'How we are paid')}"))],
         "Where Aeterna Wealth’s fund ratings and tax figures come from, how they are checked, when they change, and the mistakes we have corrected.", "Sources and corrections policy", "0.5")
 
     # grievances
@@ -327,10 +320,10 @@ def policies(B, urls):
     put(B, urls, "/grievances/", "Grievances: if something went wrong", "How to complain to Aeterna Wealth, how soon we reply, and who to go to next: the fund house, SEBI SCORES, and online dispute resolution.", body, pr="0.3")
 
     # privacy
-    policy(B, urls, "/privacy/", "What we keep about you, and for how long.", "Only what you send us, only for the work you asked for. Statements are deleted within 30 days if you do not become a client.", [
+    policy(B, urls, "/privacy/", "What we keep about you, and for how long.", "Only what you send us, and only for the work you asked for.", [
         ("receive", "What we receive", P("What you send us by WhatsApp, phone or email: your name, contact details, message, and any statement you choose to share.", "This website has no upload form and no sign-up. What you type into a calculator, or choose on the contact page, stays in your browser.")),
         ("use", "What we use it for", P("To answer you, to write your review and your family’s page, to carry out what you ask us to, and to meet our legal duties, such as KYC when you invest.")),
-        ("statements", "Statements", P("We open them only to do the work you asked for. If you do not become a client, we delete them within 30 days. We keep the enquiry itself for up to 3 years. Client records are kept as long as the law requires.")),
+        ("statements", "Statements", P("We open them only to do the work you asked for. We keep an enquiry for up to 3 years. Client records are kept as long as the law requires. You can ask us to delete your papers.")),
         ("sees", "Who else sees it", P("Fund houses, their registrars, managers and platforms, when you invest and only as needed. Companies that run our email, messaging, hosting and visitor counts. An authority, when the law requires it.", "We never give your data to anyone for money, and this site shows no ads.")),
         ("protect", "How we protect it", P("Only the people on our team working for you may open your papers. Your PAN is masked in what we write, and a family’s page is sent as a locked file.")),
         ("visits", "Counting visits", P(("We use Cloudflare Web Analytics, which sets no cookies, and Google Analytics, which does. " if B.CFG.get("cloudflare_beacon_token") else "We use Google Analytics, which sets cookies. ") + "They are named <code>_ga</code> and <code>_ga_*</code> and hold a random number. We count the pages visited, the kind of device, the city, and how you reached us. You can block or delete cookies in your browser.")),

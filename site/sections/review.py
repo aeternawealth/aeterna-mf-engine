@@ -2,7 +2,7 @@
 
 /invest/portfolio-review/           what to send, what comes back, what happens to holdings on other apps, what we earn
 /invest/portfolio-review/sample/    ten pages for the home page's made-up family: the same fourteen investments, ranks, tax and dates
-/invest/portfolio-review/family-page/   the family page (package family/), only once family.render says its sample is ready
+/invest/portfolio-review/family-page/   the family page (package family/), built only when the package family/ is in this repository
 
 The family's figures live in site/home_page.py and are read from there, so the two pages cannot disagree. figures() works out
 everything else the review prints; check() stops the build if a sum is off. Marks (Add, Keep, Review) go on mutual funds only;
@@ -44,8 +44,6 @@ EMERGENCY, CALL = 600_000, 2_000_000
 FD_DAY, BOND_DAY = date(2027, 8, 9), date(2027, 9, 15)
 COLLEGE, COLLEGE_NEED, COLLEGE_RATE = date(2030, 6, 1), 2_000_000, .05
 HYBRID_SHARES = .7
-# Nifty 500 with dividends at the end of December 2007 and of November 2008, and the first month end above the former (niftyindices.com, read 25 December 2026)
-N500_2008 = (6981.86, 2762.29, "March 2014")
 # rows of the fund page the home page does not have: rating, rank wanted, the group
 MORE_RANKS = {"hybrid": ("B", 13, "Aggressive Hybrid"), "elss": ("B", 14, "ELSS"), "large1": ("A", 6, "Large Cap")}
 SHARED = (("Flexi Cap Fund 1 and Large Cap Fund 2", 43), ("Flexi Cap Fund 1 and Tax Saver Fund 1", 34), ("Large Cap Fund 2 and Tax Saver Fund 1", 31), ("Mid Cap Fund 1 and Small Cap Fund 1", 12), ("Flexi Cap Fund 1 and Mid Cap Fund 1", 9))
@@ -59,7 +57,7 @@ def all_holdings():
     return {**HP.KEPT, **HP.DATED, **HP.YEARS}
 
 
-def figures(funds=(), hold=None, bench=None, pms=None):
+def figures(funds=(), hold=None, n500=None, pms=None):
     """every number the sample prints that is not simply written down above"""
     H, t = all_holdings(), HP.TAX["equity"]
     f = {"total": sum(H.values()), "n": len(H), "who": {}, "tax": HP.tax_example()}
@@ -84,11 +82,12 @@ def figures(funds=(), hold=None, bench=None, pms=None):
     f["short"] = COLLEGE_NEED - f["college"]
     peers = HP.peer_sizes(funds, pms)
     f["ranks"] = {k: (tier, HP.sample_rank(tier, want, peers.get(g)), peers.get(g)) for k, (tier, want, g) in {**{a: (b, c, d) for a, b, c, d in HP.SAMPLE}, **MORE_RANKS}.items()}
-    if bench:
-        m, v = bench["months"], bench["tri"]["NIFTY 500"]
-        at = lambda k: v[m.index(k)]
-        f["fall20"] = 1 - at("2020-03") / at("2020-01")
-        f["back20"] = next(k for k, x in zip(m, v) if k > "2020-03" and x > at("2020-01"))
+    if n500:                                    # month ends from January 1995: how far it fell, and the month it was back
+        v, y0 = n500["v"], int(n500["from"][:4])
+        at = lambda y, m: (y - y0) * 12 + m - 1
+        for k, a, b in (("20", at(2020, 1), at(2020, 3)), ("08", at(2007, 12), at(2008, 11))):
+            i = next(i for i in range(b, len(v)) if v[i] > v[a])
+            f["fall" + k], f["back" + k] = 1 - v[b] / v[a], f"{HP.MONTHS[i % 12]} {y0 + i // 12}"
         f["drop"] = f["in_shares"] * f["fall20"]
     if hold:
         def top(c):
@@ -172,9 +171,8 @@ def p3(f):
     r = f["reach"]
     bars = K.bars([("Within days<small>Savings, and every fund that is not locked</small>", r["days"], inr(r["days"])), ("Within weeks<small>The PMS, once its manager turns it into cash</small>", r["weeks"], inr(r["weeks"])),
                    ("On a date in 2027<small>The deposit and the bond</small>", r["dated"], inr(r["dated"])), ("Later<small>The AIF, the PPF and the tax saver</small>", r["locked"], inr(r["locked"]))])
-    mon = lambda k: f"{HP.MONTHS[int(k[5:]) - 1]} {k[:4]}"
     b = (f'<h4>If you needed the money</h4>{bars}<h4>If the market fell</h4><p>About {inr(round(f["in_shares"], -5))} of what you own is in shares.{K.ref(1)} From the end of January to the end of March 2020, Indian shares fell {f["fall20"] * 100:.0f}%.{K.ref(2)} '
-         f'The same fall today would take {K.hl(f"about {inr(round(f['drop'], -5))}")} off this page. In 2020 the market was back by {mon(f["back20"])}. In 2008 it fell further, {(1 - N500_2008[1] / N500_2008[0]) * 100:.0f}% in eleven months, and took until {N500_2008[2]}.</p>'
+         f'The same fall today would take {K.hl(f"about {inr(round(f['drop'], -5))}")} off this page. In 2020 the market was back by {f["back20"]}. In 2008 it fell further, {f["fall08"] * 100:.0f}% in eleven months, and took until {f["back08"]}.</p>'
          f"<p>Your emergency money and the AIF’s instalment are both in the bank, so you would not have to redeem anything in a month like that. You told us you could sit through such a fall if you knew this beforehand.</p>")
     return sheet(3, PAGES[2], b, ("Seven-tenths of Hybrid Fund 1 counts as shares, and all of the PMS and the equity funds.", "The Nifty 500 index with dividends, at month ends. Source: NSE Indices. Between two month ends it fell further than this.",
                                   "Before we suggest any fund we ask three things: what the money is for, when you need it, and how large a fall you could sit through. Your answers are kept with the review."))
@@ -330,22 +328,34 @@ def review(B, urls, f):
 
 # ================================================================ the family page: everything the family owns
 def family_sample():
-    """(html, css) from the family package, or None while its version two is not in this repository. READY is set there."""
+    """(html, css) of the family page's sample, or None while the family package is not in this repository"""
     root = str(HERE.parents[1])
     if root not in sys.path:
         sys.path.insert(0, root)
-    try:
-        from family import render as R
-    except ImportError:
+    if not (HERE.parents[1] / "family" / "render.py").exists():
         return None
-    return R.sample_fragment()
+    from family import render
+    return render.sample_fragment()
+
+
+def family(B, urls, made):
+    html, css = made
+    nav.PAGES.setdefault(FAMILY, {**nav.PAGES["/invest/sample-review/"], "name": "The family page", "line": "Everything the family owns", "was": None})
+    b = K.opening("Everything the family owns, on one private page.", "Who has what, where the papers are, what comes back when, and who to call. We keep it up to date, and it opens only with the family’s own password. The Raos below are a second made-up family, not the one in the sample review.", "question", FAMILY,
+                  actions=K.say("Hello Aeterna, we would like one page with everything our family owns. Here is what I remember: ", "Start our family’s page"))
+    b += f'<style>{css}</style><section class="rv-family" aria-label="A sample family page"><div class="wrap">{html}</div></section>'
+    b += K.nexts(work=(SAMPLE, "Read a sample review", "What we would do, fund by fund, with the tax."), why=("/when/someone-has-died/", "When someone has died", "What to do first, and what can wait."), then=(PAGE, "How the review works", "Send a list, and we write back."))
+    K.put(B, urls, FAMILY, "A sample family page: everything you own, in one place", "One private page for the whole family: every holding, where the papers are, the dates ahead and who to call. A sample, for a made-up family.", b, "0.7")
 
 
 def build(B, urls):
     load = lambda p: json.loads((B.S / p).read_text(encoding="utf-8"))
     pms = load("data/pms.json") if (B.S / "data/pms.json").exists() else {}
-    f = check(figures(B.FUNDS, B.HOLD, load("data/series/bench.json"), pms))
+    f = check(figures(B.FUNDS, B.HOLD, load("../data/manual/nifty500_tri_monthly.json"), pms))
     review(B, urls, f)
+    made = family_sample()
+    if made:
+        family(B, urls, made)
     sample(B, urls, f, load("model_backtest.json"))
     og = HERE / "review_og.png"                     # the picture WhatsApp shows when the sample is forwarded: its own first page
     if og.exists():

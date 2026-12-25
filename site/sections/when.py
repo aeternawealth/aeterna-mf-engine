@@ -4,6 +4,7 @@ import json
 import subprocess
 from datetime import date
 from functools import lru_cache
+from math import prod
 from pathlib import Path
 from statistics import median
 
@@ -31,6 +32,12 @@ CLOSING = (
      "Hello Aeterna, I am retiring in ____. We will have about ₹____ and need ₹____ a month.", None),
     ("/when/leaving-your-bank/", "You can ask without moving anything.", "Tell us who has your funds now. We tell you what would move, what would stay, and what to check on the way.", "Ask what it involves",
      "Hello Aeterna, my funds are with ____ now. I would like to know what moving them involves.", None),
+    ("/when/company-shares/", "How much of it is one company?", "A rough figure will do. We work out which lots carry the least tax, and what a limit would mean for you.", "Ask about your shares",
+     "Hello Aeterna, about ____% of what we own is in my employer’s shares. What are our choices?", None),
+    ("/when/studying-abroad/", "Which year does it begin?", "Tell us the country, the course and the year. We write out the fee dates, and when each part of the money should be ready.", "Tell us the course",
+     "Hello Aeterna, our child may study abroad from ____. The course costs about ____ a year today.", None),
+    ("/when/", "Is yours not on the list?", "Say it in your own words. A few lines are enough, and we reply within one working day.", "Tell us what has happened",
+     "Hello Aeterna, something has happened and I am not sure what to do first: ____", None),
 )
 
 
@@ -126,6 +133,31 @@ def lasts(first, ret, start=20000000, rise=.06):
 def moving():
     """84 lakh in funds, 31 lakh of it gain, all held over a year; other income a pension of 14 lakh"""
     return dict(worth=8400000, gain=3100000, tax=tax(salary=1400000, ltcg112A=3100000) - tax(salary=1400000))
+
+
+@lru_cache
+def stretches():
+    """every stretch of 1, 3 and 5 years since January 2008, for the middle flexi cap fund: {years: (how many, how many lost money, the worst)}"""
+    eq, out = median_months("flexi-cap")[1], {}
+    for y in (1, 3, 5):
+        x = [prod(1 + v for v in eq[i:i + 12 * y]) - 1 for i in range(len(eq) - 12 * y + 1)]
+        out[y] = (len(x), sum(1 for v in x if v < 0), min(x))
+    return out
+
+
+@lru_cache
+def course():
+    """a two-year course from August 2030, 40 lakh a year at today's prices, the cost in rupees rising 7% a year; and the tax collected on sending it"""
+    collected = lambda each: sum(max(0, x - 1000000) * 2 // 100 for x in each)
+    a, b = round(4000000 * 1.07 ** 4), round(4000000 * 1.07 ** 5)
+    return dict(a=a, b=b, all=a + b, one=collected([4000000]), two=collected([2000000, 2000000]))
+
+
+@lru_cache
+def shares():
+    """1 crore of an employer's foreign shares in 1.6 crore; 30 lakh to raise; salary 35 lakh. New lot: 5 months, gain 2 lakh. Old lot: over 24 months, gain 14 lakh"""
+    base = tax(salary=3500000)
+    return dict(new=tax(salary=3500000, stcgSlab=200000) - base, old=tax(salary=3500000, ltcgOther=1400000) - base)
 
 
 @lru_cache
@@ -370,10 +402,10 @@ def retire(B, urls):
     al, no = drawdown(1)[1], drawdown(0)[1]
     now = round(100000 * 1.06 ** ((len(m) - 2) // 12))
     last = date(int(m[-1][:4]), int(m[-1][5:]), 1).strftime("%B %Y")
-    low = f"{cr(min(mix))}, the lowest"
+    low = cr(min(mix))
     fig = K.figure(K.lines([("40% in shares", [v / 1e7 for v in mix], "main"), ("no shares", [v / 1e7 for v in no], "quiet")],
                            [(m.index(f"{y}-01"), str(y)) for y in (2008, 2012, 2016, 2020, 2024)], fmt=lambda v: f"₹{v:.1f} cr", zero=True, mark=(mix.index(min(mix)), low)).replace(f">{low}<", f' dy="36">{low}<'),
-                   f"₹2 crore in January 2008, with ₹1 lakh a month taken out and raised by 6% every year. What was left at each month’s end.")
+                   f"₹2 crore in January 2008, with ₹1 lakh a month taken out and raised by 6% every year. What was left at each month’s end. The mark is the lowest.")
     years = K.table(["Taken in the first month", "At 7% a year", "At 8%", "At 9%"], [(R(a), *(f"{lasts(a, r)} years" for r in (.07, .08, .09))) for a in (60000, 80000, 100000)], num=(1, 2, 3), fit=True,
                     note="From ₹2 crore, raised by 6% every year. A steady return after tax, which no market gives. Use it to see how much the first figure matters.")
     comes = K.table(["What arrives", "Tax on it", "Check"], [
@@ -385,12 +417,12 @@ def retire(B, urls):
     pots = K.ledger([(f"Two years of spending, in deposits and liquid funds {K.ref(1)}", R(2400000), ""), (f"Senior citizens’ savings scheme, in his name {K.ref(2)}", R(3000000), ""),
                      (f"Years three to seven, in high-quality bond funds {K.ref(3)}", R(6600000), ""), (f"The years after that, in equity funds {K.ref(4)}", R(8000000), ""), ("Total", R(20000000), "total")])
     body = (
-        K.opening("You are retiring. How much can you take each month?", f"From ₹2 crore, ₹1 lakh a month lasted even for a couple who began in January 2008, weeks into a fall that took half the value of shares. They now draw {R(now)} a month and have {cr(mix[-1])} left.",
+        K.opening("You are retiring. How much can you take each month?", f"From ₹2 crore, ₹1 lakh a month would have lasted even for a couple who began in January 2008, weeks into a fall that took half the value of shares. They would now be drawing {R(now)} a month, with {cr(mix[-1])} left.",
                   "finding", p, figure=fig, actions=K.say(WA_RETIRE, "Tell us your three figures"),
                   meta=f"To {last}. Worked from the middle flexi cap and corporate bond fund of each month, Regular plans, after expenses and before tax. Funds that have since closed are not in it. The past is not a promise.")
         + K.aside("What the lines say", f"<p><b>All in shares,</b> which is not drawn, fell to {cr(min(al))} in fourteen months, while the monthly amount kept going out. It never made up the ground: {cr(al[-1])} today.</p>"
                   f"<p><b>No shares at all</b> was calm for years. But the amount rose every year and the return did not keep up. {cr(no[-1])} is left, about a year of spending.</p>"
-                  "<p><b>Four parts in ten</b> in shares, brought back to that share once a year, did better than both. In a bad year the money came mostly from the bonds.</p>")
+                  "<p><b>Four parts in ten</b> in shares, brought back to that share once a year, did better than both. After the fall, that yearly step moved money out of bonds and into shares while they were low.</p>")
         + K.wide("How long ₹2 crore lasts", years, "The first month’s figure decides more than the return does.")
         + K.consequence(f"₹1 lakh today is {K.words(round(100000 * 1.06 ** 20))} a month in twenty years.", "That is only prices rising at 6% a year, with nothing new in the shopping bag.",
                         "<p>A deposit, a pension and the senior citizens’ scheme pay the same rupees every year. They are good for the first part of the money. Something else has to do the rising.</p>")
@@ -467,6 +499,120 @@ def leave(B, urls):
     K.put(B, urls, p, "Leaving your bank or app: move your funds with no tax", "How to change who looks after your mutual funds: no redemption, no tax, no letter from the old bank. The two weeks day by day, and what does not move.", body)
 
 
+# ================================================================ mostly company shares
+# Who opens it: a manager whose employer's shares have become most of what the family owns. The worry: tax, and loyalty. After a minute
+# they know how to see the size of it, that the newest shares often go first, and which form lists them.
+WA_SHARES = "Hello Aeterna, about ____% of what we own is in my employer’s shares. What are our choices?"
+
+
+def company(B, urls):
+    p, R, f = "/when/company-shares/", K.inr, shares()
+    half = K.table(["If the share halves", "The family has", "It has lost"], [
+        ("₹1 crore of ₹1.6 crore is in it", "₹1.1 crore", "31% of everything"),
+        ("₹24 lakh of ₹1.6 crore is in it", "₹1.48 crore", "8% of everything")], num=(1, 2), note="And if the company is in trouble, the salary may be too.")
+    led = K.ledger([("Raised", ("₹30,00,000", "₹30,00,000"), ""), ("Gain in it", ("₹2,00,000", "₹14,00,000"), ""), ("Rate", ("Slab, 30%", "12.5%"), ""), ("Tax", (R(f["new"]), R(f["old"])), "total")],
+                   head=("", "Shares received 5 months ago", "Shares received 3 years ago"), note="Tax includes cess. Foreign shares, a salary of ₹35 lakh, new regime. A made-up case, worked with the engine behind our calculators.")
+    kinds = K.table(["Your shares", "Long term after", "Tax then", "Before that"], [
+        ("Listed in India", "12 months", "12.5%, after the first ₹1.25 lakh of gains in the year", "20%"),
+        ("Listed abroad", "24 months", "12.5%, with no ₹1.25 lakh", "Your slab rate"),
+        ("Not listed anywhere", "24 months", "12.5%, with no ₹1.25 lakh", "Your slab rate")], cls="wh-kind")
+    body = (
+        K.opening("Most of what you own is one company.", "It pays your salary, and it holds your savings. You need not leave it. You need to decide how much of the family’s money it should hold, and let the rest go a little at a time.",
+                  "question", p, actions=K.say(WA_SHARES, "Ask about your shares"), facts=(("First", "Work out the share of the whole"), ("Often the lowest tax", "The newest shares, not the oldest"), ("Every year", "List foreign shares in your return")))
+        + K.aside("See the size of it", half, "Add up everything except the house you live in.")
+        + K.statement(f"If your company gave you this money today as cash, would you put all of it into one share?", "Whatever your answer, holding on is the same decision, made quietly every year.")
+        + K.section('<div class="wh-one">' + led + "</div>", "Which shares go first", "Most people begin with the oldest, because the rate is lower. The rate is only half of it. The gain is the other half.", "lots", "cost")
+        + K.aside("Why the new ones carry so little gain", "<p>When shares vest, their value that day is added to your salary and taxed. That value then becomes your cost.</p><p>So shares that vested last month have almost no gain left to tax, whatever they were worth when they were promised. The old ones carry years of it.</p><p>A simple habit follows: on each vesting day, decide about that lot. Letting it go then costs little or no further tax.</p>", "Tax comes twice, on two days.")
+        + K.wide("Where the shares are listed decides the date", kinds, "Look up yours before you fix a day.")
+        + K.pair(("What a plan looks like", ["A limit, as a share of everything you own, written down by both of you.", "Each new lot: kept if you are under the limit, let go if you are over.", "The old lots over two or three tax years, so that one year does not carry it all.", "Days when your company does not allow you to deal, marked in the diary first."]),
+                 ("What catches people", ["Foreign shares go in the return every year, even in a year you do nothing. The list runs from January to December.", "Shares promised but not vested are not yours yet. Leave them out of the total.", "A loan taken to pay the tax at vesting, with the shares as the hope of repayment.", "Gains after 15 December. The tax on them is due by 15 March."]),
+                 "Decide once, in writing", id="plan")
+        + K.section(K.qa([("Will you tell me if the share will rise?", "No. Nobody can, and we do not have a view on your employer. This page is about how much, in what order, and what comes after."),
+                          ("What if it is only ₹8 lakh?", "Then look at the share of the whole. ₹8 lakh in a family total of ₹40 lakh is a fifth. That is a question for each vesting day, and no reason to hurry."),
+                          ("Where does the money go next?", "The same order as any other sum: the tax, the dates you know of, then money for later. Those funds should not simply hold the same company again. We check for that.")]), "Three questions we expect", id="ask")
+        + K.section(tax_foot(), "", "", "", "act")
+        + K.sources((("Income-tax Act, 2025: sections 2(101), 17, 196, 197, 198 and 263", "https://www.incometaxindia.gov.in/", READ),),
+                    method="The tax is the year’s tax with the gain, less the year’s tax without it. Which day’s exchange rate applies to foreign shares is set in the 2026 rules, which we have not been able to open, so the case is in rupees throughout.")
+        + B.trust_box("/income-tax/")
+        + K.nexts(("/calculators/capital-gains-tax/", "Tax on a gain", "Your own lot, with your own dates."),
+                  ("/income-tax/foreign-shares-and-esops/", "Foreign shares, RSUs, ESOPs", "The two taxes, and the yearly list."),
+                  ("/when/money-in-the-bank/", "Once the money is in the bank", "What it owes, and where it waits.")))
+    K.put(B, urls, p, "When most of your money is in your employer’s shares", "RSUs and ESOPs that have become most of what a family owns: how to see the size, which shares to let go first, the tax worked out, and the yearly list.", body)
+
+
+# ================================================================ studying abroad
+# Who opens it: parents with a child in the last years of school or the first of college. The worry: a fee in dollars that rises twice. After a minute they know what
+# it may cost by then, that the money leaves shares three years before, and how to send it with less tax held up.
+WA_STUDY = "Hello Aeterna, our child may study abroad from ____. The course costs about ____ a year today."
+
+
+def study(B, urls):
+    p, R, c, z = "/when/studying-abroad/", K.inr, course(), stretches()
+    cost = K.table(["", "Today", "On the day"], [("First year, August 2030", "₹40,00,000", R(c["a"])), ("Second year, August 2031", "₹40,00,000", R(c["b"])), (("Both years", "₹80,00,000", R(c["all"])), "tot")], num=(1, 2), fit=True,
+                   note="7% a year in rupees: say 4% for the fee and 3% for the rupee. Both are guesses. Put in your own, and keep them apart, because they do not move together.")
+    chance = K.figure(K.bars([(f"{y} year{'s' if y > 1 else ''}", z[y][1] / z[y][0], f"{z[y][1]} of {z[y][0]}") for y in (1, 3, 5)], mark=0),
+                      f"How often the middle flexi cap fund lost money, by how long it was held, since January 2008")
+    dates = K.table(["Before the first fee", "Where the money is"], [
+        ("Five years or more", "<b>Mostly equity funds.</b> There is time for a bad year to pass."),
+        ("Four to three years", "<b>One year’s fee moves out,</b> into bond funds and deposits. It moves on a date you fixed, whatever the market did that week."),
+        ("Two years", "<b>The second year’s fee moves out too.</b>"),
+        ("One year", "<b>The first fee is in deposits or a liquid fund,</b> ending before the date on the invoice."),
+        ("The month before", "<b>The sending bank has your papers:</b> PAN, the offer letter, the invoice, and the form for sending money abroad.")], cls="wh-dates")
+    send = K.table(["₹40 lakh of fees in a year", "Tax collected"], [("One parent sends it all", R(c["one"])), ("Each parent sends half", R(c["two"])), ("It is paid from an education loan", "₹0")], num=(1,), fit=True,
+                    note="2% on what each person sends above ₹10 lakh in a financial year, for education, from 1 April 2026. No tax is collected on money borrowed from a bank or another approved lender for the course.")
+    body = (
+        K.opening("The fee date will not move for the market.", f"So the money has to leave shares before the date, and not on it. A course that costs ₹80 lakh today may cost {K.words(c['all'])} by the time it is paid.",
+                  "said", p, actions=K.say(WA_STUDY, "Tell us the course and the year"),
+                  slips=(K.slip("Papa, the deposit is due by 1 May.", "msg"), K.slip("Tuition, year 1. Payable in US dollars.", "paper"), K.slip("But she has only just begun college.", "note")))
+        + K.section('<div class="wh-one">' + cost + "</div>", "What it may cost by then", "She is in the first year of a four-year degree now. The master’s abroad would begin in August 2030.", "cost", "cost")
+        + K.wide("Why three years, and not one", chance + f'<p class="kt-fine">The worst single year took {abs(z[1][2]) * 100:.0f}% away. The worst three years took {abs(z[3][2]) * 100:.0f}%. Worked from the middle return of each month, Regular plans, after expenses. Funds that have since closed are not in it, and the past is not a promise.</p>', f"Held for one year, it lost money in {z[1][1]} of {z[1][0]} stretches. Held for three, in {z[3][1]} of {z[3][0]}.", "why")
+        + K.section(dates, "The money by date", "Put these in the diary now. On the day, nobody feels like moving money out of a rising market.", "dates", "dates")
+        + K.section('<div class="wh-one">' + send + "</div>", "Sending it", "The bank collects some tax when money goes abroad. It counts towards your own tax and comes back through your return, but only then.", "send", "cost")
+        + K.aside("How much can be sent", "<p>RBI lets each resident send up to $2,50,000 in a financial year, from April to March. That covers fees, living costs and everything else that person sends abroad.</p><p>Each parent has a separate limit. The limit starts again on 1 April, which helps when one fee falls in March and the next in August.</p>", "For most courses this is enough.")
+        + K.pair(("Your savings, or a loan", ["Interest on an education loan is a deduction for eight years, in the old tax regime only. There is no upper limit on it.", "A loan leaves your retirement money alone. That matters more after fifty than the interest does.", "Many families use both: savings for the first year, a loan for the second, decided once the first year has gone well."]),
+                 ("If the plan changes", ["The place may not come, or a scholarship may. Keep the money in your name, so that it can become something else.", "A course in India costs less and falls due later. Nothing has been lost by being early.", "Two children: work out two separate sets of dates. The second is usually the one that is forgotten."]),
+                 "Two things to talk about at home", id="talk")
+        + K.aside("A smaller one: a semester for ₹9 lakh", "<p>Below ₹10 lakh in the year, the bank collects no tax. The fee is ten months away, so the money goes into a deposit that ends a week before it is due. That is the whole plan. Shares have no part in it.</p>" + tax_foot(), "Not every plan needs four years.")
+        + K.sources((("RBI, questions on the Liberalised Remittance Scheme", "https://www.rbi.org.in/Scripts/FAQView.aspx?Id=115", READ),
+                     ("Income-tax Act, 2025: sections 129 and 394, with the Finance Act, 2026, section 85", "https://www.incometaxindia.gov.in/", READ),
+                     ("Monthly NAVs of flexi cap funds, from AMFI", "/method/", "since January 2008")),
+                    method="A stretch begins at every month’s end, so they overlap. The tax collected is worked on the part above ₹10 lakh for each person.")
+        + B.trust_box("/income-tax/")
+        + K.nexts(("/calculators/child-education/", "What the course will cost", "Your course, your year, with the fee and the rupee kept apart."),
+                  ("/learn/money-for-a-date/", "Will the fee be there on the day?", "How money with a date on it is kept."),
+                  ("/invest/loan-against-mutual-funds/", "A loan against your funds", "For a fee that comes a month too early.")))
+    K.put(B, urls, p, "A child studying abroad: what it costs and when to move money", "What an ₹80 lakh course may cost by 2030, when the money should leave shares, how often one, three and five years lost money, and the tax collected on sending.", body)
+
+
+# ================================================================ the front page of the section
+def hub(B, urls):
+    p, today = "/when/", date.today()
+    say = (("/when/money-in-the-bank/", "A large sum has come, and three bankers have called.", "find out what tax it owes, and by which date."),
+           ("/when/property-sold/", "The flat is being sold, and the deed is next month.", "agree the 1% that the purchaser keeps back, before the deed."),
+           ("/when/retiring/", "My last salary is in March.", "write down what you spend in a month."),
+           ("/when/leaving-your-bank/", "Our bank manager has changed again.", "ask five questions. You may not need to move."),
+           ("/when/company-shares/", "Nearly everything we have is my company’s shares.", "work out the share of the whole."),
+           ("/when/studying-abroad/", "She wants to study abroad.", "put the fee dates in the diary, and count back three years."),
+           ("/when/someone-has-died/", "My father has died, and I do not know what he had.", "nothing has to be decided this week. Ask for one bank statement."))
+    li = "".join(nav.when(u, f'<li>{nav.link(u, f"<b>{q}</b><span>First: {a}</span>")}</li>') for u, q, a in say)
+    due = [(date(2027, 3, 15), "Tax on a gain made after 15 December", "/when/money-in-the-bank/", "A large sum"), (date(2027, 3, 31), "Tax on a gain made after 15 March", "/when/property-sold/", "A property"),
+           (date(2027, 4, 1), "A new year’s limit for sending money abroad", "/when/studying-abroad/", "Studying abroad"), (date(2027, 7, 31), "The return, and the bank account for a gain not yet spent on a house", "/when/property-sold/", "A property")]
+    rows = [(d.strftime("%-d %B %Y"), t, nav.link(u, n)) for d, t, u, n in due if d >= today]
+    rows += [("21 days", "To register a death", nav.link("/when/someone-has-died/", "Someone has died")), ("Six months from the deed", "For the tax-saving bonds after a property is sold", nav.link("/when/property-sold/", "A property"))]
+    body = (
+        K.opening("What has happened?", "Most families do not come to us for a product. Something has happened, and there is money in it. Find the line that sounds like yours.", "question", p)
+        + f'<section class="kt-s kt-s-say"><div class="wrap"><ul class="wh-say">{li}</ul></div></section>'
+        + K.wide("The dates that do not wait", K.table(["By", "What", "More on it"], rows, cls="wh-due"), "Nearly everything else can.")
+        + K.aside("The order is the same every time", "<p><b>What is it, and whose?</b> The same ₹50 lakh can owe a lot of tax or none, depending on where it came from and whose name it belongs to.</p>"
+                  "<p><b>What has a date?</b> The tax, the fee, the claim, the notice period. We write them down first.</p><p><b>Where does it wait?</b> Somewhere dull and safe, until the first two are answered.</p>"
+                  "<p><b>Then, what is it for?</b> By now the sum left to invest is smaller and clearer than the one that arrived. Choosing funds is the short part.</p>", "Four questions, and investing is the last.")
+        + K.pair(("What we do", ["Work out the tax and the dates with you, in writing.", "Arrange mutual funds, portfolio managers and AIFs, when there is a reason to.", "Keep deposits, bonds, policies and property on the same page, though we do not arrange them all."]),
+                 ("Who else you may need", ["A lawyer, for a deed, a will or a dispute.", "Whoever files your return. We prepare the capital gains sheet for them.", "Your bank, for the account, the locker and the claim at its counter."]),
+                 "Who does what")
+        + B.trust_box("/income-tax/"))
+    K.put(B, urls, p, "When something happens: a sum, a sale of property, a retirement, a death", "Start with the line that sounds like your family: money has come, a flat is going, a last salary, a change of bank, or a death. What to do first in each.", body)
+
+
 def build(b, urls):
     global B
     B = b
@@ -475,3 +621,6 @@ def build(b, urls):
     prop(b, urls)
     retire(b, urls)
     leave(b, urls)
+    company(b, urls)
+    study(b, urls)
+    hub(b, urls)

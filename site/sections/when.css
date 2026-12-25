@@ -47,3 +47,11 @@ main:has(.wh-quiet) + .ask-band .go a:first-child{background:#EEF4EF;color:#1022
 
 /* leaving a bank */
 .wh-one{max-width:52rem}.kt-sheet>ol{margin:14px 0;padding-left:1.4em}.kt-sheet>ol li{padding:5px 0;line-height:1.5}
+
+/* the front page */
+.kt-s-say{padding-top:44px}.wh-say{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}
+.wh-say a{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:4px 56px;align-items:baseline;padding:21px 0 22px;border-bottom:1px solid var(--rule);color:inherit;text-decoration:none}
+.wh-say b{font:400 clamp(1.4rem,2.5vw,2rem)/1.22 var(--serif);letter-spacing:-.012em}.wh-say span{color:var(--ink-2);line-height:1.45}
+@media (hover:hover){.wh-say a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.16em}}
+.wh-due tbody th{width:15rem}.wh-due td:last-child{width:12rem}
+@media (max-width:819px){.wh-say a{grid-template-columns:minmax(0,1fr);padding:17px 0 18px}.wh-due tbody th,.wh-due td:last-child{width:auto}}

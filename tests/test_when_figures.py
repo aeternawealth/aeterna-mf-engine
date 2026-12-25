@@ -83,6 +83,20 @@ def test_moving():
     assert W.moving()["tax"] == round((3100000 - 125000) * .125 * 1.04)
 
 
+@node
+def test_shares_and_course():
+    f, c, z = W.shares(), W.course(), W.stretches()
+    assert (f["new"], f["old"]) == (round(200000 * .3 * 1.04), round(1400000 * .125 * 1.04)) == (62400, 182000)
+    assert (c["one"], c["two"]) == (60000, 40000)                       # 2% of 30 lakh; 2% of 10 lakh, twice
+    assert abs(c["a"] - 4000000 * 1.31079601) < 1 and abs(c["b"] - 4000000 * 1.4025517307) < 1
+    assert z[1][1] > z[3][1] >= z[5][1] and z[1][0] - z[3][0] == 24     # longer stretches: fewer of them, and fewer that lost
+
+
+def test_every_page_has_its_own_words():
+    rows = W.CLOSING
+    assert len({r[0] for r in rows}) == len({r[1] for r in rows}) == len({r[4] for r in rows}) == len(rows)
+
+
 def test_death_page_keeps_its_rules():
     t = page("someone-has-died")
     assert "Nothing has to be decided this week." in t and "<mark" not in t

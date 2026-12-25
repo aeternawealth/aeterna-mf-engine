@@ -478,12 +478,12 @@ def year_line(marks, start=None, end=None, today=None):
     today = today or date.today()
     marks = [m for m in sorted(marks) if (not start or m[0] >= start) and (not end or m[0] <= end)]
     nxt = next((m[0] for m in marks if m[0] >= today), None)
-    li = ""
+    li, now = "", f'<li class="today"><b>Today</b><span>{today.day} {today.strftime("%B")}</span></li>'
     for d, t, words_ in marks:
-        if d == nxt and d != marks[0][0]:
-            li += f'<li class="today"><b>Today</b><span>{today.day} {today.strftime("%B")}</span></li>'
+        if d == nxt and now:
+            li, now = li + now, ""
         li += f'<li{" class=now" if d == nxt else " class=past" if d < today else ""}><b>{d.day} <small>{d.strftime("%B")}</small></b><div>{t}<span>{words_}</span></div></li>'
-    return f'<ol class="kt-yl{"" if len(marks) < 7 else " long"}">{li}</ol>'
+    return f'<ol class="kt-yl{"" if len(marks) < 7 else " long"}">{li}{now}</ol>'
 
 
 # ================================================================ many funds at once

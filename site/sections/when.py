@@ -5,6 +5,7 @@ import subprocess
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
+from statistics import median
 
 import kit as K
 import nav
@@ -26,6 +27,10 @@ CLOSING = (
     ("/when/property-sold/", "Is there a date for the deed?",
      "Tell us the price, the year it was purchased and the day of the deed. We write back with the tax both ways, and your own six dates.", "Send us the figures",
      "Hello Aeterna, we are letting a property go. Price ₹____, purchased in ____ for ₹____. The deed is on ____.", None),
+    ("/when/retiring/", "What do you spend in a month?", "Send that, what you have, and any pension or rent. The first page we write shows which money pays for which year.", "Send three figures",
+     "Hello Aeterna, I am retiring in ____. We will have about ₹____ and need ₹____ a month.", None),
+    ("/when/leaving-your-bank/", "You can ask without moving anything.", "Tell us who has your funds now. We tell you what would move, what would stay, and what to check on the way.", "Ask what it involves",
+     "Hello Aeterna, my funds are with ____ now. I would like to know what moving them involves.", None),
 )
 
 
@@ -77,6 +82,50 @@ def flat():
 def rates(net, cost, year):
     """the two ways of s.197(3), before surcharge and cess: (year, cost, tax at 12.5% of the plain gain, tax at 20% after indexing the cost)"""
     return year, cost, round((net - cost) * .125), round((net - cost * CII[2026] / CII[year]) * .2)
+
+
+@lru_cache
+def median_months(kind):
+    """the middle monthly return of every fund of a kind, Regular plans, from February 2008"""
+    codes = {str(f["code"]) for f in json.loads((ROOT / "site/data/funds.json").read_text()) if f["plan_type"] == "Regular"}
+    d = json.loads((ROOT / f"site/data/series/{kind}.json").read_text())
+    nav, n = [v for k, v in d["nav"].items() if k in codes], len(d["months"])
+    while not any(v[n - 1] for v in nav):
+        n -= 1
+    return d["months"][:n], [median(v[i] / v[i - 1] - 1 for v in nav if v[i] and v[i - 1]) for i in range(1, n)]
+
+
+@lru_cache
+def drawdown(share, first=100000, start=20000000, rise=.06):
+    """what is left at each month's end when a couple begins in January 2008: `first` a month, raised every year, from flexi cap funds
+    (share) and corporate bond funds, brought back to that split once a year. Returns (months, values)"""
+    months, eq = median_months("flexi-cap")
+    bd = median_months("corporate-bond")[1]
+    e, d, take, out = start * share, start * (1 - share), first, [start]
+    for k, (re_, rb) in enumerate(zip(eq, bd)):
+        total = e + d
+        if k and k % 12 == 0:
+            take, e, d = take * (1 + rise), total * share, total * (1 - share)
+        left = max(0, 1 - take / total) if total else 0
+        e, d = e * left * (1 + re_), d * left * (1 + rb)
+        out.append(e + d)
+    return months, out
+
+
+def lasts(first, ret, start=20000000, rise=.06):
+    """whole years a sum lasts at a steady return after tax: taken at the start of each month, raised every year"""
+    m, k = (1 + ret) ** (1 / 12), 0
+    while start >= first:
+        start, k = (start - first) * m, k + 1
+        if k % 12 == 0:
+            first *= 1 + rise
+    return k // 12
+
+
+@lru_cache
+def moving():
+    """84 lakh in funds, 31 lakh of it gain, all held over a year; other income a pension of 14 lakh"""
+    return dict(worth=8400000, gain=3100000, tax=tax(salary=1400000, ltcg112A=3100000) - tax(salary=1400000))
 
 
 @lru_cache
@@ -177,6 +226,7 @@ def died(B, urls):
                      ("SEBI, transmission of securities, circular of 23 July 2026", "https://www.sebi.gov.in/sebi_data/attachdocs/jul-2026/1784869499027.pdf", READ),
                      ("IRDAI, master circular on protection of policyholders’ interests", "https://irdai.gov.in/document-detail?documentId=5625829", f"5 September 2024, {READ}"),
                      ("RBI, how banks may offer other companies’ products", "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13485&Mode=0", f"15 June 2026, {READ}"),
+                     ("Senior Citizens’ Savings Scheme and small savings claims: State Bank of India’s published answers", "https://sbi.bank.in/web/faq-s/faq-scss", READ),
                      ("RBI, questions on the UDGAM site", "https://www.rbi.org.in/Scripts/FAQDisplay.aspx?Id=166", READ),
                      ("Government of Delhi, registration of births and deaths", "https://des.delhi.gov.in/des/frequently-asked-questions-faq", READ),
                      ("Income-tax Act, 2025: sections 73, 263 and 302, Schedule II", "https://www.incometaxindia.gov.in/", READ)),
@@ -308,9 +358,120 @@ def prop(B, urls):
     K.put(B, urls, p, "Property sale: the tax, the dates, and what you keep", "A ₹1.5 crore flat worked four ways: pay the tax, use bonds, or purchase another house. Six dates that start with the deed, and the one most families miss.", body)
 
 
+# ================================================================ retiring
+# Who opens it: a couple a few months either side of the last salary, or their son. The worry: that it runs out, or that they choose
+# wrongly in the first month. After a minute they have a figure for the month, the reason it must rise, and what to do first.
+WA_RETIRE = "Hello Aeterna, I am retiring in ____. We will have about ₹____ and need ₹____ a month."
+
+
+def retire(B, urls):
+    p, R, cr = "/when/retiring/", K.inr, lambda v: f"₹{v / 1e7:.2f} crore"
+    m, mix = drawdown(.4)
+    al, no = drawdown(1)[1], drawdown(0)[1]
+    now = round(100000 * 1.06 ** ((len(m) - 2) // 12))
+    last = date(int(m[-1][:4]), int(m[-1][5:]), 1).strftime("%B %Y")
+    low = f"{cr(min(mix))}, the lowest"
+    fig = K.figure(K.lines([("40% in shares", [v / 1e7 for v in mix], "main"), ("no shares", [v / 1e7 for v in no], "quiet")],
+                           [(m.index(f"{y}-01"), str(y)) for y in (2008, 2012, 2016, 2020, 2024)], fmt=lambda v: f"₹{v:.1f} cr", zero=True, mark=(mix.index(min(mix)), low)).replace(f">{low}<", f' dy="36">{low}<'),
+                   f"₹2 crore in January 2008, with ₹1 lakh a month taken out and raised by 6% every year. What was left at each month’s end.")
+    years = K.table(["Taken in the first month", "At 7% a year", "At 8%", "At 9%"], [(R(a), *(f"{lasts(a, r)} years" for r in (.07, .08, .09))) for a in (60000, 80000, 100000)], num=(1, 2, 3), fit=True,
+                    note="From ₹2 crore, raised by 6% every year. A steady return after tax, which no market gives. Use it to see how much the first figure matters.")
+    comes = K.table(["What arrives", "Tax on it", "Check"], [
+        ("Provident fund", "Nothing, after five years of continuous service", "Add up the years with earlier employers, if you moved the balance each time"),
+        ("Gratuity", "Nothing for government staff. For others, free up to a limit the government sets", "Ask your employer for the working"),
+        ("Pay for unused leave", "The same: free for government staff, up to a limit for others", "The limit is for your whole working life"),
+        ("Pension taken as a lump sum", "Free for government staff. For others, a third is free if you also got gratuity, and half if you did not", "The monthly pension that remains is taxed as salary"),
+        ("NPS lump sum", "Free up to 60% of the total", "The rest pays you a pension, which is taxed")], cls="wh-kind")
+    pots = K.ledger([(f"Two years of spending, in deposits and liquid funds {K.ref(1)}", R(2400000), ""), (f"Senior citizens’ savings scheme, in his name {K.ref(2)}", R(3000000), ""),
+                     (f"Years three to seven, in high-quality bond funds {K.ref(3)}", R(6600000), ""), (f"The years after that, in equity funds {K.ref(4)}", R(8000000), ""), ("Total", R(20000000), "total")])
+    body = (
+        K.opening("You are retiring. How much can you take each month?", f"From ₹2 crore, ₹1 lakh a month lasted even for a couple who began in January 2008, weeks into a fall that took half the value of shares. They now draw {R(now)} a month and have {cr(mix[-1])} left.",
+                  "finding", p, figure=fig, actions=K.say(WA_RETIRE, "Tell us your three figures"),
+                  meta=f"To {last}. Worked from the middle flexi cap and corporate bond fund of each month, Regular plans, after expenses and before tax. Funds that have since closed are not in it. The past is not a promise.")
+        + K.aside("What the lines say", f"<p><b>All in shares,</b> which is not drawn, fell to {cr(min(al))} in fourteen months, while the monthly amount kept going out. It never made up the ground: {cr(al[-1])} today.</p>"
+                  f"<p><b>No shares at all</b> was calm for years. But the amount rose every year and the return did not keep up. {cr(no[-1])} is left, about a year of spending.</p>"
+                  "<p><b>Four parts in ten</b> in shares, brought back to that share once a year, did better than both. In a bad year the money came mostly from the bonds.</p>")
+        + K.wide("How long ₹2 crore lasts", years, "The first month’s figure decides more than the return does.")
+        + K.consequence(f"₹1 lakh today is {K.words(round(100000 * 1.06 ** 20))} a month in twenty years.", "That is only prices rising at 6% a year, with nothing new in the shopping bag.",
+                        "<p>A deposit, a pension and the senior citizens’ scheme pay the same rupees every year. They are good for the first part of the money. Something else has to do the rising.</p>")
+        + K.sheet("The first page for a couple of 60 and 58", pots, notes=(
+            "₹1 lakh a month for 24 months. When shares fall, the house runs from here and nothing is redeemed in a hurry.",
+            "The most one person can put in is ₹30 lakh. She can open her own when she is 60. It pays every quarter, at a rate fixed on the day you open it.",
+            "This refills the first line. It moves a little, and rarely by much.",
+            "Four tenths of the money, the same share as in the drawing above."),
+            total="₹2 crore", foot="A made-up couple with no pension and no loan, who need ₹1 lakh a month.", heading="Where each rupee waits for its year", line="Each part has a job and a date. That is easier to live with than a list of products.", id="page")
+        + K.section(comes, "What arrives in the last month, and what is taxed", "Ask for each figure in writing. Your employer deducts tax on what it thinks is taxable.", "comes", "wide")
+        + K.pair(("In the first month", ["Do nothing with the lump sum except keep it safe. Your bank will call. It can wait.", "Write down what you spend, for the last six months, from the bank statement.", "Put both names, and a nominee, on every account.", "Check your health cover. The employer’s usually ends with the job."]),
+                 ("Easily regretted", ["Clearing a small home loan with money you need for the first two years.", "Lending to family out of the first two lines of the page.", "A policy with a long lock-in, offered as a pension.", "Moving everything to one name to save tax. When a husband or wife is given money, the income on it is usually still taxed on the giver."]),
+                 "Slow is safe here", id="first")
+        + K.aside("If you are the son or daughter reading this", "<p>Sit with them and the bank statement for an hour. You need three figures: what they have, what they spend, and what comes in without touching savings, such as a pension or rent.</p><p>If ₹60,000 of a ₹90,000 month is covered by pension and rent, savings have to find ₹30,000, and the whole page above changes. ₹60 lakh can then do what would otherwise take ₹1.8 crore.</p>" + tax_foot(), "A smaller case than the one above.")
+        + K.sources((("Income-tax Act, 2025: sections 19 and 99, Schedule II and Schedule XI", "https://www.incometaxindia.gov.in/", READ),
+                     ("Senior Citizens’ Savings Scheme, 2019: State Bank of India’s published answers", "https://sbi.bank.in/web/faq-s/faq-scss", READ),
+                     ("Monthly NAVs of flexi cap and corporate bond funds, from AMFI", "/method/", f"to {last}")),
+                    method="At the start of each month the amount is taken from both parts. What stays earns that month’s middle return. Once a year the amount goes up by 6% and the split is brought back to 40 and 60. Limits for gratuity and leave are set by notification, and we print none because we could not open the current ones.")
+        + B.trust_box("/income-tax/")
+        + K.nexts(("/calculators/monthly-income/", "How long the money will last", "Your own sum and your own month, in good years and bad."),
+                  ("/learn/stp-and-swp/", "How do savings become a monthly income?", "Which part pays which year, and how it is set up."),
+                  ("/invest/deposits-and-schemes/", "Deposits and schemes", "What each one pays, and how you get out.")))
+    K.put(B, urls, p, "Retiring: how much a month, and what to do first", "₹2 crore, ₹1 lakh a month, begun in January 2008: what was left, month by month. What is taxed when you retire, and a first page for a couple.", body)
+
+
+# ================================================================ leaving a bank or an app
+# Who opens it: someone whose banker has changed three times, or an app user who wants a person. The worry: tax, a gap, an awkward
+# conversation. After a minute they know nothing is redeemed, nobody's permission is needed, and that it takes about two weeks.
+WA_LEAVE = "Hello Aeterna, my funds are with ____ now. I would like to know what moving them involves."
+
+
+def leave(B, urls):
+    p, R, f = "/when/leaving-your-bank/", K.inr, moving()
+    what = K.table(["What you have", "What happens to it"], [
+        ("Mutual funds through a bank or another distributor", "One form for each fund house. The units, the purchase dates and the cost stay as they are. Only the name of the firm looking after them changes."),
+        ("Mutual funds you hold direct, on an app", "Leave them. Moving to a plan that comes through a distributor counts as redeeming, and the gain is taxed. We put them on your page as they are."),
+        ("Shares in a demat account", "They stay there. A page about your money needs only the statement."),
+        ("Deposits, the savings account, the locker", "They stay with your bank. Keep the account, because your monthly instalments are paid from it."),
+        ("Insurance", "Stays with the insurer. We do not arrange insurance. Do not stop a policy because you are changing banks."),
+        ("A portfolio manager", "Stays with the manager, under your agreement. Read the exit fee before you end anything."),
+        ("A loan against your units", "Clear it or keep it, but ask the lender first. Units pledged to a lender cannot be redeemed until it lets them go.")], cls="wh-kind")
+    steps = K.table(["Day", "What you see"], [
+        ("The day you decide", "You fill in the form for each fund house. Your old bank does not have to agree, and does not have to be told."),
+        ("Next working day", "An SMS says that a change has been asked for. If you did not ask for it, you have three days to object."),
+        ("Eleven working days or so later", "The change is made. You, the old firm and the new one each get an email."),
+        ("The next statement", "Check three things: the new name on every folio, the same number of units, and every monthly instalment still going through.")], cls="wh-dates")
+    cost = K.ledger([("Funds held", (R(f["worth"]), R(f["worth"])), ""), ("Gain that is taxed now", ("₹0", R(f["gain"])), ""), ("Tax", ("₹0", R(f["tax"])), "less"), ("Still invested the next day", (R(f["worth"]), R(f["worth"] - f["tax"])), "total")],
+                    head=("", "The form", "Redeem, and start again"), note="A made-up couple: ₹84 lakh in 17 funds, ₹31 lakh of it gain, all held for more than a year, and a pension of ₹14 lakh. Exit loads, and days out of the market, would come on top.")
+    letter = ("<p>Dear ____,</p><p>I am looking again at who takes care of our investments. Could you please answer these in writing?</p><ol><li>When did you last review everything we hold, and may I see it?</li>"
+              "<li>Why this fund, and not another of the same kind?</li><li>What would you redeem today, and why have we kept it?</li><li>What do you or your bank earn each year from what we hold?</li>"
+              "<li>If your job changes, who picks up the phone?</li></ol><p>Thank you.</p>")
+    body = (
+        K.opening("Changing who looks after your funds costs nothing and takes about two weeks.", "You do not redeem anything, so there is no tax and no day out of the market. Your old bank’s permission is not needed. Before you move, ask it five questions. It may answer them well.",
+                  "question", p, actions=K.say(WA_LEAVE, "Ask what moving involves"), facts=(("Units redeemed", "Not one"), ("Tax", "₹0"), ("Letter from the old bank", "Not needed")))
+        + K.sheet("Five questions for whoever has them now", letter, foot="Copy it, change it, send it. It works on us too.", heading="First, give them a fair chance", line="A good banker answers this in a day. If yours does, stay. You will have a better banker for having asked.", id="letter")
+        + K.wide("What moves, and what stays", what, "Most of what you own does not move at all.")
+        + K.section('<div class="wh-one">' + cost + "</div>", "Do not redeem in order to move", f"If someone tells you to redeem first and invest again with them, this is the bill: {R(f['tax'])}.", "cost", "cost")
+        + K.wide("The two weeks, day by day", steps, "", "days")
+        + K.pair(("If you were given something you did not understand", ["From 1 January 2027 a bank must check that a product suits you and have your clear consent.", "If you complain and it is shown that you were wrongly given the product, the bank refunds all you paid and makes good the loss under its own policy.", "Complain within 30 days of getting the papers, unless that product’s regulator allows longer. Write to the bank first, and keep the acknowledgement."]),
+                 ("What we gain, so that you know", ["We earn commission from fund houses on the funds we look after. It is part of the fund’s expenses.", "On units moved to us, the fund house pays us nothing for the first twelve months. After that it pays the lower of our rate and the old firm’s.", "So for a year we work for the next decision, and you can see whether you like it. You can move again the same way."]),
+                 "Both sides of it, in plain words", id="paid")
+        + K.section(K.qa([("Should everything move together?", "No. Move one fund house first, and look at the next statement. When the units and the instalments are right, send the rest."),
+                          ("Will my banker be upset?", "He may call. You can say that you wanted one page for everything, in writing. The account stays open."),
+                          ("What if I have only ₹6 lakh in three funds?", "The same form and the same two weeks. With three funds you could also do nothing: write the five questions, and see who answers."),
+                          ("Is anything lost if I wait?", "Usually not. Do not move in the week when you need the money, or while a redemption is going through.")]), "What people worry about", id="ask")
+        + K.sources((("AMFI master circular for distributors, 14 January 2026, chapter 6", "https://www.amfiindia.com/uploads/AMFI_Master_Cicular_for_MF_Ds_3c7f5ee44f.pdf", READ),
+                     ("RBI, how banks may offer other companies’ products", "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13485&Mode=0", f"15 June 2026, {READ}"),
+                     ("Income-tax Act, 2025: section 198, tax on equity funds", "https://www.incometaxindia.gov.in/", READ)),
+                    method="The tax is the couple’s tax for the year with the gain, less their tax without it, from the engine behind our calculators.")
+        + B.trust_box("/income-tax/")
+        + K.nexts(("/calculators/redeem-or-wait/", "Redeem now, or wait", "For the one or two funds that should go in the end."),
+                  ("/learn/how-many-mutual-funds-should-i-own/", "How many funds are enough?", "Seventeen funds often hold the same companies."),
+                  ("/invest/portfolio-review/", "Your review, in writing", "What we write once we can see everything.")))
+    K.put(B, urls, p, "Leaving your bank or app: move your funds with no tax", "How to change who looks after your mutual funds: no redemption, no tax, no letter from the old bank. The two weeks day by day, and what does not move.", body)
+
+
 def build(b, urls):
     global B
     B = b
     died(b, urls)
     money(b, urls)
     prop(b, urls)
+    retire(b, urls)
+    leave(b, urls)

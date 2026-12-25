@@ -56,6 +56,33 @@ def test_flat():
     assert 9000000 * .125 < 9000000 * .2
 
 
+def test_retiring():
+    m, v = W.drawdown(.4)
+    assert m[0] == "2008-01" and len(m) == len(v) and v[0] == 20000000
+    # with no return at all, only the withdrawals are left: 12 months of 1 lakh, then 12 of 1.06 lakh
+    eq = W.median_months
+    try:
+        W.median_months = lambda k: ([f"m{i}" for i in range(25)], [0.0] * 24)
+        W.drawdown.cache_clear()
+        assert abs(W.drawdown(.4)[1][-1] - (20000000 - 1200000 - 1272000)) < 1
+    finally:
+        W.median_months = eq
+        W.drawdown.cache_clear()
+    # years a sum lasts, by adding up the discounted withdrawals: each year costs 1.06/1.08 of the one before
+    for first, r in ((60000, .07), (80000, .08), (100000, .09)):
+        q, year = (1 + r) ** (-1 / 12), first * sum((1 + r) ** (-k / 12) for k in range(12))
+        n, spent = 0, 0
+        while spent + year * (1.06 / (1 + r)) ** n <= 20000000:
+            spent += year * (1.06 / (1 + r)) ** n
+            n += 1
+        assert W.lasts(first, r) == n
+
+
+@node
+def test_moving():
+    assert W.moving()["tax"] == round((3100000 - 125000) * .125 * 1.04)
+
+
 def test_death_page_keeps_its_rules():
     t = page("someone-has-died")
     assert "Nothing has to be decided this week." in t and "<mark" not in t

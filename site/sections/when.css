@@ -44,3 +44,6 @@ main:has(.wh-quiet) + .ask-band .go a:first-child{background:#EEF4EF;color:#1022
 .wh-find{margin-top:26px;padding-top:16px;border-top:1px solid var(--ink);font-size:.98rem;line-height:1.5}
 .wh-two.rev{margin-bottom:44px}.wh-ways th:first-child{width:25%}.wh-ways td:last-child{width:34%}
 @media (max-width:819px){.wh-ways th:first-child,.wh-ways td:last-child{width:auto}}
+
+/* leaving a bank */
+.wh-one{max-width:52rem}.kt-sheet>ol{margin:14px 0;padding-left:1.4em}.kt-sheet>ol li{padding:5px 0;line-height:1.5}

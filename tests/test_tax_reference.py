@@ -8,6 +8,13 @@ Readings the Act leaves open, taken the same way in both:
 - "tax on Rs 50 lakh / 1 crore / 2 crore / 5 crore" for marginal relief leaves out the highest-taxed income first;
 - the part of slab tax that belongs to a resident's dividends is taken at the average rate;
 - in the old regime, crypto and winnings carry the same surcharge rate as salary (Paragraph F);
+- the rebate above Rs 12 lakh compares all the tax, tax on equity gains included, with the income above Rs 12 lakh
+  (s.156(2)(b): "the income-tax payable on such total income"); s.198(7) only bars taking the rebate from the tax on
+  those gains, which s.156(3) already ensures;
+- "total income" in the Rs 12 lakh test includes gains taxed at special rates (s.198(7): "where the total income ...
+  includes any long-term capital gains"). The department's ITR-2 utility for 2025-26 (V1.5) leaves them out, a lower tax;
+- after the unused basic exemption, the first Rs 1.25 lakh of equity gains is still free: s.198(3)(b) taxes the balance
+  "at the rate as referred to in sub-section (2)", which is 12.5% on gains "exceeding Rs 125000". The same utility agrees;
 - a house-property loss beyond slab income comes off gains in the order 196, 197, 198.
 Income and tax are not rounded to Rs 10.
 """
@@ -96,7 +103,7 @@ def income_tax(i, regime, age, resident):
         elif tot <= 12 * L:
             allowed = min(st, F(60_000))
         else:
-            allowed = min(st, max(F(0), reducible - (tot - 12 * L)))
+            allowed = min(st, max(F(0), reducible + tb - (tot - 12 * L)))
     share = i["div"] / i["slab"] if i["slab"] else F(0)
     soft = ta + tb + td + tn + st * share
     return tot, st + ta + tb + td + tv + tn - allowed, soft
@@ -207,6 +214,10 @@ ACT = [  # worked by hand from the Act: inputs, regime, payable
     (dict(ltcgOther=5_010_000), "new", 608_400),
     # Rs 12.1 lakh with Rs 20,000 of 20% gains: tax 59,000... capped at the 10,000 above Rs 12 lakh (s.156(2)(b))
     (dict(otherIncome=1_190_000, stcg111A=20_000), "new", 10_400),
+    # Rs 12.25 lakh: slab tax 25,000 + (3.75 - 1.25) lakh x 12.5% = 56,250; rebate 25,000, down to the slab-tax cap (s.156(3))
+    (dict(otherIncome=850_000, ltcg112A=375_000), "new", 32_500),
+    # Rs 5.25 lakh of equity gains only: less Rs 4 lakh unused exemption, less the Rs 1.25 lakh taxed at nil
+    (dict(ltcg112A=525_000), "new", 0),
     # old regime, home-loan loss of 2 lakh against a gain of 10 lakh: (10 - 2 - 2.5) x 12.5%
     (dict(ltcgOther=1_000_000, selfInterest=200_000), "old", 71_500),
 ]

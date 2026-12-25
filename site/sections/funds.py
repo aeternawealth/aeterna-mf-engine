@@ -227,6 +227,8 @@ def fund_opening(f, x):
         elif ok(a) and a < need:
             m = max(1, int(a * 12))
             why = f"No letter yet. It is {f'{m} month' + ('' if m == 1 else 's') if a < 2 else 'two years'} old, and we wait for {words} of record before we rate a fund of this kind."
+        elif ok(a) and a < need + .2:
+            why = f"No letter yet. It had not completed {words} of record when we last checked the letters, on {B.dmy(x.day)}. It joins at the next monthly check."
         else:
             why = f"No letter yet. We do not hold {words} of unbroken record for it."
         rows = f"<div><dt>Now</dt><dd>{why}</dd></div>"
@@ -400,9 +402,9 @@ def fund_falls(f, x):
             fg.append((pc(w, 2), "its worst single day in three years" + (f". The middle fund: {pc(m, 2)}" if m is not None else "")))
         if ok(dd):
             m = M("max_drawdown_3y")
-            fg.append((pc(abs(dd), 2) if abs(dd) >= .00005 else "None", "its deepest fall in three years, from a high to the low after it" + (f". The middle fund: {pc(abs(m), 2)}" if m is not None and abs(m) >= .00005 else "")))
+            fg.append((pc(abs(dd), 2) if abs(dd) >= .00005 else "0", "its deepest fall in three years, from a high to the low after it" + (f". The middle fund: {pc(abs(m), 2)}" if m is not None and abs(m) >= .00005 else "")))
         if ok(f.get("neg_months_3y")):
-            fg.append((str(round(f["neg_months_3y"] * 36) or "None"), "of the last 36 months ended in a loss"))
+            fg.append((str(round(f["neg_months_3y"] * 36) or 0), "of the last 36 months ended in a loss"))
         if ok(f.get("roll1y_hit_rate")):
             fg.append((f"{f['roll1y_hit_rate'] * 100:.0f} in 100", f"one-year periods in which it was ahead of {'its index' if c == 'Arbitrage' else 'the middle fund'}"))
         z = f.get("worst_rel_day_5y")
@@ -654,7 +656,7 @@ def category_page(c, fs, groups, x):
     f0, (h1, short), G = (R or fs)[0], finding(c, R), gap(R)
     ys = yard_short(f0)
     ag = "middle fund" if ys == "the middle fund" else "yardstick" if f0.get("bench_label") else "index"
-    facts = [("Rated", f"{len(R)} of {len(fs)} funds" if R else "None yet"), ("Measured against", e(cap1(yard(f0))) if single else "The index for each theme")]
+    facts = [("Rated", f"{len(R)} of {len(fs)} funds"), ("Measured against", e(cap1(yard(f0))) if single else "The index for each theme")]
     m3, m5 = med([f.get("ret_3Y") for f in R]), med([f.get("max_drawdown_5y") for f in R])
     if m3 is not None:
         facts.append(("Middle fund, three years", pc(m3) + " a year"))
@@ -707,7 +709,7 @@ def category_page(c, fs, groups, x):
         w1 = [f["worst_day_3y"] for f in R if ok(f.get("worst_day_3y"))]
         if len(w1) >= 5 and min(w1) < -.0001:
             m = med([f.get("neg_months_3y") for f in R])
-            s_fall = K.section(K.figures([(pc(med(w1), 2), "the worst single day in three years, in the middle fund"), (pc(min(w1), 2), "the worst single day in any fund here"), *([(f"{m * 36:.0f}" if m * 36 >= .5 else "None", "of the last 36 months ended in a loss, in the middle fund")] if m is not None else [])]),
+            s_fall = K.section(K.figures([(pc(med(w1), 2), "the worst single day in three years, in the middle fund"), (pc(min(w1), 2), "the worst single day in any fund here"), *([(f"{m * 36:.0f}" if m * 36 >= .5 else "0", "of the last 36 months ended in a loss, in the middle fund")] if m is not None else [])]),
                                "How bad were the bad days?", "", "falls")
     tb = tested(c)
     untested = '<p class="fd-p">These rules have not been tested month by month on past years, as the equity rules have. We began publishing letters for this kind in November 2026, and will show here how they did.</p>' if fam != "Equity" else '<p class="fd-p">There are too few of these funds in most past months to test the letters on them alone.</p>'

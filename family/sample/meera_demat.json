@@ -1,0 +1,71 @@
+{
+ "file_type": "NSDL",
+ "statement_period": {
+  "from": "01-Nov-2026",
+  "to": "30-Nov-2026"
+ },
+ "investor_info": {
+  "name": "Meera Rao",
+  "email": "",
+  "address": "",
+  "mobile": ""
+ },
+ "parse_warnings": [],
+ "nps": null,
+ "accounts": [
+  {
+   "name": "Broker 1",
+   "type": "NSDL",
+   "dp_id": "",
+   "client_id": "90000317",
+   "folios": 1,
+   "balance": 2600000,
+   "owners": [
+    {
+     "name": "Meera Rao",
+     "PAN": ""
+    }
+   ],
+   "bonds": [],
+   "mutual_funds": [],
+   "equities": [
+    {
+     "name": "Company 1",
+     "isin": "INEZ00101010",
+     "num_shares": 2000,
+     "price": 1300,
+     "value": 2600000
+    }
+   ]
+  },
+  {
+   "name": "Mutual Fund Folios",
+   "type": "MF",
+   "dp_id": "",
+   "client_id": "",
+   "folios": 1,
+   "balance": 1420000,
+   "owners": [
+    {
+     "name": "Meera Rao",
+     "PAN": ""
+    }
+   ],
+   "bonds": [],
+   "equities": [],
+   "mutual_funds": [
+    {
+     "name": "Flexi Cap Fund 1",
+     "isin": "",
+     "amfi": null,
+     "balance": 14199.998,
+     "nav": 100.000014,
+     "value": 1420000,
+     "avg_cost": null,
+     "total_cost": 900000.0,
+     "folio": "50000014411"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,180 @@
+{
+ "on": "2026-06-20",
+ "items": {
+  "1379a75a6509be928660": {
+   "kind": "fund",
+   "name": "Flexi Cap Fund 1",
+   "value": 1329329,
+   "invested": 900000.0,
+   "matures": null
+  },
+  "0fdd66764d3ced17ec2c": {
+   "kind": "fund",
+   "name": "Large Cap Fund 2",
+   "value": 866938,
+   "invested": 666000.0,
+   "matures": null
+  },
+  "b0cb72dad85e735e48cd": {
+   "kind": "fund",
+   "name": "Small Cap Fund 1",
+   "value": 490748,
+   "invested": 342000.0,
+   "matures": null
+  },
+  "9131de6160673b1709c4": {
+   "kind": "share",
+   "name": "Company 1",
+   "value": 2450000,
+   "invested": null,
+   "matures": null
+  },
+  "d76b10d7b9a659b13871": {
+   "kind": "fund",
+   "name": "Mid Cap Fund 1",
+   "value": 1235704,
+   "invested": 656472.9,
+   "matures": null
+  },
+  "f8e68f937f33e4050dd1": {
+   "kind": "fund",
+   "name": "Large Cap Fund 1",
+   "value": 664743,
+   "invested": 480000.0,
+   "matures": null
+  },
+  "5e2c574f134c4e6c6d7d": {
+   "kind": "fund",
+   "name": "Corporate Bond Fund 1",
+   "value": 968844,
+   "invested": 820000.0,
+   "matures": null
+  },
+  "85e843886ddcbfc28811": {
+   "kind": "fund",
+   "name": "Tax Saver Fund 1",
+   "value": 343967,
+   "invested": 250000.0,
+   "matures": null
+  },
+  "ba35aa82c0a5d67347c0": {
+   "kind": "fund",
+   "name": "Liquid Fund 1",
+   "value": 387583,
+   "invested": 382000.0,
+   "matures": null
+  },
+  "9720c2a941bd859f6a67": {
+   "kind": "fund",
+   "name": "Balanced Advantage Fund 1",
+   "value": 528000,
+   "invested": 380000.0,
+   "matures": null
+  },
+  "96aac79323a9478cb23d": {
+   "kind": "fund",
+   "name": "Hybrid Fund 1",
+   "value": 238633,
+   "invested": 192000.0,
+   "matures": null
+  },
+  "6925fbdd3d59e39aef75": {
+   "kind": "savings",
+   "name": "Savings account 1",
+   "value": 4010000,
+   "invested": null,
+   "matures": null
+  },
+  "14567f5caf117cafee83": {
+   "kind": "savings",
+   "name": "Savings account 3",
+   "value": 300000,
+   "invested": null,
+   "matures": null
+  },
+  "89bdaa4081268ec923a8": {
+   "kind": "savings",
+   "name": "Savings account 2",
+   "value": 410000,
+   "invested": null,
+   "matures": null
+  },
+  "301bb8d3f6ec1b818e9b": {
+   "kind": "fd",
+   "name": "Fixed deposit 1",
+   "value": 775000,
+   "invested": 750000.0,
+   "matures": "2027-08-14"
+  },
+  "37b584e0721c10cccbc6": {
+   "kind": "fd",
+   "name": "Fixed deposit 2",
+   "value": 1160000,
+   "invested": 1100000.0,
+   "matures": "2026-11-30"
+  },
+  "ce05f64ddb915a710724": {
+   "kind": "bond",
+   "name": "Government company bond 1",
+   "value": 500000,
+   "invested": 500000.0,
+   "matures": "2027-09-21"
+  },
+  "c44e67997e9c4fa50078": {
+   "kind": "ppf",
+   "name": "Provident fund (PPF)",
+   "value": 1640000,
+   "invested": null,
+   "matures": "2031-04-01"
+  },
+  "90a39164df5a5bf8b61e": {
+   "kind": "epf",
+   "name": "Employees’ provident fund",
+   "value": 4200000,
+   "invested": null,
+   "matures": null
+  },
+  "41e9f7855482a4a5efa3": {
+   "kind": "pms",
+   "name": "Equity PMS 1",
+   "value": 6350000,
+   "invested": 5000000.0,
+   "matures": null
+  },
+  "63dfe076c9340f34d306": {
+   "kind": "aif",
+   "name": "Private credit AIF 1",
+   "value": 5900000,
+   "invested": 6000000.0,
+   "matures": "2031-06-30"
+  },
+  "3ec6d7d5d9503bcf1b38": {
+   "kind": "insurance",
+   "name": "Savings policy 1",
+   "value": null,
+   "invested": null,
+   "matures": "2034-03-10"
+  },
+  "53bf833fece88344a49b": {
+   "kind": "home",
+   "name": "The flat we live in",
+   "value": 14000000,
+   "invested": null,
+   "matures": null
+  },
+  "77f619bfb7535564b102": {
+   "kind": "gold",
+   "name": "Gold jewellery",
+   "value": 820000,
+   "invested": null,
+   "matures": null
+  },
+  "11831e4620a1ea0790a9": {
+   "kind": "loan",
+   "name": "Home loan 1",
+   "value": 3340000,
+   "invested": null,
+   "matures": "2034-06-05"
+  }
+ }
+}

@@ -119,7 +119,7 @@ def pick(id, label, options, cur, extra="", k=""):
 
 
 SOURCE_N500 = ("Nifty 500 total-return index, month-end, from January 1995", "https://www.niftyindices.com/reports/historical-data")
-PAST = ("<p>The lines are Indian shares: the Nifty 500 index with dividends put back, at each month’s end, with no tax or fund expenses taken out. "
+PAST = ("<p>“Indian shares” here is the Nifty 500 index with dividends put back, read at each month’s end, with no tax or fund expenses taken out. "
         "The spells overlap. Thirty-two years hold only three separate ten-year stretches, so these are counts of what happened, never odds of what will. "
         "The years before the index was launched were worked out backwards by the index provider. "
         "Past performance may or may not be sustained in future and is not a guarantee of any future returns.</p>")
@@ -188,7 +188,7 @@ def DEDUCTIONS_NEEDED():
     js = ("const T=require('%s');console.log(JSON.stringify(%s.map(s=>{const n=T.txCompute({salary:s},'new').payable;for(let d=0;d<=2e6;d+=5000)if(T.txCompute({salary:s,otherDed:d},'old').payable<=n)return d;return null})))"
           % (S / "tax_engine.js", json.dumps([s * 100000 for s in (13, 15, 18, 20, 25, 40)])))
     need = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
-    say = ("80C and 80D together stop at about ₹2 lakh. A home loan or rent has to do the rest.", "A full 80C, health cover and ₹2 lakh of loan interest come to ₹3.75 lakh: not enough alone.", "It usually takes a large rent allowance.", "The same, with a home loan or NPS beside it.",
+    say = ("A full 80C and a family’s health cover come to ₹1.75 lakh. That is far short.", "A full 80C, health cover and ₹2 lakh of loan interest come to ₹3.75 lakh: not enough alone.", "It usually takes a large rent allowance.", "The same, with a home loan or NPS beside it.",
            "From here up the figure stops rising.", "The same as at ₹25 lakh.")
     return [(f"₹{s} lakh", K.inr(d) if d is not None else "None is enough", t) for s, d, t in zip((13, 15, 18, 20, 25, 40), need, say)]
 
@@ -197,8 +197,8 @@ def advance_tax(B, urls):
     """Someone with interest, rent or a gain beside a salary, in the second week of a due month. After a minute: the amount, the date, the cost of waiting."""
     path = "/income-tax/advance-tax-calculator/"
     ex = EX["advance"]
-    first = (WHO[0] + WHO[1] + money("salary", "Salary or pension for the year", ex["salary"]) + pick("axSal", "Is tax deducted from it?", (("1", "Yes, by the employer"), ("0", "No")), "1")
-             + money("axTDS", "Tax deducted on anything else", ex["axTDS"]) + pick("axRegime", "Regime", (("lower", "Whichever is lower"), ("new", "New"), ("old", "Old")), "lower"))
+    first = (WHO[0] + WHO[1] + money("salary", "Salary or pension for the year", ex["salary"]) + pick("axSal", "Is tax deducted from it?", (("1", "Yes"), ("0", "No")), "1")
+             + money("axTDS", "Tax deducted on anything else", ex["axTDS"]) + pick("axRegime", "Regime", (("lower", "The lower"), ("new", "New"), ("old", "Old")), "lower"))
     came = ('<p class="cx-sub">If they came after 15 June 2026, how much came in each stretch?</p>' + "".join(money(f"axG{i}", t) for i, t in ((1, "16 June to 15 September"), (2, "16 September to 15 December"), (3, "16 December to 15 March"), (4, "16 to 31 March"))))
     pres = pick("axPres", "Taxed on a share of receipts?", (("0", "No"), ("1", "Yes (presumptive)")), "0")
     rows = "".join(f'<li><b>{t}{slot("advance", f"q{i}", "small")}</b><span><i>Due by then</i>{slot("advance", f"due{i}", "strong")}</span><label><i>Paid{f" since {frm}" if frm else " by then"}</i><span class="cx-r"><input id="axP{i}" data-x="money" type="text" inputmode="text" autocomplete="off" value="0" aria-label="Paid {f"after {frm}, up to " if frm else "by "}{t}"></span></label><span><i>Short</i>{slot("advance", f"sh{i}", "strong")}</span></li>'
@@ -389,7 +389,7 @@ def falls(B, urls):
     mon = lambda i: f"{date(1995 + i // 12, i % 12 + 1, 1):%B %Y}"
     body = K.opening("How much could it fall?", "Percentages are easy to agree with. Look at it in rupees first.", "tool", path)
     body += tool("falls", [K.field("c", "What you have invested", x["c"], 100000, 1000000000), K.choice("e", "Part of it in Indian shares", tuple((str(n), f"{n}%") for n in range(0, 101, 10)), x["e"])], "Ask us about this", leaves="what the rest of your money did meanwhile")
-    body += K.wide("Every fall of a fifth or more since 1995", K.figure(K.falls([v / X[0] * 10000 for v in X], [(m, str(1995 + m // 12)) for m in range(0, len(X), 60)], K.words, "Nifty 500", .2, {l: str(1995 + l // 12) for _, l, _, _ in big}),
+    body += K.wide("Every fall of a fifth or more since 1995", K.figure(K.falls([v / X[0] * 10000 for v in X], [(m, str(1995 + m // 12)) for m in (0, 180, 300)], K.words, "Nifty 500", .2, {l: str(1995 + l // 12) for _, l, _, _ in big}),
                    "₹10,000 in India’s 500 largest companies, dividends put back. Yellow is the time below the old high.", data=K.table(["Lowest in", "Fall", "Months going down", "Months coming back"], [[mon(l), f"−{d * 100:.0f}%", str(l - a), str(b - l) if b else "not yet"] for a, l, b, d in big], num=(1, 2, 3))))
     body += K.section(K.qa([("Do we need to do anything when it falls?", "Usually less than it feels like. Money needed within three years should not have been in shares in the first place. The rest can wait, and has had to wait years."),
                             ("What if we could not sit through this?", "Then hold less in shares today, while nothing is wrong. Move the part in shares above until the figure in rupees is one you could live with for three years."),

@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT / "site"))
 
 def pages():
     out = ["/", "/mutual-funds/", "/mutual-funds/small-cap/", "/mutual-funds/liquid/", "/mutual-funds/arbitrage/", "/mutual-funds/sectoral-thematic/", "/calculators/", "/calculators/sip/", "/calculators/goal/",
-           "/calculators/monthly-income/", "/calculators/capital-gains-tax/", "/income-tax/", "/income-tax/calculator/", "/income-tax/advance-tax-calculator/", "/income-tax/slabs-fy-2026-27/", "/income-tax/deductions/", "/learn/",
+           "/calculators/monthly-income/", "/calculators/capital-gains-tax/", "/calculators/how-much-could-it-fall/", "/income-tax/", "/income-tax/calculator/", "/income-tax/advance-tax-calculator/", "/income-tax/slabs-fy-2026-27/", "/income-tax/deductions/", "/learn/",
            "/invest/", "/invest/portfolio-review/", "/invest/bonds/", "/about/", "/method/", "/contact/", "/disclosures/", "/privacy/", "/terms/", "/grievances/", "/editorial-policy/", "/pms/", "/aif/"]
     import nav                                       # every hand-made page in the registry, as it is built
     out += [p for p in nav.PAGES if not p.endswith("-pms/")] + ["/kit/"]

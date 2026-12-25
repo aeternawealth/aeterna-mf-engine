@@ -25,8 +25,8 @@ FAQ = [
      "If you declare income on a presumptive basis (a share of turnover or receipts), the whole advance tax is due in one instalment "
      "by 15 March 2027. Paying earlier is allowed."),
     ("What if I redeem funds or shares during the year?",
-     "Capital gains often cannot be estimated in advance. If the gain arises after an instalment date, no interest is charged for the "
-     "earlier instalments as long as the tax on it is paid in the instalments that remain, or by 31 March if the gain comes after 15 March."),
+     "Capital gains and dividends often cannot be estimated in advance. If one arises after an instalment date, no interest is charged for the "
+     "earlier instalments as long as the tax on it is paid in the instalments that remain, or by 31 March if it comes after 15 March."),
     ("My employer deducts TDS. Do I still need to pay?",
      "Only if TDS falls short of your total tax by ₹10,000 or more, which usually happens when you have rent, interest, capital gains or "
      "other income besides salary. Enter that income and your expected TDS above to see."),
@@ -44,6 +44,11 @@ FIELDS_X = [  # advance-tax inputs, shown above the income form
     ("axP1", "Paid 16 June to 15 September", 0),
     ("axP2", "Paid 16 September to 15 December", 0),
     ("axP3", "Paid 16 December to 15 March", 0),
+    ("axP4", "Paid 16 to 31 March", 0),
+    ("axG1", "Of the year’s capital gains, dividends and winnings: how much came 16 June to 15 September?", 0),
+    ("axG2", "How much came 16 September to 15 December?", 0),
+    ("axG3", "How much came 16 December to 15 March?", 0),
+    ("axG4", "How much came 16 to 31 March?", 0),
     ("axMon", "If anything is left after March, when will you pay it?", [("4", "With the return, by 31 July 2027"), ("1", "In April 2027"), ("2", "In May 2027"), ("3", "In June 2027")]),
 ]
 
@@ -56,18 +61,23 @@ function run(){const p=read(),{N,O}=txBoth(p),reg=val('axRegime'),R=reg==='old'?
  const S={};for(const i of ['age','resident','salary','basic','hraRecd','rent','metro','profTax','employerNPS','selfInterest','c80','nps1b','d80self','d80parents','parentsSenior','e80','g80','u80','otherDed'])S[i]=p[i];
  const salTDS=val('axSal')==='1'&&+p.salary>0?txCompute(S,R===N?'new':'old').payable:0;
  const tax=R.payable,T=Math.max(0,tax-salTDS-val('axTDS')),pres=val('axPres')==='1',exempt=p.resident&&p.age!=='<60'&&!(+p.business>0);
- const paid=[0,1,2,3].map(i=>Math.max(0,+val('axP'+i)||0)),months=+val('axMon');
- const A=txAdvance(T,paid,{presumptive:pres,exempt,months});
+ const paid=[0,1,2,3,4].map(i=>Math.max(0,+val('axP'+i)||0)),months=+val('axMon');
+ // tax on gains, dividends and winnings (s.425(4)): the tax they add, split by when they came; whatever is not dated counts as before 15 June
+ const GF=['stcg111A','ltcg112A','ltcgOther','stcgSlab','vda','lottery','dividends'],G=GF.reduce((a,i)=>a+Math.max(0,+p[i]||0),0),P0={...p};GF.forEach(i=>P0[i]=0);
+ const gTax=G?Math.min(T,Math.max(0,tax-txCompute(P0,R===N?'new':'old').payable)):0,came=[1,2,3,4].map(i=>Math.max(0,+val('axG'+i)||0)),dated=came.reduce((a,b)=>a+b,0),per=G?gTax/Math.max(G,dated):0;
+ const gains=[Math.max(0,G-dated)*per,...came.map(v=>v*per)],opt={presumptive:pres,exempt,months,gains};
+ const A=txAdvance(T,paid,opt);
  const today=new Date().toISOString().slice(0,10);let k=DUE.findIndex(d=>today<=d[0]);if(pres&&k>=0)k=3;
  // interest already run up: past windows as entered, the rest paid on time
- let fill=paid.slice();if(k>=0)for(let i=k;i<4;i++){const need=A.due[i]-fill.slice(0,i+1).reduce((a,b)=>a+b,0);if(need>0)fill[i]+=need}
- const B=txAdvance(T,fill,{presumptive:pres,exempt,months}),Z=txAdvance(T,paid.map((v,i)=>k<0||i<k?v:(i===k?v:0)),{presumptive:pres,exempt,months});
+ let fill=paid.slice();if(k>=0)for(let i=k;i<4;i++){const need=A.plan[i]-fill.slice(0,i+1).reduce((a,b)=>a+b,0);if(need>0)fill[i]+=need}
+ if(k>=0)fill[4]+=Math.max(0,T-fill.reduce((a,b)=>a+b,0)); // the rest, on gains after 15 March, by 31 March
+ const B=txAdvance(T,fill,opt),Z=txAdvance(T,paid.map((v,i)=>k<0||i<k?v:(i===k?v:0)),opt);
  const regName=R===N?'new':'old';
  let head;
  if(!A.liable)head=`<div><span>Tax for the year (${regName} regime)</span><b>${inr(tax)}</b></div><div><span>After TDS and TCS</span><b>${inr(T)}</b></div><div><span>Advance tax</span><b>Nothing due</b></div>`;
- else{const nx=k<0?null:Math.max(0,A.due[k]-A.cum[k]);
+ else{const nx=k<0?null:Math.max(0,A.plan[k]-A.cum[k]);
   head=`<div><span>Tax for the year (${regName} regime)</span><b>${inr(tax)}</b></div><div><span>Advance tax for the year, after TDS${salTDS?' (salary TDS '+inr(salTDS)+')':''}</span><b>${inr(T)}</b></div>`+
-   (k<0?`<div><span>All instalments are past</span><b>${inr(Math.max(0,T-A.cum[3]))} left</b></div>`:`<div><span>Pay by ${DUE[k][1]}</span><b>${inr(nx)}</b></div>`)}
+   (k<0?`<div><span>All instalments are past</span><b>${inr(Math.max(0,T-A.cum[4]))} left</b></div>`:`<div><span>Pay by ${DUE[k][1]}</span><b>${inr(nx)}</b></div>`)}
  $('#axOut').innerHTML=head;
  let note='';
  if(exempt&&T>=10000)note='You are a resident aged 60 or more with no business income, so you need not pay advance tax. Pay the tax before you file your return.';
@@ -75,14 +85,16 @@ function run(){const p=read(),{N,O}=txBoth(p),reg=val('axRegime'),R=reg==='old'?
  $('#axNote').innerHTML=note;
  $('#axTbl').hidden=$('#axInt').hidden=!A.liable;$('#axNote').hidden=!note;
  if(!A.liable)return
- const rows=DUE.map((d,i)=>{const pc=pres?(i<3?0:100):d[2],left=Math.max(0,A.due[i]-A.cum[i]);
-  return `<tr${i===k?' class="now"':''}><td class="l">${d[1].replace(/(\d+) (\w{3})\w* (20\d\d)/,'$1 $2 $3')}<small>${pc}% of the tax${i===k?', next':''}</small></td><td class="num">${inr(A.due[i])}</td><td class="num">${inr(A.cum[i])}</td><td class="num">${inr(left)}</td></tr>`}).join('');
+ const rows=DUE.map((d,i)=>{const pc=pres?(i<3?0:100):d[2],left=Math.max(0,A.plan[i]-A.cum[i]);
+  return `<tr${i===k?' class="now"':''}><td class="l">${d[1].replace(/(\d+) (\w{3})\w* (20\d\d)/,'$1 $2 $3')}<small>${pc}% of the tax${i===k?', next':''}</small></td><td class="num">${inr(A.plan[i])}</td><td class="num">${inr(A.cum[i])}</td><td class="num">${inr(left)}</td></tr>`}).join('');
  $('#axTbl').innerHTML=`<table><thead><tr><th class="l">Due date</th><th>Due</th><th>Paid</th><th>Short</th></tr></thead><tbody>${rows}</tbody></table>`;
  const I=[];
  if(B.interest>0)I.push(`Interest already owed for missed instalments, even if you pay the rest on time: <b>${inr(B.interest)}</b>. It is paid with the balance tax.`);
  else I.push('No interest so far: you are on time.');
  if(k>=0&&Z.interest>B.interest)I.push(`If you pay nothing more until you file in July, interest would come to about <b>${inr(Z.interest)}</b>.`);
  if(A.interest>0&&k<0)I.push(`Interest on what you have entered: <b>${inr(A.interest)}</b>.`);
+ if(k>=0&&T-A.plan[3]>1&&T>A.cum[4])I.push(`Pay <b>${inr(Math.min(T-A.plan[3],T-A.cum[4]))}</b> more by 31 March 2027, on the income that came after 15 March.`);
+ if(G&&!dated&&(B.interest>0||A.interest>0))I.push('Your gains and dividends are counted as if they came before 15 June. Enter when they came: no interest is charged for the dates before that, if the tax on them is then paid on time.');
  $('#axInt').innerHTML=I.map(t=>`<p>${t}</p>`).join('');}
 document.querySelectorAll('#axForm input,#axForm select').forEach(el=>el.addEventListener('input',run));run();
 """
@@ -112,7 +124,7 @@ def advance_page(B, urls, v):
                  note="On a presumptive basis, all of it by 15 March 2027. Residents aged 60 or more with no business income do not pay advance tax.")
     body += sect("How it is worked out", '<ol class="st"><li>Your tax for the year in the regime you choose, as in the <a href="/income-tax/calculator/">income tax calculator</a>.</li>'
                  "<li>TDS and TCS come off. If your employer deducts tax, the tax on your salary alone counts as paid. If ₹10,000 or more is left, advance tax applies.</li>"
-                 "<li>What you have paid is compared with what was due by each date.</li>"
+                 "<li>What you have paid is compared with what was due by each date. Tax on a gain, dividend or winning that came after a date is left out of that date.</li>"
                  "<li>Interest is 1% a month on what is short: three months for each of the June, September and December dates, one for March. Nothing for June if 12% was paid, or for September if 36%. If less than 90% is paid by 31 March, 1% a month runs from April until it is paid.</li></ol>",
                  note=f"Under the Income-tax Act, 2025, checked {CHECKED}.")
     body += sect("Questions people ask", TP.qa(B, FAQ))

@@ -31,7 +31,7 @@ D = [
          lead="Up to ₹50,000 a year that you put into NPS Tier I comes off taxable income, on top of the ₹1.5 lakh under 80C, in the old regime only.",
          who="Any individual, salaried or self-employed, with an NPS Tier I account, filing under the old regime.",
          rules=["Limit: ₹50,000 a year, separate from the ₹1.5 lakh 80C limit.", "Only NPS Tier I contributions count; Tier II does not, except a special Tier II for government employees.",
-                "NPS money is mostly locked until 60: at retirement up to 60% can be withdrawn tax-free, and the rest goes into an annuity whose income is taxed.",
+                "NPS money is mostly locked until 60: at retirement a lump sum of up to 60% of it is tax-free, and what goes into an annuity is taxed as it pays out.",
                 "Not allowed in the new regime. Your employer's contribution (80CCD(2)) is a separate deduction allowed in both."],
          faq=[("Can I claim both 80C and 80CCD(1B)?", "Yes. 80CCD(1B) is an extra ₹50,000 over the ₹1.5 lakh 80C limit, so the total can reach ₹2 lakh in the old regime."),
               ("Is 80CCD(1B) available in the new regime?", "No. Only the employer's NPS contribution, under 80CCD(2), is allowed in the new regime.")],
@@ -57,9 +57,9 @@ D = [
               ("Is 80D allowed in the new regime?", "No.")],
          links=[]),
     dict(slug="hra-exemption", sec="10(13A)", name="HRA exemption", short="HRA: how much of your house rent allowance is tax-free", limit=None, calc="hra",
-         lead="The tax-free part of your HRA is the least of three amounts: the HRA you receive, rent paid minus 10% of basic + DA, and 50% of basic + DA in Delhi, Mumbai, Kolkata or Chennai (40% elsewhere). It applies in the old regime only.",
+         lead="The tax-free part of your HRA is the least of three amounts: the HRA you receive, rent paid minus 10% of basic + DA, and 50% of basic + DA in Delhi, Mumbai, Kolkata, Chennai, Bengaluru, Hyderabad, Pune or Ahmedabad (40% elsewhere). It applies in the old regime only.",
          who="Salaried employees who receive HRA and pay rent for the home they live in, filing under the old regime.",
-         rules=["Exempt HRA = the least of: HRA received; rent paid − 10% of salary; 50% of salary (metro) or 40% (other cities). Salary here means basic + DA (if it counts for retirement benefits) + commission based on turnover.",
+         rules=["Exempt HRA = the least of: HRA received; rent paid − 10% of salary; 50% of salary in the eight cities above, or 40% elsewhere. Salary here means basic + DA (if it counts for retirement benefits) + commission based on turnover.",
                 "You must actually pay rent; paying rent to a parent is allowed if they own the home and declare the rent as income.",
                 "Give your employer the landlord's PAN if rent is above ₹1 lakh a year.", "No HRA exemption in the new regime.",
                 "If you get no HRA, see section 80GG instead."],
@@ -166,7 +166,7 @@ def calc_html(d):
                 + F("b", "Premium for parents (₹)", 30000) + "<label class='field'><span>Is either parent 60 or over?</span><select id='s2'><option value='1'>Yes</option><option value='0'>No</option></select></label>" + slab)
     if k == "hra":
         return (F("bs", "Basic + DA a year (₹)", 600000) + F("h", "HRA received a year (₹)", 240000) + F("r", "Rent paid a year (₹)", 300000)
-                + "<label class='field'><span>City</span><select id='m'><option value='1'>Delhi, Mumbai, Kolkata or Chennai</option><option value='0'>Other city</option></select></label>" + slab)
+                + "<label class='field'><span>City</span><select id='m'><option value='1'>Delhi, Mumbai, Kolkata, Chennai, Bengaluru, Hyderabad, Pune or Ahmedabad</option><option value='0'>Other city</option></select></label>" + slab)
     if k == "gg":
         return F("ti", "Total income before this deduction (₹)", 800000) + F("r", "Rent paid a year (₹)", 180000) + slab
     if k == "emp":

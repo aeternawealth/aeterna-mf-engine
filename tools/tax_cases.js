@@ -1,4 +1,4 @@
-// Writes docs/tax_cases_fy2026-27.csv: 50 varied cases with the engine's answer, for a CA to check line by line.
+// Writes docs/tax_cases_fy2026-27.csv: varied cases with the engine's answer, for a CA to check line by line.
 const T=require('../site/tax_engine.js'),fs=require('fs');
 const C=[],sal=[300000,700000,1000000,1275000,1285000,1500000,1800000,2500000,4000000,5100000,12000000,25000000];
 for(const s of sal)C.push({salary:s});
@@ -15,8 +15,10 @@ C.push({salary:1100000,stcg111A:200000},{salary:800000,dividends:400000,interest
 C.push({salary:3500000,c80:150000,d80self:25000,d80parents:50000,selfInterest:200000,nps1b:50000,basic:1400000,hraRecd:600000,rent:840000,metro:true});
 C.push({interestFD:900000,age:'60-79'},{salary:400000,age:'80+',interestFD:200000});
 C.push({salary:900000,age:'60-79',resident:false},{business:2000000,age:'60-79',d80self:50000},{salary:5500000,c80:150000,selfInterest:200000},{salary:1350000,ltcg112A:300000},{salary:1000000,stcgSlab:300000,interestSav:15000});
+// Dec 2026 corrections: surcharge lines, unused exemption, rebate, non-resident dividends
+C.push({salary:15000000,ltcg112A:10000000},{salary:22000000,dividends:10000000},{ltcgOther:1000000},{ltcgOther:450000},{dividends:1000000,resident:false},{ltcgOther:1000000,selfInterest:200000});
 const keys=['age','resident','salary','basic','hraRecd','rent','metro','selfInterest','letRent','municipal','letInterest','business','interestSav','interestFD','dividends','stcg111A','ltcg112A','ltcgOther','vda','lottery','employerNPS','c80','nps1b','d80self','d80parents','e80','g80','u80'];
 const out=[['case',...keys,'new: taxable slab income','new: tax payable','old: taxable slab income','old: tax payable','lower','CA check (ok / correct figure)'].join(',')];
-C.slice(0,50).forEach((p,i)=>{const N=T.txCompute(p,'new'),O=T.txCompute(p,'old');
+C.forEach((p,i)=>{const N=T.txCompute(p,'new'),O=T.txCompute(p,'old');
  out.push([i+1,...keys.map(k=>p[k]===undefined?(k==='age'?'<60':k==='resident'?'yes':''):p[k]===false?'no':p[k]===true?'yes':p[k]),N.normal,N.payable,O.normal,O.payable,O.payable<N.payable?'old':'new',''].join(','))});
 fs.writeFileSync(__dirname+'/../docs/tax_cases_fy2026-27.csv',out.join('\n')+'\n');console.log(out.length-1,'cases');

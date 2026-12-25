@@ -25,6 +25,8 @@ CLOSING = (
      "Hello Aeterna, we may redeem ____. Can you work out the tax this year and next?", None),
     (PR, "What did it cost, and in which year?", "Those two and the price are enough. We send back both sums, and what a house or bonds would change.", "Send the three figures",
      "Hello Aeterna, a property was purchased in ____ for ₹____, and the price now is ₹____.", None),
+    (SL, "Your salary has slabs. Your investments have dates.", "Tell us what you hold beside the salary. That is where a family can still change the tax.", "Tell us what you hold",
+     "Hello Aeterna, our income is about ₹____ a year. Besides that we hold:", None),
 )
 
 
@@ -187,7 +189,7 @@ def prop(urls):
     led = K.ledger([("Price", ("₹60,00,000", "₹60,00,000"), ""), ("What it cost in 2010-11", ("₹20,00,000", "₹20,00,000"), "less"), ("Added for inflation, 384 over 167", ("₹0", R(idx - 2000000)), "less"),
                     ("Gain", ("₹40,00,000", R(6000000 - idx)), "sum"), ("Tax, with cess", (R(a), R(b)), "total")], head=("", "12.5%", "20%"))
     cess = T.LONG * T.CESS
-    ways = K.table(["", "A house for a house", "A house for land, or anything else", "Bonds"], [
+    ways = K.table(["", "House for a house", "House for anything else", "Bonds"], [
         ("Section (1961 Act)", "82 (54)", "86 (54F)", "85 (54EC)"),
         ("What you gave up", "A house or flat held for more than 24 months", "Land, a shop, gold, shares: any long-term asset that is not a house", "Land or a building held for more than 24 months"),
         ("What must go in", "The gain", "The whole price, after costs. Part of it frees the same part of the gain", "The gain, up to ₹50 lakh across this tax year and the next"),
@@ -206,7 +208,7 @@ def prop(urls):
         ("kept", "What the purchaser keeps back", f"<p>1% of the price or of the registered value, whichever is higher, once either reaches ₹50 lakh for the whole property. It is not a tax on top: it is counted in your return. If the owner lives abroad, far more is kept back, and on the whole price. {L(NR, 'What is deducted, and how to lower it')}.</p>")]
     body = (
         K.opening("12.5%, or 20% after inflation?", "Whichever is lower, if you live in India and the property was yours before 23 July 2024. For everyone else, and for everything purchased since, it is 12.5% of the gain.", "answer", PR,
-                  meta=f"Tax year {T.YEAR}, for property held for more than 24 months. Checked {T.CHECKED}. Selling a flat now? {nav.when('/when/property-sold/', L('/when/property-sold/', 'One flat, with its six dates'))}".replace("Selling a flat now?", "Is there a deed ahead?"))
+                  meta=f"Tax year {T.YEAR}, for property held for more than 24 months. Checked {T.CHECKED}." + nav.when("/when/property-sold/", f" Is there a deed ahead? {L('/when/property-sold/', 'One flat, with its six dates')}"))
         + K.wide("Which one is lower for you", line, "The rise in price decides, not the size of the property.", "which")
         + K.section('<div class="tx-two"><div>' + led + f"</div><div><p>A flat purchased in 2010-11 for ₹20 lakh, with a price of ₹60 lakh now. It has gone up three times. The line for its year is {times(2010):.1f} times, so 20% after inflation is lower, by {R(a - b)}.</p><p>Had the price been ₹1 crore, five times the cost, 12.5% would have been the lower one.</p></div></div>", "The same flat, both ways")
         + K.wide("Three ways to pay less", ways, "Each asks for something. They can be used together on one property.", "relief")
@@ -217,6 +219,61 @@ def prop(urls):
     put(urls, PR, f"Capital gains tax on property {T.YEAR}: 12.5% or 20%?", "Which rate is lower for the year you purchased, why 4.5 times the cost is the line for 2010, and sections 54, 54F and 54EC side by side under their new numbers.", body, "0.9")
 
 
+# ================================================================ slabs
+# Who opens it: anyone with a payslip or a pension. The worry: whether they are paying more than they need to. After a minute they
+# see their own salary's tax in both regimes, and how much in deductions the old one would need.
+@lru_cache
+def salaries():
+    """[(salary, new, old with nothing deducted, deductions beyond the standard one at which the old regime is no higher)]"""
+    js = ("(()=>{const t=(p,r)=>T.txCompute(p,r).payable;return [10e5,1275000,15e5,18e5,20e5,25e5,30e5,50e5,1e7].map(s=>{const n=t({salary:s},'new');let a=0,b=s;"
+          "for(let i=0;i<50;i++){const m=(a+b)/2;t({salary:s,otherDed:m},'old')<=n?b=m:a=m}return [s,n,t({salary:s},'old'),b]})})()")
+    return [(s, n, o, -(-round(d) // 5000) * 5000) for s, n, o, d in engine(js)]
+
+
+@lru_cache
+def share():
+    """tax as a share of salary, both regimes, salaries of 5 to 50 lakh a lakh at a time"""
+    return [[round(100 * v, 2) for v in s] for s in engine("['new','old'].map(r=>Array.from({length:46},(_,i)=>(i+5)*1e5).map(s=>T.txCompute({salary:s},r).payable/s))")]
+
+
+def slices(taxable):
+    """[(from, to or None, rate, tax on that slice)] of the new regime"""
+    return [(lo, hi, r, max(0, min(taxable, hi or taxable) - lo) * r / 100) for lo, hi, r in T.NEW]
+
+
+def slabs(urls):
+    lakh = lambda x: f"{x / 1e5:g}"
+    cut = slices(2425000)
+    total = sum(x[3] for x in cut)
+    band = lambda lo, hi: f"₹{lakh(lo)} lakh to ₹{lakh(hi)} lakh" if hi and lo else f"Up to ₹{lakh(hi)} lakh" if hi else f"Above ₹{lakh(lo)} lakh"
+    led = K.table(["Taxable income", "Rate", "On ₹25 lakh of salary"], [(band(lo, hi), f"{r}%" if r else "Nil", R(x)) for lo, hi, r, x in cut] + [(("With 4% cess", "", R(total * T.CESS)), "tot")], num=(1, 2), fit=True)
+    new, old = share()
+    draw = K.figure(K.lines([("New regime", new, "main"), ("Old regime", old, "quiet")], [(0, "₹5 lakh"), (10, "₹15 lakh"), (20, "₹25 lakh"), (30, "₹35 lakh"), (45, "₹50 lakh")], lambda v: f"{v:g}%" if v == int(v) else f"{v:.1f}%", zero=True),
+                    "Tax as a share of salary, if the only deduction is the standard one. The gap between the lines is what 80C, rent and the rest have to make up.", label="Tax as a share of salary from 5 lakh to 50 lakh: the new regime is lower at every salary when nothing else is deducted")
+    rows = [(K.words(s), R(n), R(o), f"{R(d)}") for s, n, o, d in salaries()]
+    at = K.table(["Salary", "New regime", "Old, nothing else deducted", "Old is lower with deductions above"], rows, num=(1, 2, 3), note="Below 60, salary only, tax with cess and surcharge. The last column is to the nearest ₹5,000 and comes on top of the ₹50,000 standard deduction: 80C, health cover, rent, home-loan interest and NPS together.")
+    ages = K.table(["Taxable income", "Below 60", "60 to 79", "80 and above"], [("Up to ₹2.5 lakh", "Nil", "Nil", "Nil"), ("₹2.5 lakh to ₹3 lakh", "5%", "Nil", "Nil"), ("₹3 lakh to ₹5 lakh", "5%", "5%", "Nil"), ("₹5 lakh to ₹10 lakh", "20%", "20%", "20%"), ("Above ₹10 lakh", "30%", "30%", "30%")], num=(1, 2, 3), fit=True)
+    edge = K.table(["Taxable income", "Tax"], [(R(x), R(tax(otherIncome=x))) for x in (1200000, 1210000, 1250000, 1275000)], num=(1,), fit=True)
+    sur = K.table(["Total income above", "New regime", "Old regime"], [("₹50 lakh", "10%", "10%"), ("₹1 crore", "15%", "15%"), ("₹2 crore", "25%", "25%"), ("₹5 crore", "25%", "37%")], num=(1, 2), fit=True)
+    ask = [("Do senior citizens pay less?", f"In the old regime, yes. The first ₹3 lakh is free at 60, and ₹5 lakh at 80, for residents. The new regime has one set of slabs for every age. {L(DE, 'Two deductions')} are also larger after 60, and both need the old regime."),
+           ("How do I choose the old regime?", "In the return, each year, if you have no business income. Someone with business income who leaves the new regime can come back to it once, and after that it is for good."),
+           ("We live abroad. Is it the same?", f"The slabs are. The rebate is not for you, nor the higher limits by age, nor the use of an unused exemption against gains. {L(NR, 'Tax for those who live abroad')}."),
+           ("Is a gain on funds in these slabs?", f"Mostly not. Gains on shares, equity funds, property and gold have their own rates, and the rebate does not cover them. {L(CG, 'The rate for each')}."),
+           ("What is a tax year?", "1 April to 31 March, called by one name since April 2026. Tax year 2026-27 is what used to be financial year 2026-27 and assessment year 2027-28.")]
+    body = (
+        K.opening("What does this year’s income pay?", "In the new regime a resident pays nothing on income up to ₹12 lakh, or ₹12.75 lakh if it is salary. Above that, each slice pays its own rate. The whole is not taxed at the top one.", "answer", SL,
+                  actions=f'<a class="act" href="{CALC}">Work out your own</a>', meta=f"Tax year {T.YEAR}. The Budget of 2026 left the slabs as they were. Checked {T.CHECKED}.")
+        + K.section('<div class="tx-two"><div>' + led + f"</div><div><p>This is the new regime, which applies unless you choose the old one. It is the same at every age.</p><p>A salary of ₹25 lakh, less the ₹75,000 standard deduction, leaves ₹24.25 lakh to tax. Only the last ₹25,000 of it is taxed at 30%. The bill is {R(total * T.CESS)}, which is {total * T.CESS / 25000:.1f}% of the salary.</p></div></div>", "The new regime, slice by slice", id="new")
+        + K.wide("Is the old regime worth it?", draw + at, "Only with large deductions, and the figure is larger than most people expect.", "which")
+        + K.aside("The old regime, by age", ages + "<p>A resident with taxable income up to ₹5 lakh pays nothing here either, through a rebate of up to ₹12,500.</p>", "For residents. Someone living abroad has the first column at any age.")
+        + K.section('<div class="tx-two"><div><h3>Just above ₹12 lakh</h3><p>The rebate is up to ₹60,000 and stops at ₹12 lakh. So that a small rise does not cost you ₹62,400, tax just above the line is held to the amount by which you crossed it, plus cess. The help ends at about ₹12.7 lakh.</p>' + edge
+                    + '</div><div><h3>Above ₹50 lakh</h3><p>A surcharge is added to the tax, not to the income. On gains taxed at 12.5% or 20%, and on dividends, it never goes above 15%, and there is relief just above each line.</p>' + sur + "</div></div>", "Two lines worth knowing", id="lines", cls="tx-even")
+        + K.section(K.qa(ask), "Questions we are asked")
+        + sources("act: sections 156 and 202", "fa: rates and surcharge, First Schedule", method="Every tax figure comes from the engine behind our calculator, and is worked again by hand in our tests.")
+        + K.nexts((CALC, "Income tax calculator", "Rent, a home loan, gains: both regimes on your own figures."), (DE + "section-87a-rebate/", "The rebate", "Who gets it, and what it does not cover."), (DE, "What can be deducted", "The limit of each, and the regime it needs.")))
+    put(urls, SL, f"Income tax slabs {T.YEAR}: both regimes, every age", f"Tax on salaries from ₹10 lakh to ₹1 crore in both regimes for {T.YEAR}, and how much you must deduct before the old one is lower: ₹5,45,000 at ₹15 lakh.", body, "0.9")
+
+
 def build(b, urls):
     global B
     B = b
@@ -225,3 +282,4 @@ def build(b, urls):
     hub(urls)
     capital(urls)
     prop(urls)
+    slabs(urls)

@@ -10,6 +10,9 @@
 .kt-ab p + .kt-led{margin-top:26px}
 .tx-two{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px 72px;align-items:start}
 .tx-ways tbody th{width:19%}.tx-ways td{width:27%}.tx-ways .tot td{font-weight:540}
-@media (max-width:819px){.tx-two{grid-template-columns:minmax(0,1fr)}.tx-ways tbody th,.tx-ways td{width:auto}
+.tx-even .tx-two{grid-template-columns:repeat(2,minmax(0,1fr))}.tx-two .kt-tb{margin-top:0}.tx-two h3{margin:0 0 8px}.tx-two p + .kt-tb{margin-top:22px}
+#which .kt-dr + .kt-tb{margin-top:44px}.kt-ab .kt-tb + p{margin-top:20px}
+@media (max-width:819px){.tx-even .tx-two{grid-template-columns:minmax(0,1fr)}
+.tx-two{grid-template-columns:minmax(0,1fr)}.tx-ways tbody th,.tx-ways td{width:auto}
 .tx-rates tbody th,.tx-rates td:nth-child(n),.tx-both tbody th{width:auto}
 .tx-new thead th:first-child,.tx-new tbody th,.tx-new td{width:auto}.tx-old td:nth-child(2),.tx-old th{white-space:normal}.kt-o .kt-yl{margin-top:34px}}

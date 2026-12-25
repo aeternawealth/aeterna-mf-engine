@@ -346,6 +346,8 @@ html:not(.js) .slips, html:not(.js) .onepage{display:none}
 .key .k2{background:var(--fam-soft)}
 .key{gap:8px 22px}
 .key span{display:flex;align-items:center;gap:9px;white-space:nowrap}
+.hap{margin-top:16px}
+.hap:empty{display:none}
 .most{margin-top:44px;font-size:1.24rem;line-height:1.45;max-width:44em}
 .all .kindst{margin-top:52px}
 @media (max-width:819px){

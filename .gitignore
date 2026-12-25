@@ -9,10 +9,12 @@ data/holdings_inbox/
 data/holdings/*/*.xls*
 data/holdings/*/*.zip
 # local/test leftovers
-outputs/2026-*/rankings.json
-outputs/2026-*/dashboard.html
+outputs/20*/rankings.json
+outputs/20*/dashboard.html
+# the same table as rankings.csv, and a view of outputs/rating_history.csv.gz
+outputs/20*/rankings.xlsx
+outputs/20*/rating_history.json
 audit/bt_parts/
-audit/probe/
 audit/ter_hist/
 audit/aum_hist/
 *.log

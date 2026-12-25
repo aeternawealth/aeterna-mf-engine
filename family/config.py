@@ -3,7 +3,8 @@ rebalance/config.py, so the page and the written review cannot disagree."""
 
 # kind -> (heading, block, when the bank account is credited, days before a figure counts as old, where the value comes from)
 # Blocks: money (net worth, and can be used), things (net worth, but not money in reach), lent, owed.
-# Steps, on the worst ordinary day: today; week; weeks; cond (at a cost, or under a condition); date (on a date, or not known).
+# Steps, on the worst ordinary day: today; week; weeks; cond (at a cost, or under a condition); date (on its date; a holding with
+# no date on our papers goes to "unknown").
 # A fund with a lock-in and anything past its maturity date are placed by model.reach.
 KINDS = {
     "savings": ("Savings accounts", "money", "today", 45, "bank balance"),
@@ -24,7 +25,8 @@ KINDS = {
     "lent": ("Money owed to you", "lent", None, 400, "your word"),
     "loan": ("Loans", "owed", None, 100, "statement"),
 }
-STEPS = {"today": "Today", "week": "Within a week", "weeks": "Within weeks", "cond": "At a cost or on terms", "date": "On a date, or unknown"}
+STEPS = {"today": "Today", "week": "Within a week", "weeks": "Within weeks", "cond": "Early, at a cost", "date": "On a fixed date",
+         "unknown": "We do not know"}
 ALIASES = {
     "savings account": "savings", "bank": "savings", "current account": "savings", "cash": "savings",
     "mutual fund": "fund", "mf": "fund", "shares": "share", "stock": "share", "stocks": "share", "equity": "share",

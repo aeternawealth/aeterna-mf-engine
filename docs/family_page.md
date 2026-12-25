@@ -48,8 +48,13 @@ There is no Indian standard for a family's statement. The nearest written one is
 - **Words follow what we know.** Something without a value: "at least". A loan without a balance: "at most". Loans or a home not spoken about:
   "Investments we have seen", never net worth.
 - **Reach is when the bank account is credited, on the worst ordinary day:** today; within a week (funds with no lock-in, listed shares); within weeks (PMS,
-  and anything past its date that we have not seen in the bank); at a cost or on terms (a deposit broken early, a policy, PPF, EPF, NPS); on a date
-  or unknown (AIFs, bonds, locked units).
+  and anything past its date that we have not seen in the bank); early, at a cost (a deposit broken early, a policy, PPF, EPF, NPS); on a fixed
+  date (AIFs, bonds, locked units); and "we do not know" when our papers give no date.
+- **A drawing is understood in three seconds or it goes.** What the family has is plain bars, one a kind, largest first, all on one scale, with no key. A kind with no
+  value has words and no bar. The year's chart carries its own words, and its labels hold at most four digits, so neighbours cannot touch.
+- **Round money in headings, exact rupees in the rows.** Where rounding loses something and no row says it, the finding adds a row, "In full".
+- **The PDF is set for a reader of 68:** 10.5pt for what is read, never under 9pt; findings in one column, each kept whole; the sheet for when one of them is not here comes
+  last. The sample is 9 pages; a larger family can take more, and that sheet can run to a second side.
 - **Every value has a date and says where it came from.** An old one stays in the total and is flagged. The age limits are ours.
 - **Growth and money added are kept apart.** Per holding: put in, worth now, and a yearly return only from a complete record of more than a year. For
   the family: how much was put in where we know it, and how much of the total that covers. No family-wide yearly return.

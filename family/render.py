@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 from . import config as C
-from .money import ESTIMATED, INCOMPLETE, Figure, inr, joined, long_date, month_year, short, words
+from .money import ESTIMATED, INCOMPLETE, Figure, inr, joined, long_date, month_year, rounded, short, tiny, words
 
 HERE = Path(__file__).resolve().parent
 FONTS = HERE.parent / "site" / "fonts"
@@ -27,9 +27,28 @@ def e(s) -> str:
     return html.escape(str(s), quote=True)
 
 
+_RS = re.compile(r"₹(\d[\d,]*)")
+
+
 def fig(s) -> str:
-    """escape a finding's title and mark its figure"""
-    return re.sub(r"\[\[(.+?)\]\]", r'<span class="fp-n">\1</span>', e(s))
+    """escape a finding's title and mark its figure. A title carries round money; the exact rupees are in its rows"""
+    return re.sub(r"\[\[(.+?)\]\]", r'<span class="fp-n">\1</span>', e(_round(s)))
+
+
+def _round(s) -> str:
+    return _RS.sub(lambda m: short(int(m[1].replace(",", ""))), str(s))
+
+
+def _exact(f) -> list:
+    """rows for a title's rupees that rounding has changed and nothing else in the finding says in full"""
+    said = f"{f.rows} {f.why} {f.do}"
+    out = []
+    for m in _RS.finditer(f.title):
+        v, r = int(m[1].replace(",", "")), short(int(m[1].replace(",", "")))
+        x = re.match(r"₹([\d,.]+)\u00a0(crore|lakh)", r)
+        if x and round(float(x[1].replace(",", "")) * (1e7 if x[2] == "crore" else 1e5)) != v and m[0] not in said:
+            out.append(("In full", m[0]))
+    return out
 
 
 def money(f: Figure) -> str:
@@ -112,7 +131,8 @@ def _n(x) -> str:
 
 
 def _finding(f) -> str:
-    body = (rows((e(a), e(b)) for a, b in f.rows) if f.rows else "") + f"<p>{e(f.why)}</p><p><b>What we would do.</b> {e(f.do)}</p>" + (f'<p class="fp-as">{e(f.basis)}</p>' if f.basis else "")
+    rs = [*f.rows, *_exact(f)]
+    body = (rows((e(a), e(b)) for a, b in rs) if rs else "") + f"<p>{e(f.why)}</p><p><b>What we would do.</b> {e(f.do)}</p>" + (f'<p class="fp-as">{e(f.basis)}</p>' if f.basis else "")
     return f'<li class="fp-f" data-f="{f.key}">{fold(fig(f.title), body, small=e(f.by))}</li>'
 
 
@@ -124,7 +144,7 @@ def _attention(fam, fs, H) -> str:
     now, later = rest[:C.SHOW_NEXT], rest[C.SHOW_NEXT:]
     n = len(now)
     more = fold(f"{_n(len(later)).capitalize()} smaller {'thing' if len(later) == 1 else 'things'} that can wait", f'<ol class="fp-fs">{"".join(map(_finding, later))}</ol>', "fp-more") if later else ""
-    return (f'<section class="fp-sec fp-two fp-flow"><div class="fp-in"><div><{H[2]}>{_n(n).capitalize()} more {"thing" if n == 1 else "things"} to settle.</{H[2]}>'
+    return (f'<section class="fp-sec fp-two"><div class="fp-in"><div><{H[2]}>{_n(n).capitalize()} more {"thing" if n == 1 else "things"} to settle.</{H[2]}>'
             f'<p class="fp-lead2"><span class="fp-scr">Open one to see why. </span>Nothing is done until you say yes.</p></div>'
             f'<div><ol class="fp-fs">{"".join(map(_finding, now))}</ol>{more}</div></div></section>')
 
@@ -139,6 +159,10 @@ STEPS = (
     ("Then claim the accounts, the funds and the shares.", f"Once the papers are complete, a bank has {C.BANK_DAYS} days, and a fund house or a depository {C.FUND_DAYS}."),
     ("Last, their tax return for the year.", "Whoever inherits files it, by the usual date."),
 )
+
+
+LAW = ("What is held jointly goes to the other holder on a death certificate, except a home, which follows the will or the law. "
+       "A nominee receives the money and holds it for the heirs. The will, or the law, says whose it is.")
 
 
 def _held_as(i) -> str:
@@ -164,7 +188,7 @@ def _gone_lines(fam, p) -> list:
     joint = [i for i in mine if len(i.owners) > 1 and i.block != "owed"]
     if joint:
         out.append(("Held jointly", "; ".join(f"{i.name}, with {joined([fam.person(k).name for k in i.owners if k != p.key])}" + (f" ({_held_as(i)})" if i.held_as else " (how it is held: not known)") for i in joint)
-                    + ". A death certificate moves a fund or a deposit to the other holder. A home follows the will or the law."))
+                    + "."))
     alone = [i for i in mine if len(i.owners) == 1 and i.block not in ("owed", "lent") and i.kind not in ("home", "gold", "business")]
     by: dict = {}
     for i in alone:
@@ -211,62 +235,28 @@ def _gone(fam, H) -> str:
     people = "".join(fold(f"If {e(p.name)} is not here", '<dl class="fp-dl">' + "".join(f"<div><dt>{e(a)}</dt><dd>{e(b)}</dd></div>" for a, b in _gone_lines(fam, p)) + "</dl>", "fp-one") for p in ps)
     return (f'<section class="fp-sec fp-two fp-flow fp-gone"><div class="fp-in"><div><{H[2]}>If something happens to one of you.</{H[2]}>'
             f'<p class="fp-lead2">Written for whoever is left to do it. Print this sheet and keep it where the family can find it.</p></div><div>'
-            + fold("What to do, in this order", f'<ol class="fp-steps">{steps}</ol>') +
+            + fold("What to do, in this order", f'<ol class="fp-steps">{steps}</ol><p class="fp-small">{LAW}</p>') +
             fold("Whom to call", '<ul class="fp-rows fp-call">' + "".join(f"<li><span>{e(w)}<small>{e(x[:1].upper() + x[1:])}</small></span><b>{tel(n) if n else 'number not known'}</b></li>" for w, x, n in call) + "</ul>" + cover)
-            + people + '<p class="fp-small">A nominee receives the money and holds it for the heirs. The will, or the law, says whose it is.</p></div></div></section>')
+            + people + '</div></div></section>')
 
 
-# ------------------------------------------------------------------ the pile: what the money is made of, in proportion
-PILE_H, ROW, GAP, LEAST = 420, 38, 6, 3
+# ------------------------------------------------------------------ what the family has: one bar a kind
+def _bars(fam, H) -> str:
+    """every kind in one scale, largest first. No value: words, and no bar"""
+    kinds = {k: fam.add(xs) for k in C.KINDS if (xs := [i for i in fam.items if i.kind == k and i.counts])}
+    big = max([f.value or 0 for f in kinds.values()] + [1])
 
-
-def _pile(fam) -> str:
-    kinds = {k: f for k, f in fam.by_kind().items() if C.KINDS[k][1] == "money"}
-    parts = fam.parts()
-    total = sum(p.value or 0 for p in parts) or 1
-    h = max(PILE_H if len(kinds) > 4 else 60 * len(kinds), ROW * len(kinds))
-    room = h - GAP * (len(kinds) - 1) - sum(22 for f in kinds.values() if f.value is None)
-    order = {b: n for n, b in enumerate(C.STEPS)}
-    slabs = []
-    for k, f in kinds.items():
-        mine = sorted((p for p in parts if p.item.kind == k and p.value), key=lambda p: (order[p.bucket], -p.value))
-        sheets = [(p.bucket, max(LEAST, p.value / total * room)) for p in mine]
-        slabs.append([k, f, sheets, sum(x for _, x in sheets) if sheets else 22.0])
-    over = sum(s[3] for s in slabs) + GAP * (len(slabs) - 1) - h          # the least heights can push past the edge
-    if over > 0 and slabs:
-        big = max(slabs, key=lambda s: s[3])
-        if big[3] > over:
-            r = (big[3] - over) / big[3]
-            big[2], big[3] = [(b, x * r) for b, x in big[2]], big[3] - over
-        else:
-            h += over
-    y, at = 0.0, []
-    for s in slabs:
-        at.append(y)
-        y += s[3] + GAP
-    # labels sit beside their slab, moved only as far as needed to stay apart
-    want = [a + s[3] / 2 - ROW / 2 for a, s in zip(at, slabs)]
-    pos, low = [], 0.0
-    for w in want:
-        pos.append(max(w, low))
-        low = pos[-1] + ROW
-    top = h - ROW
-    for i in range(len(pos) - 1, -1, -1):
-        pos[i] = min(pos[i], top)
-        top = pos[i] - ROW
-    out, lines, labels, n = [], [], [], 0
-    for (k, f, sheets, sh), a, lab in zip(slabs, at, pos):
-        inner = ""
-        for b, x in sheets:
-            n += 1
-            inner += f'<i class="fp-s fp-{b}" style="height:{x:.1f}px;margin-left:{(n * 7) % 5}px;margin-right:{(n * 3) % 5}px"></i>'
-        out.append(f'<div class="fp-slab{"" if sheets else " fp-none"}" style="top:{a:.1f}px;height:{sh:.1f}px">{inner}</div>')
-        m, lm = a + sh / 2, lab + ROW / 2
-        lines.append(f'<path d="M0 {m:.1f}H7L19 {lm:.1f}H28"/>')
-        v = "not known" if f.value is None else {INCOMPLETE: "at least ", ESTIMATED: "about "}.get(f.state, "") + short(f.value)
-        labels.append(f'<li style="top:{lab:.1f}px"><b>{e(C.KINDS[k][0])}</b><span>{e(v)}</span></li>')
-    return (f'<div class="fp-pile" style="height:{h:.0f}px"><div class="fp-slabs" aria-hidden="true">{"".join(out)}</div>'
-            f'<svg class="fp-ties" viewBox="0 0 28 {h:.0f}" width="28" height="{h:.0f}" aria-hidden="true">{"".join(lines)}</svg><ul class="fp-labels">{"".join(labels)}</ul></div>')
+    def group(block, cls=""):
+        xs = sorted(((k, f) for k, f in kinds.items() if C.KINDS[k][1] == block), key=lambda x: -(x[1].value or 0))
+        lis = ""
+        for k, f in xs:
+            name = "Loans, still to be paid" if k == "loan" else C.KINDS[k][0]
+            bar = f'<i aria-hidden="true"><u style="width:{max(0.6, f.value / big * 100):.1f}%"></u></i>' if f.value else ""
+            lis += f'<li{"" if bar else " class=fp-nobar"}><span>{e(name)}</span>{bar}<b>{e(rounded(f)) if f.value is not None else "value not known"}</b></li>'
+        return f'<ul class="fp-bars{cls}">{lis}</ul>' if xs else ""
+    money_, things = group("money"), group("things", " fp-quiet")
+    return ((f"<{H[3]} class=fp-sub>Money and investments</{H[3]}>{money_}" if money_ else "") + (f"<{H[3]} class=fp-sub>Home, land and jewellery</{H[3]}>{things}" if things else "")
+            + group("lent", " fp-apart fp-quiet") + group("owed", " fp-apart fp-owe"))
 
 
 def _has(fam, H) -> str:
@@ -290,15 +280,14 @@ def _has(fam, H) -> str:
     last = "What is left" if fam.is_net_worth else "Investments we have seen"
     tab = rows((e(a), _nb(e(b))) for a, b in out) + f'<p class="fp-sum"><span>{last}</span><b>{e(ends + inr(v)) if v is not None else "not known"}</b></p>'
     puts, now, n, rest = fam.put_in()
-    grew = (f"<p>In {_n(n)} holding{'' if n == 1 else 's'} we know what was put in: {inr(puts)}. They are worth {inr(now)} now, {inr(abs(now - puts))} {'more' if now >= puts else 'less'}. "
-            f"{f'For the other {inr(rest)} we do not know.' if rest > 1 else ''}</p>") if n else ""
+    grew = (f"<p>In {_n(n)} holding{'' if n == 1 else 's'} we know what was put in: {short(puts)}. They are worth {short(now)} now, {short(abs(now - puts))} {'more' if now >= puts else 'less'}. "
+            f"{f'For the other {short(rest)} we do not know.' if rest > 1 else ''}</p>") if n else ""
     out_ = [i for i in fam.items if not i.counts]
     note = f"<p>Not counted: {e(joined([i.name for i in out_]))}, which you do not expect back.</p>" if out_ else ""
-    key = "".join(f'<li><i class="fp-s fp-{b}"></i>{t}</li>' for b, t in C.STEPS.items() if any(p.bucket == b and p.value for p in fam.parts()))
     head = "What the family has." if fam.is_net_worth else "What we have seen."
     return (f'<section class="fp-sec fp-two fp-side"><div class="fp-in"><div><{H[2]}>{head}</{H[2]}>{tab}<div class="fp-small fp-grew">{grew}{note}'
             f'<p>Life and health cover are not in any total. These are values before any tax.</p></div></div>'
-            f'<div>{_pile(fam)}<ul class="fp-key" aria-label="How soon the money can be reached">{key}</ul></div></div></section>')
+            f'<div>{_bars(fam, H)}</div></div></section>')
 
 
 # ------------------------------------------------------------------ how soon
@@ -307,14 +296,14 @@ def _reach(fam, H) -> str:
     if not by:
         return ""
     usable, due, own = fam.usable()
-    head = f"{words(usable)[:1].upper() + words(usable)[1:]} could be in your bank within a week." if usable.value else "We see no money that could be in your bank within a week."
+    head = f"{rounded(usable)[:1].upper() + rounded(usable)[1:]} could be in your bank within a week." if usable.value else "We see no money that could be in your bank within a week."
     say = ""
     if due:
-        say += f"That is after {inr(due)} already promised in the next 30 days. "
+        say += f"That is after {short(due)} already promised in the next 30 days. "
     if own:
-        say += "It leaves out what is not yours to use: " + joined([f"{p.name}’s {words(f)}" for p, f in own]) + "."
+        say += "It leaves out what is not yours to use: " + joined([f"{p.name}’s {rounded(f)}" for p, f in own]) + "."
     names = {"today": "Your own savings.", "week": "A fund with no lock-in, or a listed share, once redeemed.", "weeks": "A PMS, and anything past its date that we have not yet seen in the bank. There is no fixed day.",
-             "cond": "A deposit broken early usually earns less. A policy, PPF, EPF or NPS pays only part, or only for some reasons.", "date": "Locked until the date shown, or with no date on our papers."}
+             "cond": "A deposit broken early usually earns less. A policy, PPF, EPF or NPS pays only part, or only for some reasons.", "date": "It comes on the date shown, not before.", "unknown": "Our papers give no date, or there may be no one to take it."}
     cols = ""
     for b, (f, ps) in by.items():
         got: dict = {}
@@ -327,15 +316,23 @@ def _reach(fam, H) -> str:
             partly = " (part of it)" if len(xs) == 1 and p.value is not None and p.item.value and p.value < p.item.value - 1 else ""
             when = f"<small>{'was due ' if b == 'weeks' else ''}{long_date(p.on)}</small>" if p.on and b not in ("today", "week") else ""
             lis.append((f"{e(name.split('|')[0])}{partly}{when}", money(f1)))
-        cols += "<li>" + fold(f'<i class="fp-s fp-{b}"></i>{C.STEPS[b]}', rows(lis) + f"<p class=fp-small>{names[b]}</p>", amount=money(f)) + "</li>"
+        cols += "<li>" + fold(C.STEPS[b], rows(lis) + f"<p class=fp-small>{names[b]}</p>", small=("<span class=fp-wide>" if b != "date" else "<span>") + e(_inside(b, ps)) + "</span>", amount=money(f)) + "</li>"
     goals = [(e(g.name) + (f"<small>{month_year(g.when)}</small>" if g.when else ""), inr(g.amount) if g.amount else "amount not decided") for g in fam.goals]
     goals = f'<div class="fp-for"><{H[3]}>What you have told us it is for</{H[3]}>{rows(goals)}</div>' if goals else ""
-    return (f'<section class="fp-sec fp-two fp-flow"><div class="fp-in"><div><{H[2]}>{_figwrap(head)}</{H[2]}><p class="fp-lead2">{e(say)}</p>{goals}</div>'
+    return (f'<section class="fp-sec fp-two fp-flow fp-reach"><div class="fp-in"><div><{H[2]}>{_figwrap(head)}</{H[2]}><p class="fp-lead2">{e(say)}</p>{goals}</div>'
             f'<div><ol class="fp-fs fp-steps5">{cols}</ol></div></div></section>')
 
 
+def _inside(b, ps) -> str:
+    """what is in a step, in words: Bonds and AIFs, from 21 September 2027 to 30 June 2031"""
+    ks = list(dict.fromkeys("Tax-saver funds" if b == "date" and p.item.kind == "fund" else C.KINDS[p.item.kind][0] for p in ps))
+    t = joined([ks[0], *(k if k[:2].isupper() else k[:1].lower() + k[1:] for k in ks[1:])])
+    ds = sorted(p.on for p in ps if p.on) if b == "date" else []
+    return t + ("" if not ds else f", on {long_date(ds[0])}" if ds[0] == ds[-1] else f", from {long_date(ds[0])} to {long_date(ds[-1])}")
+
+
 def _figwrap(s) -> str:
-    return re.sub(r"(₹[\d,.]+)", r'<span class="fp-nb">\1</span>', e(s))
+    return re.sub(r"(₹[\d,.]+(?:\u00a0\w+)?)", r'<span class="fp-nb">\1</span>', e(s))
 
 
 # ------------------------------------------------------------------ the year ahead
@@ -361,7 +358,7 @@ def events(fam) -> list:
             out.append((d, f"{p.name} turns 18. The folios need {p.name}’s own PAN and KYC, and instalments stop until then.", None, "note"))
     for m in fam.months:
         y, n = m.year, m.year + 1
-        for mm, d, t in ((3, 15, f"Advance tax for {y - 1}-{str(y)[2:]}, last part."), (3, 31, f"Tax year {y - 1}-{str(y)[2:]} and its gain room close."),
+        for mm, d, t in ((3, 15, f"Advance tax for {y - 1}-{str(y)[2:]}, last part."), (3, 31, f"Tax year {y - 1}-{str(y)[2:]} ends."),
                          (6, 15, f"Advance tax for {y}-{str(n)[2:]}, first part."), (7, 31, f"Tax return for {y - 1}-{str(y)[2:]}, without business income."),
                          (8, 31, f"Tax return for {y - 1}-{str(y)[2:]}, business, no audit."),
                          (9, 15, f"Advance tax for {y}-{str(n)[2:]}, second part."), (12, 15, f"Advance tax for {y}-{str(n)[2:]}, third part."),
@@ -378,19 +375,19 @@ def _year(fam, H) -> str:
     top = {m: sum(a for mm, _, _, a, _ in ev if mm == m and a and a > 0) for m in ms}
     low = {m: -sum(a for mm, _, _, a, _ in ev if mm == m and a and a < 0) for m in ms}
     big = max([*top.values(), *low.values(), 1])
-    H1 = 84
-    up, dn = max(top.values()) / big * H1, max(low.values()) / big * H1
+    H1, LAB = 84, 38                       # the tallest bar, and room for its label
+    up, dn = (max(xs.values()) / big * H1 for xs in (top, low))
     draw = ""
     if big > 1:
-        cells = ""
+        def side(v, cls, word=""):
+            most = up if cls == "fp-up" else dn
+            n, u = tiny(v) if v else ("", "")
+            bar, lab = f'<i style="height:{max(2, v / big * H1):.0f}px"></i>' if v else "", f"<em>{word or f'{n}<br>{u}'}</em>" if v or word else ""
+            return f'<div class="{cls}" style="height:{most + LAB if most else 0:.0f}px">{lab + bar if cls == "fp-up" else bar + lab}</div>'
+        cells = f'<div class="fp-say2">{side(0, "fp-up", "Comes<br>back" if up else "")}<b></b>{side(0, "fp-dn", "To pay" if dn else "")}</div>'
         for m in ms:
-            a, b = top[m] / big * H1, low[m] / big * H1
-            sit = any(mm == m and k == "sit" for mm, _, _, _, k in ev)
-            cells += (f'<div><div class="fp-up" style="height:{up + 24:.0f}px">{f"<em>{short(top[m])}</em><i style=height:{a:.0f}px></i>" if a else ""}</div>'
-                      f'<b{" class=fp-sit" if sit else ""}>{long_date(m).split()[1][:3]}</b>'
-                      f'<div class="fp-dn" style="height:{dn + 24:.0f}px">{f"<i style=height:{b:.0f}px></i><em>{short(low[m])}</em>" if b else ""}</div></div>')
-        draw = (f'<div class="fp-draw"><div class="fp-months" style="grid-template-columns:repeat({len(ms)},minmax(0,1fr))" aria-hidden="true">{cells}</div>'
-                '<p class="fp-small">Above the months, money that comes back. Below, money to be paid. In the filled months we sit down together.</p></div>')
+            cells += f'<div>{side(top[m], "fp-up")}<b>{long_date(m).split()[1][:3]}</b>{side(low[m], "fp-dn")}</div>'
+        draw = f'<div class="fp-draw" style="grid-template-columns:70px repeat({len(ms)},minmax(0,1fr))" aria-hidden="true">{cells}</div>'
 
     def lis(xs):
         out = ""
@@ -404,10 +401,10 @@ def _year(fam, H) -> str:
     emi = [i for i in fam.items if i.kind == "loan" and i.next_amount]
     say = (f"Besides this, {joined([f'{inr(i.next_amount)} a month goes to {i.name}' for i in emi])}, counted in what the family spends." if emi else "")
     inn, out = sum(top.values()), sum(low.values())
-    head = ("The year ahead: " + " and ".join(filter(None, [f"{inr(inn)} comes back" if inn else "", f"{inr(out)} is to be paid" if out else ""])) + ".") if inn or out else "The year ahead."
+    head = ("The year ahead: " + " and ".join(filter(None, [f"{short(inn)} comes back" if inn else "", f"{short(out)} is to be paid" if out else ""])) + ".") if inn or out else "The year ahead."
     body = (lis(first) if first else "<p>No dates on our papers.</p>") + (fold(f"{_n(len(rest)).capitalize()} more date{'' if len(rest) == 1 else 's'}", lis(rest)) if rest else "") + \
-        fold("Tax dates, for those they apply to", lis(tax) + '<p class="fp-small">No advance tax is due from someone aged 60 or more who has no business income. The department sometimes moves a date.</p>')
-    return (f'<section class="fp-sec fp-two fp-flow"><div class="fp-in"><div><{H[2]}>{_figwrap(head)}</{H[2]}><p class="fp-lead2">{e(say)}</p></div><div>{draw}{body}</div></div></section>')
+        fold("Tax dates, for those they apply to", lis(tax) + '<p class="fp-small">From age 60, no advance tax is due without business income. Dates sometimes move.</p>')
+    return (f'<section class="fp-sec fp-two fp-flow fp-year"><div class="fp-in"><div><{H[2]}>{_figwrap(head)}</{H[2]}><p class="fp-lead2">{e(say)}</p></div><div>{draw}{body}</div></div></section>')
 
 
 # ------------------------------------------------------------------ since the last page
@@ -415,15 +412,15 @@ def _since(fam, H) -> str:
     from .history import changes
     c = changes(fam)
     if not c:
-        return (f'<section class="fp-sec fp-two fp-flow"><div class="fp-in"><{H[2]}>What changed.</{H[2]}><div><p>This is the first page we have made for you. The next one will say what changed, '
+        return (f'<section class="fp-sec fp-two"><div class="fp-in"><{H[2]}>What changed.</{H[2]}><div><p>This is the first page we have made for you. The next one will say what changed, '
                 'and how much of it was growth and how much was money you added.</p></div></div></section>')
     d = c["now"] - c["then"]
     lines = [(e(w), _nb(("plus " if v > 0 else "less ") + inr(abs(v)))) for _, w, v in c["lines"]]
     tab = rows([(f"On {long_date(c['on'])}", inr(c["then"])), *lines]) + f'<p class="fp-sum"><span>On {long_date(fam.on)}</span><b>{inr(c["now"])}</b></p>'
     fixed = "".join(f"<p class=fp-small>{long_date(on) + ': ' if on else ''}{e(t)}</p>" for on, t in fam.corrections)
     growth = next((v for k, _, v in c["lines"] if k == "growth"), 0.0)
-    say = f"Of this, {inr(abs(growth))} is {'growth' if growth >= 0 else 'a fall'} on what you held. The rest is money added or taken out, loans, estimates and corrections." if growth else ""
-    head = f"{'Up' if d >= 0 else 'Down'} {inr(abs(d))} since {month_year(c['on'])}."
+    say = f"Of this, {short(abs(growth))} is {'growth' if growth >= 0 else 'a fall'} on what you held. The rest is money moved in or out, loans and corrections." if growth else ""
+    head = f"{'Up' if d >= 0 else 'Down'} {short(abs(d))} since {month_year(c['on'])}."
     return (f'<section class="fp-sec fp-two fp-flow"><div class="fp-in"><div><{H[2]}>{_figwrap(head)}</{H[2]}><p class="fp-lead2">{e(say)}</p></div>'
             f'<div>{fold("How it adds up", tab + fixed)}</div></div></section>')
 
@@ -555,7 +552,7 @@ def _record(fam, H) -> str:
 
 FOOT = ('<footer class="fp-foot"><div class="fp-in"><p><b>This page is yours, whether or not you stay with us.</b> {saved}Questions: ' + f'<a href="tel:{TEL_HREF}">{TEL}</a>' + ', contact@aeternawealth.com</p>'
         '<p>Aeterna Wealth Private Limited, AMFI-registered Mutual Fund Distributor, <span class="fp-nb">ARN-317889</span>. '
-        'Fund houses pay us a commission on Regular plans, included in each fund’s expense ratio. You pay us no separate fee. For bonds, PMS and AIFs the provider pays, and we tell you the amount before you invest.</p>'
+        'Fund houses pay us a commission on Regular plans, included in each fund’s expense ratio. You pay us no separate fee. On PMS and AIFs we receive a fee or commission from the manager; we can tell you the amount for any product before you invest.</p>'
         '<p>Mutual fund investments are subject to market risks. Read all scheme related documents carefully. Past returns do not promise future ones. Values come from the statements and papers the family gave us.</p></div></footer>')
 
 
@@ -567,9 +564,9 @@ def fragment(fam, level: int = 1, opened: bool = False, saved: str = "") -> str:
     mk, fs = F.marks(fam), F.find(fam)
     since = _since(fam, H)
     sheet = _gone(fam, H)                       # on paper it is the last sheet, to take out and keep
-    parts = [_opening(fam, H, fs), _attention(fam, fs, H), since if opened else sheet, _has(fam, H), _reach(fam, H), _year(fam, H), "" if opened else since, _people(fam, H), _holdings(fam, mk, H), _record(fam, H)]
+    parts = [_opening(fam, H, fs), _attention(fam, fs, H), "" if opened else sheet, _has(fam, H), _reach(fam, H), since if opened else _year(fam, H), _year(fam, H) if opened else since, _people(fam, H), _holdings(fam, mk, H), _record(fam, H)]
     foot = FOOT.replace("{saved}", saved) if level == 1 else ""
-    out = f'<div class="fp">{"".join(parts)}{sheet if opened else ""}{foot}</div>'
+    out = f'<div class="fp">{"".join(parts)}{foot}{sheet if opened else ""}</div>'
     return out.replace("<details class", "<details open class") if opened else out
 
 
@@ -611,8 +608,8 @@ def page(fam, locked: bool = False, paper: bool = False) -> str:
     title = "The family’s page"
     foot = f"@media print{{@page{{@bottom-left{{content:\"{_css_text((fam.name + ' family, ' if fam.name else '') + long_date(fam.on))}\"}}}}}}"
     return (f'<!doctype html><html lang="en-IN"><head>{HEAD}<title>{title}</title><style>{font_css()}'
-            f'html{{-webkit-text-size-adjust:100%}}body{{margin:0;background:#EEF2EE}}@media print{{body{{background:#fff}}}}{css()}{foot}</style></head><body>'
-            f'{fragment(fam, opened=paper, saved=SAVED if locked else "")}{AGAIN if locked else ""}{PRINT_JS}</body></html>')
+            f'html{{-webkit-text-size-adjust:100%}}body{{margin:0;background:#EEF2EE}}@media print{{body{{background:#fff}}}}{css()}{foot}</style></head><body{" class=fp-locked" if locked else ""}>'
+            f'{AGAIN if locked else ""}{fragment(fam, opened=paper, saved=SAVED if locked else "")}{PRINT_JS}</body></html>')
 
 
 def _css_text(s) -> str:

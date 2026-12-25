@@ -423,7 +423,7 @@ def test_the_pdf_is_locked_and_short(fam):
     assert enc["/V"] == 5 and enc["/R"] == 6 and enc["/CF"]["/StdCF"]["/CFM"] == "/AESV3"       # AES-256
     for typed in ("tora mibu kesa lopi", "toramibukesalopi"):
         r = PdfReader(io.BytesIO(locked))
-        assert r.decrypt(typed) and len(r.pages) <= 6
+        assert r.decrypt(typed) and len(r.pages) <= 9
     text = [" ".join(p.extract_text().split()) for p in r.pages]
     assert "4.74 crore" in text[0] and "If something happens to one of you" in text[-1] and "Page 1 of" in text[0]
     assert "What to do, in this order" in text[-1] and "If Savitri is not here" in text[-1]        # one sheet, to keep
@@ -513,7 +513,7 @@ def test_savings_are_not_idle_when_a_goal_is_near(fam):
 def test_unknown_parts_are_never_nought(tmp_path):
     f = folder(tmp_path, "Meera,insurance,Policy 1,,,,,,,,yes,,\nMeera,ppf,PPF 1,500000,31 Mar 2026,,,,,,yes,,\n")
     page = V.fragment(f)
-    for part in ("At a cost or on terms</span><em>", 'fp-st">Meera</span><em>'):              # the step and the person, not only the total
+    for part in ("Early, at a cost</span><em>", 'fp-st">Meera</span><em>'):              # the step and the person, not only the total
         assert part + "at least ₹5,00,000" in page
     assert "at least ₹5,00,000" in page and "not known" in page and not re.search(r"₹0(?![\d,.])", page)
 
@@ -644,6 +644,44 @@ def test_if_one_of_them_is_not_here(fam):
         assert want in page, want
     lines = dict(V._gone_lines(fam, fam.person("meera")))
     assert lines["Arvind can use at once"].startswith("₹3,00,000 in Savings account 3. At today’s spending that lasts about two months")
+
+
+def test_the_bars_say_what_we_own_without_a_key(tmp_path, fam):
+    page = V.fragment(fam)
+    names = re.findall(r'<li[^>]*><span>([^<]+)</span>', page[page.index('class="fp-bars'):page.index("</section>", page.index('class="fp-bars'))])
+    assert names == ["Mutual funds", "PMS", "AIFs", "Savings accounts", "EPF", "Shares", "Fixed deposits", "PPF", "Bonds", "Savings policies", "Home and land", "Gold and jewellery",
+                     "Loans, still to be paid"]                                    # largest first in each group, the unknown one last
+    assert "<li class=fp-nobar><span>Savings policies</span><b>value not known</b>" in page and "gradient" not in page and "fp-key" not in page
+    wide = [float(x) for x in re.findall(r'<u style="width:([\d.]+)%', page)]
+    assert max(wide) == 100 and min(wide) > 0 and wide[0] == pytest.approx(100 * 7_640_000 / 14_000_000, abs=0.1)              # one scale for all
+
+
+def test_headings_carry_round_money(fam):
+    page = V.fragment(fam)
+    heads = " ".join(re.sub(r"<[^>]+>", "", x) for x in re.findall(r"<h2>.*?</h2>|<summary>.*?</summary>", re.sub(r"<em>.*?</em>", "", page)))
+    for want in ("₹1.32\u00a0crore could be in your bank within a week", "Up ₹12\u00a0lakh since June 2026", "₹13.4\u00a0lakh comes back and ₹21.2\u00a0lakh is to be paid", "₹12\u00a0lakh in Fixed deposit 2"):
+        assert want in heads, want
+    assert not re.search(r"₹\d+,\d\d,\d{3}", heads)
+    assert "In full</span><b>₹1,23,527" in page and page.count("In full") == 1      # exact rupees only where rounding lost some
+
+
+def test_a_date_and_no_date_are_two_steps(tmp_path):
+    f = folder(tmp_path, "Meera,aif,AIF 1,6000000,30 Sep 2026,,,30 Jun 2031,,,yes,,\nMeera,aif,AIF 2,1000000,30 Sep 2026,,,,,,yes,,\nMeera,business,Family company,,,,,,,,,,\n")
+    assert [p.bucket for i in f.items for p in M.reach(i, f.on)] == ["date", "unknown", "unknown"]
+    page = V.fragment(f)
+    assert "On a fixed date</span>" in page and "AIFs, on 30 June 2031" in page and "We do not know</span>" in page
+
+
+def test_month_labels_stay_narrow():
+    """a month's column holds five digits, so two neighbours never touch, whatever the amounts"""
+    for v in (1, 999, 1000, 45_000, 99_999, 840_000, 9_994_999, 9_995_000, 12_345_678, 99_900_000, 999_400_000, 1_230_000_000, 99_990_000_000):
+        n, u = R.tiny(v)
+        assert len(re.sub(r"[₹.,]", "", n)) <= 4 and u in ("", "lakh", "crore"), (v, n)
+    assert R.tiny(840_000) == ("₹8.4", "lakh") and R.tiny(9_995_000) == ("₹1", "crore") and R.tiny(20_240_000_000) == ("₹2,024", "crore")
+
+
+def test_we_promise_only_what_the_disclosures_say():
+    assert "receive a fee or commission" in V.FOOT and "we can tell you the amount for any product before you invest" in V.FOOT and "For bonds" not in V.FOOT
 
 
 def test_long_lists_are_cut_and_big_sums_fit(tmp_path):

@@ -1,100 +1,99 @@
-Aeterna MF Engine run 2026-12-05 06:56
+Aeterna MF Engine run 2026-12-25 03:25
 [1/7] Universe (AMFI NAVAll)
-  5802 NAVAll lines without plan/option; 459 filled from AMFI's scheme master
-  2811 equity + index schemes (growth, Direct & Regular)
-  Month-end AUM (30 Nov 2026): 1394/1410 schemes
+  5798 NAVAll lines without plan/option; 457 filled from AMFI's scheme master
+  2837 equity + index schemes (growth, Direct & Regular)
+  Month-end AUM (30 Nov 2026): 1394/1423 schemes
   AUM: 1394 month-end, 8 quarterly-average fallback
 [3/7] Benchmarks (Nifty TRI)
-  TRI: 147 indices, 2013-01-01 -> 2026-12-04
+  TRI: 147 indices, 2013-01-01 -> 2026-12-24
 [4/7] NAV history (mfapi)
-  NAV 100/2836
-  NAV 200/2836
-  NAV 300/2836
-  NAV 400/2836
-  NAV 500/2836
-  NAV 600/2836
-  NAV 700/2836
-  NAV 800/2836
-  NAV 900/2836
-  NAV 1000/2836
-  NAV 1100/2836
-  NAV 1200/2836
-  NAV 1300/2836
-  NAV 1400/2836
-  NAV 1500/2836
-  NAV 1600/2836
-  NAV 1700/2836
-  NAV 1800/2836
-  NAV 1900/2836
-  NAV 2000/2836
-  NAV 2100/2836
-  NAV 2200/2836
-  NAV 2300/2836
-  NAV 2400/2836
-  NAV 2500/2836
-  NAV 2600/2836
-  NAV 2700/2836
-  NAV 2800/2836
-  2836 NAV histories (110 of them liquid funds, the arbitrage yardstick)
-  2822 schemes topped up with AMFI's newer NAV (mfapi was a day behind)
-  bond-fund yardstick: Direct 3634 days, Regular 5395 days (86 plans)
-  liquid-fund yardstick: Direct 5390 days, Regular 5395 days
+  NAV 100/2862
+  NAV 200/2862
+  NAV 300/2862
+  NAV 400/2862
+  NAV 500/2862
+  NAV 600/2862
+  NAV 700/2862
+  NAV 800/2862
+  NAV 900/2862
+  NAV 1000/2862
+  NAV 1100/2862
+  NAV 1200/2862
+  NAV 1300/2862
+  NAV 1400/2862
+  NAV 1500/2862
+  NAV 1600/2862
+  NAV 1700/2862
+  NAV 1800/2862
+  NAV 1900/2862
+  NAV 2000/2862
+  NAV 2100/2862
+  NAV 2200/2862
+  NAV 2300/2862
+  NAV 2400/2862
+  NAV 2500/2862
+  NAV 2600/2862
+  NAV 2700/2862
+  NAV 2800/2862
+  2862 NAV histories (110 of them liquid funds, the arbitrage yardstick)
+  105 schemes topped up with AMFI's newer NAV (mfapi was a day behind)
+  bond-fund yardstick: Direct 3648 days, Regular 5409 days (86 plans)
+  liquid-fund yardstick: Direct 5405 days, Regular 5410 days
 [5/7] Holdings for 2026-11
-  daily mode: re-using holdings of 2026-10
+  daily mode: re-using holdings of 2026-11
 [6/7] Metrics, protocols, ranking committee
-  metrics 200/2811
-  metrics 400/2811
-  metrics 600/2811
-  metrics 800/2811
-  metrics 1000/2811
-  metrics 1200/2811
-  metrics 1400/2811
-  metrics 1600/2811
-  metrics 1800/2811
-  metrics 2000/2811
-  metrics 2200/2811
-  metrics 2400/2811
-  metrics 2600/2811
-  metrics 2800/2811
-  new categories rated today (not in the monthly snapshot): Debt Sectoral
-  66 plans not in the monthly snapshot rated today (interim, until the next monthly run)
+  metrics 200/2837
+  metrics 400/2837
+  metrics 600/2837
+  metrics 800/2837
+  metrics 1000/2837
+  metrics 1200/2837
+  metrics 1400/2837
+  metrics 1600/2837
+  metrics 1800/2837
+  metrics 2000/2837
+  metrics 2200/2837
+  metrics 2400/2837
+  metrics 2600/2837
+  metrics 2800/2837
+  12 plans not in the monthly snapshot rated today (interim, until the next monthly run)
   wrote /home/runner/work/aeterna-mf-engine/aeterna-mf-engine/outputs/latest
 tier                             A  A+    B   C  Unrated
 category                                                
 Aggressive Hybrid               12   6   21  17        2
-Arbitrage                       10   6   22  16       25
-Balanced Advantage              12   8   22  18       16
-Balanced Hybrid                  2   0    2   0        6
-Banking & PSU                    6   6   18  10        0
+Arbitrage                       12   6   20  16       27
+Balanced Advantage              12   8   19  21       18
+Balanced Hybrid                  2   0    2   0        8
+Banking & PSU                    8   6   16  10        0
 Conservative Hybrid              7   4    5  18        0
-Contra                           0   2    2   2        6
+Contra                           0   2    2   2       10
 Corporate Bond                   7   5   18  12        0
-Credit Risk                      8   0   10   6        0
-Debt Sectoral                    0   0    0   0        6
-Dividend Yield                   3   2    9   4        6
-Dynamic Term                     9   5   18  12        2
-ELSS                            18   1   33  22        2
-Equity Savings                   8   3   18  11       10
-Flexi Cap                       12   6   34  22       18
+Credit Risk                      7   0   11   6        0
+Debt Sectoral                    0   0    0   0        8
+Dividend Yield                   8   0    6   4        6
+Dynamic Term                     8   6   18  12        2
+ELSS                            11   3   38  22        2
+Equity Savings                  11   3   15  11       10
+Flexi Cap                        7   9   36  22       18
 Floating Rate                    5   2   10   7        0
-Focused                          3   4   31  16        2
-Gilt                             6   6   18  12        4
-Gilt 10-Year Constant Maturity   4   0    5   1        0
-Index Fund                      88  44  271  68      102
-Large & Mid Cap                  3   7   28  14       22
-Large Cap                        0   8   34  18       10
-Liquid                          14   7   29  22       17
-Long Term                        1   2    7   4        8
+Focused                          8   4   26  16        2
+Gilt                             7   6   17  12        4
+Gilt 10-Year Constant Maturity   4   0    4   2        0
+Index Fund                      86  55  273  70      101
+Large & Mid Cap                  5   4   29  14       22
+Large Cap                        7   8   27  18       10
+Liquid                          14   8   30  20       17
+Long Term                        2   2    6   4        8
 Medium Term                      8   0   10   6        0
 Medium to Long Term              3   4   11   6        4
-Mid Cap                          6   6   30  16       10
-Money Market                     9   4   21  12        8
-Multi Asset Allocation           4   4   14   8       44
-Multi Cap                        3   4   27  12       20
+Mid Cap                          4  10   28  16       10
+Money Market                     9   5   19  13        8
+Multi Asset Allocation           6   3   13   8       44
+Multi Cap                        1   8   25  12       20
 Overnight                       12   8   28  18       13
-Sectoral/Thematic               36  22  146  80      228
+Sectoral/Thematic               34  29  149  80      222
 Short Term                       9   5   17  12        4
-Small Cap                       12   8   18  14       22
-Ultra Short Term                10   5   21  12        6
+Small Cap                        2  10   26  14       22
+Ultra Short Term                11   5   18  14        6
 Ultra Short to Short Term       11   3   16  10       10
-Value                            5   4   22  11        6
+Value                            2   4   24  12        6

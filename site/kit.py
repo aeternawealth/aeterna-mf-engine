@@ -6,6 +6,7 @@ A page is an opening, then sections of different shapes, joined and given to put
 import html
 import json
 import math
+import textwrap
 import re
 from datetime import date
 
@@ -121,7 +122,7 @@ def reading(parts, contents=True, title="", id=""):
     toc = ""
     if contents and len(parts) > 2:
         li = "".join(f'<li><a href="#{i}">{h}</a></li>' for i, h, _ in parts if h)
-        toc = f'<nav class="kt-toc" aria-label="On this page" data-toc><details open><summary>On this page</summary><ol>{li}</ol></details></nav>'
+        toc = f'<nav class="kt-toc" aria-label="On this page" data-toc><details open data-fold><summary>On this page</summary><ol>{li}</ol></details></nav>'
     return section(f'<div class="kt-read{"" if toc else " no-toc"}">{toc}<div class="kt-text">{out}</div></div>', title, "", id, "read")
 
 
@@ -140,7 +141,7 @@ def sheet(title, body, notes=(), total="", foot="", id="", heading="", line=""):
     return section(f'<div class="kt-paper{" has" if notes else ""}" data-notes>{s}{nt}</div>', heading, line, id, "sheet")
 
 
-def spine(steps, title="", line="", rail="", name="On this path", id=""):
+def spine(steps, title="", line="", rail="", name="The steps", id=""):
     """S5. Things done in order, on a line of dates. steps: [dict(when="This week", title="", body="", now=True,
     ways=[(title, html), ...])]. `now` fills the dot; `ways` are alternatives, joined by "or". The list of steps follows
     at the right; rail: more for that column (papers to find). Only for a real sequence."""
@@ -150,7 +151,7 @@ def spine(steps, title="", line="", rail="", name="On this path", id=""):
         w = '<div class="kt-ways">' + "".join(('<p class="or">or</p>' if k else "") + f"<div><h4>{t}</h4>{b}</div>" for k, (t, b) in enumerate(ways)) + "</div>" if ways else ""
         li += (f'<li id="step-{i}"{" class=now" if s.get("now") else ""}><p class="wn">{s["when"]}</p><div class="kt-st"><h3>{s["title"]}</h3>{s.get("body", "")}{w}</div></li>')
         idx += f'<li><a href="#step-{i}">{s["title"]}</a></li>'
-    side = f'<aside class="kt-rail"><details open><summary>{name}</summary><ol>{idx}</ol></details>{rail}</aside>'
+    side = f'<aside class="kt-rail"><details open data-fold><summary>{name}</summary><ol>{idx}</ol></details>{rail}</aside>'
     return section(f'<div class="kt-spine"><ol class="kt-steps" data-spine>{li}</ol>{side}</div>', title, line, id, "spine")
 
 
@@ -309,6 +310,11 @@ def _ticks(lo, hi, n=4):
     return out
 
 
+def _few(x, n, s):
+    """the words under an axis: on a phone only the first, the one nearest the middle, and the last"""
+    return x if not s or len(x) < 4 else (x[0], min(x[1:-1], key=lambda t: abs(t[0] - n / 2)), x[-1])
+
+
 def _spread(ys, gap):
     """push labels apart so that none overlap"""
     o = sorted(range(len(ys)), key=lambda i: ys[i])
@@ -332,10 +338,10 @@ def lines(series, x, fmt=str, zero=False, mark=None):
         tk = _ticks(lo, hi, 3 if s else 4)
         L = max(len(fmt(t)) for t in tk) * (7.4 if s else 8.2) + 10
         R = w - max(max(len(nm) for nm, _, _ in series) * (7 if s else 8), max(len(fmt(vs[-1])) for _, vs, _ in series) * 9.5) - 14
-        top, bot, z = 16, h - 34, 13 if s else 15
+        top, bot, z = 16, h - 34, 14 if s else 15
         X, Y = lambda i: L + (R - L) * i / n, lambda v: bot - (bot - top) * (v - lo) / ((hi - lo) or 1)
         o = "".join(f'<path d="M{L:.0f} {Y(t):.1f}H{R:.0f}" stroke="{RULE}" stroke-width="1"/>' + _t(L - 10, Y(t) + 5, fmt(t), "end", "#55665E", z=z) for t in tk)
-        for i, t in (x if not s or len(x) < 4 else (x[0], x[len(x) // 2], x[-1])):
+        for i, t in _few(x, n, s):
             o += _t(X(i), h - 8, t, "start" if i == 0 else "end" if i == n else "middle", "#55665E", z=z)
         yy = _spread([Y(vs[-1]) for _, vs, _ in series], 38)
         for (nm, vs, k), ly in list(zip(series, yy))[::-1]:
@@ -353,25 +359,27 @@ def lines(series, x, fmt=str, zero=False, mark=None):
 
 
 def range_band(lo, mid, hi, x, fmt=str, names=("one in ten did worse", "typical", "one in ten did better"), low=False):
-    """What happened to every such stretch, not one smooth promise: the band from low to high with the middle drawn in.
-    low=True: the flat version that fits inside a calculator."""
+    """How a sum could turn out, in place of one smooth promise: a line graph with three named lines, the typical one heavy.
+    lo, mid, hi: the values at each step; names: what each line is, worst first. low=True: the flatter one that fits inside a calculator."""
     n, top_v, low_v = len(mid) - 1, max(hi), min(0, min(lo))
 
     def draw(w, h, s):
         tk = _ticks(low_v, top_v, 3 if s else 4)
-        z = 13 if s else 15
-        L, R = max(len(fmt(t)) for t in tk) * (7.4 if s else 8.2) + 10, w - max(len(a) for a in names) * (6.4 if s else 7.6) - 12
+        z = 14 if s or low else 15
+        nms = [textwrap.wrap(a, max(8, len(a) // 2 + 1)) if s else [a] for a in names]     # on a phone the names take two rows and the axis its words, so the lines have room
+        L = 2 if s else max(len(fmt(t)) for t in tk) * (7.6 if z == 14 else 8.2) + 10
+        R = w - max(max(len(t) for a in nms for t in a) * (6.9 if z == 14 else 7.6), max(len(fmt(v[-1])) for v in (lo, mid, hi)) * 8.8) - 14
         X, Y = lambda i: L + (R - L) * i / n, lambda v: h - 34 - (h - 54) * (v - low_v) / ((top_v - low_v) or 1)
-        P = lambda vs: [f"{X(i):.1f} {Y(v):.1f}" for i, v in enumerate(vs)]
-        o = "".join(f'<path d="M{L:.0f} {Y(t):.1f}H{R:.0f}" stroke="{RULE}"/>' + _t(L - 10, Y(t) + 5, fmt(t), "end", "#55665E", z=z) for t in tk)
-        o += f'<path d="M{"L".join(P(hi) + P(lo)[::-1])}Z" fill="#BFD5CB"/><path d="M{"L".join(P(mid))}" fill="none" stroke="{TEAL}" stroke-width="3" stroke-linejoin="round"/>'
-        for i, t in (x if not s or len(x) < 4 else (x[0], x[len(x) // 2], x[-1])):
+        o = "".join(f'<path d="M{L:.0f} {Y(t):.1f}H{R:.0f}" stroke="{RULE}"/>' + ("" if s else _t(L - 10, Y(t) + 5, fmt(t), "end", "#55665E", z=z)) for t in tk)
+        for vs, c, sw in ((hi, "#7FA594", 2), (lo, "#7FA594", 2), (mid, TEAL, 3.5)):
+            o += f'<path d="M{"L".join(f"{X(i):.1f} {Y(v):.1f}" for i, v in enumerate(vs))}" fill="none" stroke="{c}" stroke-width="{sw}" stroke-linejoin="round"/>'
+        for i, t in _few(x, n, s):
             o += _t(X(i), h - 8, t, "start" if i == 0 else "end" if i == n else "middle", "#55665E", z=z)
-        yy = _spread([Y(hi[-1]), Y(mid[-1]), Y(lo[-1])], 38)
-        for y, v, nm in zip(yy, (hi[-1], mid[-1], lo[-1]), names[::-1]):
-            o += _t(R + 10, y - 2, fmt(v), b=True, c=INK, z=z + 2) + _t(R + 10, y + 15, nm, z=z)
+        yy = _spread([Y(hi[-1]), Y(mid[-1]), Y(lo[-1])], 60 if s else 38)
+        for y, v, nm in zip(yy, (hi[-1], mid[-1], lo[-1]), nms[::-1]):
+            o += _t(R + 12, y - 1, fmt(v), b=True, c=INK, z=z + 2) + "".join(_t(R + 12, y + 16 + 16 * i, t, z=z) for i, t in enumerate(nm))
         return o
-    return _three(draw, ((1152, 340), (720, 250), (350, 236))) if low else _three(draw)
+    return _three(draw, ((1152, 340), (600, 250), (350, 250))) if low else _three(draw)
 
 
 def deep_falls(vals, least=.15):
@@ -389,14 +397,20 @@ def deep_falls(vals, least=.15):
     return out
 
 
-def falls(vals, x, fmt=str, name="", least=.15, names=None, unit="month"):
+def _span(n):
+    """75 months -> 6 years 3 months"""
+    y, m = divmod(n, 12)
+    return " ".join(f"{k} {w}{'' if k == 1 else 's'}" for k, w in ((y, "year"), (m, "month")) if k) if n >= 12 else f"{n} month{'' if n == 1 else 's'}"
+
+
+def falls(vals, x, fmt=str, name="", least=.15, names=None):
     """One line over the whole period, with the ground lost in each big fall filled in yellow and its depth written under it.
     vals: month-end values. x: [(position, words)]. least: the smallest fall to mark. names: {position of the low: words}.
     The scale is by ratio, so a fall of half looks the same in any year."""
     n, lo_v, hi_v, big = len(vals) - 1, min(vals), max(vals), deep_falls(vals, least)
 
     def draw(w, h, s):
-        z = 13 if s else 15
+        z = 14 if s else 15
         lg = math.log
         tk = [m * 10 ** e for e in range(-2, 12) for m in (1,) if lo_v <= m * 10 ** e <= hi_v] or _ticks(lo_v, hi_v, 3)
         L, R = max(len(fmt(t)) for t in tk) * (7.4 if s else 8.2) + 10, w - max(len(fmt(vals[-1])) * 9.4, len(name) * (7 if s else 8)) - 14
@@ -416,7 +430,7 @@ def falls(vals, x, fmt=str, name="", least=.15, names=None, unit="month"):
         last = (-99, -99)
         for a, l, b, d in keep:
             t = f"−{d * 100:.0f}%"
-            sub = (names or {}).get(l, "") if s else ", ".join(q for q in ((names or {}).get(l, ""), f"{b - a} {unit}s to get back" if b else "not back yet") if q)
+            sub = (names or {}).get(l, "") if s else ", ".join(q for q in ((names or {}).get(l, ""), _span(b - a) + " to get back" if b else "not back yet") if q)
             wd = max(len(t) * 11, len(sub) * (6.6 if s else 7.4)) / 2
             cx, cy = min(max(X(l), L + wd), R - wd), Y(vals[l]) + 26
             if cx - wd < last[0] and abs(cy - last[1]) < 40:
@@ -427,94 +441,67 @@ def falls(vals, x, fmt=str, name="", least=.15, names=None, unit="month"):
     return _three(draw, ((1152, 520), (720, 420), (350, 340)))
 
 
-def flows(rows, out="Paid in", back="Received", mark=None, note=""):
-    """The life of a sum of money: what goes out hangs below the line, what comes back stands above it.
-    rows: [(year or name, out, back)], numbers in one unit. mark: the row to ring in yellow, with note beside it. On a phone it runs down the page."""
+def flows(rows, out="You pay in", back="You get back", mark=None, note=""):
+    """The life of a sum of money, year by year: two plain columns a year, what you pay in and what comes back, standing on one line.
+    rows: [(year or name, out, back)], numbers in one unit. mark: the row whose payment is yellow, with note beside it. On a phone it runs down the page."""
     big = max(max(a, b) for _, a, b in rows) or 1
 
     def draw(w, h, s):
-        z, L = 15, 92
-        ups, dns = max(b for _, _, b in rows) or .01, max(a for _, a, _ in rows) or .01
-        unit = (h - 34 - 26 - 30) / (ups + dns)
-        cw, y0 = (w - L) / len(rows), 26 + ups * unit
-        o = f'<path d="M{L} {y0}H{w}" stroke="{INK}" stroke-width="1.5"/>' + _t(0, y0 - 14, back, c=INK, b=True, z=z) + _t(0, y0 + 26, out, c=INK, b=True, z=z)
+        cw, y0, o = w / len(rows), h - 34, ""
         for i, (nm, a, b) in enumerate(rows):
-            x, bw, up, dn = L + i * cw + cw * .16, cw * .68, b * unit, a * unit
-            if b:
-                o += f'<rect x="{x:.1f}" y="{y0 - up:.1f}" width="{bw:.1f}" height="{up:.1f}" fill="{TEAL}"/>' + _t(x + bw / 2, y0 - up - 9, f"{b:g}", "middle", INK, True, z)
-            if a:
-                o += f'<rect x="{x:.1f}" y="{y0:.1f}" width="{bw:.1f}" height="{dn:.1f}" fill="{YEL if i == mark else "#9DB8AC"}"/>' + _t(x + bw / 2, y0 + dn + 19, f"{a:g}", "middle", INK, True, z)
-            o += _t(x + bw / 2, h - 6, nm, "middle", z=z)
-        return o
-    svg = "".join(f'<svg class="{c}" viewBox="0 0 {w} {h}" aria-hidden="true">{draw(w, h, False)}</svg>' for c, w, h in (("l", 1152, 400), ("m", 720, 360)))
+            two, bw = bool(a and b), min(cw * .36, 62)
+            x = (i + .5) * cw - (bw + 2 if two else bw / 2)
+            for v, c in ((a, YEL if i == mark else "#9DB8AC"), (b, TEAL)):
+                if v:
+                    t = (y0 - 26) * v / big
+                    o += f'<rect x="{x:.1f}" y="{y0 - t:.1f}" width="{bw:.1f}" height="{t:.1f}" fill="{c}"/>' + _t(x + bw / 2, y0 - t - 8, f"{v:g}", "middle", INK, True, 16)
+                    x += bw + 4
+            o += _t((i + .5) * cw, h - 8, nm, "middle", z=15)
+        return o + f'<path d="M0 {y0}H{w}" stroke="{INK}" stroke-width="1.5"/>'
+    key = f'<p class="kt-fk"><span><i></i>{out}</span><span class="b"><i></i>{back}</span></p>'
+    svg = "".join(f'<svg class="{c}" viewBox="0 0 {w} {h}" aria-hidden="true">{draw(w, h, False)}</svg>' for c, w, h in (("l", 1152, 360), ("m", 720, 320)))
     z_ = lambda v: "" if v else " z"
     ph = "".join(f'<li{" class=me" if i == mark else ""}><b>{nm}</b><i class="o{z_(a)}" style="--w:{a / big:.3f}"></i><em>{f"{a:g}" if a else ""}</em><i class="b{z_(b)}" style="--w:{b / big:.3f}"></i><em>{f"{b:g}" if b else ""}</em></li>' for i, (nm, a, b) in enumerate(rows))
     n = f'<p class="kt-ring">{note}</p>' if note else ""
-    return f'{svg}<ol class="s kt-fl"><li class="h"><b></b><span>{out}</span><span>{back}</span></li>{ph}</ol>{n}'
+    return f'{key}{svg}<ol class="s kt-fl"><li class="h"><b></b><span>{out}</span><span>{back}</span></li>{ph}</ol>{n}'
 
 
 def bars(rows, mark=None):
-    """Bars with their figures: [(name, value, words)], value a number, words what is printed. mark: the row that is the point (yellow)."""
+    """Bars with their figures: [(name, value, words)], value a number, words what is printed. mark: the row that is the point (yellow). A nought has no bar."""
     big = max(abs(v) for _, v, _ in rows) or 1
-    return '<ul class="kt-bars">' + "".join(f'<li{" class=me" if i == mark else ""}><span>{n}</span><i style="--w:{abs(v) / big:.4f}"></i><b>{t}</b></li>' for i, (n, v, t) in enumerate(rows)) + "</ul>"
+    return '<ul class="kt-bars">' + "".join(f'<li{" class=me" if i == mark else ""}><span>{n}</span><i{" class=z" if not v else ""} style="--w:{abs(v) / big:.4f}"></i><b>{t}</b></li>' for i, (n, v, t) in enumerate(rows)) + "</ul>"
 
 
-def year_line(marks, start, end, today=None):
-    """A year with its dates: [(date, title, words)]. Today is a yellow line; the next date is filled. On a phone it is a list.
-    Good for the tax year and for one family's year."""
+def year_line(marks, start=None, end=None, today=None):
+    """The dates of a year in order, left to right (down the page on a phone, or when there are more than six): [(date, title, words)].
+    Dates gone by are quiet, today is the yellow mark, the next one is the filled date. start and end are not drawn; dates outside them are left out."""
     today = today or date.today()
-    total = (end - start).days or 1
-    marks = sorted(marks)
-    nxt, low = next((m[0] for m in marks if m[0] >= today), None), 0
-
-    def draw(w, h, s):
-        X = lambda d: 1 + (w - 2) * (d - start).days / total
-        o, y0 = "", 64
-        d = start.replace(day=1)
-        while d <= end:
-            if d >= start:
-                o += f'<path d="M{X(d):.1f} {y0 - 7}V{y0}" stroke="{GREY}"/>'
-                if X(d) < w - 34:
-                    o += _t(X(d) + 4, y0 - 14, d.strftime("%b"), c="#55665E", z=14)
-            d = date(d.year + d.month // 12, d.month % 12 + 1, 1)
-        o += f'<path d="M0 {y0}H{w}" stroke="{INK}" stroke-width="2"/>'
-        nonlocal low
-        ends = [-99, -99, -99]                          # the right edge of the last words on each of three levels
-        for d, t, say_ in marks:
-            x = X(d)
-            tw = max(len(t) * 8.8, len(say_) * 7.4, 60)
-            flip = x + tw > w
-            lx = x - tw if flip else x
-            lv = next((k for k in range(3) if lx > ends[k] + 14), min(range(3), key=lambda k: ends[k]))
-            low = max(low, lv)
-            ends[lv] = x if flip else x + tw
-            ly, on = y0 + 44 + lv * 66, d == nxt
-            o += f'<path d="M{x:.1f} {y0}V{ly - 4 if not flip else ly - 4}" stroke="{TEAL if on else GREY}" stroke-width="{2 if on else 1}"/><circle cx="{x:.1f}" cy="{y0}" r="{8 if on else 5}" fill="{TEAL if on else "#EEF2EE"}" stroke="{TEAL}" stroke-width="2"/>'
-            a = "end" if flip else "start"
-            o += _t(x + (-7 if flip else 7), ly, d.strftime("%-d %B"), a, INK, True, 16) + _t(x + (-7 if flip else 7), ly + 20, t, a, INK, z=15) + _t(x + (-7 if flip else 7), ly + 38, say_, a, "#55665E", z=14)
-        if start <= today <= end:
-            o += f'<path d="M{X(today):.1f} 20V{y0 + 10}" stroke="{YEL}" stroke-width="4"/>' + _t(min(X(today), w - 40), 14, "Today", "middle" if 30 < X(today) < w - 30 else "start", INK, True, 14)
-        return o
-    svg = ""
-    for c, w in (("l", 1152), ("m", 720)):
-        low = 0
-        inner = draw(w, 300, False)
-        svg += f'<svg class="{c}" viewBox="0 0 {w} {156 + low * 66}" aria-hidden="true">{inner}</svg>'
-    return svg + '<ol class="s kt-yl">' + "".join(f'<li{" class=now" if d == nxt else " class=past" if d < today else ""}><b>{d.day} {d.strftime("%b")}</b><div>{t}<span>{s}</span></div></li>' for d, t, s in marks) + "</ol>"
+    marks = [m for m in sorted(marks) if (not start or m[0] >= start) and (not end or m[0] <= end)]
+    nxt = next((m[0] for m in marks if m[0] >= today), None)
+    li, now = "", f'<li class="today"><b>Today</b><span>{today.day} {today.strftime("%B")}</span></li>'
+    for d, t, words_ in marks:
+        if d == nxt and now:
+            li, now = li + now, ""
+        li += f'<li{" class=now" if d == nxt else " class=past" if d < today else ""}><b>{d.day} <small>{d.strftime("%B")}</small></b><div>{t}<span>{words_}</span></div></li>'
+    return f'<ol class="kt-yl{"" if len(marks) < 7 else " long"}">{li}{now}</ol>'
 
 
 # ================================================================ many funds at once
 _K = {"A+": "ap", "A": "a", "B": "b", "C": "c"}
 
 
-def strip(marks, me=None, words="funds"):
-    """Every fund of a kind as one mark, best score at the left: [(letter, name, address)]. me: the position to light in yellow,
-    with its place written above. data-n carries the name, for a box that finds yours (kit.js: data-find)."""
+def strip(marks, me=None, words="funds", line=None):
+    """Every fund of a kind in order of score, as one bar in the colours of its ratings: [(letter, name, address)], best first. Each fund is
+    an equal part of it and a link. me: the position to light in yellow, with its place written above. data-n carries the name, for a box that finds
+    yours (kit.js: data-find). line: the sentence above it; the heading over it must be about the ratings, for that is what it shows."""
     n = len(marks)
     li = "".join(f'<a class="k-{_K.get(t, "u")}{" me" if i == me else ""}" href="{u}" data-n="{esc(nm.lower())}" title="{esc(nm)}" tabindex="-1" aria-label="{esc(nm)}"></a>' for i, (t, nm, u) in enumerate(marks))
-    cnt = "".join(f'<span style="flex:{c}"><b class="g-{_K[t]}">{t}</b> {c}</span>' for t in _K if (c := sum(1 for m in marks if m[0] == t)))
+    cnt = {t: c for t in _K if (c := sum(1 for m in marks if m[0] == t))}
+    big = "".join(f'<span style="flex:{c}"><b class="l-{_K[t]}">{t}</b></span>' for t, c in cnt.items()) + (f'<span style="flex:{n - sum(cnt.values())}"></span>' if n > sum(cnt.values()) else "")
+    key = "".join(f'<span><i class="k-{_K[t]}"></i>{c} rated <b>{t}</b></span>' for t, c in cnt.items())
     at = f'<b class="at" style="--p:{(me + .5) / n:.4f}"><span>{_ord(me + 1)} of {n}</span></b>' if me is not None else '<b class="at" hidden><span></span></b>'
-    return f'<div class="kt-strip" data-strip data-words="{words}">{at}<div class="ms">{li}</div><div class="ls">{cnt}</div></div>'
+    said = line if line is not None else f"All {n} {words}, highest score at the left."
+    return f'<div class="kt-strip" data-strip data-words="{words}"><p class="hd">{said}</p><div class="bar">{at}<div class="ms">{li}</div><div class="ls" aria-hidden="true">{big}</div></div><p class="kt-key">{key}</p></div>'
 
 
 def find_box(label="Type your fund", hint=""):
@@ -526,11 +513,12 @@ def _ord(n):
     return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
 
 
-def scatter(rows, x, ys, y_zero="the yardstick", groups=True, open_group=None, note=""):
+def scatter(rows, x, ys, y_zero="its index", groups=True, open_group=None, note=""):
     """Every fund on one chart. rows: [dict(name, url, tier, group, kind, x=14.2, y=(5.8, 2.1))]; x: (name of the axis, "%");
     ys: [("3 years", "ahead of its yardstick, points a year"), ("1 year", ...)]. Filter by group and kind, hover or tap for a
     fund, click to open it, arrow keys to walk. The figures come from the table folded under it, which is all there is
-    without a script. Dots past the edge of the scale are drawn hollow at the edge."""
+    without a script. The corners say what a place on the chart means, so nobody has to
+    read the axes first. x[2], if given: the words for its two ends, else ("Calmer", "Bigger swings"). Dots past the edge of the scale are rings at the edge."""
     tr = "".join(f'<tr data-x="{r["x"]:.2f}" data-y="{"|".join("" if v is None else f"{v:.2f}" for v in r["y"])}" data-g="{esc(r.get("group", ""))}" data-k="{esc(r.get("kind", ""))}" data-t="{_K.get(r.get("tier"), "u")}">'
                  f'<th scope="row"><a href="{r["url"]}">{esc(r["name"])}</a></th><td>{r.get("tier") or ""}</td>' + "".join(f"<td>{'' if v is None else f'{v:+.1f}'.replace('-', '−')}</td>" for v in r["y"]) + f'<td>{r["x"]:.1f}</td></tr>' for r in rows)
     gs = list(dict.fromkeys(r.get("group", "") for r in rows)) if groups else []
@@ -541,7 +529,7 @@ def scatter(rows, x, ys, y_zero="the yardstick", groups=True, open_group=None, n
         tools += '<label class="kt-sel"><span class="vh">Kind</span><select data-kind><option value="">Every kind</option></select></label>'
     key = "".join(f'<span><i class="k-{k}"></i>{t}</span>' for t, k in _K.items())
     tb = f'<table class="kt-tb fit"><thead><tr><th scope="col">Fund</th><th scope="col">Rating</th>{"".join(f"<th scope=col>{y[0]}</th>" for y in ys)}<th scope="col">{x[0]}</th></tr></thead><tbody>{tr}</tbody></table>'
-    return (f'<div class="kt-sc" data-scatter data-xname="{esc(x[0])}" data-xunit="{esc(x[1])}" data-ynames="{esc("|".join(y[1] for y in ys))}" data-zero="{esc(y_zero)}" data-open="{esc(og)}">'
+    return (f'<div class="kt-sc" data-scatter data-xname="{esc(x[0])}" data-xunit="{esc(x[1])}" data-xends="{esc("|".join(x[2] if len(x) > 2 else ("Calmer", "Bigger swings")))}" data-ynames="{esc("|".join(y[1] for y in ys))}" data-zero="{esc(y_zero)}" data-open="{esc(og)}">'
             f'<div class="kt-sct">{tools}<output></output></div><div class="kt-scp" tabindex="0" role="application" aria-label="Chart of funds. Arrow keys move between funds, Enter opens one."></div><div class="kt-scr" aria-live="polite"></div>'
             f'<p class="kt-key">{key}</p>{f"<p class=kt-fine>{note}</p>" if note else ""}<details class="kt-more"><summary>The same funds as a table</summary><div>{tb}</div></details></div>')
 

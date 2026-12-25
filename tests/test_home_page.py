@@ -75,7 +75,7 @@ def test_the_opening_carries_no_registration_line():
 def test_one_revision_a_month():
     wf = (ROOT / ".github" / "workflows" / "monthly.yml").read_text()
     assert '"20 9 16 * *"' in wf
-    assert "16 March, we check your funds" in text_of(render()["main"])
+    assert "By 20 March, we check your funds" in text_of(render()["main"])
 
 
 @pytest.mark.skipif(not (DIST / "about" / "index.html").exists(), reason="the site is not built")

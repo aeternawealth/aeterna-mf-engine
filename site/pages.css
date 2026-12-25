@@ -3,7 +3,7 @@
    band and search box are in shell.css; build_site.py joins the two files. */
 :root{
   --paper:#EEF2EE;--surface:#FBFDFB;--ink:#10221C;--ink-2:#42544C;--ink-3:#55665E;--rule:#CBD5CE;--band:#E4EBE5;
-  --teal:#0B4A3C;--mark:#F2B321;--good:#1B6B46;--bad:#A23B2A;--t-ap:#0B4A3C;--t-a:#3A7462;--t-b:#75691A;--t-c:#9A4A22;--brass:#A87708}
+  --teal:#0B4A3C;--mark:#F2B321;--good:#1B6B46;--bad:#A23B2A;--t-ap:#0B4A3C;--t-a:#3A7462;--t-b:#56665E;--t-c:#9A4A22;--d-ap:#0B4A3C;--d-a:#4C9A83;--d-b:#8D9E95;--d-c:#C06F47;--brass:#A87708}
 *,*::before,*::after{box-sizing:border-box}
 html{overflow-x:clip;scroll-padding-top:100px;-webkit-text-size-adjust:100%}
 body{margin:0;overflow-x:clip;background:var(--paper);color:var(--ink);font:400 1.0625rem/1.55 var(--sans);-webkit-font-smoothing:antialiased;font-variant-numeric:lining-nums}
@@ -27,7 +27,7 @@ a{color:var(--teal);text-decoration-thickness:1px;text-underline-offset:.18em}@m
 .bigt{margin:0;font:540 clamp(5.5rem,13vw,11rem)/.76 var(--sans);letter-spacing:-.06em;padding-right:.08em}
 .g-ap{color:var(--t-ap)}.g-a{color:var(--t-a)}.g-b{color:var(--t-b)}.g-c{color:var(--t-c)}.g-u{color:var(--ink-3)}
 .g{font-weight:640;white-space:nowrap}.g-u.g{font-weight:400}
-.k-ap{--k:var(--t-ap)}.k-a{--k:#7FA594}.k-b{--k:#B9C6BE}.k-c{--k:#D9B9A6}
+.k-ap{--k:var(--d-ap)}.k-a{--k:var(--d-a)}.k-b{--k:var(--d-b)}.k-c{--k:var(--d-c)}
 /* the line-up */
 .lu{position:relative;margin-top:58px}
 .lu-m{display:flex;gap:clamp(1px,.35vw,5px);align-items:flex-end;height:64px}

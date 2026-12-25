@@ -1,0 +1,42 @@
+# Third-party notices
+
+## Chavanni
+
+https://github.com/shantanugoel/chavanni
+
+Adapted in `family/money.py` (the money-weighted return) and `family/lookthrough.py` (fund overlap, seeing through funds to
+companies, effective number of holdings). Each file says what was taken and what was changed.
+
+MIT License
+
+Copyright (c) 2026 Shantanu Goel
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## EFF long word list
+
+https://www.eff.org/dice
+
+`family/words.txt` is the Electronic Frontier Foundation's list of 7,776 words for passphrases, unchanged, used under the
+Creative Commons Attribution licence (CC BY 3.0 US, https://creativecommons.org/licenses/by/3.0/us/).
+
+## Monido
+
+https://github.com/stanislav-petryashov/monido (MIT). An idea only, credited in `family/history.py`: growth is worked out
+where the money added is known, and left out where it is not. No code was copied.

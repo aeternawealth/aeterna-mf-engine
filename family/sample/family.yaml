@@ -1,0 +1,59 @@
+# A second made-up family. Nobody here is real.
+family: Rao
+prepared_on: 2026-12-24
+monthly_expenses: 150000
+people:
+  - name: Meera
+    birth_year: 1974
+    statements: [meera_funds.json, meera_demat.json]
+    gains_used: 40000
+    will: no
+  - name: Arvind
+    relation: Meera’s husband
+    birth_year: 1971
+    statements: [arvind_funds.json]
+    will: yes
+    will_to: Meera
+    will_where: Blue file, in the study
+  - name: Savitri
+    relation: Arvind’s mother
+    birth_year: 1947
+    statements: [savitri_funds.json]
+    will: yes
+    will_to: Arvind
+    will_where: With Lawyer 1
+  - name: Ishaan
+    relation: Their son
+    birth_date: 2010-03-14
+    statements: [ishaan_funds.json]
+goals:
+  - name: College fees
+    when: 2028-07
+    amount: 2500000
+funds:
+  - folio_ends: "9240"
+    held_with: Meera
+    held_as: either or survivor
+cover:
+  - {who: Arvind, kind: life, name: Term policy 1, amount: 10000000, until: 2035-03-31, nominee: Meera, where: "Insurer 2, policy in the blue file"}
+  - {who: Meera and Arvind and Ishaan, kind: health, name: Health policy 1, amount: 1000000, until: 2027-08-03, where: "Insurer 3, cards in the kitchen drawer"}
+income:
+  - {who: Arvind, what: Arvind’s salary, amount: 300000, then: Stops}
+  - {who: Savitri, what: Savitri’s pension, amount: 35000, then: Stops}
+contacts:
+  - {who: Bank 1, for: Meera’s savings and deposit, phone: "00000 00001"}
+  - {who: Bank 2, for: Savitri’s account and locker, phone: "00000 00002"}
+  - {who: Insurer 2, for: Arvind’s life cover, phone: "00000 00003"}
+  - {who: Employer 1, for: Arvind’s provident fund and the insurance with it, phone: "00000 00004"}
+  - {who: Lawyer 1, for: The wills, phone: "00000 00005"}
+decisions:
+  - on: 2026-06-20
+    what: Kept Equity PMS 1.
+    why: Its fall in the spring was close to the fall of the market it invests in.
+    again: We look again in June 2027.
+corrections:
+  - on: 2026-12-24
+    what: Flexi Cap Fund 1, folio ending 7302, was missing from the June page. We traced it, and it is now counted.
+jobs:
+  - what: A duplicate of the bond for Savings policy 1, from Insurer 1
+    by: 2027-01-15

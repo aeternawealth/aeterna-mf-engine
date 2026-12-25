@@ -217,7 +217,7 @@ def advance_tax(B, urls):
         ("What does being late cost?", "1% a month on what was short: three months for each of the first three dates, one for March. If less than 90% is paid by 31 March, 1% a month runs from April until you pay."),
         ("A gain came in February. Am I late for June?", "No. Tax on a gain, a dividend or winnings is not counted for the dates before it came, if it is paid in the dates that remain, or by 31 March."),
         ("Where is it paid?", "On the income tax portal, under e-Pay Tax: choose advance tax and tax year 2026-27. Keep the receipt; its number goes in your return.")]), "What people ask us")
-    body += K.sources([("Income-tax Act, 2025: sections 403 to 408, 424 and 425", "https://www.incometaxindia.gov.in/", f"read {CHECKED}"), ("The portal’s e-Pay Tax page", "https://www.incometax.gov.in/iec/foportal/", "")],
+    body += K.sources([("Income-tax Act, 2025: sections 403 to 408, 424 and 425", "https://www.incometaxindia.gov.in/", f"read {CHECKED}"), ("The portal’s e-Pay Tax page", "https://www.incometax.gov.in/iec/foportal/", "where it is paid")],
                       [(CHECKED, "Gains, dividends and winnings are now counted from the date they came.")],
                       "The year’s tax comes from the income tax calculator. Tax already deducted comes off it; if your employer deducts, the tax on your salary alone counts as paid. What is left is set against the four dates.")
     body += K.nexts(("/income-tax/calculator/", "Which regime is lower?", "The full working, side by side."), ("/income-tax/slabs-fy-2026-27/", "What are the slabs?", "Both regimes, with the surcharge."), ("/calculators/capital-gains-tax/", "What is the tax on this gain?", "Before it is redeemed, while the date can still move."))
@@ -385,12 +385,14 @@ if FALLS not in nav.PAGES:                                 # until nav.py lists 
 def falls(B, urls):
     """Someone who has moved a large sum into funds, or is about to. After a minute: the fall in rupees, before it happens."""
     path, x, X = FALLS, EX["falls"], B._n500
-    big = [(a, l, b, d) for a, l, b, d in K.deep_falls(X, .2)]
-    mon = lambda i: f"{date(1995 + i // 12, i % 12 + 1, 1):%B %Y}"
+    Z = X[59:]                                             # from December 1999: with the falls before it the names would not fit
+    mon = lambda i: f"{date(1999 + (i + 11) // 12, (i + 11) % 12 + 1, 1):%B %Y}"
+    big = K.deep_falls(Z, .2)
+    span = lambda m: " ".join(f"{n} {w}{'s' if n > 1 else ''}" for n, w in ((m // 12, "year"), (m % 12, "month")) if n)
     body = K.opening("How much could it fall?", "Percentages are easy to agree with. Look at it in rupees first.", "tool", path)
     body += tool("falls", [K.field("c", "What you have invested", x["c"], 100000, 1000000000), K.choice("e", "Part of it in Indian shares", tuple((str(n), f"{n}%") for n in range(0, 101, 10)), x["e"])], "Ask us about this", leaves="what the rest of your money did meanwhile")
-    body += K.wide("Every fall of a fifth or more since 1995", K.figure(K.falls([v / X[0] * 10000 for v in X], [(m, str(1995 + m // 12)) for m in (180, 300)], K.words, "Nifty 500", .2, {l: str(1995 + l // 12) for _, l, _, _ in big}),
-                   "₹10,000 in India’s 500 largest companies, dividends put back. Yellow is the time below the old high.", data=K.table(["Lowest in", "Fall", "Months going down", "Months coming back"], [[mon(l), f"−{d * 100:.0f}%", str(l - a), str(b - l) if b else "not yet"] for a, l, b, d in big], num=(1, 2, 3))))
+    body += K.wide("Every fall of a fifth or more since 2000", K.figure(K.falls([v / Z[0] * 10000 for v in Z], [(m, str(2000 + m // 12)) for m in (1, 121, 241)], K.words, "Nifty 500", .2, {l: mon(l)[-4:] for _, l, _, _ in big}),
+                   "₹10,000 in India’s 500 largest companies, dividends put back. Yellow is the time below the old high.", data=K.table(["Lowest in", "Fall", "Going down took", "Coming back took"], [[mon(l), f"−{d * 100:.0f}%", span(l - a), span(b - l) if b else "not yet"] for a, l, b, d in big], num=(1, 2, 3))))
     body += K.section(K.qa([("Do we need to do anything when it falls?", "Usually less than it feels like. Money needed within three years should not have been in shares in the first place. The rest can wait, and has had to wait years."),
                             ("What if we could not sit through this?", "Then hold less in shares today, while nothing is wrong. Move the part in shares above until the figure in rupees is one you could live with for three years."),
                             ("Can it fall further?", "Yes. These are month-end figures, so the worst days were lower. A single fund, or smaller companies, can fall more than the whole market. Past performance may or may not be sustained in future and is not a guarantee of any future returns.")]), "What people ask us")

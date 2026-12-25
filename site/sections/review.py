@@ -24,8 +24,6 @@ from kit import inr
 
 HERE = Path(__file__).resolve().parent
 PAGE, SAMPLE, FAMILY = "/invest/portfolio-review/", "/invest/portfolio-review/sample/", "/invest/portfolio-review/family-page/"
-# site/nav.py and site/closings.py name the sample at /invest/sample-review/; until they are changed, links to it resolve here
-nav.PAGES["/invest/sample-review/"]["was"] = SAMPLE
 
 WA = "Hello Aeterna, please review what our family holds. It is spread over: "
 WA_SAMPLE = "Hello Aeterna, we have read the sample review and would like one for our family. It is spread over: "
@@ -359,11 +357,6 @@ def lakhs(text):
 
 def family(B, urls, made):
     html, css = made
-    # Two of its drawings need a key to be read. Here the first is plain bars, and the second gives way to the list of dates under it.
-    kinds = re.findall(r'<li style="top:[^"]*"><b>(.*?)</b><span>(.*?)</span></li>', html)
-    html = swap(html, "fp-pile", K.bars([(a, lakhs(b), b) for a, b in kinds]) if kinds else "")
-    html = re.sub(r'<ul class="fp-key".*?</ul>', "", swap(html, "fp-draw", ""), flags=re.S)
-    nav.PAGES.setdefault(FAMILY, {**nav.PAGES["/invest/sample-review/"], "name": "The family page", "line": "Everything the family owns", "was": None})
     b = K.opening("Everything the family owns, on one private page.", "Who has what, where the papers are, what comes back when, and who to call. We keep it up to date, and it opens only with the family’s own password. The Raos below are a second made-up family, not the one in the sample review.", "question", FAMILY,
                   actions=K.say("Hello Aeterna, we would like one page with everything our family owns. Here is what I remember: ", "Start our family’s page"))
     b += f'<style>{css}</style><section class="rv-family" aria-label="A sample family page"><div class="wrap">{html}</div></section>'

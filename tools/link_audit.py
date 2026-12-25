@@ -40,7 +40,8 @@ def menu_problems(red):
         m = re.search(r'<header class="site"[^>]*>(.*?)</header>', s, re.S)
         if not m:
             out.append(f"{src}: no header"); continue
-        for u in re.findall(r'href="([^"]+)"', m.group(1)):
+        own = re.search(r'<header class="hx-head"[^>]*>(.*?)</header>', s, re.S)   # the home page's own one-line header (site/home_page.py): same rule
+        for u in re.findall(r'href="([^"]+)"', m.group(1) + (own.group(1) if own else "")):
             if u.startswith("http"):
                 continue
             if "#" in u:

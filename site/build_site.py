@@ -863,17 +863,18 @@ def cap_note(f):
 HOME_TITLE = "Aeterna Wealth: mutual funds, bonds and tax for your family"
 
 
-def home_view(app_body, funds):
-    """The home page (Jan 2027, site/home_page.py): one desk for a family's investments. The research drawn from live
-    fund records (one dot per fund, with a finder), what the desk looks after, the free written review, the firm's
-    particulars and the request form. It takes the place of the app's home view; the app's other views (#ratings,
-    #compare, fund pages) stay on this page."""
+def home_view(app_body, funds, meta):
+    """The home page (Jan 2027, site/home_page.py): "Nothing you hold changes without a reason", a sample written
+    review, the year it sets out, its tax worked three ways, the five reasons, where the money is held, what was
+    measured this month (from funds.json, meta.json and outputs/latest/revision_report.md) and the firm's particulars.
+    It takes the place of the app's home view and brings its own one-line header and short footer, which show with it;
+    the app's other views (#ratings, #compare, fund pages) stay on this page under the site's header and footer."""
     import home_page as HP
-    import trust_pages as TP
-    view, bar, faq_ld, figs = HP.render(sys.modules[__name__], funds, TP.FOUNDERS)
-    print("home page:", figs)
+    rev = S.parent / "outputs" / "latest" / "revision_report.md"
+    parts = HP.render(sys.modules[__name__], funds, meta, rev.read_text(encoding="utf-8") if rev.exists() else "")
+    print("home page:", parts["figures"])
     a, b = app_body.index("<!-- HOME -->"), app_body.index("<!-- RATINGS -->")
-    return app_body[:a] + "<!-- HOME -->\n" + view + "\n" + app_body[b:], bar, faq_ld
+    return app_body[:a] + "<!-- HOME -->\n" + parts["view"] + "\n" + app_body[b:], parts
 
 
 def main():
@@ -929,12 +930,8 @@ def main():
             shutil.copy(S / icon, DIST / icon)
     if (S / "og.png").exists():
         shutil.copy(S / "og.png", DIST / "og.png")
-    import home_page as _HP
-    for g in ("rosette.svg", _HP.FOUNDER_PHOTO):   # the rosette (app.html .hero-bg); the chartered accountant's 40px picture on the home page, once there is one
-        if not g:
-            continue
-        if (S / g).exists():
-            shutil.copy(S / g, DIST / g)
+    if (S / "rosette.svg").exists():   # app.html .hero-bg
+        shutil.copy(S / "rosette.svg", DIST / "rosette.svg")
 
     # ---- urls
     used = set()
@@ -1426,8 +1423,8 @@ def main():
                                  "/mutual-funds/", body, (crumbs([("Mutual funds", "/mutual-funds/")]),)))
 
     # ---- the app (home page) with full head
-    home_desc = ("One desk for a family's investments: mutual funds, bonds and the tax on both, worked out by a chartered accountant. "
-                 f"A free written review to start. Aeterna Wealth, AMFI-registered Mutual Fund Distributor, {ORG['arn']}.")
+    home_desc = ("Aeterna Wealth looks after a family’s investments by written rules: mutual funds first; bonds, PMS and AIFs when they fit. "
+                 "Ask for a free written review.")
     site_ld = {"@context": "https://schema.org", "@type": "WebSite", "@id": SITE + "/#website", "name": "Aeterna Wealth", "alternateName": ["aeternawealth.com", ORG["name"]], "url": SITE + "/",
                "publisher": {"@id": SITE + "/#org"},
                "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": SITE + "/?q={search_term_string}"},
@@ -1436,18 +1433,26 @@ def main():
     _t_old = "home:'Aeterna Wealth: Mutual funds, rated and chosen for you'"
     assert _t_old in app_body, "app.html: the home view's title moved"
     app_body = app_body.replace(_t_old, "home:" + json.dumps(HOME_TITLE.replace(" | Aeterna Wealth", "")), 1)   # the app sets document.title per view
-    app_body, home_bar, home_faq = home_view(app_body, funds)
+    app_body, home = home_view(app_body, funds, meta)
     app_body = re.sub(r'<meta name="description"[^>]*>', '', app_body, count=1)
     app_body = re.sub(r'<meta name="claude:[^>]*>\s*', '', app_body)
     _f0, _f1 = app_body.index('<footer class="site">'), app_body.index('</footer>') + len('</footer>')
     app_body = app_body[:_f0] + footer() + app_body[_f1:]   # one footer for every page
-    _h = app_body.index('<div class="regstrip">')   # the app's font preloads and stylesheet belong in <head>, not the top of <body>
+    _h = app_body.index('<div class="regstrip">')   # the app's stylesheet belongs in <head>, not the top of <body>
     app_head, app_body = app_body[:_h], app_body[_h:]
+    import home_page as _HP
+    # the home page's own two typefaces load first; the app's (FONT_HEAD) are still declared, and load when one of its views is opened
+    _pre = "".join(f'<link rel="preload" href="/fonts/{n}.{_HP.FONT_VER}.woff2" as="font" type="font/woff2" crossorigin>' for n in ("stix-two-text-500", "libre-franklin-var"))
+    app_head = _pre + re.sub(r'<link rel="preload" href="/fonts/[^>]+>', '', app_head)
+    # before the first paint: the script is there (hx-js), and whether the address asks for one of the app's views (hx-off: the site's header, not the home page's)
+    _first = ("<script>(function(){var r=document.documentElement;r.classList.add('hx-js');if(/^#(ratings|compare|fund-|tools-)/.test(location.hash))r.classList.add('hx-off');"
+              "else{var m=document.querySelector('meta[name=\"theme-color\"]');if(m)m.content='#0b4a3c'}})();</script>")
     index = ('<!doctype html>\n<html lang="en-IN" data-theme="light"><head>'
-             + head(HOME_TITLE, home_desc, "/", (ORG_LD, site_ld, home_faq))
+             + head(HOME_TITLE, home_desc, "/", (ORG_LD, site_ld, home["faq_ld"]))
              + '<style>:root{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}[hidden]{display:none!important}img{max-width:100%}</style>'
-             + app_head + '<style>' + (S / "home" / "home.css").read_text(encoding="utf-8") + '</style></head><body class="ax-home">\n' + app_body.replace("</body>", "", 1).replace("</html>", "", 1).rstrip()
-             + "\n" + home_bar + '<script>' + (S / "home" / "home.js").read_text(encoding="utf-8") + '</script>'
+             + app_head + '<style>' + (S / "home" / "home.css").read_text(encoding="utf-8") + '</style>' + _first + '</head><body>\n'
+             + home["top"] + "\n" + app_body.replace("</body>", "", 1).replace("</html>", "", 1).rstrip()
+             + "\n" + home["bottom"] + '\n<script>' + (S / "home" / "home.js").read_text(encoding="utf-8") + '</script>'
              + '\n</body></html>\n')
     (DIST / "index.html").write_text(index, encoding="utf-8")
 
@@ -1511,9 +1516,10 @@ def main():
         + "".join(f"User-agent: {b}\nAllow: /\n" for b in ["Googlebot", "Bingbot", "GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-Web",
                                                              "PerplexityBot", "Google-Extended", "Applebot", "Applebot-Extended", "CCBot", "DuckDuckBot"])
         + f"\nSitemap: {SITE}/sitemap.xml\n")
-    about = (f"> {ORG['name']} (Aeterna Wealth) is a firm in New Delhi, India, that looks after families' investments from one desk: "
-             "mutual funds first, also bonds, with the tax on both worked out by a chartered accountant. It publishes research on portfolio "
-             f"management services (PMS). It is an AMFI-registered mutual fund distributor ({ORG['arn']}); it is not a SEBI-registered investment adviser "
+    about = (f"> {ORG['name']} (Aeterna Wealth) is a firm in New Delhi, India, that looks after what a family has invested, by written rules: "
+             "mutual funds first, and bonds, PMS and AIFs when they fit. Nothing a family holds is changed without a stated reason, and the tax on a change is worked out first. "
+             "It publishes research on portfolio management services (PMS). "
+             f"It is an AMFI-registered mutual fund distributor ({ORG['arn']}); it is not a SEBI-registered investment adviser "
              "and does not advise on individual listed shares. Website: aeternawealth.com. Its website compares every Indian equity and index mutual fund using public data from AMFI, NSE Indices and fund houses: track-record ratings, returns against "
              "total-return indices, risk, costs and holdings for every Indian equity and index mutual fund, updated every weekday. "
              "It also publishes, for each listed Indian stock, which mutual fund schemes hold it and which bought or sold it last month, "

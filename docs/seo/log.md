@@ -1,5 +1,17 @@
 # SEO log (newest first). One entry per daily run.
 
+## 2026-12-25 (home page, fourth design: on staging only, not published)
+- The home page is rebuilt on `staging` for the owner to look at: "Nothing you hold changes without a reason", a sample
+  written review, its year, its tax worked three ways, the five reasons, what was measured this month. Not on `main`.
+- Kept: the title ("Aeterna Wealth: mutual funds, bonds and tax for your family"), canonical, Open Graph, the
+  organisation and website structured data (publishingPrinciples, ARN), one printed question as FAQPage. New meta
+  description, without "chartered accountant" (owner's wording rule for this page). llms.txt's opening line follows it.
+- No new page type and no new URL. Every link on the page is a real, direct, indexable page; tools/link_audit.py now
+  also checks the home page's own one-line header (Fund records, Tax, Guides, About).
+- To watch if it is published: the home page's own footer is short (nine links). The site's full footer and menu stay
+  in the page for the app's other views but are not shown on the home view, so their links to categories and
+  calculators carry less weight from the home page than before. /mutual-funds/ and /income-tax/ are one click away.
+
 ## 2026-11-30 (home page head; phone layout)
 - Home page: the app's font preloads and stylesheet sat at the top of <body> (the head was closed before them). Title,
   description, canonical, robots and structured data were already inside <head>, so Google read them; the rest now

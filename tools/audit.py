@@ -212,7 +212,7 @@ PAGE_JS = r"""async () => {
   // P6 ragged right: a block that stops well short of the column its siblings use (left-aligned, not in a grid/flex row)
   out.short = [];
   for (const e of document.querySelectorAll('main p, main .card, main .note, main .lede, main .tablewrap, main figure, main .ss')) {
-    const par = e.parentElement; if (!par || e.closest('header,footer,nav,[hidden],.hero-top,.prose,details,.ddmenu')) continue;
+    const par = e.parentElement; if (!par || e.closest('header,footer,nav,[hidden],.hero-top,.prose,details,.ddmenu,[data-measure]')) continue;   // data-measure: a paragraph held to a reading width on purpose (the home page: 66 characters a line)
     const ps = getComputedStyle(par); if (/(flex|grid)/.test(ps.display)) continue;
     const cs = getComputedStyle(e); if (cs.display === 'inline' || cs.position === 'absolute' || cs.textAlign === 'center' || cs.marginLeft !== '0px' && cs.marginLeft === cs.marginRight) continue;
     const col = par.clientWidth - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight), b = e.getBoundingClientRect();

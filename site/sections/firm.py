@@ -123,7 +123,7 @@ def about(B, urls):
                                  ("By the 20th", "Each fund you hold is checked against the new ratings. If one needs a decision, we call. If none does, we leave you alone.", 1),
                                  ("From the 20th", f"The PMS managers’ figures come in, for {K._group(pms)} strategies.", 0)])
     year = dated("In a year", [("April to July", "Every gain of the year that has closed, worked out for whoever files your return.", 0),
-                               ("June", "The yearly review. We go through everything with you and write it down again.", 1),
+                               ("June", "The yearly review. We go through everything with you and write it down again.", 0),
                                ("June, September, December, March", "Before each advance tax date, what your investments add to it.", 0),
                                ("December", "A shorter check: what has changed, and what is worth doing before 31 March.", 0),
                                ("January to March", "Which gains to take free of tax before the year closes, and what is better left until April.", 0)])
@@ -204,7 +204,7 @@ def paid(B, urls):
     lakh_crore = f"{c['assets_crore'] / 1e5:.2f}"
     rng = lambda f, on: OF.line(f" On {on} it is between {{}} and {{}} a year.", *f) if f else ""
     body = K.opening("Fund houses pay us. You pay us no separate fee.", "You should never have to wonder how the people across the table earn a living. Here is who pays, how much, and where to check.", "question", "/how-we-are-paid/",
-                     facts=[("Who pays us", "The fund house, from the fund’s own running costs"), ("How much, on ₹10 lakh for a year", f'About {K.inr(earn)} <a href="#rupees">on average</a>'),
+                     facts=[("Who pays us", "The fund house, from the fund’s own running costs"), ("How much, on ₹10 lakh for a year", f'About {K.inr(earn)}, <a href="#rupees">an industry average</a>'),
                             ("Where you can check", '<a href="#check">Your own fund statement</a>'), ("Where your money goes", "From your bank straight to the fund house, in your name")])
     led = K.ledger([(f"Paid to {K._group(c['distributors'])} distributors in {yr}", f"₹{K._group(c['paid_crore'])} crore"), ("On the money they looked after, on average that year", f"₹{lakh_crore} lakh crore"),
                     ("So, on every ₹100, for one year", f"{c['rate'] * 100:.0f} paise", "sum"), ("On ₹10,00,000 held for the year", f"about {K.inr(earn)}", "total")])

@@ -233,7 +233,7 @@ def sip(B, urls):
                  "Ask us about this", detail=K.field("i", "Prices rise by, a year", x["i"], 0, 12, "pct", .5) + K.field("d", "Begin later by", x["d"], 0, 10, "years"), leaves="tax, exit load and fund expenses")
     body += K.section(slot("sip", "more"), "What moves it most?", "The same plan, one thing changed at a time.")
     body += K.aside("What the past did", slot("sip", "past") + PAST, "Indian shares, January 1995 to last month")
-    body += K.section(K.table(("Length", "Starting months", "Ended below the money put in", "Poorest, a year", "Middle", "Best"), spells_table(B._n500), num=(1, 2, 3, 4, 5), note="A fixed monthly amount into the Nifty 500 with dividends, before tax and any fund’s expenses. Yearly return on the money while it was in."),
+    body += K.section(K.table(("Length", "Starting months", "Ended below the money put in", "Poorest, a year", "Middle", "Best"), spells_table(B._n500), num=(1, 2, 3, 4, 5), note="Nifty 500 with dividends, before tax and fund expenses. Returns are a year."),
                       "Does a longer time help?", "It narrowed the range. It never fixed the result.")
     body += K.section(K.qa([("Why does the return stop at 13%?", "That is the most fund houses may use in a calculator like this, under their association’s rules. A plan that needs more than that is a plan that needs changing."),
                             ("What return should we put?", "One you could live with being wrong about. We use 10% for money staying in equity funds for ten years or more, and less for anything shorter."),

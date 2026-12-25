@@ -39,3 +39,8 @@ main:has(.wh-quiet) + .ask-band .go a:first-child{background:#EEF4EF;color:#1022
 .kt-s-act{padding-top:56px}
 @media (max-width:819px){.wh-kind tbody th{width:auto}.wh-two{grid-template-columns:minmax(0,1fr)}}
 .kt-ab .kt-led + p{margin-top:18px}
+
+/* a property */
+.wh-find{margin-top:26px;padding-top:16px;border-top:1px solid var(--ink);font-size:.98rem;line-height:1.5}
+.wh-two.rev{margin-bottom:44px}.wh-ways th:first-child{width:25%}.wh-ways td:last-child{width:34%}
+@media (max-width:819px){.wh-ways th:first-child,.wh-ways td:last-child{width:auto}}

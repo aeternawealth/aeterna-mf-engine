@@ -23,6 +23,9 @@ CLOSING = (
     ("/when/money-in-the-bank/", "Before you say yes to anyone, tell us where it came from.",
      "We tell you what to keep for tax, by which date, and how long the rest can wait. We do not discuss one family with another.", "Tell us what has come",
      "Hello Aeterna, ₹____ has come into my account from ____. What should I keep for tax?", None),
+    ("/when/property-sold/", "Is there a date for the deed?",
+     "Tell us the price, the year it was purchased and the day of the deed. We write back with the tax both ways, and your own six dates.", "Send us the figures",
+     "Hello Aeterna, we are letting a property go. Price ₹____, purchased in ____ for ₹____. The deed is on ____.", None),
 )
 
 
@@ -53,6 +56,27 @@ def three_crore():
     f["dividend"] = tax(dividends=10000000)
     f["bonus"], f["bonus_tax"] = 1200000, tax(salary=4000000) - tax(salary=2800000)
     return f
+
+
+CII = {2003: 109, 2010: 167, 2026: 384}       # cost inflation index, financial year beginning April
+
+
+@lru_cache
+def flat():
+    """a flat, price 1.5 crore, deed 15 January 2027, purchased in May 2003 for 8 lakh; the owner has a salary of 20 lakh, taxed by the employer"""
+    usual, c = tax(salary=2000000), dict(price=15000000, cost=800000, spent=200000, tds=150000)
+    c["gain"] = c["price"] - c["spent"] - c["cost"]
+    extra = lambda g: tax(salary=2000000, ltcgOther=g) - usual
+    c["pay"], c["bonds"], c["part"] = extra(c["gain"]), extra(c["gain"] - 5000000), extra(c["gain"] - 10000000)
+    c["march"] = c["pay"] - c["tds"]
+    c["late"] = engine(f"T.txAdvance({c['march']},[0,0,0,0,0],{{gains:[0,0,0,{c['march']},0]}}).interest")
+    c["rates"] = [rates(c["price"] - c["spent"], cost, y) for y, cost in ((2003, 800000), (2010, 5000000))]
+    return c
+
+
+def rates(net, cost, year):
+    """the two ways of s.197(3), before surcharge and cess: (year, cost, tax at 12.5% of the plain gain, tax at 20% after indexing the cost)"""
+    return year, cost, round((net - cost) * .125), round((net - cost * CII[2026] / CII[year]) * .2)
 
 
 @lru_cache
@@ -230,8 +254,63 @@ def money(B, urls):
     K.put(B, urls, p, "A large sum in the bank: what to do first, tax and a safe place", "₹3 crore has come in. What kind of money it is, whose it is, the tax due on 15 March 2027 worked out, where it can wait safely, and only then where it goes.", body)
 
 
+# ================================================================ a property
+# Who opens it: an owner with a purchaser found, or the deed just done. The worry: how much goes in tax, and which date is missed first.
+# After a minute they know the tax is on the gain, the three ways to handle it, and that 15 March comes before every other date.
+WA_PROPERTY = "Hello Aeterna, we are letting a property go. Price ₹____, purchased in ____ for ₹____. The deed is on ____."
+
+
+def prop(B, urls):
+    p, f, R = "/when/property-sold/", flat(), K.inr
+    (y1, c1, a1, b1), (y2, c2, a2, b2) = f["rates"]
+    steps = [
+        dict(when="15 January 2027", title="The deed", now=True, body=f"<p>The purchaser keeps back 1% for tax and pays you the rest: {R(f['tds'])} on ₹1.5 crore. It must show against your PAN. This applies from a price of ₹50 lakh, or a registered value of ₹50 lakh.</p>"),
+        dict(when="15 March 2027", title="Advance tax", body=f"<p>If you will pay the tax, this is the day: {R(f['march'])}, after the 1%. If you will use bonds or a house, decide before this date and pay on what is left.</p>"),
+        dict(when="15 July 2027", title="Bonds, six months from the deed", body="<p>Up to ₹50 lakh of the gain, in bonds of NHAI, REC or another issuer the government has named. The money is locked for five years.</p>"),
+        dict(when="31 July 2027", title="Your return", body="<p>If the money is for a house you have not found yet, whatever is unspent goes into a capital gains account at a bank by this date, before you file. Leave it in your savings account and the relief is lost.</p>"),
+        dict(when="15 January 2029", title="Another house, purchased", body="<p>Two years from the deed. One purchased up to a year before the deed counts too.</p>"),
+        dict(when="15 January 2030", title="Or built", body="<p>Three years from the deed for a house you construct. What is still in the account that day is taxed.</p>")]
+    find = "<div class=wh-find><p><b>Papers to find now</b></p><p>The deed by which it became yours, bills for work done on it, the broker’s bill, the registered value of the area, and the PAN of every owner.</p></div>"
+    ways = K.table(["What the owner does", "Gain still taxed", "Tax on it", "What it asks of him"], [
+        ("Pays the tax", R(f["gain"]), R(f["pay"]), "Nothing. The money is free from that day."),
+        ("Puts ₹50 lakh in the bonds", R(f["gain"] - 5000000), R(f["bonds"]), "₹50 lakh locked for five years. A loan against the bonds brings the tax back."),
+        ("Purchases a house for ₹1 crore", R(f["gain"] - 10000000), R(f["part"]), "Kept for three years, or the relief is taken back."),
+        (f"Purchases a house for {K.words(f['gain'])} or more", "₹0", "₹0", "The same three years, and most of the money is in property again.")], num=(1, 2), cls="wh-ways")
+    led = K.ledger([("Price", R(f["price"]), ""), ("Broker and legal cost of the sale", R(f["spent"]), "less"), ("What it cost in 2003", R(f["cost"]), "less"), ("Gain", R(f["gain"]), "total")])
+    low = lambda a, b: (R(a) + (" (lower)" if a < b else ""), R(b) + (" (lower)" if b < a else ""))
+    two = K.table(["Purchased", "12.5% of the plain gain", "20% after raising the cost for inflation"], [
+        (f"In {y1}, for {K.words(c1)}", *low(a1, b1)), (f"In {y2}, for {K.words(c2)}", *low(a2, b2))], num=(1, 2),
+        note="Same price, same costs, before surcharge and cess. The price index was 109 in 2003-04 and 167 in 2010-11, and is 384 this year. Only for residents, on property acquired before 23 July 2024. For everyone else it is 12.5%.")
+    body = (
+        K.opening("A flat is being sold. How much of it do you keep?", "Most of it. The tax is on the gain, not on the price, and bonds or another house can bring it down. The date to watch is 15 March, long before the ones people talk about.",
+                  "answer", p, actions=K.say(WA_PROPERTY, "Tell us about the property"), meta="Property held for more than 24 months. If you held it for less, the gain is taxed at your slab rate and there is no relief for bonds or a house.")
+        + K.spine(steps, "Six dates, starting with the deed", "Here the deed is on 15 January 2027. Yours moves the later dates with it.", rail=find, name="The dates")
+        + K.section('<div class="wh-two rev"><div>' + led + "</div><div><p>A flat in Dwarka, purchased in 2003. Its owner earns a salary of ₹20 lakh, and his employer takes care of the tax on that.</p><p>Four things he can do with the gain are below. The tax shown is what the flat adds to his year, with surcharge and cess.</p></div></div>" + ways, "₹1.5 crore, worked four ways", "He need not choose only one. Bonds and a house can be used together.", "worked", "goes")
+        + K.consequence("Nobody reminds you of 15 March.", f"Miss it, pay in July with the return, and the interest on this flat is {R(f['late'])}.",
+                        "<p>Gains after 15 December are due with the last instalment of advance tax. Pay in full by then, or at the latest by 31 March, and the earlier instalments are forgiven. After that, interest runs on all of them.</p>", "Income-tax Act, 2025, sections 408, 424 and 425. Worked for the owner who pays the tax.")
+        + K.aside("Two ways to work out the tax. You pay the lower", two, "An old purchase is not always better off with the inflation route. The size of the rise decides.")
+        + K.pair(("Before the deed", ["Compare the price with the registered value. If that value is more than 110% of your price, you are taxed on it, whatever you were paid.", "Take the money through the bank, before or on the day of the agreement, so that the agreement’s date can count.", "If the flat has two real owners, each has a gain, a return and a ₹50 lakh limit for bonds.", "If the owner lives abroad, the purchaser has to keep back far more than 1%. Tell us before the deed."]),
+                 ("After it", ["Keep the gain apart from the rest of the money, in its own deposit.", "Money that will become a house within two years stays out of shares and equity funds. The date is fixed; the market is not.", "Check that the 1% has reached your tax account before you file.", "If you use bonds, do it in the first five months. The last week is when forms go wrong."]),
+                 "Easy to get right, costly to forget")
+        + K.aside("If it was land or a shop", "<p>The house rule changes. For anything other than a house, the law looks at the whole price and asks how much of <em>that</em> went into a home.</p>"
+                  "<p>A plot goes for ₹45 lakh, with a gain of ₹40 lakh. The family puts ₹36 lakh into a house. That is 80% of the price, so 80% of the gain is free of tax, and ₹8 lakh is taxed. Had it been a house, ₹36 lakh would have covered ₹36 lakh of gain, and only ₹4 lakh would be taxed.</p>"
+                  "<p>You lose this one if you already own more than one other house on that day.</p>" + tax_foot(), "A smaller case, and a different sum.")
+        + K.section(K.qa([("What we do", "We work out the tax both ways, with your dates, and prepare the capital gains sheet for whoever files your return. We tell you what each part of the money can do until its date, and look after what is left to invest."),
+                          ("What others do", "A lawyer for the deed. Your bank for the capital gains account. The bond issuer, directly or through your bank or broker, for the tax-saving bonds. Bond rates change, so ask on the day.")]), "Who does what")
+        + K.sources((("Income-tax Act, 2025: sections 72, 78, 82, 85, 86, 197 and 393", "https://www.incometaxindia.gov.in/", READ),
+                     ("Finance Act, 2026: return dates, section 66", "https://www.incometaxindia.gov.in/", READ),
+                     ("Cost inflation index for 2026-27: 384 (CBDT notification 85/2026)", "https://taxguru.in/income-tax/cost-inflation-index-fy-2026-27-notified-384-cbdt-notification-85-2026.html", f"a copy, {READ}")),
+                    method="The tax is the owner’s whole tax for the year with the gain, less his tax without it, from the engine behind our calculators. For the 2003 flat the 12.5% way is the lower one in every row.")
+        + B.trust_box("/income-tax/")
+        + K.nexts(("/calculators/property-sale/", "Letting a property go", "Your price, your year of purchase, your dates."),
+                  ("/learn/gain-on-a-house/", "A house has been sold. What of the gain?", "When paying the tax is the better choice."),
+                  ("/when/money-in-the-bank/", "Where the money waits", "What is insured, what is not, and what to ask who calls.")))
+    K.put(B, urls, p, "Property sale: the tax, the dates, and what you keep", "A ₹1.5 crore flat worked four ways: pay the tax, use bonds, or purchase another house. Six dates that start with the deed, and the one most families miss.", body)
+
+
 def build(b, urls):
     global B
     B = b
     died(b, urls)
     money(b, urls)
+    prop(b, urls)

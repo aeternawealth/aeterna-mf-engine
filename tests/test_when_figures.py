@@ -40,6 +40,22 @@ def test_three_crore():
     assert f["bonus_tax"] == round(1200000 * .3 * 1.04)
 
 
+@node
+def test_flat():
+    f = W.flat()
+    assert f["gain"] == 14000000 and f["tds"] == f["price"] // 100
+    # salary 20 lakh less 75,000: 20+40+60+65 thousand = 1,85,000. Total above 1 crore: surcharge 15% on salary tax too
+    usual, extra = 185000 * 1.04, lambda g: (185000 + g * .125) * 1.15 * 1.04 - 185000 * 1.04
+    assert abs(f["pay"] - extra(14000000)) <= 1 and abs(f["bonds"] - extra(9000000)) <= 1
+    assert abs(f["part"] - ((185000 + 500000) * 1.10 * 1.04 - usual)) <= 1    # total 59.25 lakh: surcharge 10%
+    a, b = f["rates"]
+    assert a[2:] == (1750000, round((14800000 - 800000 * 384 / 109) * .2)) and a[2] < a[3]
+    assert b[2:] == (1225000, round((14800000 - 5000000 * 384 / 167) * .2)) and b[3] < b[2]
+    # the 12.5% way stays the lower one after 50 lakh of bonds, whichever gain the relief is taken from
+    assert 9000000 * .125 < (14800000 - 800000 * 384 / 109 - 5000000) * .2
+    assert 9000000 * .125 < 9000000 * .2
+
+
 def test_death_page_keeps_its_rules():
     t = page("someone-has-died")
     assert "Nothing has to be decided this week." in t and "<mark" not in t

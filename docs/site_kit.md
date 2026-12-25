@@ -78,9 +78,12 @@ K.on_path("/calculators/property-sale/", "/when/property-sold/", 2)   # that pag
 ## Drawings
 
 Put the body in `K.figure(body, caption, label=, data=K.table(...))`. The caption says what it shows. Each is drawn separately for a phone.
-Bodies: `bars`, `lines` (named at their ends), `range_band` (what happened, in place of a promise; `low=True` in calculators),
-`falls` (one line for the whole period, each big fall filled yellow with its depth; `deep_falls` finds them), `flows` (money out and in, year by year), `year_line` (dates, with today).
-`strip` with `find_box` is a kind's line-up; `scatter` is every fund on one chart, and carries its own table.
+Bodies: `bars`, `lines` (named at their ends), `range_band` (three named lines: worse, typical, better, in place of a promise; `low=True` in calculators),
+`falls` (one line for the whole period, each big fall filled yellow with its depth; `deep_falls` finds them), `flows` (what you pay in and get back,
+two columns a year), `year_line` (dates in order, today between them, the next one filled).
+`strip` with `find_box` is all the funds of a kind as one bar in four parts, and "21st of 37" when a fund is found: the heading over it is about our ratings.
+`scatter` is every fund on one chart, and carries its own table: call the axes in words ("ahead of its index, points a year").
+Rating colours come from `pages.css` (`--d-ap` to `--d-c` for shapes, `--t-ap` to `--t-c` for letters). Never set your own.
 
 **A drawing must be understood in three seconds, by someone who has never seen it.** Use a form people already read: one line graph, plain bars, a table.
 Mark the point on it in yellow, with the words beside it. No invented shapes, no picture that needs a legend or an explanation, no many small charts where one
@@ -110,5 +113,5 @@ Four inputs, a `low` drawing and a ledger of four or five lines fit one screen a
 
 ## Before you say it is done
 
-Build without `KIT` or `NAV`, then `python3 -m pytest -q tests`, `tools/link_audit.py`, `tools/seo_guard.py`, `tools/layout_check.py`, and look at 390, 768, 1200 and 1440 pixels.
+Build without `KIT` or `NAV`, then `python3 -m pytest -q tests`, `tools/link_audit.py`, `tools/seo_guard.py`, `tools/layout_check.py`, and ask someone else to run the `design-review` skill on it.
 "Sold", "sale" and "selling" are for a property, a business or an employer's shares; investors purchase and redeem. `tests/test_home_page.py` checks it.

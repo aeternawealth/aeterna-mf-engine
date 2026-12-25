@@ -1,0 +1,261 @@
+{
+ "file_type": "CAMS",
+ "cas_type": "DETAILED",
+ "statement_period": {
+  "from": "01-Jan-1990",
+  "to": "31-Dec-2026"
+ },
+ "investor_info": {
+  "name": "Ishaan Rao",
+  "email": "",
+  "address": "",
+  "mobile": ""
+ },
+ "parse_warnings": [],
+ "folios": [
+  {
+   "folio": "50000112468",
+   "amc": "",
+   "PAN": null,
+   "schemes": [
+    {
+     "scheme": "Hybrid Fund 1",
+     "advisor": null,
+     "rta_code": "S7",
+     "rta": "SAMPLE",
+     "type": null,
+     "isin": null,
+     "amfi": null,
+     "nominees": [],
+     "open": 0,
+     "close": 2500.002,
+     "close_calculated": 2500.002,
+     "valuation": {
+      "date": "2026-12-31",
+      "nav": 99.99992,
+      "cost": 192000.0,
+      "value": 250000
+     },
+     "transactions": [
+      {
+       "date": "2023-06-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 114.57,
+       "nav": 69.8262,
+       "balance": 114.57,
+       "type": "PURCHASE_SIP"
+      },
+      {
+       "date": "2023-07-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 113.624,
+       "nav": 70.4074,
+       "balance": 228.194,
+       "type": "PURCHASE_SIP"
+      },
+      {
+       "date": "2023-08-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 112.656,
+       "nav": 71.013,
+       "balance": 340.85,
+       "type": "PURCHASE_SIP"
+      },
+      {
+       "date": "2023-09-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 111.695,
+       "nav": 71.6238,
+       "balance": 452.545,
+       "type": "PURCHASE_SIP"
+      },
+      {
+       "date": "2023-10-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 110.773,
+       "nav": 72.2199,
+       "balance": 563.318,
+       "type": "PURCHASE_SIP"
+      },
+      {
+       "date": "2023-11-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 109.828,
+       "nav": 72.8411,
+       "balance": 673.146,
+       "type": "PURCHASE_SIP"
+      },
+      {
+       "date": "2023-12-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 108.922,
+       "nav": 73.4473,
+       "balance": 782.068,
+       "type": "PURCHASE_SIP"
+      },
+      {
+       "date": "2024-01-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 107.993,
+       "nav": 74.079,
+       "balance": 890.061,
+       "type": "PURCHASE_SIP"
+      },
+      {
+       "date": "2024-02-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 107.072,
+       "nav": 74.7162,
+       "balance": 997.133,
+       "type": "PURCHASE_SIP"
+      },
+      {
+       "date": "2024-03-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 106.217,
+       "nav": 75.3173,
+       "balance": 1103.35,
+       "type": "PURCHASE_SIP"
+      },
+      {
+       "date": "2024-04-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 105.312,
+       "nav": 75.9651,
+       "balance": 1208.662,
+       "type": "PURCHASE_SIP"
+      },
+      {
+       "date": "2024-05-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 104.442,
+       "nav": 76.5973,
+       "balance": 1313.104,
+       "type": "PURCHASE_SIP"
+      },
+      {
+       "date": "2024-06-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 103.552,
+       "nav": 77.2562,
+       "balance": 1416.656,
+       "type": "PURCHASE_SIP"
+      },
+      {
+       "date": "2024-07-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 102.697,
+       "nav": 77.8992,
+       "balance": 1519.353,
+       "type": "PURCHASE_SIP"
+      },
+      {
+       "date": "2024-08-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 101.821,
+       "nav": 78.5692,
+       "balance": 1621.174,
+       "type": "PURCHASE_SIP"
+      },
+      {
+       "date": "2024-09-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 100.953,
+       "nav": 79.245,
+       "balance": 1722.127,
+       "type": "PURCHASE_SIP"
+      },
+      {
+       "date": "2024-10-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 100.119,
+       "nav": 79.9046,
+       "balance": 1822.246,
+       "type": "PURCHASE_SIP"
+      },
+      {
+       "date": "2024-11-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 99.266,
+       "nav": 80.5918,
+       "balance": 1921.512,
+       "type": "PURCHASE_SIP"
+      },
+      {
+       "date": "2024-12-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 98.446,
+       "nav": 81.2626,
+       "balance": 2019.958,
+       "type": "PURCHASE_SIP"
+      },
+      {
+       "date": "2025-01-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 97.607,
+       "nav": 81.9616,
+       "balance": 2117.565,
+       "type": "PURCHASE_SIP"
+      },
+      {
+       "date": "2025-02-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 96.774,
+       "nav": 82.6665,
+       "balance": 2214.339,
+       "type": "PURCHASE_SIP"
+      },
+      {
+       "date": "2025-03-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 96.029,
+       "nav": 83.3085,
+       "balance": 2310.368,
+       "type": "PURCHASE_SIP"
+      },
+      {
+       "date": "2025-04-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 95.21,
+       "nav": 84.0251,
+       "balance": 2405.578,
+       "type": "PURCHASE_SIP"
+      },
+      {
+       "date": "2025-05-10",
+       "description": "Purchase",
+       "amount": 8000,
+       "units": 94.424,
+       "nav": 84.7244,
+       "balance": 2500.002,
+       "type": "PURCHASE_SIP"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

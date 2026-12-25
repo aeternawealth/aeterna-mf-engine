@@ -1,0 +1,30 @@
+# A made-up family. Nobody here is real.
+family: Rao
+prepared_on: 2027-01-04
+monthly_expenses: 150000
+people:
+  - name: Meera
+    birth_year: 1974
+    statements: [meera_funds.json, meera_demat.json]
+    gains_used: 40000
+  - name: Arvind
+    relation: Meera’s husband
+    birth_year: 1971
+    statements: [arvind_funds.json]
+  - name: Savitri
+    relation: Arvind’s mother
+    birth_year: 1947
+    statements: [savitri_funds.json]
+  - name: Ishaan
+    relation: their son
+    birth_year: 2010
+    statements: [ishaan_funds.json]
+goals:
+  - name: College fees
+    when: 2028-07
+    amount: 2500000
+funds:
+  - folio_ends: "9240"
+    held_with: Meera
+  - folio_ends: "2468"
+    nominee: no

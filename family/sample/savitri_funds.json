@@ -1,0 +1,44 @@
+{
+ "file_type": "CAMS",
+ "cas_type": "SUMMARY",
+ "statement_period": {
+  "from": "01-Jan-1990",
+  "to": "31-Dec-2026"
+ },
+ "investor_info": {
+  "name": "Savitri Rao",
+  "email": "",
+  "address": "",
+  "mobile": ""
+ },
+ "parse_warnings": [],
+ "folios": [
+  {
+   "folio": "50000101773",
+   "amc": "",
+   "PAN": null,
+   "schemes": [
+    {
+     "scheme": "Balanced Advantage Fund 1",
+     "advisor": null,
+     "rta_code": "S8",
+     "rta": "SAMPLE",
+     "type": null,
+     "isin": null,
+     "amfi": null,
+     "nominees": [],
+     "open": 0,
+     "close": 5500.0,
+     "close_calculated": 5500.0,
+     "valuation": {
+      "date": "2026-12-31",
+      "nav": 100.0,
+      "cost": 380000.0,
+      "value": 550000
+     },
+     "transactions": []
+    }
+   ]
+  }
+ ]
+}

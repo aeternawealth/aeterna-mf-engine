@@ -8,6 +8,8 @@ Flags, per page and width:
   ragged-left  a heading, paragraph or card whose left edge is off the column its siblings share
   clipped      a heading, button, label or link whose text is cut off
   cramped      a table cell squeezed under 44px wide on desktop
+  cell-display a table cell that is no longer a table cell (a class with its own display), so its column has come apart;
+               rows that are deliberately restacked on a phone (the row is not a table row either) are exempt
   phone-scroll a chart or table that needs sideways scrolling on a phone (390px); section menus are exempt
 Exit code 1 if anything is flagged.
 """
@@ -19,12 +21,15 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "site" / "dist"
+sys.path.insert(0, str(ROOT / "site"))
 
 
 def pages():
     out = ["/", "/mutual-funds/", "/mutual-funds/small-cap/", "/mutual-funds/liquid/", "/mutual-funds/arbitrage/", "/mutual-funds/sectoral-thematic/", "/calculators/", "/calculators/sip/", "/calculators/goal/",
            "/calculators/swp/", "/calculators/capital-gains-tax/", "/income-tax/", "/income-tax/calculator/", "/income-tax/advance-tax-calculator/", "/income-tax/slabs-fy-2026-27/", "/income-tax/deductions/", "/learn/",
            "/invest/", "/invest/portfolio-review/", "/invest/bonds/", "/about/", "/method/", "/contact/", "/disclosures/", "/privacy/", "/terms/", "/grievances/", "/editorial-policy/", "/pms/", "/aif/"]
+    import nav                                       # every hand-made page in the registry, as it is built
+    out += [p for p in nav.PAGES if not p.endswith("-pms/")] + ["/kit/"]
     for g in ("mutual-funds/small-cap/*/index.html", "mutual-funds/corporate-bond/*/index.html", "mutual-funds/aggressive-hybrid/*/index.html", "mutual-funds/multi-asset-allocation/*/index.html"):
         out += ["/" + str(p.parent.relative_to(DIST)) + "/" for p in sorted(DIST.glob(g))[:3]]
     for g in ("learn/*/index.html", "income-tax/deductions/*/index.html"):
@@ -58,6 +63,8 @@ JS = r"""async () => {
   }
   if (W < 500) for (const e of main.querySelectorAll('*')) { if (!vis(e) || e.closest('nav')) continue; const s = getComputedStyle(e); if (/(auto|scroll)/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 4 && (e.querySelector('table,svg'))) say('phone-scroll', e.querySelector('th,caption') || e, `${e.scrollWidth}px in ${e.clientWidth}px`); }
   if (W > 1000) for (const td of main.querySelectorAll('td')) { if (!vis(td) || !td.innerText.trim()) continue; const r = td.getBoundingClientRect(); if (r.width < 44 && td.innerText.trim().length > 4) say('cramped', td, `${Math.round(r.width)}px`); }
+  for (const c of document.querySelectorAll('main td, main th')) { if (!vis(c)) continue; const row = c.parentElement; if (getComputedStyle(row).display !== 'table-row') continue; const d = getComputedStyle(c).display; if (d !== 'table-cell') say('cell-display', c, `${d}, class "${c.className}"`); }
+  for (const g of document.querySelectorAll('main thead, main tbody')) { if (!vis(g)) continue; const d = getComputedStyle(g).display, t = getComputedStyle(g.closest('table')).display; if (t === 'table' && !/^table-/.test(d)) say('cell-display', g, `${g.tagName} is ${d}`); if (t !== 'table' && getComputedStyle(g.querySelector('tr') || g).display === 'table-row') say('cell-display', g, `table is ${t}`); }
   return out;
 }"""
 

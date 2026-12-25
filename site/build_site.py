@@ -2,7 +2,15 @@
 
     python3 site/build_site.py
 
-One small site (Jan 2027), every page drawn from one pattern:
+The parts (Jan 2027, second pass):
+- site/nav.py       every hand-made page once: menu, footer, search and links read it
+- site/sections/    one module per part of the site, found by itself; each may bring its own css and js
+- site/kit.py       the section shapes and shared pieces (docs/site_kit.md; KIT=1 builds a gallery at /kit/)
+- site/closings.py  the closing band of each kind of page
+A page is written with marks where the bar, the footer and links to pages not yet built go; settle() fills them in after the
+last page, so the order of building does not matter.
+
+The pages of the site as it was (site/sections/legacy.py runs them):
 - /                                     the home page                         site/home_page.py, site/home/
 - /mutual-funds/, /<category>/, /<fund>/ fund ratings, Regular plans          site/records.py
 - /pms/, /pms/<manager>/<strategy>/      PMS research                         site/pms_records.py
@@ -18,6 +26,7 @@ import csv
 import hashlib
 import html
 import json
+import os
 import re
 import shutil
 import sys
@@ -25,7 +34,9 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import closings  # noqa: E402
 import names  # noqa: E402
+import nav  # noqa: E402
 import shell as SH  # noqa: E402
 
 S = Path(__file__).resolve().parent
@@ -246,7 +257,10 @@ def crumbs_ld(items):   # breadcrumbs for search engines
 
 
 WA = "918595993600"
-CSS_VER = SEARCH_TAG = HEADER = DATA_AS_OF = ""      # set in main()
+CSS_VER = SEARCH_TAG = DATA_AS_OF = ""      # set in main()
+FUNDS, HOLD, HISTORY, CATS = [], {}, {}, []     # the ratings data a section may read, set in main()
+JS_VER = {"shell": "", "kit": ""}
+WRITTEN, SECTION, EXTRA = {}, "", {}            # address -> the section that wrote it; the section now writing; its css and js tags
 FONT_HEAD = SH.head()   # typefaces, light-only, the script flag
 
 
@@ -254,15 +268,6 @@ def wa_link(text):
     """WhatsApp click-to-chat with the message filled in (the visitor still presses send)"""
     from urllib.parse import quote
     return "https://wa.me/" + WA + "?text=" + quote(text)
-
-
-def site_header(home=False):
-    """the menu bar (site/shell.py)"""
-    return SH.header(wa_link("Hello Aeterna, we would like to talk about our family's investments."), home)
-
-
-def footer():
-    return SH.footer(ORG, SOCIAL)
 
 
 TRUST_TAX = ("/income-tax/", "/calculators/capital-gains-tax/")
@@ -285,39 +290,73 @@ def trust_box(path):
 
 
 def page(title, desc, path, body, ld=()):
-    return (f'<!doctype html>\n<html lang="en-IN"><head>{head(title, desc, path, ld)}{FONT_HEAD}<link rel="stylesheet" href="/assets/site.css?v={CSS_VER}"></head><body>'
-            f'{HEADER}<main id="main">{body}{trust_box(path)}</main>{closing(path)}{footer()}{SEARCH_TAG}{SH.JS}</body></html>\n')
+    return (f'<!doctype html>\n<html lang="en-IN"><head>{head(title, desc, path, ld)}{FONT_HEAD}<link rel="stylesheet" href="/assets/site.css?v={CSS_VER}">{EXTRA.get("css", "")}</head><body>'
+            f'<!--hdr {path}--><main id="main">{body}{trust_box(path)}</main>{closing(path)}<!--ftr-->{scripts(body)}</body></html>\n')
+
+
+def scripts(body=""):
+    """the shell's script, the kit's where the page uses the kit, the section's own, then the search box"""
+    return f'<script src="/assets/shell.js?v={JS_VER["shell"]}" defer></script>' + (f'<script src="/assets/kit.js?v={JS_VER["kit"]}" defer></script>' if 'class="kt-' in body or " kt-" in body else "") + EXTRA.get("js", "") + SEARCH_TAG
 
 
 def closing(path):
-    """One question and one action at the foot of every page: the home page's own ending, matched to what the page is about.
-    The legal pages have none."""
-    if path in NOINDEX_PATHS or path in ("/editorial-policy/", "/contact/", "/invest/portfolio-review/"):
+    """the closing band for this page (site/closings.py)"""
+    r = closings.pick(path)
+    if not r:
         return ""
-    sample = ("/invest/portfolio-review/", "What the review looks like")
-    if path.startswith("/pms/"):
-        return SH.band("Is a PMS right for this money?", "Tell us what the money is for and what you already hold. We tell you whether a PMS adds something your funds do not.",
-                       wa_link("Hello Aeterna, we would like to talk about PMS."), "Ask us", ("/pms/", "All PMS research"))
-    if path.startswith("/income-tax/") or path == "/calculators/capital-gains-tax/":
-        return SH.band("Would the dates change your tax?", "When you redeem often matters as much as what you redeem. Send us your holdings and we work out the tax, purchase by purchase.",
-                       wa_link("Hello Aeterna, we have a question about tax on our investments."), "Ask us", sample)
-    if path.startswith("/calculators/"):
-        return SH.band("A number is a start. Who looks after it?", "Tell us what the money is for and when you need it. We write your first page and look after it all year.",
-                       wa_link("Hello Aeterna, we would like to start investing."), "Talk to us", sample)
-    if path.startswith(("/mutual-funds/", "/method/")):
-        return SH.band("Which of these are in your almirah?", "Send us the statement that lists every mutual fund in your name. We review each fund against its index and its peers, and write down what to keep, what to change and when.",
-                       wa_link("Hello Aeterna, we would like a written review of our family's mutual funds."), "Ask for a review", sample)
-    return SH.band("What is in your almirah?", "A lot of things, or only a savings account. Tell us, and we put it on one page.",
-                   wa_link("Hello Aeterna, we would like to talk about our family's investments."), "Talk to us", sample)
+    _, title, line, button, msg, more = r
+    if more:
+        u, label = more if isinstance(more, tuple) else (more, None)
+        more = nav.link(u, label, missing="drop")
+    return SH.band(title, line, wa_link(msg), button, msg, more or "")
 
 
 def write(path, text):
-    p = DIST / path.lstrip("/")
-    if path.endswith("/"):
-        p = p / "index.html"
+    """a page, with its marks still in it; settle() finishes it. A new section replaces an old page; two new ones may not clash."""
+    was = WRITTEN.get(path)
+    if was and was != SECTION and was != "legacy":
+        raise SystemExit(f"{path} is written by both sections/{was}.py and sections/{SECTION}.py")
+    WRITTEN[path] = SECTION
+    p = page_file(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     text = text.replace("expense ratio –%", "expense ratio not yet published").replace("–%", "–")   # a missing value followed by a unit sign
     p.write_text(text, encoding="utf-8")
+
+
+def drop(path):
+    """takes an old page away (its address then needs a redirect)"""
+    WRITTEN.pop(path, None)
+    page_file(path).unlink(missing_ok=True)
+    try:
+        page_file(path).parent.rmdir()
+    except OSError:
+        pass
+
+
+def settle():
+    """after the last page: which pages exist is known, so the bar, the footer and every waiting link can be filled in"""
+    replaced = {}
+    for p, d in nav.PAGES.items():
+        if d["was"] and p in WRITTEN and WRITTEN.get(d["was"]) == "legacy":
+            drop(d["was"])
+            replaced[d["was"]] = p
+    nav.BUILT = {"/" if p == "/index.html" else p for p in WRITTEN}
+    foot, head_ = SH.footer(ORG, SOCIAL), {}
+    wa = wa_link("Hello Aeterna, we would like to talk about our family’s investments.")
+
+    def bar(path):
+        key = path if path in nav.PAGES or path == "/" else "/" + path.strip("/").split("/")[0] + "/?"      # fund pages of a section share one bar
+        if key not in head_:
+            head_[key] = SH.header(wa, path == "/", key)
+        return head_[key]
+    for path in WRITTEN:
+        f = page_file(path)
+        t = nav.settle(f.read_text(encoding="utf-8"))
+        t = re.sub(r"<!--hdr (\S+?)-->", lambda m: bar(m.group(1)), t).replace("<!--ftr-->", foot)
+        for a, b in replaced.items():
+            t = t.replace(f'href="{a}', f'href="{b}')
+        f.write_text(t, encoding="utf-8")
+    return replaced
 
 
 def cap_note(f):
@@ -364,6 +403,7 @@ def redirects(all_funds, moved):
     """One line per old address. Cloudflare Pages takes 2,000 plain rules and 100 with a *."""
     regular = {f["pair_key"]: f["_url"] for f in all_funds if f["_shown"]}
     out = {a: b for a, b in GONE.items()}
+    out.update({d["was"]: p for p, d in nav.PAGES.items() if d["was"] and nav.BUILT and p in nav.BUILT})
     for f in all_funds:
         if not f["_shown"] and f["category"] != "Index Fund":
             out[f["_url"]] = regular.get(f.get("pair_key"), f"/mutual-funds/{slug(f['category'])}/")
@@ -373,6 +413,12 @@ def redirects(all_funds, moved):
     for a in (S / "old_paths.txt").read_text(encoding="utf-8").split():     # guides, PMS manager pages and category extras of the earlier site
         up = "/".join(a.split("/")[:3]) + "/"
         out.setdefault(a, up if up != a and page_file(up).exists() else "/" + a.split("/")[1] + "/")
+    for a, b in out.items():                    # one hop: an old address never points at another old address
+        for _ in range(4):
+            if page_file(b).exists() or b not in out:
+                break
+            b = out[b]
+        out[a] = b
     plain = {a: b for a, b in out.items() if "*" not in a and not page_file(a).exists()}
     star = {a: b for a, b in out.items() if "*" in a}
     assert len(plain) <= 2000 and len(star) <= 100, (len(plain), len(star))
@@ -398,7 +444,7 @@ def fund_urls(funds):
 
 
 def main():
-    global DATA_AS_OF, HEADER, CSS_VER, SEARCH_TAG
+    global DATA_AS_OF, CSS_VER, SEARCH_TAG, FUNDS, HOLD, HISTORY, SECTION, EXTRA
     B = sys.modules[__name__]
     load = lambda n, d: json.loads((S / "data" / n).read_text(encoding="utf-8")) if (S / "data" / n).exists() else d
     all_funds, hold, as_of = load("funds.json", []), load("holdings.json", {}), load("meta.json", {}).get("as_of")
@@ -424,19 +470,43 @@ def main():
         if (S / n).exists():
             shutil.copy(S / n, DIST / n)
     ver = lambda t: hashlib.sha1(t.encode("utf-8")).hexdigest()[:10]      # a new address when a file changes, so no browser keeps an old copy
-    css, sj = SH.css() + (S / "pages.css").read_text(encoding="utf-8"), (S / "search_static.js").read_text(encoding="utf-8")
+    read = lambda n: (S / n).read_text(encoding="utf-8")
+    css = SH.css() + read("pages.css") + read("kit.css")
     (DIST / "assets" / "site.css").write_text(css, encoding="utf-8")
-    (DIST / "assets" / "search.js").write_text(sj, encoding="utf-8")
-    CSS_VER, SEARCH_TAG, HEADER = ver(css), f'<script src="/assets/search.js?v={ver(sj)}" defer></script>', site_header()
+    CSS_VER = ver(css)
+    for n, src in (("shell", "shell.js"), ("kit", "kit.js"), ("search", "search_static.js")):
+        t = read(src)
+        if n == "kit":      # the names of the life-event pages, for the "Part of" line
+            t = t.replace("__EVENTS__", json.dumps({p.split("/")[2]: d["name"] for p, d in nav.PAGES.items() if p.startswith("/when/") and p != "/when/"}, ensure_ascii=False))
+        (DIST / "assets" / f"{n}.js").write_text(t, encoding="utf-8")
+        JS_VER[n] = ver(t)
+    SEARCH_TAG = f'<script src="/assets/search.js?v={JS_VER["search"]}" defer></script>'
 
-    # ---- the pages
-    import calcs, company, home_page, legal, pms_records, records, tax_pages  # noqa: E401
+    # ---- the pages: every module in site/sections/
+    import home_page
+    import kit
+    import sections
     urls = [("/", "daily", "1.0")]
     rh = S.parent / "outputs" / "latest" / "rating_history.json"
-    cats = records.build(B, funds, hold, urls, as_of, json.loads(rh.read_text(encoding="utf-8")) if rh.exists() else {}, S / "data")
-    pms_records.build(B, urls)
-    company.build(B, urls, as_of, legal.texts(ORG), calcs.CALCS, calcs.JS_RT, (S / "calc.js").read_text(encoding="utf-8"))
-    tax_pages.tax_pages(B, urls)
+    FUNDS, HOLD, HISTORY = funds, hold, json.loads(rh.read_text(encoding="utf-8")) if rh.exists() else {}
+    kit.B = B
+    found = sections.find()
+    for name, mod in found:
+        closings.TABLE.extend(getattr(mod, "CLOSING", ()))
+        GONE.update(getattr(mod, "GONE", {}))
+    if os.environ.get("KIT"):
+        import kit_gallery
+        found.append(("gallery", kit_gallery))
+    for name, mod in found:
+        SECTION, EXTRA = name, {}
+        for ext, tag in (("css", '<link rel="stylesheet" href="/assets/{0}?v={1}">'), ("js", '<script src="/assets/{0}?v={1}" defer></script>')):
+            t = sections.asset(name, ext)
+            if t:
+                (DIST / "assets" / f"{name}.{ext}").write_text(t, encoding="utf-8")
+                EXTRA[ext] = tag.format(f"{name}.{ext}", ver(t))
+        mod.build(B, urls)
+    SECTION, EXTRA = "", {}
+    cats = CATS
     site_ld = {"@context": "https://schema.org", "@type": "WebSite", "@id": SITE + "/#website", "name": "Aeterna Wealth", "alternateName": ["aeternawealth.com", ORG["name"]], "url": SITE + "/",
                "publisher": {"@id": SITE + "/#org"}, "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": SITE + "/?q={search_term_string}"},
                                                                          "query-input": "required name=search_term_string"}}
@@ -444,17 +514,20 @@ def main():
     print("home page:", home["figures"])
     write("/index.html", '<!doctype html>\n<html lang="en-IN"><head>' + head(HOME_TITLE, HOME_DESC, "/", (ORG_LD, site_ld))
           + FONT_HEAD.replace('content="#EEF2EE"', 'content="#0B4A3C"', 1) + "<style>" + home["css"] + SH.css() + "</style></head><body>"
-          + site_header(home=True) + home["main"] + footer() + "<script>" + home["js"] + "</script>" + SH.JS + SEARCH_TAG + "</body></html>\n")
+          + "<!--hdr /-->" + home["main"] + "<!--ftr--><script>" + home["js"] + "</script><script>" + SH.js() + "</script>" + SEARCH_TAG + "</body></html>\n")
     write("/404.html", page("Page not found | Aeterna Wealth", "This page does not exist.", "/404.html",
-                            company.opening("That page is not here.", "It may have moved when we rebuilt this site. Try a fund’s name in the search box, or one of these.")
-                            + '<div class="wrap">' + company.links([("/mutual-funds/", "Fund ratings", "Every equity, hybrid and debt fund"), ("/invest/", "What we do", "Funds, PMS, AIFs, bonds and the tax on them"), ("/income-tax/", "Tax", "Pages and calculators"), ("/contact/", "Talk to us", "We reply within one working day")]) + "</div>"))
+                            kit.opening("That page is not here.", "It may have moved when we rebuilt this site. Type a fund’s name or a few words of your question in the search box, or start from one of these.")
+                            + kit.section(kit.rows([(p, nav.name(p), nav.PAGES[p]["line"]) for p in ("/mutual-funds/", "/invest/", "/income-tax/", "/calculators/", "/learn/", "/contact/")]))))
+    replaced = settle()
+    last = {u: (u, cf, pr) for u, cf, pr in urls}          # one line per address, the newest; none for a page that was replaced
+    urls = [last.pop(u) for u, _, _ in urls if u in last and u not in replaced]
 
-    # ---- search on the page, and the open data file
-    pages = [[t, u, d] for u, t, d in search_pages()]
-    strat = [[s["name"] + " (PMS)", f"/pms/{s['mslug']}/{s['slug']}/", s["manager"]] for s in sorted(load("pms.json", {}).get("strategies", []), key=lambda s: -(s.get("aum") or 0))
+    # ---- the search box, and the open data file
+    strat = [[s["name"], f"/pms/{s['mslug']}/{s['slug']}/", s["manager"]] for s in sorted(load("pms.json", {}).get("strategies", []), key=lambda s: -(s.get("aum") or 0))
              if page_file(f"/pms/{s['mslug']}/{s['slug']}/").exists()]
-    (DIST / "data" / "search.json").write_text(json.dumps({"f": [[f["_name"], records.cat_word(f["category"]), f.get("amc") or "", f.get("tier") or "Unrated", f["_url"], round(f.get("aum_cr") or 0)] for f in funds],
-                                                           "p": pages + strat}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (DIST / "data" / "search.json").write_text(json.dumps({"g": search_pages(urls, funds, strat), "p": strat,
+                                                           "f": [[f["_name"], records_word(f["category"]), f.get("amc") or "", f.get("tier") or "Unrated", f["_url"], round(f.get("aum_cr") or 0)] for f in funds]},
+                                                          ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     cols = ["code", "name", "amc", "category", "plan_type", "benchmark", "tier", "score", "peer_rank", "peer_count", "nav_latest", "nav_date", "ter", "aum_cr", "ret_1M", "ret_3M", "ret_YTD", "ret_6M", "ret_1Y",
             "ret_3Y", "ret_5Y", "excess_1Y", "excess_3Y", "excess_5Y", "max_drawdown_5y", "upside_capture_3y", "downside_capture_3y", "info_ratio_3y", "alpha_3y"]
     with open(DIST / "data" / "funds.csv", "w", newline="", encoding="utf-8") as fh:
@@ -468,22 +541,35 @@ def main():
     print(f"built {DIST}: {len(funds)} funds, {len(cats)} categories, {len(urls)} pages, launched={LAUNCHED}")
 
 
-def search_pages():
-    """what the search box offers besides funds: the menu's pages, the tax pages, calculators, guides and categories"""
-    import company
+def records_word(c):
     import records
-    out = [(u, t, d) for u, t, d, _ in SH.MENU]
-    out += [("/income-tax/calculator/", "Income tax calculator", "Old and new regime, side by side"), ("/income-tax/advance-tax-calculator/", "Advance tax calculator", "What to pay by each date"),
-            ("/income-tax/slabs-fy-2026-27/", "Income tax slabs", "Tax year 2026-27"), ("/income-tax/deductions/", "Deductions", "80C, 80D, HRA, home loan, NPS")]
-    out += [(f"/calculators/{i}/", n, q) for i, (q, n) in company.CALC_KEEP.items()]
-    out += [(f"/learn/{g[0]}/", g[1], "Guide") for g in company.guides()]
-    out += [("/invest/bonds/", "Bonds", "How they work, the risks and the tax"), ("/aif/", "AIFs", "Alternative investment funds"), ("/method/", "How we rate", "The rules, and how well they worked"), ("/contact/", "Contact", "Phone, WhatsApp, email, office"),
-            ("/disclosures/", "Disclosures", "The commission we earn")]
-    for c, d in records.CAT_SAY.items():
-        if page_file(f"/mutual-funds/{slug(c)}/").exists():
-            w = records.cat_word(c)
-            out.append((f"/mutual-funds/{slug(c)}/", w[0].upper() + w[1:] + " funds", d))
-    return out
+    return records.cat_word(c)
+
+
+def search_pages(urls, funds, strat):
+    """[name, address, line, words] for every page that is not a single fund or strategy: site/nav.py first, then the fund
+    categories, then any page nav.py does not name (its heading and description)"""
+    import records
+    rows = nav.search_rows()
+    have = {r[1] for r in rows} | {f["_url"] for f in funds} | {s[1] for s in strat}
+    extra = {"ELSS": "tax saver 80c lock-in", "Liquid": "park cash emergency", "Gilt": "government bonds", "Sectoral/Thematic": "sector theme pharma banking it infra", "Value / Contra": "value contra"}
+    by_url = {f"/mutual-funds/{slug(c)}/": c for c in records.CAT_SAY}
+    rows = [r[:3] + [r[3] + " funds fund " + extra.get(by_url[r[1]], "")] if r[1] in by_url else r for r in rows]
+    for r in rows:
+        if r[1] in by_url:
+            r[0] += " funds"
+    for u, _, _ in urls:
+        if u in have or u in ("/", "/404.html"):
+            continue
+        if u in by_url:
+            c, w = by_url[u], records.cat_word(by_url[u])
+            rows.append([w[0].upper() + w[1:] + " funds", u, records.CAT_SAY[c], extra.get(c, "") + " fund"])
+            continue
+        t = page_file(u).read_text(encoding="utf-8")
+        h, d = re.search(r"<h1[^>]*>(.*?)</h1>", t, re.S), re.search(r'<meta name="description" content="([^"]*)"', t)
+        if h:
+            rows.append([html.unescape(re.sub(r"<[^>]+>", "", h.group(1))).strip(), u, "", (html.unescape(d.group(1)) if d else "").lower()])
+    return rows
 
 
 def write_machine_files(urls, cats, funds, as_of, all_funds, moved):
@@ -527,7 +613,7 @@ def write_machine_files(urls, cats, funds, as_of, all_funds, moved):
                     + (" Highest scores on past record (not a recommendation): " + "; ".join(f"{f['_name']} ({f['tier']}, 3 years {pct(f.get('ret_3Y'))} a year, {spct(f.get('excess_3Y'))} against its yardstick)" for f in top) + "." if top else "")
                     + f" Page: {SITE}/mutual-funds/{slug(c)}/\n")
     full.append(cite)
-    full.append(f"## Disclosures\nMutual fund investments are subject to market risks; read all scheme-related documents carefully. {ORG['name']} earns commission from fund houses on Regular plans, included in the expense ratio; there is no separate fee.\n")
+    full.append(f"## Disclosures\nMutual Fund investments are subject to market risks, read all scheme related documents carefully. {ORG['name']} earns commission from fund houses on Regular plans, included in the expense ratio; there is no separate fee.\n")
     (DIST / "llms-full.txt").write_text("\n".join(full), encoding="utf-8")
     (DIST / "CNAME").write_text("aeternawealth.com\n")
     (DIST / f"{INDEXNOW_KEY}.txt").write_text(INDEXNOW_KEY, encoding="utf-8")

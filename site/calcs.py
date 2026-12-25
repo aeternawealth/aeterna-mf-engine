@@ -3,7 +3,7 @@ site/calc.js (tested by tests/calculators.test.mjs); site/company.py lays out th
 
 
 def fld(i, label, v, lo, hi, step):
-    return (f'<label class="field"><span>{label}</span><span class="num"><input type="range" id="{i}R" min="{lo}" max="{hi}" step="{step}" '
+    return (f'<label class="field"><span>{label}</span><span class="slide"><input type="range" id="{i}R" min="{lo}" max="{hi}" step="{step}" '
             f'value="{v}" aria-label="{label}"><input type="number" id="{i}" min="{lo}" max="{hi}" step="{step}" value="{v}" aria-label="{label}"></span></label>')
 
 
@@ -98,7 +98,7 @@ CALCS = [
      "how": "Each withdrawal comes out at the start of the month; what remains grows every month at the monthly equivalent of the yearly return. The withdrawal rises once a year by the rate you choose, to keep up with inflation.",
      "example": lambda: "<p>A ₹1 crore corpus, ₹60,000 a month rising 6% a year, at an assumed 8% a year: see the result above (the calculator opens with these numbers).</p>",
      "faq": [("What is a safe withdrawal rate in India?", "There is no single safe rate. With Indian inflation of 5–7%, withdrawing more than about 4–5% of the corpus in the first year, rising with inflation, risks running out within 25–30 years unless returns are high."),
-             ("How is SWP taxed?", "Each withdrawal is treated as a sale of units; only the gain portion is taxed, as short- or long-term capital gain depending on how long those units were held."),
+             ("How is SWP taxed?", "Each withdrawal is treated as a redemption of units; only the gain portion is taxed, as short- or long-term capital gain depending on how long those units were held."),
              ("SWP or dividend (IDCW) option?", "An SWP gives you a fixed, planned amount and is taxed only on gains; IDCW payouts are irregular and fully taxed at your slab rate.")],
      "app": "swp"},
     {"id": "capital-gains-tax", "name": "Capital gains tax calculator", "h1": "Capital gains tax calculator: mutual funds, bonds, unlisted shares",

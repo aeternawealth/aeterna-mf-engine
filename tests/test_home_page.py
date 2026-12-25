@@ -12,6 +12,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "site"))
 import home_page as HP  # noqa: E402
+import owner_facts as OF  # noqa: E402
 import shell as SH  # noqa: E402
 from rebalance.config import TAX  # noqa: E402
 
@@ -19,9 +20,13 @@ GROUPS = {"Flexi Cap": 37, "Large Cap": 30, "Mid Cap": 29, "Small Cap": 26, "Cor
 FUNDS = [{"peer_group": g, "plan_type": "Regular", "tier": "B"} for g, n in GROUPS.items() for _ in range(n)] + [{"peer_group": "Flexi Cap", "plan_type": "Direct", "tier": "B"}]
 PMS = {"n_all": 1884, "strategies": [{"group": "Equity", "peer_group": "Large and multi cap", "service": "D", "months": 60, "rank": i + 1, "tier": "B"} for i in range(147)]}
 DIST = ROOT / "site" / "dist"
-# "sold": an insurance policy sold as an investment, and shares a fund manager has sold, are the only uses allowed
+# "sold", "sale", "selling": only of a property, a business, an employer's shares, or what a fund manager or a seller of policies did.
+# Investors purchase and redeem. The word must stand within 90 characters of one of these.
+SALE = r"\b(sold|sales?|selling)\b"
+SALE_OF = (r"\b(flats?|house|home|property|properties|land|plots?|building|deed|business|company.s shares|employer|RSUs?|ESOPs?|gold|jewell?ery|agreement|insurance|polic(y|ies)|"
+           r"personal data|data is never|managers?|fund houses?|funds|stocks?|shares|bonds?|sale value|sale price)\b")
 BANNED = (r"\bbuy(s|ing)?\b|\bbought\b|No\. ?1\b|top-rated|\bsell(s|ing)?\b|consultant|\bindependent\b|\bIFA\b|wealth manage(r|ment) firm|family office|"
-          r"chartered|accountant|cheaper|\bsigned\b|\bsignature\b|index funds?\b|Harshit|Shantnu|Sangwan|co-founder|Centricity|APRN")
+          r"chartered|accountant|cheaper|\bsigned\b|\bsignature\b|index funds?\b|Harshit|Shantnu|Sangwan|co-founder|Centricity" + ("" if OF.APRN else "|APRN"))
 
 
 def render(funds=FUNDS, pms=PMS):
@@ -82,6 +87,8 @@ def test_words_on_every_page():
         s = re.sub(r"<h1.*?</h1>", "", s, flags=re.S)
         t = text_of(s[s.find("<main"):s.rfind("</footer>")])
         m = re.search(BANNED, t) or re.search(r"\bnan\b|\bundefined\b|\[object|\bNone\b|—| · ", t)
+        if not m:
+            m = next((x for x in re.finditer(SALE, t, re.I) if not re.search(SALE_OF, t[max(0, x.start() - 90):x.end() + 90], re.I)), None)
         if m:
             bad[u] = t[max(0, m.start() - 40):m.end() + 40]
     assert not bad, (len(bad), json.dumps(dict(list(bad.items())[:12]), ensure_ascii=False, indent=1))

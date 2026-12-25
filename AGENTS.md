@@ -253,5 +253,9 @@ boxes. Light only: there is no night mode. Archivo for names, headings and figur
 - **Files:** `site/build_site.py` (the frame, redirects, search, sitemap, llms), `shell.py` + `shell.css` (bar, footer, closing band),
   `pages.css` (everything else), `records.py` (funds), `pms_records.py`, `company.py` (firm pages, guides, calculators), `calcs.py`,
   `tax_*.py`, `legal.py`, `names.py`, `home/` + `home_page.py`. `old_paths.txt` lists old addresses that need a redirect.
+- **Building a page (Dec 2026):** `docs/site_kit.md` first. Pages live in `site/sections/<name>.py` and are composed from `site/kit.py`;
+  every hand-made page is registered in `site/nav.py` (menu, footer, search and breadcrumbs read it, and nothing links to a page that is
+  not in the build); closing bands in `site/closings.py`; facts only the owner can give in `site/owner_facts.py`, printed only once filled.
+  `site/sections/legacy.py` builds the pages not yet rewritten. The gallery (`KIT=1`) is never published.
 - **Words:** the firm speaks as "we" or "our team" and names no person; never "signed"; review or redeem, never sell; purchase,
   never buy; no em dashes or middle dots. `tests/test_home_page.py` checks every built page.

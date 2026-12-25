@@ -147,7 +147,7 @@ D = [
          who="Resident individuals. Not available to NRIs, HUFs or companies.",
          rules=["New regime: total income up to ₹12 lakh, rebate up to ₹60,000. Just above ₹12 lakh, marginal relief limits the tax to the income above ₹12 lakh.",
                 "In the new regime the rebate does not cover tax on capital gains taxed at special rates (equity gains under 111A and 112A) or on winnings.",
-                "Old regime: total income up to ₹5 lakh, rebate up to ₹12,500, against any tax except the 12.5% on equity funds and listed shares (112A).", "The threshold is on total income, after deductions, including capital gains."],
+                "Old regime: total income up to ₹5 lakh, rebate up to ₹12,500, against any tax except the 12.5% on equity funds and listed shares (112A).", "The threshold is on total income, after deductions, including capital gains, as the Act is worded. The tax department's return utility for 2025-26 left special-rate gains out of the ₹12 lakh test, so your final tax can be lower."],
          faq=[("Is income up to ₹12 lakh tax-free?", "In the new regime, yes, for residents, except tax on capital gains at special rates."),
               ("Is the rebate available to NRIs?", "No."),
               ("What is marginal relief?", "Someone earning slightly over ₹12 lakh would pay more tax than the extra income without it. Relief caps the tax at the amount by which income exceeds ₹12 lakh.")],

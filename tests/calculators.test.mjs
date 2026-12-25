@@ -114,6 +114,8 @@ is('XIRR needs money in and out', CALC.xirr([{ d: '2024-01-01', a: -100 }, { d: 
   is('Old-regime rebate does not cover listed shares', pay({ ltcg112A: 450000 }, 'old'), 9750);
   is('Non-resident dividends at 20%', pay({ dividends: 1000000, resident: false }), 208000);
   is('Rs 12 lakh limit lost when a gain is added', pay({ salary: 1100000, ltcg112A: 300000 }), 66950);
+  is('Relief above Rs 12 lakh counts tax on equity gains', pay({ otherIncome: 850000, ltcg112A: 375000 }), 32500);
+  is('Equity gains only: Rs 4 lakh exemption, then Rs 1.25 lakh free', pay({ ltcg112A: 525000 }), 0);
   is('Relief above Rs 12 lakh counts tax on 20% gains', pay({ otherIncome: 1190000, stcg111A: 20000 }), 10400);
   is('Senior limits need residence (80D)', pay({ otherIncome: 1500000, age: '60-79', d80self: 50000, resident: false }, 'old'), 265200);
   const adv = (paid, gains) => E.txAdvance(200000, paid, { gains }).interest;

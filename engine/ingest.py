@@ -32,6 +32,22 @@ def _session():
 
 
 # ---------------------------------------------------------------- universe
+# A growth line that is not the plan people hold today: a closed or side option of the same scheme. AMFI marks it in
+# the option column, the plan column, or only in the scheme master's line name, so all of them are read (line_text).
+CLOSED_LINE = (r"discontinued|defunct|closed|institution|\bretail\b|\beco[ -]+plan|provident|\bpf\b|\bplan [a-z]\b|-b-|premium|"
+               r"fixed period|bonus|unclaimed|segregat")
+SIDE_LINE = CLOSED_LINE + r"|idcw|dividend(?! yield)|payout|reinvest"
+NEVER_LINE = r"bonus|unclaimed|segregat|investor education|\bi\.e\.f"   # never a plan to show, even if it is the only line
+
+
+def line_text(df: pd.DataFrame) -> pd.Series:
+    """Everything AMFI says about a line: scheme name, plan, option and (once the scheme master is joined) its line name."""
+    t = df["name"] + " | " + df["plan"] + " | " + df["option"]
+    if "line_name" in df.columns:
+        t = t + " | " + df["line_name"]
+    return t.str.lower()
+
+
 def normalise_category(raw: str) -> str | None:
     low = raw.lower()
     if any(k in low for k in C.INDEX_CATEGORY_KEYS):
@@ -115,12 +131,13 @@ def fill_plan_option(df: pd.DataFrame, master_text: str) -> pd.DataFrame:
             names[int(row[1])] = row[5].strip()
     df = df.copy()
     nm = df["code"].map(names).fillna("")
+    df["line_name"] = nm
     low = nm.str.lower()
     unl = (df["plan"] == "") | (df["option"] == "")
     # only schemes with no labelled line at all: where AMFI labels some lines, the unlabelled ones are old plans
     # (Plan B, Retail, Institutional) that would otherwise replace the current plan in the universe
     all_unl = unl.groupby([df["amc"], df["name"]]).transform("all")
-    legacy = low.str.contains(r"retail|institutional|\bplan [a-c]\b|-b-|premium|segregat|bonus|closed", regex=True)
+    legacy = low.str.contains(CLOSED_LINE, regex=True)
     live = df["nav_date"] >= df["nav_date"].max() - pd.Timedelta(days=30)   # closed or merged schemes stay out
     # or: the line fills a plan (growth) that the scheme's labelled lines do not cover (e.g. ABSL Value Direct)
     mplan = low.map(lambda x: "direct" if "direct" in x else "regular")
@@ -154,7 +171,7 @@ def build_universe(navall: pd.DataFrame) -> pd.DataFrame:
     is_growth = u["option"].str.contains("growth", case=False) | (
         u["name"].str.contains("growth", case=False) & ~u["option"].str.contains("idcw|dividend", case=False))
     u = u[is_growth]
-    u = u[~u["name"].str.contains(r"\bETF\b|fund of fund|FOF|segregated|bonus|unclaimed|institutional|retail plan", case=False, regex=True)]
+    u = u[~u["name"].str.contains(r"\bETF\b|fund of fund|FOF", case=False, regex=True)]
     debt_like = u["name"].str.contains(
         r"crisil|\bibx\b|\bsdl\b|gilt|g-sec|gsec|bond|debt|t-bill|liquid|target maturity|\bpsu\b.*\b20\d\d\b|\b20[2-4]\d\b",
         case=False, regex=True)
@@ -162,19 +179,37 @@ def build_universe(navall: pd.DataFrame) -> pd.DataFrame:
     u["plan_type"] = u["plan"].str.contains("direct", case=False).map({True: "Direct", False: "Regular"})
     u["asset_class"] = u["category"].map(C.ASSET_CLASS).fillna("Equity")
     u["tax"] = u["category"].map(C.TAX_CLASS).fillna("equity")
-    # pairing key so Direct and Regular of the same scheme sit side by side
+    return _one_line_per_plan(u)
+
+
+def _one_line_per_plan(u: pd.DataFrame) -> pd.DataFrame:
+    """Adds pair_key (Direct and Regular of a scheme side by side) and keeps the line people hold today for each plan.
+    In order: a line AMFI still prices (Sundaram Banking & PSU's Regular plan was off the site behind a line that
+    stopped in 2024); not a closed or side option (UTI Liquid, Nippon India Growth Mid Cap and 22 more followed one
+    until Dec 2026); a line whose own name says Regular or Direct (Invesco India Liquid lists 'Growth' and 'Regular -
+    Growth'); then the oldest code. Direct plans (2013) were opened only for the plan then on sale, so where the Direct
+    line carries a side word, the Regular line with the same word is the live plan (Franklin India Liquid: 'Super
+    Institutional', not the closed 'Regular Plan')."""
+    u = u[~line_text(u).str.contains(NEVER_LINE, regex=True)].copy()
     base = (u["name"].str.replace(r"(?i)\b(direct|regular)\s*plan\b", "", regex=True)
             .str.replace(r"(?i)[\s-]*\bcash option\b", "", regex=True)      # ICICI Money Market's Regular plan
             .str.replace(r"(?i)\bgrowth( option| plan)?\b", "", regex=True)
             .str.replace(r"[^A-Za-z0-9&]+", " ", regex=True).str.strip().str.lower())
     u["pair_key"] = u["amc"].str.lower().str.strip() + "|" + base
-    # some schemes list two growth lines per plan (legacy + current). Keep a line AMFI still prices (a line it stopped
-    # pricing must not displace the live plan: Sundaram Banking & PSU's Regular plan was off the site behind its 2024
-    # 'Retail GROWTH' line until Dec 2026), then the oldest code
-    stale = (u["nav_date"] < u["nav_date"].max() - pd.Timedelta(days=10)) if "nav_date" in u.columns else False
-    u = (u.assign(_s=stale).sort_values(["_s", "code"])
-          .drop_duplicates(["pair_key", "plan_type"], keep="first").drop(columns=["_s"]))
-    return u.reset_index(drop=True)
+    stale = u["nav_date"] < u["nav_date"].max() - pd.Timedelta(days=10)
+    line = u["line_name"].str.lower() if "line_name" in u.columns else pd.Series("", index=u.index)
+    text = line_text(u)
+    side = text.str.contains(SIDE_LINE, regex=True)
+    words = text.str.findall(r"institution|\bretail\b").map(set)
+    direct = u["plan_type"].eq("Direct") & ~stale
+    open_word = {}
+    for k, w in zip(u["pair_key"][direct], words[direct]):
+        open_word[k] = open_word.get(k, w) & w            # every live Direct line says so
+    side = [-1 if p == "Regular" and w & open_word.get(k, set()) else int(x)
+            for p, k, w, x in zip(u["plan_type"], u["pair_key"], words, side)]
+    u = u.assign(_stale=stale, _side=side, _unnamed=[p.lower() not in t for p, t in zip(u["plan_type"], line)])
+    u = u.sort_values(["_stale", "_side", "_unnamed", "code"]).drop_duplicates(["pair_key", "plan_type"], keep="first")
+    return u.drop(columns=["_stale", "_side", "_unnamed"]).reset_index(drop=True)
 
 
 def liquid_universe(navall: pd.DataFrame, keys=None) -> pd.DataFrame:
@@ -183,9 +218,8 @@ def liquid_universe(navall: pd.DataFrame, keys=None) -> pd.DataFrame:
     u = navall[navall["raw_category"].fillna("").str.lower().str.contains("|".join(keys))
                & navall["raw_category"].fillna("").str.startswith("Open Ended")].copy()
     growth = u["option"].str.contains("growth", case=False) & ~u["option"].str.contains("idcw|dividend|bonus", case=False)
-    u = u[growth & ~u["name"].str.contains(r"\bETF\b|BeES|segregated|unclaimed|institutional|retail", case=False, regex=True)]
-    u = u.assign(plan_type=u["plan"].str.contains("direct", case=False).map({True: "Direct", False: "Regular"}))
-    return u.reset_index(drop=True)
+    u = u[growth & ~u["name"].str.contains(r"\bETF\b|BeES", case=False, regex=True)]
+    return _one_line_per_plan(u.assign(plan_type=u["plan"].str.contains("direct", case=False).map({True: "Direct", False: "Regular"})))
 
 
 def liquid_yardstick(navs: dict, liq: pd.DataFrame, as_of=None) -> dict:

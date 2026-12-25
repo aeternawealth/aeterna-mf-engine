@@ -77,12 +77,12 @@ function txBase(p,regime,cut){/* cut: rupees of income to leave out, for margina
  const t111=use(s111A)*R.r111A,t112A=use(Math.max(0,l112A-R.ltcgEx))*R.r112A,t112=use(l112)*R.r112,
   tVDA=vda*R.rVDA,tLot=lot*R.rLottery,tDiv=divNR*R.rDivNR;
  const tSpecial=t111+t112A+t112+tVDA+tLot+tDiv;
- // rebate, s.156 (residents only). s.198(7): never against tax on 112A gains
+ // rebate, s.156 (residents only). s.198(7): never taken from tax on 112A gains
  let reb=0;
- if(res){const T=tN+tSpecial-t112A;
-  if(NEW){// s.156(2), (3): never more than the tax at slab rates. Above ₹12 lakh: the tax beyond the income above ₹12 lakh
-   reb=total<=R.rebNew[0]?Math.min(tN,R.rebNew[1]):Math.min(tN,Math.max(0,T-(total-R.rebNew[0])))}
-  else if(total<=R.rebOld[0])reb=Math.min(T,R.rebOld[1])}  // s.156(1): against all other tax
+ if(res){
+  if(NEW){// s.156(2), (3): never more than the tax at slab rates. Above ₹12 lakh: all the tax, 112A included, beyond the income above ₹12 lakh
+   reb=total<=R.rebNew[0]?Math.min(tN,R.rebNew[1]):Math.min(tN,Math.max(0,tN+tSpecial-(total-R.rebNew[0])))}
+  else if(total<=R.rebOld[0])reb=Math.min(tN+tSpecial-t112A,R.rebOld[1])}  // s.156(1): against all other tax
  let tax=Math.max(0,tN+tSpecial-reb);
  return {regime,gross:sal+letRent+biz+oth+special,salInc,hp,gtiNormal,ded,D,normal,special,total,tN,tSpecial,t111,t112A,t112,tVDA,tLot,tDiv,div,reb,tax,hra,std,cg:s111A+l112A+l112};
 }

@@ -216,7 +216,7 @@ html:not(.js) .paper + .paper{margin-top:32px}
  .short{margin-top:22px}
 }
 :root{--desk:#0B4A3C;--desk2:#0F5747;--slip:#FBFDFB;--slip-ink:#10221C;--on:#F1F6F2;--on2:#BBD2C7;--onl:#3A7363}
-.story{height:640svh;background:var(--desk);color:var(--on);position:relative;--focus:#F2B321}
+.story{height:650svh;background:var(--desk);color:var(--on);position:relative;--focus:#F2B321}
 .stage{position:sticky;top:0;height:100svh;min-height:560px;overflow:hidden}
 .cap{position:absolute;left:max(var(--gut),calc((100% - 1280px)/2 + var(--gut)));top:max(48px,9svh);width:min(36%,430px);z-index:3}
 .cap h1{font-size:clamp(2.7rem,6.1vw,5.3rem)}
@@ -249,7 +249,8 @@ html:not(.js) .paper + .paper{margin-top:32px}
 .k-cert .raw{padding:12px 20px}
 .k-mail .raw{font:500 .95rem/1.3 var(--sans);align-items:flex-end}
 .k-mail .raw::before{content:"";position:absolute;left:14px;top:14px;width:46%;height:5px;background:#B9C7BF}
-.k-slip .raw{font:400 .96rem/1.3 var(--sans);border-top:5px dotted #B9C7BF}
+.k-slip .raw{font:400 .96rem/1.3 var(--sans)}
+.k-slip .raw::before{content:"";position:absolute;left:5px;right:5px;top:3px;height:5px;background:radial-gradient(circle,#B9C7BF 2.1px,transparent 2.6px) 0 0/10px 5px round}
 .onepage{position:absolute;background:var(--slip);color:var(--slip-ink);border-radius:3px;z-index:1;opacity:0;display:flex;justify-content:space-between;align-items:flex-start;padding:20px 28px;font:600 1.16rem/1.2 var(--sans);letter-spacing:-.012em}
 .job{position:absolute;opacity:0;font:400 1rem/1.25 var(--sans);z-index:2;border-bottom:1px solid var(--onl);height:50px;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:8px}
 .job b{font-weight:600}
@@ -478,3 +479,5 @@ html:not(.js) .labels li{padding:8px 0;border-bottom:1px solid var(--onl);font:4
  .onepage b{left:45px}
 }
 .js .cap, .js .job, .js .made, .js .onepage span, .js .onepage i{will-change:opacity}
+/* a leaning last letter reaches past its box, and a phone cuts a moving layer at its box: give it room */
+.onepage .tint + .mk ~ i{padding:.25em .3em;margin:-.25em -.3em}

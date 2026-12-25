@@ -8,7 +8,9 @@
   P=S.map(function(s){var x=document.createElement("i");x.className="bx";x.innerHTML='<i class="ln"></i>';s.insertBefore(x,s.firstChild);
    return{s:s,x:x,raw:s.querySelector(".raw"),b:s.querySelector("b"),em:s.querySelector("em"),st:s.querySelector(".st")}}),
   tint=document.createElement("i"),ttl=sheet.querySelector("span"),ask=sheet.querySelector("i"),
-  made=stage.querySelector(".made"),D0=0,flat=false,T0=0,span=0,cur=-1,run=0,t1=0,
+  made=stage.querySelector(".made"),D0=0,flat=false,T0=0,span=0,cur=-1,run=0,t1=0,dir=0,y1=0,
+  // the story's own clock: three moves with a rest around each, then eight steps through the year
+  Z=[[.1,.5],[1.1,1.5],[2.1,2.5]],Y0=2.5,YS=.45,END=Y0+8*YS,MOVE=1.5,
   still=matchMedia("(prefers-reduced-motion: reduce)"),N=S.length,K=[],W,H,phone,last=-1;
  tint.className="tint";sheet.insertBefore(tint,sheet.firstChild);
  // desktop scatter: x, y as a share of the free area, then the tilt
@@ -59,20 +61,26 @@
    p.st.style.right=-(k[3].w/2-py)+"px"});
   var r0=story.getBoundingClientRect();T0=r0.top+scrollY;span=r0.height-H;
   last=-1;cur=aim();draw(cur)}
- function aim(){return span>0?Math.min(1,Math.max(0,(scrollY-T0)/span))*(3.15+8*.36):0}
+ // Where the scroll says the story should be. A move is only started by the scroll: past its first few pixels it plays
+ // to the end (or back to the start), so a scene is never left half done.
+ function aim(){
+  var t=span>0?Math.min(1,Math.max(0,(scrollY-T0)/span))*END:0;
+  for(var i=0;i<3;i++){var a=Z[i][0],b=Z[i][1],u=(t-a)/(b-a);
+   if(u>0&&u<1)return dir>0?(u<.06?t:b):dir<0?(u>.94?t:a):u<.5?a:b}
+  return t}
  function op(el,v){v=v<.02?0:+v.toFixed(3);if(el._o===v)return;if(!el._o!==!v||el._o===undefined)el.style.visibility=v?"visible":"hidden";el._o=v;el.style.opacity=v}
  function mv(el,v){if(el._t!==v){el._t=v;el.style.transform=v}}
  function ease(t){return t<0?0:t>1?1:t*t*(3-2*t)}
  function draw(t){
-  // each layout rests, then moves on
-  var q,k=0; // 0..3 with rests
-  if(t<.08)q=0;else if(t<.85)q=(t-.08)/.77;else if(t<1.25)q=1;else if(t<2)q=1+(t-1.25)/.75;else if(t<2.4)q=2;else if(t<3.15)q=2+(t-2.4)/.75;else{q=3;k=Math.min(7,Math.floor((t-3.15)/.36))}
+  var q=0,k=0,i; // 0..3 with rests
+  for(i=0;i<3;i++)q+=Math.min(1,Math.max(0,(t-Z[i][0])/(Z[i][1]-Z[i][0])));
+  if(t>=Y0)k=Math.min(7,Math.floor((t-Y0)/YS+1e-6));
   if(still.matches)q=Math.round(q);
   if(k!==bt){bt=k;beats.forEach(function(e,n){e.classList.toggle("on",n===k)});ml.forEach(function(e,n){e.classList.toggle("on",n===MO[k]);e.classList.toggle("past",n<MO[k])});
    S.forEach(function(e){var n=+e.dataset.b;e.classList.toggle("now",n===k&&k<7);e.classList.toggle("done",n<=k)});stage.classList.toggle("sit",k===4)}
   if(q===last)return;last=q;
   var a=Math.min(2,Math.floor(q)),f=q-a,i;
-  for(i=0;i<N;i++){var e=ease((f-i/N*.3)/.7),A=K[a][i],B=K[a+1][i],p=P[i],g=a+e,m=function(k){return(A[k]+(B[k]-A[k])*e).toFixed(2)},
+  for(i=0;i<N;i++){var e=ease((f-i/N*.4)/.6),A=K[a][i],B=K[a+1][i],p=P[i],g=a+e,m=function(k){return(A[k]+(B[k]-A[k])*e).toFixed(2)},
     // a paper is carried across at its own size; it becomes a row only once the writing on it has gone
     z=a?e:ease((e-.3)/.7),w=A.w+(B.w-A.w)*z,h=A.h+(B.h-A.h)*z,c=g<.38?0:g<.78?(g-.38)/.4:1,
     // on the way to the first page the words keep to the edges of the paper as it widens
@@ -88,10 +96,15 @@
   jobs.forEach(function(e){op(e,q<1?0:q<2?ease((q-1.5)*2):1-ease((q-2)*3))});
   op(made,ease((q-.7)*3));
   stage.classList.toggle("in-year",q>2.6);stage.classList.toggle("in-jobs",q>1.55&&q<2.6);stage.classList.toggle("rows",q>.6&&q<1.15||q>2.8)}
- // the papers glide to where the scroll has got to, so the steps of a mouse wheel do not show
- function step(now){run=0;if(flat)return;var to=aim(),dt=Math.min(50,now-t1||16);t1=now;
-  cur=still.matches||Math.abs(to-cur)<.0015?to:cur+(to-cur)*(1-Math.exp(-dt/70));draw(cur);if(cur!==to)run=requestAnimationFrame(step)}
- function on(){if(!run&&!flat){t1=performance.now();run=requestAnimationFrame(step)}}
+ // Each move takes MOVE seconds however fast the page is scrolled. Rests pass quickly, and it hurries only when the
+ // scroll is already more than a scene ahead.
+ function step(now){run=0;if(flat)return;
+  var to=aim(),dt=Math.min(50,Math.max(0,now-t1))/1000,gap=Math.abs(to-cur),i,v=cur>=Y0?1.3:3,m=(cur+(to>cur?.001:-.001));t1=now;
+  for(i=0;i<3;i++)if(m>Z[i][0]&&m<Z[i][1])v=(Z[i][1]-Z[i][0])/MOVE;
+  if(gap>1.4)v*=1+(gap-1.4)*2;
+  cur=still.matches||gap<=v*dt||scrollY>T0+span+H||scrollY<T0-H?to:cur+(to>cur?1:-1)*v*dt;
+  draw(cur);if(cur!==to)run=requestAnimationFrame(step)}
+ function on(){var d=scrollY-y1;if(Math.abs(d)>6){dir=d>0?1:-1;y1=scrollY}if(!run&&!flat){t1=performance.now();run=requestAnimationFrame(step)}}
  addEventListener("scroll",on,{passive:true});var rz;addEventListener("resize",function(){if(!flat&&phone&&stage.clientWidth===W&&Math.abs(stage.clientHeight-H)<2)return;clearTimeout(rz);rz=setTimeout(measure,60)});
  measure();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(measure);
 })();

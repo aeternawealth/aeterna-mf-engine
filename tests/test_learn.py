@@ -29,19 +29,36 @@ def test_figures_from_the_data():
 def test_words_that_rest_on_a_figure():
     F = L.F
     assert F["decade"]["years"]["0"] == 0                                    # "every one"
-    assert F["decade"]["mid"] == 4 and sum(p > 8 for p in F["decade"]["example"]["places"]) == 4   # "this fund had four"
+    assert F["decade"]["mid"] == 4 and sum(p > 11 for p in F["decade"]["example"]["places"]) == 4   # "this fund had four"
+    fund = next(x for x in json.loads((ROOT / "site/data/funds.json").read_text()) if x["code"] == K.EXAMPLE)
+    assert fund["tier"] != "C", "we now rate the fund drawn on /learn/when-to-sell-a-mutual-fund/ C: draw another"
     assert .22 < F["held"]["1"]["below"] < .28 and .003 < F["held"]["7"]["below"] < .006            # one in four, one in two hundred
-    assert .23 < F["pms"]["like"] < .28 and .075 < F["pms"]["own"] < .092    # one in four, one in twelve
+    assert .23 < F["pms"]["like"] < .28 and F["pms"]["own"] < .1    # three in four, at least partly their own
     assert .045 < F["elss"]["below"] < .055                                  # one in twenty
     assert F["rated"]["ap"] > F["rated"]["first"] > .5 > F["rated"]["c"]
     assert .45 < F["after_bad"]["top"] < .5                                  # "slightly under half"
-    assert 14 < F["parts"]["6"]["n"] / F["parts"]["6"]["bad"] < 16           # one start in fifteen
+    p, I, q = F["parts"], F["income"], F["loads"]["equity"]
+    assert p["6"]["n"] == 216 and 14 < p["6"]["n"] / p["6"]["bad"] < 15       # one start in fourteen
+    assert p["6"]["worst_from"] == p["12"]["worst_from"] == "2008-01" and p["6"]["worst_once"] < -.5   # the end of December 2007; more than half
+    assert I["table"]["0.07"]["2008-01"] == {"out": "2026-03"}               # "in its nineteenth year"
+    assert q["n"] == q["year"] + q["half"] + q["short"] + q["nil"] + q["two"] == 275
+    assert q["year"] / q["n"] < .5 and .08 < q["nil"] / q["n"] < .12         # "fewer than half", "one in ten"
+    assert F["loads"]["arbitrage"]["quarter"] > 30 and F["loads"]["credit"]["year"] == 9
     assert F["falls"]["year_after"] > .9                                     # "nearly doubled"
     assert .3 < 1 - F["falls"]["sip"]["low"] / F["falls"]["sip"]["paid_low"] < .35   # "a third"
     assert F["fee"]["mean_stay"] > F["fee"]["mean_move"] and F["fee"]["low_move"] > F["fee"]["low_stay"]
     v = dict(zip(F["falls"]["months"], F["falls"]["values"]))
     a, b, c = (v[f"{y + 1}-11"] / v[f"{y}-11"] - 1 for y in (2023, 2024, 2025))
     assert a > .2 and b < .06 and c < .06                                    # "a strong year, then two dull ones"
+
+
+def test_worst_start():
+    """the lump sum from the top of 2007, by hand from the drawing's own figures; and 5% a year taken from half and half, for one year"""
+    v = dict(zip(L.F["falls"]["months"], L.F["falls"]["values"]))
+    starts = {m: v[f"{int(m[:4]) + 1}{m[4:]}"] / x - 1 for m, x in v.items() if m <= "2025-11"}
+    assert min(starts, key=starts.get) == "2007-12" and abs(starts["2007-12"] - L.F["parts"]["6"]["worst_once"]) < 1e-3
+    path, peak = L.F["income"]["paths"]["2008-01"]["path"], v["2007-12"]
+    assert near(path[1], (1e7 - 5e5 / 12) * (.5 * v["2008-01"] / peak + .5 * 1.006), 300)
 
 
 def test_harvest():
@@ -65,6 +82,11 @@ def test_instalments_and_leaving():
     assert near(t["long"], (160000 + 90000 - 125000) * .13) and near(t["short"], (12850 + 1960) * .208)
     assert near(t["all"], 4190 + 16250 + 3080.48) and near(t["wait"], 35000 * .13)
     assert 90000 + 15000 + 4000 < 125000                                     # the rest fits in the next year's limit
+
+
+def test_act_by_day():
+    import datetime
+    assert "date(2027, 3, 19)" in Path(L.__file__).read_text() and datetime.date(2027, 3, 19).weekday() == 4
 
 
 def test_other_sums():
@@ -94,6 +116,7 @@ def test_old_regime():
     N = ((400000, 800000, .05), (800000, 1200000, .10), (1200000, 1600000, .15), (1600000, 2000000, .20), (2000000, 2400000, .25), (2400000, 1e12, .30))
     O = ((250000, 500000, .05), (500000, 1000000, .20), (1000000, 1e12, .30))
     assert near(o["new20"], slabs(1925000, N), 10) and near(o["old20"], slabs(1800000, O), 10)
+    assert near(o["near12"], 57500 * 1.04)                                   # 12,50,000 of salary, with 1,25,000 of gain counted
     for s in (1500000, 2000000, 2500000):
         need = o[str(s)]
         assert slabs(s - 50000 - need, O) <= slabs(s - 75000, N) + 10 < slabs(s - 50000 - need + 2000, O) + 20

@@ -5,10 +5,12 @@
 
 Frozen at END, so a printed figure cannot move under the words around it. To renew: change END, run, read every guide again.
 Sources in the repo: audit/live (month-end NAVs, ratings as they stood each month), site/data/series (debt funds),
-site/data/holdings.json (portfolios of HOLD), site/data/pms.json (APMI). Growth option, Regular plans, so after the fund's
+site/data/holdings.json (portfolios of HOLD), site/data/pms.json (APMI),
+data/fund_facts/fund_facts.json (exit loads as filed with AMFI; the counts are kept as they are when that file is absent or newer). Growth option, Regular plans, so after the fund's
 expenses and before the investor's tax and exit load. "Typical" is the middle fund's return each month, joined up."""
 import itertools
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -19,7 +21,9 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "site/data/knowhow.json"
 LIVE, SITE = ROOT / "audit/live", ROOT / "site/data"
 END, HOLD = "2026-11", "2026-11"
+LIQUID_0 = .006                              # the liquid series begins at the end of January 2008; that one month is assumed
 KINDS = ["Large Cap", "Large & Mid Cap", "Mid Cap", "Small Cap", "Flexi Cap", "Multi Cap", "Focused", "ELSS", "Value / Contra", "Dividend Yield"]
+EXAMPLE = 112098          # the fund drawn on "Your fund is behind": four years in the lower half, and rated A+ by us in December 2026
 SIDE = (100376, 106821, 110599, 111709)      # closed or side options of a scheme, not the plan people hold
 END_P = pd.Period(END, "M")
 
@@ -76,7 +80,7 @@ def decade(nav, eq):
             p = place[k] / n
             years.append(int((p > .5).sum()))
             quarter += int((p > .75).any())
-            if c == "Mid Cap" and years[-1] == 4 and eg is None:
+            if k == EXAMPLE:
                 eg = dict(kind=c, end=int(a.rank(ascending=False)[k]), of=len(a), places=[int(x) for x in place[k]], n=[int(x) for x in n], from_=[str(e) for e in ends])
     return dict(funds=len(years), years={i: years.count(i) for i in range(0, 11)}, mid=int(np.median(years)), two=sum(1 for y in years if y >= 2), quarter=quarter, example=eg)
 
@@ -142,7 +146,7 @@ def falls(nav, eq, m):
 
 # ---------------------------------------------------------------- one sum, or parts
 def parts(m, liquid):
-    T, out = m.loc["2008-01":].index, {}
+    T, out = m.loc["2007-12":].index, {}
     cur = {}
     for k in (6, 12):
         rows = []
@@ -278,16 +282,50 @@ def elss(nav, eq):
     return dict(n=len(a), funds=int((eq.cat == "ELSS").sum()), below=r((a < 0).mean()), mid=r(np.median(a)))
 
 
+DAY = {"day": 1, "month": 30.4, "year": 365, "yr": 365}
+FACTS = ROOT / "data/fund_facts/fund_facts.json"
+DEBT = ("Dynamic Term", "Corporate Bond", "Banking & PSU", "Short Term", "Money Market", "Ultra Short Term", "Ultra Short to Short Term", "Floating Rate", "Gilt", "Medium Term", "Medium to Long Term", "Long Term", "Gilt 10-Year Constant Maturity")
+
+
+def load_of(text):
+    """an exit load as filed: (highest rate in %, last day it can apply), (0, 0) for none, None when it cannot be read"""
+    t = (text or "").lower().replace("one year", "1 year").replace("one month", "1 month").replace("twelve", "12")
+    if not t.strip():
+        return None
+    if re.match(r"\W*(nil|no exit load|not applicable|na)\b", t) and not re.search(r"\d", t.split(".")[0][:200]):
+        return 0, 0
+    days = [int(n) * DAY[u] for n, u in re.findall(r"(\d+)\s*(?:\(\w+\))?\s*-?\s*(day|month|year|yr)", t)]
+    rate = [float(x) for x in re.findall(r"(\d+(?:\.\d+)?)\s*%", t) if float(x) <= 3] or [float(x) for x in re.findall(r"allotment\s*[-–]\s*(\d(?:\.\d+)?),", t)]
+    return (max(rate), round(max(days))) if rate and days else None
+
+
+def exit_loads(old=None):
+    """how many Regular-plan funds of each group charge what, for how long; ELSS has no load but a lock"""
+    d = json.loads(FACTS.read_text()) if FACTS.exists() else {}
+    if old and d.get("as_of") != old["as_of"]:
+        return old
+    kinds = {}
+    for x in json.loads((SITE / "funds.json").read_text()):
+        if x["plan_type"] == "Regular":
+            kinds.setdefault(x["category"], []).append(load_of(d["funds"].get(x["pair_key"], {}).get("exit_load")))
+    take = lambda *cs: [v for c in cs for v in kinds.get(c, []) if v]
+    e, a, c, o = take(*(k for k in KINDS if k != "ELSS")), take("Arbitrage"), take("Credit Risk"), take(*DEBT)
+    n = lambda v, f: sum(1 for x in v if f(*x))
+    return dict(as_of=d["as_of"], equity=dict(n=len(e), year=n(e, lambda r, t: r == 1 and 300 < t <= 366), half=n(e, lambda r, t: r and 100 < t <= 200), short=n(e, lambda r, t: r and t <= 100), nil=n(e, lambda r, t: not r), two=n(e, lambda r, t: t > 366)),
+                arbitrage=dict(n=len(a), some=n(a, lambda r, t: r), quarter=n(a, lambda r, t: r == .25)), credit=dict(n=len(c), year=n(c, lambda r, t: r == 1 and 300 < t <= 366)), debt=dict(n=len(o), nil=n(o, lambda r, t: not r)))
+
+
 def work():
     nav, eq = load()
     codes = regular()
     m = typical(nav)
     liquid = series("liquid", codes).pct_change(fill_method=None).median(axis=1)
-    y = {s: income(m, liquid, s, .05) for s in ("2008-02", "2009-03")}      # money put in on the last day of the month before
+    liquid[pd.Period("2008-01", "M")] = LIQUID_0
+    y = {s: income(m, liquid, s, .05) for s in ("2008-01", "2009-03")}      # money put in on the last day of the month before: the top, and the bottom
     tab = {f"{w:.2f}": {s: {k: v for k, v in income(m, liquid, s, w).items() if k != "path"} for s in y} for w in (.04, .05, .06, .07)}
     return json.loads(json.dumps(dict(end=END, open=int((eq.status == "open").sum()), closed=int((eq.status == "closed").sum()), held=held(nav), decade=decade(nav, eq), after_bad=after_bad(nav, eq), rated=rated(nav, eq),
-                falls=falls(nav, eq, m), parts=parts(m, liquid), overlap=overlap(), income=dict(paths=y, table=tab, all_equity={k: v for k, v in income(m, liquid, "2008-02", .05, 1).items() if k != "path"}),
-                fee=fee(m, liquid), debt=debt(codes), pms=pms(nav, eq), elss=elss(nav, eq))))
+                falls=falls(nav, eq, m), parts=parts(m, liquid), overlap=overlap(), income=dict(paths=y, table=tab, all_equity={k: v for k, v in income(m, liquid, "2008-01", .05, 1).items() if k != "path"}),
+                fee=fee(m, liquid), debt=debt(codes), pms=pms(nav, eq), elss=elss(nav, eq), loads=exit_loads(json.loads(OUT.read_text()).get("loads") if OUT.exists() else None))))
 
 
 def differ(a, b, at=""):

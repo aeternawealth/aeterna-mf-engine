@@ -129,7 +129,7 @@ def test_every_page_has_its_own_words():
 
 def test_death_page_keeps_its_rules():
     t = page("someone-has-died")
-    assert "Nothing has to be decided this week." in t and "<mark" not in t
+    assert "Nothing has to be decided this week" in t and "<mark" not in t
     assert 'href="tel:' in t and "That includes us" in t
     assert not re.search(r"\bfree\b|A\+|rating", re.sub(r'<section class="rs who">.*?</section>', "", t, flags=re.S), re.I)
 

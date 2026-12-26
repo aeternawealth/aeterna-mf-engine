@@ -427,7 +427,8 @@ def fund_returns(f, x):
     rows, mid = [], yard_short(f) == "the middle fund"
     arb_ = f["category"] == "Arbitrage"
     d2 = 2 if B.asset_class(f["category"]) == "Debt" or arb_ else 1
-    for k, lab in (("1Y", "1 year"), ("3Y", "3 years"), ("5Y", "5 years")):
+    young = not ok(f.get("ret_1Y"))
+    for k, lab in ((("1M", "1 month"), ("3M", "3 months"), ("6M", "6 months")) if young else (("1Y", "1 year"), ("3Y", "3 years"), ("5Y", "5 years"))):
         r, d = f.get("ret_" + k), f.get("excess_" + k)
         if ok(r):
             m = med([p.get("ret_" + k) for p in x.peers])
@@ -437,14 +438,14 @@ def fund_returns(f, x):
     yh = "Middle fund" if mid else "Index" if yard_short(f) == "its index" else "Yardstick"
     midh = [] if mid else ["Middle fund"]
     tb = K.table(["Over", "Fund", yh, "Against", *midh, "Place"], rows, num=range(1, 7), fit=True, cls="fd-ret" + ("" if mid else " six"),
-                 note=f"Returns for three and five years are a year. Regular plan, growth, to {B.dmy(f.get('nav_date') or B.DATA_AS_OF)}, after the fund’s own expenses, before your tax and any exit load.{' An index has no expenses.' if yard_short(f) == 'its index' else ''} Source: AMFI and NSE Indices. Different plans have a different expense structure. Past performance may or may not be sustained in future.")
+                 note=f"{'It is under a year old, so these are plain returns, not a year’s.' if young else 'Returns for three and five years are a year.'} Regular plan, growth, to {B.dmy(f.get('nav_date') or B.DATA_AS_OF)}, after the fund’s own expenses, before your tax and any exit load.{' An index has no expenses.' if yard_short(f) == 'its index' else ''} Source: AMFI and NSE Indices. Different plans have a different expense structure. Past performance may or may not be sustained in future.")
     fig, v, y, ends = "", x.nav, x.yard, None
     monthly_ = y is not None and (arb_ or y is not x.tri.get(f.get("benchmark")))
     if v and y:
         k = (38 if monthly_ else 37) if ok(f.get("ret_3Y"), f.get("excess_3Y")) else 61      # the drawing covers the three years its heading speaks of
         i0 = max(tail(v, k), tail(y, k))
         ms = x.months[i0:]
-        if len(ms) >= 13:
+        if len(ms) >= 3:
             a, b = [10 * z / v[i0] for z in v[i0:]], [10 * z / y[i0] for z in y[i0:]]
             if monthly_ and len(ms) == 38:
                 ends = ms[0], a[-1], b[-1]

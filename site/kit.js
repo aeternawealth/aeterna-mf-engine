@@ -86,4 +86,9 @@ all('[data-scatter]').forEach(function(el){
  box.addEventListener('keydown',function(e){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();var i=V.indexOf(cur);pick(V[Math.max(0,Math.min(V.length-1,i+(e.key==='ArrowRight'?1:-1)))])}else if(e.key==='Enter'&&cur)location.href=cur.u});
  all('.kt-seg button',el).forEach(function(b){b.addEventListener('click',function(){all('button',b.parentNode).forEach(function(x){x.setAttribute('aria-pressed',x===b)});if('group' in b.dataset){g=b.dataset.group;kinds()}else yi=+b.dataset.y;draw()})});
  if(sel)sel.addEventListener('change',function(){kind=sel.value;draw()});var w=0;kinds();draw();addEventListener('resize',function(){if(box.clientWidth!==w){w=box.clientWidth;draw()}})});
+/* ---- detail that folds on a phone. A link to something inside opens it, and so does printing */
+(function(){var f=all('.kt-fold');if(!f.length)return;var m=matchMedia('(max-width:639px)');function set(){f.forEach(function(x){x.open=!m.matches})}
+function to(id){var s=id&&d.getElementById(id);if(!s)return;var o=s.closest('.kt-fold');if(o)o.open=true;all('.kt-fold',s.closest('section')||s).slice(0,1).forEach(function(x){x.open=true})}
+set();m.addEventListener('change',set);to(location.hash.slice(1));d.addEventListener('click',function(e){var a=e.target.closest('a[href^="#"]');if(a)to(a.getAttribute('href').slice(1))});
+addEventListener('beforeprint',function(){f.forEach(function(x){x.open=true})});addEventListener('afterprint',set)})();
 })();

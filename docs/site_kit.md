@@ -69,6 +69,7 @@ K.figures([("26 of 37", "ahead of the index over three years")])  # 3 to 5 facts
 K.table(head, rows, num=(1, 2))                                 # folds on phones; fit=True keeps 3 or 4 narrow columns; row ("cells", "me"/"tot"/"sep")
 K.answers([("Putting money in", [(path, "Question?", "answer")])])   # contents with the answer at the right
 K.rows([(path, name, line)])      K.qa([(question, answer)])      K.more("Year by year", html)   # never fold a warning, a cost or a source
+K.fold("The largest: ICICI Bank, 10.2%", html)   # open on a wide screen, folded on a phone under one line that gives the finding. Never a warning, a cost, a tax rule or a source
 K.plate("₹1,25,000", "what it is", [("Who", "..."), ("Section", "new, and the 1961 number")], "24 December 2026", ("Income-tax Act, 2025", url))
 K.sources([(name, url, "read 24 December 2026")], [("24 December 2026", "First published.")], method="...")
 K.nexts(work=(path, words, reason), why=(...), then=(...))        # the last thing on the page

@@ -2,10 +2,11 @@
 
     python tools/method_results.py      writes site/method_results.json
 
-Run it again whenever the test of the equity rules is run again (audit/live/). It reads the letters the present rules would
-have given at each month-end (rated_v8.csv.gz), month-end NAVs and total-return indices, and changes nothing in the engine.
-A figure is the plain average over the categories (Regular and Direct plans counted apart, then averaged), the same way as
-site/model_backtest.json, so the two windows printed beside it are its parts. A fund that closed keeps its last standing."""
+Run it again whenever the test of the equity rules is run again (audit/live/). It reads the letters
+the present rules would have given at each month-end (rated_v8.csv.gz), month-end NAVs and total-return indices, and changes
+nothing in the engine. Regular plans only, the plans this site rates. Every rating counts once, so "of every 100 ratings" is
+exactly that; averaging the ten kinds instead would let a kind with six ratings weigh as much as one with six hundred.
+A share resting on fewer than 30 ratings is null, and the page prints a dash. A fund that closed keeps its last standing."""
 import json
 from pathlib import Path
 
@@ -15,7 +16,8 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 L = ROOT / "audit" / "live"
 LETTERS = ("A+", "A", "B", "C")
-LEFT_OUT = "Dividend Yield"        # too few funds in most months; also left out of model_backtest.json's averages
+LEFT_OUT = "Dividend Yield"        # too few funds in most months
+ENOUGH = 30                        # ratings; fewer than this and the share is not printed
 
 
 def table():
@@ -35,40 +37,33 @@ def table():
             r[tri.index > tri[b].last_valid_index()] = np.nan
             rel[c] = r
     r = pd.DataFrame(rel)
-    f = r.shift(-12) / r - 1
-    f[f.index > tri.index.max() - pd.DateOffset(months=12)] = np.nan
-    f = f.stack().rename("fwd")
-    f.index.names = ["t", "code"]
-    m = m.merge(f.reset_index(), on=["t", "code"], how="left")
-    m = m[m.fwd.notna() & (m.cat != LEFT_OUT)].copy()
-    m["ahead"] = m.fwd > 0
-    return m
+    for name, months in (("ahead", 12), ("ahead3", 36)):
+        f = r.shift(-months) / r - 1
+        f[f.index > tri.index.max() - pd.DateOffset(months=months)] = np.nan
+        f = f.stack().rename(name)
+        f.index.names = ["t", "code"]
+        m = m.merge(f.reset_index(), on=["t", "code"], how="left")
+        m[name] = (m[name] > 0).where(m[name].notna()).astype(float)
+    return m[m.ahead.notna() & (m.cat != LEFT_OUT) & (m.plan_type == "Regular")].copy()
 
 
-def share(m, by):
-    out = {}
-    for t in (*LETTERS, "all"):
-        x = m if t == "all" else m[m.tier == t]
-        out[t] = x.groupby([by, "cat", "plan_type"]).ahead.mean().groupby([by, "cat"]).mean().groupby(by).mean()
-    return pd.DataFrame(out)
+def share(m, col="ahead"):
+    """{letter: share ahead, "all": ..., "n": {letter: ratings}}; a share on fewer than ENOUGH ratings is None"""
+    g = {t: (m if t == "all" else m[m.tier == t])[col].dropna() for t in (*LETTERS, "all")}
+    return {**{t: round(float(x.mean()), 4) if len(x) >= ENOUGH else None for t, x in g.items()}, "n": {t: len(x) for t, x in g.items()}}
 
 
 def main():
     m = table()
-    m["y"] = m.t.dt.year
-    m["w"] = np.where((m.t >= "2018-06-01") & (m.t <= "2020-02-29"), "pre", np.where(m.t >= "2020-04-01", "post", "x"))
-    n = m[m.tier == "A+"].groupby("y").code.nunique()
-    y, w = share(m, "y"), share(m, "w")
-    d = {"from": f"{m.t.min():%Y-%m}", "to": f"{m.t.max():%Y-%m}", "funds": int(m.code.nunique()), "categories": int(m.cat.nunique()),
-         "years": {str(k): {**{c: round(float(v), 4) for c, v in r.items() if v == v}, "n_aplus": int(n.get(k, 0))} for k, r in y.iterrows()},
-         "windows": {k: {c: round(float(v), 4) for c, v in w.loc[k].items()} for k in ("pre", "post")}}
-    bt = json.loads((ROOT / "site" / "model_backtest.json").read_text(encoding="utf-8"))["categories"]
-    for k in ("pre", "post"):          # the two sources must agree, or one of them is out of date
-        for t in LETTERS:
-            a = float(np.mean([c[k]["tiers"][t] for c in bt.values() if t in c.get(k, {}).get("tiers", {})]))
-            assert abs(a - d["windows"][k][t]) < .012, (k, t, a, d["windows"][k][t])
+    w = {"pre": m[(m.t >= "2018-06-01") & (m.t <= "2020-02-29")], "post": m[m.t >= "2020-04-01"]}
+    d = {"plans": "Regular", "from": f"{m.t.min():%Y-%m}", "to": f"{m.t.max():%Y-%m}", "funds": int(m.code.nunique()),
+         "years": {str(y): share(x) for y, x in m.groupby(m.t.dt.year)},
+         "windows": {k: share(x) for k, x in w.items()}, "windows_3y": {k: share(x, "ahead3") for k, x in w.items()},
+         "kinds": {c: {k: share(x[x.cat == c]) for k, x in w.items()} for c in sorted(m.cat.unique())}}
     (ROOT / "site" / "method_results.json").write_text(json.dumps(d, indent=1), encoding="utf-8")
-    print(json.dumps(d, indent=1))
+    for k in ("years", "windows", "windows_3y", "kinds"):
+        for a, b in d[k].items():
+            print(k, a, b)
 
 
 if __name__ == "__main__":

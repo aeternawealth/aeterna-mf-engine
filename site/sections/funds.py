@@ -13,6 +13,9 @@ import closings
 import kit as K
 import names
 
+from datetime import date
+
+from . import _exit_load as LOAD
 from . import _fund_data as D
 from . import _fund_kinds as W
 
@@ -288,7 +291,8 @@ def fund_why(f, x):
         say = "For multi cap funds we place every fund three times, on three separate questions, and average the places."
         head, rows = ["The question", "Place in its group"], [(a, ord_of(p)) for a, p in led["rows"]] + [((f"Score {f['score']:.1f} of 100", me), "tot")]
     else:
-        hi, lo = max(led["rows"], key=lambda r: (r[2] - 50) * r[3]), min(led["rows"], key=lambda r: (r[2] - 50) * r[3])
+        said = [r for r in led["rows"] if "expense" not in (r[0] + r[1]).lower()]      # the table shows the expense ratio; the sentence never judges it
+        hi, lo = max(said, key=lambda r: (r[2] - 50) * r[3]), min(said, key=lambda r: (r[2] - 50) * r[3])
         say = (f"What lifts it most is {hi[1]}." if hi[2] > 50 else "") + (f" What holds it back most is {lo[1]}." if lo[2] < 50 else "")
         pt = led["adds"]
         rows = [(r[0], f"{r[2]:.0f} of 100", *((f"{r[2] * r[3] / 100:.1f}", f"{r[3]:.1f}".rstrip("0").rstrip(".")) if pt else ())) for r in led["rows"]]
@@ -299,6 +303,7 @@ def fund_why(f, x):
     notes = [] if held(f) else [FLAG[z.strip()] for z in str(f.get("flags") or "").split(",") if z.strip() in FLAG]
     if notes:
         end = f'<p class="fd-p">Also on its record: {" ".join(z[0].lower() + z[1:] if i == 0 else z for i, z in enumerate(notes))} That did not change the letter.</p>' + end
+    tb = K.fold(f"The points, input by input: {f['score']:.0f} of 100" if ok(f.get("score")) else "The points, input by input", tb)
     return K.section(tb + end, f"Why {'an' if t[0] == 'A' else 'a'} {t}?", say.strip() or "Each line compares it only with funds of its own kind.", "why", "plain", "fd-why")
 
 
@@ -359,7 +364,7 @@ def fund_returns(f, x):
         if len(ms) >= 13:
             a, b = [10 * z / v[i0] for z in v[i0:]], [10 * z / y[i0] for z in y[i0:]]
             nm2 = "Middle fund" if mid or arb_ else "Yardstick" if f.get("bench_label") else B.iname(f["benchmark"]) if len(B.iname(f["benchmark"])) < 17 else "Its index"
-            fig = K.figure(room(K.lines([("This fund", a, "main"), (nm2, b, "quiet")], axis(ms), lambda z: f"{z:.{d2}f}")),
+            fig = K.figure(K.lines([("This fund", a, "main"), (nm2, b, "quiet")], axis(ms), lambda z: f"{z:.{d2}f}"),
                            f"₹10 lakh put in at the end of {D.mname(ms[0], True)}, in lakh of rupees: {lakh(a[-1], d2)} in this fund, {lakh(b[-1], d2)} in {'the middle fund of its kind' if arb_ else e(yard(f))}.")
     fy, by = yearly(v, x.months) if v else {}, yearly(x.yard, x.months) if x.yard else {}
     ys, yy = [k for k in sorted(fy) if k in by][-6:], not mid and not arb_
@@ -375,11 +380,6 @@ def fund_returns(f, x):
                f'After tax, for someone in the 30% slab who held for over a year, this fund kept {pts(z)} a year {"more" if z > 0 else "less"}.</p>')
     q = "Has it done better than others of its kind?" if mid else f"Has it beaten {yard_short(f)}?"
     return K.wide(q, fig + tb + arb + burst + yr, "There is no single index for these funds, so each is measured against the middle one." if mid else f"Measured against {e(yard(f))}.", "returns")
-
-
-def room(svg):
-    """more paper above the drawing: when two lines end close together near the top, the upper name is pushed over the edge"""
-    return re.sub(r'viewBox="0 0 (\d+) (\d+)"', lambda m: f'viewBox="0 -24 {m[1]} {int(m[2]) + 24}"', svg)
 
 
 def fall_line(v, months, least, name, unit=1.0):
@@ -441,7 +441,7 @@ def fund_falls(f, x):
             say = f" In the same months {y} {'fell ' + pc(abs(q), 0) if q < 0 else 'rose ' + pc(q, 0)}."
         cap = f"₹10 lakh since {D.mname(ms[0], True)}. Yellow is the time below an old high, in every fall of {least * 100:.0f}% or more. The deepest, {pc(d, 0)}, ended in {D.mname(ms[lo], True)}.{say}"
         fig = '<div class="fd-gap">' + K.figure(svg, cap, data=K.table(["Lowest in", "Fall", "Months down", "Months back"], [(D.mname(ms[l_], True), pc(d_, 0), str(l_ - a_), str(b_ - l_) if b_ else "not yet") for a_, l_, b_, d_ in big[::-1]], num=(1, 2, 3), fit=True)) + '<p class="kt-fine">From month-end prices, so falls inside a month were deeper.</p></div>'
-    return K.section((K.figures(fg) if fg else "") + fig + tb, "What was it like when markets fell?", "", "falls") if fg or fig else ""
+    return K.section((K.fold(f"{fg[0][0]}: {fg[0][1].split('. ')[0]}", K.figures(fg)) if fg else "") + fig + tb, "What was it like when markets fell?", "", "falls") if fg or fig else ""
 
 
 def fund_owns(f, x):
@@ -464,7 +464,8 @@ def fund_owns(f, x):
     big = max(t[2] for t in hold[:10]) or 1
     li = "".join(f'<li><span>{e(names.clean_name(re.sub(r"(?i)^ *(eq|equity) *[-:] *", "", str(t[1]))))}</span><i style="--w:{t[2] / big:.3f}"></i><b>{t[2]:.1f}%</b></li>' for t in hold[:10])
     mo = str(f.get("holdings_month") or "")[:7]
-    return K.section(f'<div class="fd-own"><p class="fd-lead">{" ".join(bits)}</p><div><h3 class="fd-h">The ten largest</h3><ol class="fd-ho">{li}</ol></div></div>', "What does it own?", f"Its portfolio at the end of {D.mname(mo, True)}." if mo else "", "owns")
+    first = f'{e(names.clean_name(re.sub(r"(?i)^ *(eq|equity) *[-:] *", "", str(hold[0][1]))))}, {hold[0][2]:.1f}%'
+    return K.section(f'<div class="fd-own"><p class="fd-lead">{" ".join(bits)}</p><div>{K.fold(f"The largest: {first}", f'<h3 class="fd-h">The ten largest</h3><ol class="fd-ho">{li}</ol>')}</div></div>', "What does it own?", f"Its portfolio at the end of {D.mname(mo, True)}." if mo else "", "owns")
 
 
 def fund_history(f, x):
@@ -484,7 +485,7 @@ def fund_history(f, x):
     head = ["Month", "Letter", "Place", "What moved"]
     tb = K.table(head, mv[:3], cls="fd-mv") if mv else ""
     fold = K.more(f"The {len(mv) - 3} change{'s' if len(mv) != 4 else ''} before that", K.table(head, mv[3:], cls="fd-mv")) if len(mv) > 3 else ""
-    return K.section(f'<p class="fd-lead">{lead}</p>{tb}{fold}<p class="kt-fine">Our first published letters are of November 2026. The months before are worked out with today’s rules, using only what was known then.</p>', "How has its letter moved?", "", "history")
+    return K.section(f'<p class="fd-lead">{lead}</p>{K.fold(f"{len(mv)} change{'s' if len(mv) != 1 else ''} of letter, and what moved", tb + fold) if mv else ""}<p class="kt-fine">Our first published letters are of November 2026. The months before are worked out with today’s rules, using only what was known then.</p>', "How has its letter moved?", "", "history")
 
 
 def tax_table(cls, c):
@@ -507,9 +508,22 @@ def tax_table(cls, c):
     return K.table(["When", "The tax", "On a gain of ₹2 lakh"], rows, num=(2,), cls="fd-tax", note=f"With 4% cess, before any surcharge. {note}")
 
 
-def before(cls, c):
+def exit_load(f):
+    """the fund's own exit load where AMFI holds the filing, with its date; else what one is and where to find it"""
+    x = LOAD.of(f, date.fromisoformat(str(B.DATA_AS_OF)[:10]))
+    if not x:
+        return "<b>The exit load.</b> A charge some funds make for leaving early. We do not hold it for this fund. The scheme document on the fund house’s website gives the percentage and the days."
+    say, raw, day, old = x
+    end = f" As {e(house(f))} filed it with AMFI on {B.dmy(day)}." + (" That is over a year ago, so check it with the fund house." if old else "")
+    if not say:
+        return f"<b>The exit load.</b> “{e(raw)}”{end}"
+    no = say.startswith("This fund")
+    return f"<b>The exit load.</b> {say}{end}" + ("" if no else " Units purchased earlier keep the load of their own day." + K.more("The fund house’s own words", f"<p>{e(raw)}</p>"))
+
+
+def before(cls, c, f):
     p = ["<b>The lock-in.</b> Three years from each purchase, so a monthly plan comes free one instalment at a time."] if c == "ELSS" else []
-    p += ["<b>The exit load.</b> A charge some funds make for leaving early. We do not hold it for each fund, so it is not on this page. The scheme document on the fund house’s website gives the percentage and the days.",
+    p += [exit_load(f),
           "<b>The date of each purchase.</b> A monthly plan is many purchases. Each has its own date for tax and for exit load.",
           "<b>What else you hold.</b> " + ("Whether another of your funds owns the same shares, and what this one was meant to do." if B.asset_class(c) == "Equity" else "What this money is for, and whether something else already does that job.")]
     return K.pair(("The tax, by how long you held", tax_table(cls, c)), ("What to check first", p), "Before you change anything", "", "before")
@@ -522,7 +536,7 @@ def fund_page(f, x):
     p1, p2 = 100 - RESULT["windows"]["post"]["A+"] * 100, 100 - RESULT["windows"]["pre"]["A+"] * 100
     cannot = ["When you purchased it, what the tax would be, and what else you hold. Those decide more than the letter does.",
               "Whether it is a good fund. It is too early to say, and a strong first year is not a record." if not rated else
-              "What it will do next. The letter describes the record up to the day it was checked." + (f" In our own test of the equity rules, between {round(p1, -1):.0f} and {round(p2, -1):.0f} in 100 funds rated A+ were behind their index a year later." if fam == "Equity" else " The rules for this kind of fund have not been tested month by month on past years."),
+              "What it will do next. The letter describes the record up to the day it was checked." + (f" In our own test of the equity rules, {p1:.0f} of every 100 A+ ratings from 2020 to 2025 were behind their index a year later, and {p2:.0f} from 2018 to 2020." if fam == "Equity" else " The rules for this kind of fund have not been tested month by month on past years."),
               "Who runs it, and whether that has changed. We do not track fund managers. The fund house’s monthly factsheet names them."]
     if fam == "Equity" and not x.hold:
         cannot.append(f"What it owns. We could not read a portfolio for this fund this month. {e(house(f))} publishes it on its own website every month.")
@@ -540,9 +554,9 @@ def fund_page(f, x):
     near = x.peers[max(0, min(i - 3, n - 7)):][:7] if i is not None else x.peers[:6]
     nb = '<ul class="nl fd-nl">' + "".join(f'<li{" class=me" if p is f else ""}>' + (f"<b>{e(split_name(p['_name'])[0])}</b>" if p is f else f'<a href="{p["_url"]}">{e(split_name(p["_name"])[0])}</a>') + tier_mark(p["tier"]) + "</li>" for p in near) + f'</ul><p class="fd-all"><a href="/mutual-funds/{B.slug(c)}/" class="fd-all">All {e(kind_word(c))} funds</a></p>'
     head = "The funds on either side of it" if i is not None and n > 7 else "Its group, by score"
-    also = K.section(f'<div class="fd-end"><div><h3>{head}</h3>{nb}</div><div><h3>The plain facts</h3>{dl}</div></div>' if near else dl, "Its neighbours, and the facts" if near else "The plain facts", "", "facts")
+    also = K.section(f'<div class="fd-end"><div>{K.fold(head, f"<h3>{head}</h3>{nb}")}</div><div><h3>The plain facts</h3>{dl}</div></div>' if near else dl, "Its neighbours, and the facts" if near else "The plain facts", "", "facts")
     owns = fund_owns(f, x)
-    body = fund_opening(f, x) + (fund_why(f, x) + fund_statement(f, x) if rated else "") + fund_returns(f, x) + owns + fund_falls(f, x) + fund_history(f, x) + before(f.get("tax"), c) + limits + also + K.nexts(WORK, METHOD, REVIEW)
+    body = fund_opening(f, x) + (fund_why(f, x) + fund_statement(f, x) if rated else "") + fund_returns(f, x) + owns + fund_falls(f, x) + fund_history(f, x) + before(f.get("tax"), c, f) + limits + also + K.nexts(WORK, METHOD, REVIEW)
     n3 = f" {pc(f['ret_3Y'])} a year over 3 years, {against(f['excess_3Y'], yard_short(f), '')}." if ok(f.get("ret_3Y"), f.get("excess_3Y")) else ""
     desc = f"Rated {f['tier']}, {B._ord(f['peer_rank'])} of {n} {group_word(f)}.{n3} Why, how it fell, and what to check." if rated else f"{short} is not rated yet. Why, what it has done so far, and the facts."
     row = (path, "Do you hold this fund?", "What this page means for you depends on when you purchased it, the tax, and what else you hold. Send us the statement and we read all of it together.", "Ask us about it",
@@ -649,12 +663,13 @@ def weights_ledger(c):
 
 def tested(c):
     """what the test found for this kind, both windows; equity only"""
-    b = TEST["categories"].get(c)
+    b = RESULT["kinds"].get(c)
     if not b:
         return ""
-    row = lambda k, lab: (lab, *(f"{b[k]['tiers'][t] * 100:.0f}" if t in b[k]["tiers"] else "–" for t in RATED), f"{b[k]['all_1y'] * 100:.0f}")
-    return K.table(["Rated between", "A+", "A", "B", "C", "All"], [row("pre", "June 2018 and February 2020"), row("post", "April 2020 and October 2025")], caption="Of every 100 ratings of this kind, how many were ahead of the index a year later", num=(1, 2, 3, 4, 5), fit=True, cls="fd-test",
-                   note="The rules were applied to past months using only what was known then. They were chosen after seeing this history, so expect less of the future than the table shows.")
+    row = lambda k, lab: (lab, *("–" if b[k][t] is None else f"{b[k][t] * 100:.0f}" for t in (*RATED, "all")))
+    few = " A dash means fewer than 30 ratings, too few to say." if any(b[k][t] is None for k in ("pre", "post") for t in RATED) else ""
+    return K.table(["Rated between", "A+", "A", "B", "C", "All"], [row("pre", "June 2018 and February 2020"), row("post", "April 2020 and November 2025")], caption="Of every 100 ratings of this kind, how many were ahead of the index a year later", num=(1, 2, 3, 4, 5), fit=True, cls="fd-test",
+                   note=f"Regular plans.{few} The rules were applied to past months using only what was known then. They were chosen after seeing this history, so expect less of the future than the table shows.")
 
 
 def category_page(c, fs, groups, x):
@@ -703,7 +718,7 @@ def category_page(c, fs, groups, x):
     s_list = K.section(find + lst + (f'<p class="kt-fine">Regular plans, growth. Returns are a year, after each fund’s expenses, to {B.dmy(B.DATA_AS_OF)}. “Against” is points a year over three years, compared with {e(yard(f0)) if single else "the index for the theme"}. Deepest fall is over five years, or three where the fund is younger. Source: AMFI and NSE Indices. Different plans have a different expense structure. Past performance may or may not be sustained in future.{mid_note}</p>' if R else ""),
                        f"All {len(R)} rated funds" if len(R) > 2 else "The funds", intro, "funds")
     ap = apart(R, c) if single else ""
-    s_ap = K.section(ap, "What separates the letters", "The middle A or A+ fund beside the middle C fund. Where the two columns are close, that is not what decided it.", "apart") if ap else ""
+    s_ap = K.section(K.fold("The two funds, side by side", ap), "What separates the letters", "The middle A or A+ fund beside the middle C fund. Where the two columns are close, that is not what decided it.", "apart") if ap else ""
     s_fall = ""
     if not debt and c != "Arbitrage" and single and x.mid and (got := fall_line(x.mid, x.months, .10 if fam == "Equity" else .05, "Typical fund")):
         svg, big, ms, least = got
@@ -722,7 +737,7 @@ def category_page(c, fs, groups, x):
                                "How bad were the bad days?", "", "falls")
     tb = tested(c)
     untested = '<p class="fd-p">These rules have not been tested month by month on past years, as the equity rules have. We began publishing letters for this kind in November 2026, and will show here how they did.</p>' if fam != "Equity" else '<p class="fd-p">There are too few of these funds in most past months to test the letters on them alone.</p>'
-    s_rule = K.section(f'<div class="fd-rule"><div>{weights_ledger(c)}</div><div>{tb or untested}</div></div>', "How we score this kind",
+    s_rule = K.section(f'<div class="fd-rule"><div>{K.fold("What the score is made of", weights_ledger(c))}</div><div>{tb or untested}</div></div>', "How we score this kind",
                        "Each fund earns points by its place among the others. " + ("Its expense ratio is not one of the inputs, because every return here is already after it." if fam == "Equity" else "Its expense ratio is one of the inputs."), "score") if R else ""
     s_lim = K.aside("What the letter cannot tell you", '<ul class="kt-pts"><li>When you purchased the fund, what the tax would be, and what else you hold.</li>'
                     f"<li>What happens next. A letter describes the record up to {B.dmy(x.day)}.</li><li>Whether this kind of fund is right for the money. A fund can lead its kind and still be the wrong kind for a date you cannot move.</li></ul>", id="limits")
@@ -744,8 +759,11 @@ def hub(cats, by, shorts, x):
             '<span>Type your fund’s name</span></button><noscript><p>Open the kind of fund below. Yours is in its list.</p></noscript>')
     top = K.opening("Is the fund you hold doing its job?", "Type its name. You see how it stands now, how it has done over the years, and why, in figures you can check.", "question", "/mutual-funds/", actions=find,
                     facts=[("Funds we measure", f"{len(allf):,}"), ("With a long enough record to rate", str(len(R))), ("Equity funds ahead of their index over three years", f"{ahead_n} of {len(eq)}"), ("Letters last checked", B.dmy(x.day))])
-    kinds = K.section(K.answers([(h, [(f"/mutual-funds/{B.slug(c)}/", cap1(kind_word(c)), shorts.get(c) or f"{len(by[c])} fund{'s' if len(by[c]) != 1 else ''}") for c in cats if B.asset_class(c) == k])
-                                 for k, h in (("Equity", "Shares, for money you can leave for years"), ("Hybrid", "A mix: shares with bonds or gold, or shares that are hedged"), ("Debt", "Lending, for money with a date on it"))]),
+    def said(k):
+        L, m = [f for f in R if B.asset_class(f["category"]) == k and f["category"] != "Arbitrage" and ok(f.get("excess_3Y"))], sum(B.asset_class(c) == k for c in cats)
+        return f"{m} kinds, by return over three years" if k == "Debt" else f"{m} kinds. {'Arbitrage aside, ' if k == 'Hybrid' else ''}{sum(f['excess_3Y'] > 0 for f in L)} of {len(L)} funds are ahead of their {'index' if k == 'Equity' else 'yardstick'}"
+    kinds = K.section(K.answers([(h, [(f"/mutual-funds/{B.slug(c)}/", cap1(kind_word(c)), shorts.get(c) or f"{len(by[c])} fund{'s' if len(by[c]) != 1 else ''}") for c in cats if B.asset_class(c) == k],
+                                  said(k)) for k, h in (("Equity", "Shares, for money you can leave for years"), ("Hybrid", "A mix: shares with bonds or gold, or shares that are hedged"), ("Debt", "Lending, for money with a date on it"))]),
                       "Or open its kind", "Beside each, how it did over three years. Bonds have no single index, so there it is the lowest and the highest return.", "kinds", "plain", "fd-kinds")
     rows, G3 = [], {"Equity": "Shares", "Hybrid": "A mix", "Debt": "Lending"}
     for f in R:
@@ -753,7 +771,7 @@ def hub(cats, by, shorts, x):
             rows.append(dict(name=split_name(f["_name"])[0], url=f["_url"], tier=f["tier"], group=G3[B.asset_class(f["category"])], kind=cap1(kind_word(f["category"])), x=abs(f["max_drawdown_3y"]) * 100,
                              y=tuple(f[k] * 100 if ok(f.get(k)) else None for k in ("excess_3Y", "excess_1Y", "excess_5Y"))))
     rows.sort(key=lambda r: (list(G3.values()).index(r["group"]), r["kind"], r["name"].lower()))
-    chart = K.wide("Every rated fund, on one chart", K.scatter(rows, ("Deepest fall in three years", "%"), [("3 years", "ahead of its yardstick, points a year"), ("1 year", "ahead of its yardstick, points"), ("5 years", "ahead of its yardstick, points a year")], "level with its yardstick",
+    chart = K.wide("Every rated fund, on one chart", K.scatter(rows, ("Deepest fall in three years", "%"), [("3 years", "ahead of its yardstick, points a year"), ("1 year", "ahead of its yardstick, points"), ("5 years", "ahead of its yardstick, points a year")], "its yardstick",
                                                                note=f"{len(rows)} funds, after expenses, to {B.dmy(B.DATA_AS_OF)}. Each is measured against its own yardstick: its index, a mix of the Nifty 50 and bond funds, or the middle fund of its kind. An open ring lies beyond the edge of the chart. Funds that closed are missing, which flatters the picture. Past performance may or may not be sustained in future."),
                    "Each dot is a fund. Above the line, it beat its yardstick. Further right, it fell deeper on the way.", "chart")
     T = RESULT["windows"]
@@ -761,11 +779,11 @@ def hub(cats, by, shorts, x):
                                 [(f"{tier_mark(t)}<small>{w}</small>", str(n[t]), f"{T['post'][t] * 100:.0f}", f"{T['pre'][t] * 100:.0f}") for t, w in
                                  (("A+", "Among the leaders of its kind on what we measure"), ("A", "Ahead of most of its kind"), ("B", "In the middle, or held there for a reason its page gives"), ("C", "Behind most of its kind on what we measure"))]
                                 + [(("Any letter", str(len(R)), f"{T['post']['all'] * 100:.0f}", f"{T['pre']['all'] * 100:.0f}"), "tot")], num=(1, 2, 3), fit=True, cls="fd-let",
-                                note="The last two columns are our own test, on equity funds: of every 100 ratings in those years, how many were ahead of their index a year later. In the earlier years the letters below A+ hardly told funds apart. The hybrid and debt rules have no such test yet. <a href=\"/method/#results\">Every year of the test</a>"),
+                                note="The last two columns are our own test, on Regular plans of equity funds: of every 100 ratings in those years, how many were ahead of their index a year later. In the earlier years the letters below A+ hardly told funds apart. The hybrid and debt rules have no such test yet. <a href=\"/method/#results\">Every year of the test</a>"),
                         "What the letters mean", "A fund is compared only with funds of its own kind, by the same rules for every fund house.", "letters")
     sp = [(kind_word(c), g) for c in W.READ if c in by and (g := gap([f for f in by[c] if f.get("tier") in RATED]))]
     sp.sort(key=lambda r: r[1]["lo"] - r[1]["hi"])
-    gaps = K.wide("The strongest and the weakest, in rupees", K.bars([(cap1(e(w)), g["hi"] - g["lo"], diff_words(g)) for w, g in sp], 0) + '<p class="kt-fine">₹10 lakh for three years, rated funds only, after the funds’ expenses, before your tax and any exit load. No one could have known the order three years ago.</p>',
+    gaps = K.wide("The strongest and the weakest, in rupees", K.fold(f"All {len(sp)}, from {e(sp[0][0])} at {diff_words(sp[0][1])} to {e(sp[-1][0])} at {diff_words(sp[-1][1])}", K.bars([(cap1(e(w)), g["hi"] - g["lo"], diff_words(g)) for w, g in sp], 0)) + '<p class="kt-fine">₹10 lakh for three years, rated funds only, after the funds’ expenses, before your tax and any exit load. No one could have known the order three years ago.</p>',
                   f"How far apart ₹10 lakh ended after three years, inside one kind. Among {e(sp[0][0])} funds the strongest made {lakh(sp[0][1]['hi'])} of it and the weakest {lakh(sp[0][1]['lo'])}.", "gap") if sp else ""
     ch, month = x.changes, ""
     if ch:
@@ -776,7 +794,7 @@ def hub(cats, by, shorts, x):
         into, out = [r for r in ch["rows"] if r[2] == "A+"], [r for r in ch["rows"] if r[1] == "A+"]
         rest = sorted([r for r in ch["rows"] if "A+" not in r[1:]], key=lambda r: (cats.index(r[0]["category"]), rk[r[2]], r[0]["_name"].lower()))
         fold = K.more(f"The other {len(rest)} changes", '<table class="lt fd-lt"><thead><tr><th scope="col">Fund</th><th scope="col" class="t ph">Kind</th><th scope="col">Was</th><th scope="col">Now</th></tr></thead><tbody>' + "".join(f'<tr><th scope="row"><a href="{f["_url"]}">{e(split_name(f["_name"])[0])}</a></th><td class="t ph">{cap1(e(kind_word(f["category"])))}</td><td>{a}</td><td>{tier_mark(b)}</td></tr>' for f, a, b in rest) + "</tbody></table>")
-        month = (K.pair((f"Into A+: {len(into)}", lst(into)), (f"Out of A+: {len(out)}", lst(out)), f"What changed in {D.MONL[int(ch['month'][5:]) - 1]}",
+        month = (K.pair((f"Into A+: {len(into)}", K.fold("Their names", lst(into))), (f"Out of A+: {len(out)}", K.fold("Their names", lst(out))), f"What changed in {D.MONL[int(ch['month'][5:]) - 1]}",
                         f"On {B.dmy(ch['day'])}, {len(ch['rows'])} of {ch['both']} funds changed letter: {up} up, {dn} down. {neq} were equity funds, whose letters move often because recent months count for more.", "changes")
                  + f'<div class="wrap fd-rest">{fold}<p class="kt-fine">The reason for each equity fund’s change is on its own page. Letters are checked once a month, on the 16th, when the fund houses’ portfolios are in, and are live by the 20th.</p></div>')
     body = top + kinds + chart + letters + gaps + month + K.nexts(WORK, METHOD, REVIEW)
@@ -785,10 +803,9 @@ def hub(cats, by, shorts, x):
 
 # ================================================================ all of it
 def build(b, urls):
-    global B, URLS, RELEASE, TEST, RESULT
+    global B, URLS, RELEASE, RESULT
     B, URLS = b, urls
     RELEASE = set(json.loads((B.S / "index_release.json").read_text(encoding="utf-8"))["pages"])
-    TEST = json.loads((B.S / "model_backtest.json").read_text(encoding="utf-8"))
     RESULT = json.loads((B.S / "method_results.json").read_text(encoding="utf-8"))
     urls[:] = [u for u in urls if not u[0].startswith("/mutual-funds/")]       # the old pages at these addresses are replaced one for one
     by = {}

@@ -1,5 +1,5 @@
 """How we rate: /method/, one page. The weights are read from the engine's own rules (engine/config.py, tools/pms_build.py) and
-the results from site/model_backtest.json and site/method_results.json, so the page cannot say something the engine does not do.
+the results from site/method_results.json, so the page cannot say something the engine does not do.
 
 The house rule, "New money goes only to funds rated A+ or A", is printed here and nowhere else, beside its evidence.
 
@@ -88,16 +88,15 @@ def pms_table(root):
 
 
 def build(B, urls):
-    bt = json.loads((B.S / "model_backtest.json").read_text(encoding="utf-8"))
     res = json.loads((B.S / "method_results.json").read_text(encoding="utf-8"))
     yr, post, pre = res["years"], res["windows"]["post"], res["windows"]["pre"]
     bad = [y for y, v in yr.items() if v["A+"] < v["all"]]
     words = "zero one two three four five six seven eight nine ten eleven twelve thirteen".split()
     count = lambda n: words[n] if n < len(words) else str(n)
     listed = lambda L: ", ".join(L[:-1]) + " and " + L[-1] if len(L) > 1 else L[0]
-    top = K.opening(f"How we rate funds, and the {count(len(bad))} years it went wrong",
-                    f"A letter says where a fund stands among funds of its own kind, on its record so far. In our test of the equity rules, {K.hl(f'{post['A+'] * 100:.0f} of every 100')} A+ ratings were ahead of their index a year later from 2020 to 2025, and {in100(pre['A+'])} from 2018 to 2020. For all ratings together it was {in100(post['all'])} and {in100(pre['all'])}. "
-                    f"In {listed(bad)} the A+ funds did worse than the rest.", "finding", "/method/",
+    top = K.opening("How we rate a fund, with every year of the test",
+                    f"A letter says where a fund stands among funds of its own kind, on its record so far. In our test of the equity rules on Regular plans, {K.hl(f'{post['A+'] * 100:.0f} of every 100')} A+ ratings were ahead of their index a year later from 2020 to 2025, and {in100(pre['A+'])} from 2018 to 2020. For all ratings together it was {in100(post['all'])} and {in100(pre['all'])}. "
+                    f"In {count(len(bad))} of the {count(len(yr))} years, {listed(bad)}, the A+ funds did worse than the rest.", "finding", "/method/",
                     facts=[("Letters checked", "Once a month, on the 16th"), ("Live on this site", "By the 20th"), ("The test covers", f"{res['funds']} funds, {res['from'][:4]} to {res['to'][:4]}"), ("Compared with", "Funds of the same kind only")])
     fam = pairs([("The same kind", "A small cap fund is compared only with small cap funds, a liquid fund only with liquid funds. Regular and Direct plans are placed apart."),
                   ("The right yardstick", "Equity funds: the index for their kind, dividends counted. Hybrid funds: a mix of the Nifty 50 and bond funds in the proportion that kind holds. Arbitrage funds: the Nifty 50 Arbitrage index. Debt funds: the middle fund of their kind."),
@@ -107,43 +106,46 @@ def build(B, urls):
     reb = {k: (w, h) for k, (_, w, h) in D.C.v7_rebound("Flexi Cap").items()}
     t = sum(w for w, _ in reb.values())
     fall = ", ".join(f"{D.say(k, h, 1)} ({n1(w * 100 / t)})" for k, (w, h) in reb.items())
-    s_eq = K.section(equity_table() + '<div class="mt-n">'
+    s_eq = K.section(K.fold("Every input, and its points", equity_table()) + K.fold("What the words mean, and what changes after a fall", '<div class="mt-n">'
                      f"<p><b>Most kinds</b> means {listed([kind(c) for c in ('Large Cap', 'Flexi Cap', 'Value / Contra', 'Dividend Yield', 'ELSS', 'Sectoral/Thematic')])} funds. A fund earns each input’s points by its place in its group: first gets nearly all, last gets nearly none.</p>"
                      "<p><b>Multi cap</b> funds are placed three times, on three separate questions: recent lead and rises kept, holding up in falls, and the quality of what they own. The score is the average.</p>"
                      f"<p><b>After a market fall</b>, when the index is below its 200-day average, half the score comes from a second set. For most kinds, out of 100: {fall}.</p>"
-                     "<p><b>The expense ratio is not one of the inputs</b> for equity funds. The returns are already after it.</p></div>", "Equity funds: what the score adds up", "Points out of 100. About half rest on the last twelve months or less, which is why these letters move often.", "equity")
+                     "<p><b>The expense ratio is not one of the inputs</b> for equity funds. The returns are already after it.</p></div>"), "Equity funds: what the score adds up", "Points out of 100. About half rest on the last twelve months or less, which is why these letters move often.", "equity")
     hy = D.C.HYBRID_COMPOSITE
     mixes = ", ".join(f"{kind(c)} {hy[c][0] * 100:.0f}%" for c in W.ORDER if c in hy)
     cr = D.C.CREDIT_EVENT_DAY
-    s_fi = K.section('<span id="arbitrage" class="mt-a"></span><span id="debt" class="mt-a"></span>' + other_table() + '<div class="mt-n">'
+    s_fi = K.section('<span id="arbitrage" class="mt-a"></span><span id="debt" class="mt-a"></span>' + K.fold("Every input, and its points", other_table()) + K.fold("The yardsticks, and the extra tests", '<div class="mt-n">'
                      f"<p><b>Hybrid.</b> The share of the Nifty 50 in each yardstick: {mixes}. The rest is bond funds, or liquid funds for equity savings.</p>"
                      "<p><b>Arbitrage.</b> The index has no expenses, so almost no fund beats it. For an A+ a fund must have beaten the typical liquid fund after tax, for someone in the 30% slab, over both one year and three.</p>"
-                     f"<p><b>Debt.</b> Short debt is overnight, liquid, money market and ultra short funds. A one-day fall far below its kind in the last five years ({abs(cr['cash']) * 100:.1f}% for short debt, {abs(cr['duration']) * 100:.1f}% for longer, {abs(cr['long']) * 100:.1f}% for the longest) keeps a fund at B or lower. Days when all government bonds fell are left out.</p>"
-                     "<p><b>The expense ratio is one of the inputs</b> for hybrid, arbitrage and debt funds, as the table shows.</p></div>", "Hybrid, arbitrage and debt funds", "Their returns sit closer together, so steadiness, falls and the expense ratio count for more.", "hybrid")
+                     f"<p><b>Debt.</b> Short debt is overnight, liquid, money market, ultra short, and ultra short to short term funds. A one-day fall far below its kind in the last five years ({abs(cr['cash']) * 100:.1f}% for short debt, {abs(cr['duration']) * 100:.1f}% for longer, {abs(cr['long']) * 100:.1f}% for the longest) keeps a fund at B or lower. Days when all government bonds fell are left out.</p>"
+                     "<p><b>The expense ratio is one of the inputs</b> for hybrid, arbitrage and debt funds, as the table shows.</p></div>"), "Hybrid, arbitrage and debt funds", "Their returns sit closer together, so steadiness, falls and the expense ratio count for more.", "hybrid")
     s_let = K.section(K.table(["Letter", "Equity funds", "Hybrid, arbitrage and debt funds"],
                               [("A+", f"{D.C.V8_APLUS} points or more", "The top tenth of its group, with 70 points or more, and ahead of its yardstick"), ("A", f"{D.C.V8_A} points or more", "The top three-tenths, with 55 or more, and ahead on at least one long measure"),
-                               ("B", "Everything between", "Everything between"), ("C", f"The lowest three-tenths, below {D.C.V8_A}", "The lowest three-tenths, or held there because it trailed in most three-year periods, or fell more than its yardstick without being paid for it")], cls="mt-l")
+                               ("B", "Everything between", "Everything between"), ("C", f"The lowest three-tenths, below {D.C.V8_A}", "The lowest three-tenths, or held there because it trailed in more than three-quarters of its three-year periods, or fell more than its yardstick without being paid for it")], cls="mt-l")
                       + '<p class="mt-p">There is no fixed number of A+ funds among equity funds. In some months a kind has none. An equity fund whose portfolio sits outside SEBI’s limits for its kind two months running moves one letter down, and its page says so.</p>', "From the score to the letter", "", "letters")
     ys = list(yr)
     fig = K.figure(K.lines([("Rated A+", [yr[y]["A+"] * 100 for y in ys], "main"), ("Any letter", [yr[y]["all"] * 100 for y in ys], "quiet")], [(i, y) for i, y in enumerate(ys) if i % 2 == 0], lambda v: f"{v:.0f}"),
-                   f"Of every 100 equity ratings given in each year, how many were ahead of their index one year later. Where the dark line is lower, the letter pointed the wrong way: {listed(bad)}.")
+                   f"Of every 100 equity ratings given in each year, how many were ahead of their index one year later. Regular plans, every month’s rating counted once. Where the dark line is lower, the letter pointed the wrong way: {listed(bad)}.")
     ytab = K.table(["Rated in", *RATED, "Any"], [((y, *(in100(yr[y][t]) for t in RATED), in100(yr[y]["all"])), "me") if y in bad else (y, *(in100(yr[y][t]) for t in RATED), in100(yr[y]["all"])) for y in ys], num=range(1, 6), fit=True, cls="mt-y",
                    caption="Every year of the test", note="Out of 100. Marked: the years in which A+ did worse than the rest.")
     s_res = K.wide("How often was it right?", fig + ytab, f"Better in {count(len(ys) - len(bad))} years of {count(len(ys))}. Worse in {count(len(bad))}.", "results")
-    cats = [c for c in W.ORDER if c in bt["categories"]]
-    cell = lambda c, w, t: bt["categories"][c][w]["tiers"].get(t)
-    crow = [(kind(c)[0].upper() + kind(c)[1:], *(in100(z) for w in ("post", "pre") for z in (cell(c, w, "A+"), cell(c, w, "C"), bt["categories"][c][w]["all_1y"]))) for c in cats]
+    cats = [c for c in W.ORDER if c in res["kinds"]]
+    crow = [(kind(c)[0].upper() + kind(c)[1:], *(in100(res["kinds"][c][w][t]) for w in ("post", "pre") for t in ("A+", "C", "all"))) for c in cats]
     crow.append((("All ten kinds", *(in100(w[k]) for w in (post, pre) for k in ("A+", "C", "all"))), "tot"))
-    worse = [kind(c) for c in cats if (cell(c, "pre", "A+") or 1) < bt["categories"][c]["pre"]["all_1y"]]
-    mt, mb = bt["categories"]["Mid Cap"], bt["categories"]["Mid Cap"]["post"]
-    avg = lambda w, k: sum(v[w][k] for v in bt["categories"].values()) / len(bt["categories"])
-    s_cat = K.section(f'<div class="mt-two">{K.table(["", "A+", "C", "Any"], [((r[0][0], *r[0][1:4]), "tot") if isinstance(r[0], tuple) else r[:4] for r in crow], num=(1, 2, 3), fit=True, caption="April 2020 to October 2025")}'
-                      f'{K.table(["", "A+", "C", "Any"], [((r[0][0], *r[0][4:7]), "tot") if isinstance(r[0], tuple) else (r[0], *r[4:7]) for r in crow], num=(1, 2, 3), fit=True, caption="June 2018 to February 2020")}</div>'
-                      f'<p class="mt-p">In the earlier window A+ funds did worse than the rest of their kind among {listed(worse)} funds. Those were months when the largest companies led, and the rules lean towards smaller ones. Three years after the rating, {avg("post", "aplus_3y") * 100:.0f} in 100 A+ ratings were ahead in the later window against {avg("post", "all_3y") * 100:.0f} for any letter, and {avg("pre", "aplus_3y") * 100:.0f} against {avg("pre", "all_3y") * 100:.0f} in the earlier one.</p>', "The same test, kind by kind",
-                      "Two stretches of the market, out of every 100 ratings, one year later.", "kinds")
+    enough = {w: [c for c in cats if res["kinds"][c][w]["A+"] is not None] for w in ("post", "pre")}
+    worse = {w: [kind(c) for c in enough[w] if res["kinds"][c][w]["A+"] < res["kinds"][c][w]["all"]] for w in enough}
+    few = sorted(((res["kinds"][c]["pre"]["n"]["A+"], kind(c)) for c in cats if c not in enough["pre"]))
+    y3, z3 = res["windows_3y"]["post"], res["windows_3y"]["pre"]
+    assert len(cats) == 10 and len(enough["post"]) == 10 and not worse["post"] and len(worse["pre"]) > 1 and z3["A+"] < z3["all"] < post["all"], "the words below no longer fit the test"
+    s_cat = K.section(K.fold(f"In the later window A+ did better than the rest in all ten kinds. In the earlier one, worse in {count(len(worse['pre']))} of the {count(len(enough['pre']))} with enough ratings", f'<div class="mt-two">{K.table(["", "A+", "C", "Any"], [((r[0][0], *r[0][1:4]), "tot") if isinstance(r[0], tuple) else r[:4] for r in crow], num=(1, 2, 3), fit=True, caption="April 2020 to November 2025")}'
+                      f'{K.table(["", "A+", "C", "Any"], [((r[0][0], *r[0][4:7]), "tot") if isinstance(r[0], tuple) else (r[0], *r[4:7]) for r in crow], num=(1, 2, 3), fit=True, caption="June 2018 to February 2020")}</div>')
+                      + f'<p class="mt-p">A dash means fewer than 30 ratings, too few to say. In the earlier window A+ had only {few[0][0]} among {few[0][1]} funds and {few[1][0]} among {few[1][1]} funds.</p>'
+                      f'<p class="mt-p">In the earlier window A+ funds did worse than the rest of their kind among {listed(worse["pre"])} funds. Those were months when the largest companies led, and the rules lean towards smaller ones.</p>'
+                      f'<p class="mt-p">Three years after the rating, {in100(y3["A+"])} in 100 A+ ratings were ahead in the later window, against {in100(y3["all"])} for any letter. In the earlier one A+ did worse: {in100(z3["A+"])} against {in100(z3["all"])}.</p>', "The same test, kind by kind",
+                      "Two stretches of the market. Of every 100 ratings, how many were ahead one year later.", "kinds")
     s_rule = K.section(
                        f'<div class="mt-n"><p>The evidence for it is the test above: of every 100 ratings, {in100(post["A+"])} of the A+ and {in100(post["A"])} of the A were ahead a year later in the later window, against {in100(post["B"])} of the B and {in100(post["C"])} of the C. In the earlier window it was {in100(pre["A+"])}, {in100(pre["A"])}, {in100(pre["B"])} and {in100(pre["C"])}.</p>'
-                       f'<p>So the evidence for A+ held in both. For A it is thin: in the earlier window an A did no better than a C. And in {listed(bad)} the rule would have pointed the wrong way. It decides where new money may go. It does not decide what happens to a fund you already hold: tax, exit load and dates come first there.</p></div>', "New money goes only to funds rated A+ or A", "Our own rule for the families we work with, and what it rests on.", "rule")
+                       f'<p>So a year later A+ was ahead of the rest in both, by less in the earlier one. For A the evidence is thin: in the earlier window an A did no better than a C. And in {listed(bad)} the rule would have pointed the wrong way. It decides where new money may go. It does not decide what happens to a fund you already hold: tax, exit load and dates come first there.</p></div>', "New money goes only to funds rated A+ or A", "Our own rule for the families we work with, and what it rests on.", "rule")
     s_lim = K.aside("What the test cannot show", '<ul class="kt-pts"><li>The rules were chosen after seeing these years. Expect less from the years to come than the tables show.</li>'
                     "<li>One month’s ratings are much like the next month’s, so eleven years hold far fewer separate tests than they seem to.</li>"
                     "<li>The hybrid, arbitrage and debt rules have no test month by month. We say so on their pages.</li>"
@@ -151,12 +153,13 @@ def build(B, urls):
     s_when = K.section(pairs([("Every weekday", "Prices and returns are brought up to date. Letters do not move."), ("By the 10th", "Fund houses publish what each fund held at the end of the month before. Some are late."),
                                ("The 16th", "We check every fund and set the month’s letters. What changed is listed on the ratings page."), ("By the 20th", "The new letters are live."),
                                ("Each quarter", "PMS letters are reviewed. Their figures are brought up to date every month, on the 20th.")]), "When do the letters change?", "", "dates")
-    s_pms = K.section(pms_table(B.S.parent) + '<div class="mt-n"><p>Each strategy is measured after fees, against the index its own returns follow most closely, and placed among strategies like it. A+ is the top tenth with 70 points or more; A the top three-tenths with 55 or more; C the lowest three-tenths. For an A or A+ it must also be ahead of its yardstick over three years.</p>'
-                      "<p>At a quarterly review a letter changes only if the strategy has moved five places in a hundred past the line. Two checks run every month: a strategy needs ₹75 crore of assets to be rated, and one whose clients withdrew more than 30% of the money in a year is held at B.</p>"
-                      "<p>The test is short. We could start it in only 13 different months. Of the strategies in the top three-tenths, 64 in 100 were ahead of their index a year later.</p></div>", "PMS strategies", "Portfolio management services, from the monthly reports each one files with APMI.", "pms")
+    s_pms = K.section(K.fold("Every input, and its points", pms_table(B.S.parent)) + '<div class="mt-n"><p>Each strategy is measured after fees, against the index its own returns follow most closely, and placed among strategies like it. A+ is the top tenth with 70 points or more; A the top three-tenths with 55 or more; C the lowest three-tenths. For an A or A+ it must also be ahead of its yardstick over three years.</p>'
+                      "<p>At a quarterly review a letter changes only if the strategy has moved five places in a hundred past the line. To be rated, a strategy needs ₹100 crore of assets, a reported three-year return and at least 24 monthly figures. Two checks run every month: it loses its letter if its assets fall below ₹75 crore, and one whose clients withdrew more than 30% of the money in a year is held at B.</p>"
+                      "<p>The test is short, and took strategies with ₹100 crore or more and two years of record. We could start it in only 13 different months. Of the strategies in the top three-tenths, 64 in 100 were ahead of their index a year later.</p></div>", "PMS strategies", "Portfolio management services, from the monthly reports each one files with APMI.", "pms")
     s_wrong = K.section(pairs([("We do not track fund managers", "When one leaves, the letter does not know. The fund house’s factsheet names them."), ("We do not see inside a bond", "A weak borrower shows only when the price falls. For debt funds that can be too late."),
                                 ("Corrected in November 2026", "Our figure for the typical liquid fund was 1.2% a year too high, because weekend interest was counted twice. We rebuilt every middle-fund yardstick."),
-                                ("Corrected on this page", "It used to say the expense ratio is never scored. It is, for hybrid, arbitrage and debt funds.")]), "What we miss, and what we got wrong", 'Seen something else? <a href="/editorial-policy/">Tell us, and how we correct it</a>.', "wrong", "plain")
+                                ("Corrected on this page", "It used to say the expense ratio is never scored. It is, for hybrid, arbitrage and debt funds."),
+                                ("Corrected in December 2026", f"Our test used to mix in Direct plans and average the ten kinds, which gave 68 for A+ in the later years and 62 in the earlier ones. It now counts every Regular plan rating once: {in100(post['A+'])} and {in100(pre['A+'])}.")]), "What we miss, and what we got wrong", 'Seen something else? <a href="/editorial-policy/">Tell us, and how we correct it</a>.', "wrong", "plain")
     src = K.sources([("Prices, fund size and expense ratios: AMFI", "https://www.amfiindia.com/", ""), ("Index returns, with dividends: NSE Indices", "https://www.niftyindices.com/", ""), ("PMS returns and assets: APMI", "https://www.apmiindia.org/", "")],
                     method="What each fund holds comes from the portfolio its fund house publishes every month. The same code works out every figure from these sources, so each can be repeated.")
     body = top + s_same + s_eq + s_fi + s_let + s_res + s_cat + s_rule + s_lim + s_when + s_pms + s_wrong + src + K.nexts(

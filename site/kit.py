@@ -225,12 +225,13 @@ def table(head, rows, caption="", num=(), key="", fit=False, note="", cls=""):
 
 
 def answers(groups):
-    """The contents page whose right edge holds the answers. groups: [(heading, [(address, question, answer), ...])].
+    """The contents page whose right edge holds the answers. groups: [(heading, [(address, question, answer), ...])];
+    a third part, one line with the finding, folds that group's list under it on a phone.
     A row shows only if its page is in the build, a group only if one of its rows does."""
     out = ""
-    for h, rows in groups:
+    for h, rows, *line in groups:
         li = "".join(nav.when(p, f"<li>{nav.link(p, f'<b>{q}</b><i></i><span>{a}</span>')}</li>") for p, q, a in rows)
-        out += nav.when("|".join(r[0] for r in rows), f'<div class="kt-ang"><h3>{h}</h3><ul>{li}</ul></div>')
+        out += nav.when("|".join(r[0] for r in rows), f'<div class="kt-ang"><h3>{h}</h3>{fold(line[0], f"<ul>{li}</ul>") if line else f"<ul>{li}</ul>"}</div>')
     return f'<div class="kt-ans">{out}</div>'
 
 
@@ -247,6 +248,12 @@ def qa(items):
 def more(label, body):
     """a fold, closed: long tables and rare cases. Never a warning, a cost, a tax rule or a source."""
     return f'<details class="kt-more"><summary>{label}</summary><div>{body}</div></details>'
+
+
+def fold(finding, body):
+    """Secondary detail that stands open on a wide screen and folds on a phone under one line that gives its finding. Without a
+    script it stays open. Never a warning, a cost, a tax rule or a source."""
+    return f'<details class="kt-fold" open><summary><span>{finding}</span></summary>{body}</details>'
 
 
 def plate(amount, what, facts, checked="", source=""):
@@ -318,14 +325,18 @@ def _few(x, n, s):
     return x if not s or len(x) < 4 else (x[0], min(x[1:-1], key=lambda t: abs(t[0] - n / 2)), x[-1])
 
 
-def _spread(ys, gap):
-    """push labels apart so that none overlap"""
+def _spread(ys, gap, lo=None, hi=None):
+    """push labels apart so that none overlap, and keep them all between lo and hi"""
     o = sorted(range(len(ys)), key=lambda i: ys[i])
     y = [ys[i] for i in o]
     for i in range(1, len(y)):
         y[i] = max(y[i], y[i - 1] + gap)
     back = sum(y) / len(y) - sum(ys) / len(ys) if y else 0
     y = [v - back for v in y]
+    if y and hi is not None and y[-1] > hi:
+        y = [v - (y[-1] - hi) for v in y]
+    if y and lo is not None and y[0] < lo:
+        y = [v + lo - y[0] for v in y]
     return [y[o.index(i)] for i in range(len(ys))]
 
 
@@ -346,7 +357,7 @@ def lines(series, x, fmt=str, zero=False, mark=None):
         o = "".join(f'<path d="M{L:.0f} {Y(t):.1f}H{R:.0f}" stroke="{RULE}" stroke-width="1"/>' + _t(L - 10, Y(t) + 5, fmt(t), "end", "#55665E", z=z) for t in tk)
         for i, t in _few(x, n, s):
             o += _t(X(i), h - 8, t, "start" if i == 0 else "end" if i == n else "middle", "#55665E", z=z)
-        yy = _spread([Y(vs[-1]) for _, vs, _ in series], 38)
+        yy = _spread([Y(vs[-1]) for _, vs, _ in series], 38, 20, h - 24)
         for (nm, vs, k), ly in list(zip(series, yy))[::-1]:
             c, sw = col[k]
             st = max(1, len(vs) // (90 if s else 260))
@@ -436,18 +447,33 @@ def falls(vals, x, fmt=str, name="", least=.15, names=None):
             o += f'<path d="M{low}V{Y(vals[a]):.1f}H{X(a):.1f}Z" fill="{YEL}"/>'
         o += f'<path d="M{"L".join(f"{X(i):.1f} {Y(v):.1f}" for i, v in enumerate(vals))}" fill="none" stroke="{TEAL}" stroke-width="{2 if s else 2.5}" stroke-linejoin="round"/>'
         o += _t(R + 12, Y(vals[-1]) - 2, fmt(vals[-1]), b=True, c=INK, z=z + 2) + _t(R + 12, Y(vals[-1]) + 15, name, z=z) if not s else _t(R, Y(vals[-1]) - 32, fmt(vals[-1]), "end", INK, True, z + 2) + _t(R, Y(vals[-1]) - 15, name, "end", z=z)
-        # on a phone only the four deepest are named; labels that would touch step down
-        keep = sorted(sorted(big, key=lambda f: -f[3])[:4 if s else 99]) if s else big
-        last = (-99, -99)
-        for a, l, b, d in keep:
-            t = f"−{d * 100:.0f}%"
-            sub = (names or {}).get(l, "") if s else ", ".join(q for q in ((names or {}).get(l, ""), _span(b - a) + " to get back" if b else "not back yet") if q)
-            wd = max(len(t) * 11, len(sub) * (6.6 if s else 7.4)) / 2
-            cx, cy = min(max(X(l), L + wd), R - wd), Y(vals[l]) + 26
-            if cx - wd < last[0] and abs(cy - last[1]) < 40:
-                cy = last[1] + 42
-            o += _t(cx, cy, t, "middle", INK, True, z + 3) + _t(cx, cy + 18, sub, "middle", z=z)
-            last = (cx + wd + 8, cy)
+        # The words of a fall go under the line, as near its low as they fit: never on the line, an axis rule or each other. The deepest
+        # chooses first. A fall with no room keeps its depth alone, then nothing: the table has them all.
+        put, end = [], (R + 6 if not s else R, Y(vals[-1]) - 20, w, Y(vals[-1]) + 22)
+        for a, l, b, d in sorted(big, key=lambda f: -f[3])[:4 if s else 99]:
+            t, nm = f"−{d * 100:.0f}%", (names or {}).get(l, "")
+            sub = nm if s else ", ".join(q for q in (nm, _span(b - a) + " to get back" if b else "not back yet") if q)
+            for sb in dict.fromkeys((sub, nm, "")):
+                wd, tall, best = max(len(t) * 11, len(sb) * 7.6) / 2 + 4, 24 if sb else 6, None
+                for k in range(-12, 13):
+                    cx = min(max(X(l) + k * wd / 6, L + wd), w - wd)
+                    i0, i1 = max(0, math.floor((cx - wd - L) / (X(1) - L))), min(n, math.ceil((cx + wd - L) / (X(1) - L)))
+                    cy = max([Y(vals[l])] + [Y(v) for v in vals[i0:i1 + 1]]) + 24
+                    for _ in range(12):
+                        box = (cx - wd, cy - 18, cx + wd, cy + tall)
+                        hit = [p[3] for p in put + [end] if box[0] < p[2] and p[0] < box[2] and box[1] < p[3] and p[1] < box[3]] + [Y(q) for q in tk if box[1] < Y(q) < box[3]]
+                        if not hit:
+                            break
+                        cy = max(hit) + 20
+                    if not hit and box[3] < h - 24 and (best is None or abs(cx - X(l)) * .6 + cy < best[0]):
+                        best = (abs(cx - X(l)) * .6 + cy, cx, cy, box)
+                if best and best[2] - Y(vals[l]) < 130:
+                    _, cx, cy, box = best
+                    put.append(box)
+                    if cy - Y(vals[l]) > 44:           # far from its low: a thin rule joins the two, straight down where the line leaves room
+                        o += f'<path d="M{X(l):.1f} {Y(vals[l]) + 5:.1f}L{min(max(X(l), cx - len(t) * 5), cx + len(t) * 5):.1f} {cy - 17:.1f}" stroke="{INK2}" stroke-width="1"/>'
+                    o += _t(cx, cy, t, "middle", INK, True, z + 3) + (_t(cx, cy + 18, sb, "middle", z=z) if sb else "")
+                    break
         return o
     return _three(draw, ((1152, 520), (720, 420), (350, 340)))
 

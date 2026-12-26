@@ -161,7 +161,7 @@ def p2(f):
     ex = {"Savings account": f"{inr(EMERGENCY)} for emergencies, {inr(CALL)} for the AIF, {inr(f['invest'])} to invest", "Fixed deposit": f"Matures {day(FD_DAY)}", "Government company bond 1": f"Returns the money {day(BOND_DAY)}",
           "Equity PMS 1": "Ahead of its index over three years, after fees, as its manager reports" + K.ref(2), "Private credit AIF 1": "₹1,00,00,000 promised, ₹80,00,000 paid in, ₹45,00,000 already returned", "Provident fund (PPF)": "Opened in 2014-15",
           "Tax Saver Fund 1": "Locked in until February 2028"}
-    b = K.table(("", "Held by", "Value"), group("Kept ready", HP.KEPT, ex, K.ref(1)) + group("For college, June 2030", HP.DATED, ex) + group("For the years ahead", HP.YEARS, ex) + [(("Everything" + K.ref(3), "", inr(f["total"])), "tot")], num=(2,), fit=True, cls="rv-all")
+    b = K.table(("", "Held by", "Value"), group("Kept ready", HP.KEPT, ex, K.ref(1)) + group("For college, June 2030", HP.DATED, ex) + group("For the years ahead", HP.YEARS, ex) + [(("Everything" + K.ref(3), "", inr(f["total"])), "tot")], num=(2,), fit=True, cls="rv-all")
     pool = f"More than half of the page, {round((HP.YEARS['Equity PMS 1'] + HP.YEARS['Private credit AIF 1']) / f['total'] * 100)}%, is with two managers: one PMS and one AIF."
     return sheet(2, PAGES[1], b, ("Every rupee has a job before we discuss any fund. The job decides where money may sit. A fund’s rating comes after that.",
                                   f"{pool} We state it and keep both on your page. Marks such as Keep and Review are for mutual funds only.",
@@ -173,11 +173,11 @@ def p3(f):
     r = f["reach"]
     bars = K.bars([("Within days<small>Savings, and every fund that is not locked</small>", r["days"], inr(r["days"])), ("Within weeks<small>The PMS, once its manager turns it into cash</small>", r["weeks"], inr(r["weeks"])),
                    ("On a date in 2027<small>The deposit and the bond</small>", r["dated"], inr(r["dated"])), ("Later<small>The AIF, the PPF and the tax saver</small>", r["locked"], inr(r["locked"]))])
-    b = (f'<h4>If you needed the money</h4>{bars}<h4>If the market fell</h4><p>About {inr(round(f["in_shares"], -5))} of what you own is in shares.{K.ref(1)} From the end of January to the end of March 2020, Indian shares fell {f["fall20"] * 100:.0f}%.{K.ref(2)} '
+    b = (f'<h4>If you needed the money{K.ref(1)}</h4>{bars}<h4>If the market fell</h4><p>About {inr(round(f["in_shares"], -5))} of what you own is in shares.{K.ref(2)} From the end of January to the end of March 2020, Indian shares fell {f["fall20"] * 100:.0f}%.{K.ref(3)} '
          f'The same fall today would take {K.hl(f"about {inr(round(f['drop'], -5))}")} off this page. In 2020 the market was back by {f["back20"]}. In 2008 it fell further, {f["fall08"] * 100:.0f}% in eleven months, and took until {f["back08"]}.</p>'
          f"<p>Your emergency money and the AIF’s instalment are both in the bank, so you would not have to redeem anything in a month like that. You told us you could sit through such a fall if you knew this beforehand.</p>")
-    return sheet(3, PAGES[2], b, ("Seven-tenths of Hybrid Fund 1 counts as shares, and all of the PMS and the equity funds.", "The Nifty 500 index with dividends, at month ends. Source: NSE Indices. Between two month ends it fell further than this.",
-                                  "Before we suggest any fund we ask three things: what the money is for, when you need it, and how large a fall you could sit through. Your answers are kept with the review."),
+    return sheet(3, PAGES[2], b, ("Before we suggest any fund we ask three things: what the money is for, when you need it, and how large a fall you could sit through. Your answers are kept with the review.",
+                                  "Seven-tenths of Hybrid Fund 1 counts as shares, and all of the PMS and the equity funds.", "The Nifty 500 index with dividends, at month ends. Source: NSE Indices. Between two month ends it fell further than this."),
                  found=f"{inr(r['days'])} within days. A fall like 2020 would take about {inr(round(f['drop'], -5))}.")
 
 
@@ -234,14 +234,14 @@ def p7(f):
 
 
 def p8(f):
-    rows = (("Flexi Cap Fund 1", "Two folios, from two apps, one email", "Join them. Dates and cost stay as they are, so there is no tax.", "We prepare it, Anil approves"),
+    rows = (("Flexi Cap Fund 1", "Two folios, from two apps, one email" + K.ref(1), "Join them. Dates and cost stay as they are, so there is no tax.", "We prepare it, Anil approves"),
             ("Hybrid Fund 1", "Nominee left blank", "Name one. Without it the family can still claim, but with more papers.", "We send the link, Kavita approves"),
             ("Mid Cap Fund 1", "Statements go to an old office email", "Change the email on the folio.", "We prepare it, Anil approves"),
             ("Provident fund (PPF)", "Passbook last updated in 2019", "Have it printed up to date, with the maturity date.", "Kavita, at the bank"),
             ("Government company bond 1", "Paper certificate in Papa’s steel almirah", "Photograph it, and write down where it is kept.", "Anil"),
             ("Fixed deposit", "Receipt found, renewal instruction not known", "Ask the bank not to renew it unasked.", "Kavita, at the bank"))
     b = (K.table(("Investment", "What we found", "To put right", "Who does it"), rows, cls="rv-papers")
-         + f"<p>The other holdings are in order: a nominee is named, KYC is complete, and the statements reach you.{K.ref(1)}</p><p><b>One bank holds {inr(HP.KEPT['Savings account'])}.</b> Deposit insurance covers ₹5,00,000 for each depositor in each bank.{K.ref(2)} The balance falls as the money is invested and the AIF is paid. By September it is down to {inr(EMERGENCY)}.</p>")
+         + f"<p>The other holdings are in order: a nominee is named, KYC is complete, and the statements reach you.</p><p><b>One bank holds {inr(HP.KEPT['Savings account'])}.</b> Deposit insurance covers ₹5,00,000 for each depositor in each bank.{K.ref(2)} The balance falls as the money is invested and the AIF is paid. By September it is down to {inr(EMERGENCY)}.</p>")
     return sheet(8, PAGES[7], b, ("This page is for the one who does not handle the money. Could Kavita find everything from it alone? That is our test.", "Principal and interest together. Money in joint names is counted apart from money in one name. Source: DICGC, read 25 December 2026."),
                  found="Six papers to put right. One nominee is missing.")
 
@@ -307,14 +307,12 @@ def review(B, urls, f):
         ("PPF and fixed deposits", "A photo of the passbook’s last page, and of each receipt.", "The bank, the amount, the month it matures."),
         ("PMS and AIF", "The last report the manager sent.", "The manager’s name and what you put in."),
         ("Insurance", "The policy’s name and its premium date.", "Leave it for later.")), cls="rv-send"), "Send only what is easy to reach. A list typed in WhatsApp is enough to begin, and we ask for the rest one thing at a time.")
-    b += K.pair(("If you leave everything where it is", ["It stays on the same apps, in your name. We put it on your page and review it the same way.", "We earn nothing on it.", "It makes no difference if some of it is in Direct plans. We review what you hold."]),
+    b += K.pair(("If you leave everything where it is", ["It stays on the same apps, in your name. We put it on your page and review it the same way.", "We earn nothing on it.", "The same goes for Direct plans. " + nav.link("/how-we-are-paid/#direct", "What happens to them", missing="drop")]),
                 ("If you invest through us", ["What you invest through us is in Regular plans, and the fund house pays us a commission. It is part of the fund’s expense ratio. You get no bill from us.", "Ask us what we earn on anything you hold, or are thinking of.",
                                               f'You can stop working with us at any time, and the units stay yours. {nav.link("/how-we-are-paid/", "How we are paid", missing="drop")}']),
                 "Do I have to move it all to you?", "No. And you should know what we earn either way.", id="stay")
-    b += K.spine([dict(when="First", title="You send a list, or the statement", body="<p>We reply within one working day, with the questions the papers do not answer: what the money is for, when you need it, and how large a fall you could sit through.</p>", now=True),
-                  dict(when="When it is ready", title="The review, in writing", body=f"<p>{OF.line('It takes about {} working days. ', OF.REVIEW_DAYS)}A document you can read at home and show to anyone. If nothing needs changing, it says so. {nav.link(SAMPLE, 'See all ten pages of one', missing='drop')}</p>"),
-                  dict(when="After that", title="You decide", body="<p>We go through it together, on a call or at our office. Act on all of it, part of it or none of it. If you would like us to look after it from then on, we do: the review is written again each June, with a shorter check in December.</p>")],
-                 "What happens after you send it", "")
+    b += K.section(f'<div class="rv-after"><p class="rv-l">It is a document you can read at home and show to anyone. If nothing needs changing, it says so.</p><div><p>We go through it together, on a call or at our office. Act on all of it, part of it or none of it.</p>'
+                   f'<p>If you would like us to look after it from then on, it is written again each June, with a shorter check in December.</p><p>{nav.link("/start/", "What happens from your first message", missing="drop")}</p></div></div>', "You keep the review, whatever you decide")
     b += K.aside("Who sees your papers", f'<p>We open them only to do the work you asked for. You can ask us to delete them. {nav.link("/privacy/", "Privacy")}</p><p><b>We never ask for an OTP, a bank password or a card number.</b> If anyone does so in our name, do not send it, and call us on <a href="tel:{B.ORG["phone"].replace("-", "")}">{B.ORG["phone"].replace("-", " ")}</a>.</p>', id="papers")
     b += K.section(K.qa((("Why is it free?", "We hope some families will ask us to look after things from then on, and that is when we are paid. You need not do anything we suggest, or do it through us."),
                          ("Will you tell me to redeem everything?", "In the sample, one fund out of seven is redeemed. Every change costs something: tax, an exit load, days out of the market. A change has to be worth more than that."),

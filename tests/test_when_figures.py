@@ -142,5 +142,5 @@ def test_what_must_be_said():
     assert "60 or more" in sale and "You owe no advance tax" in sale and "₹4,72,642" in sale and "1.20 crore" in sale
     assert "too much for two long lives" in retiring and "up to 80%" in retiring and "Only 60% is free of tax" in retiring
     assert "If part of it is for a house" in money and "beat their index" not in money
-    r = W.record()
-    assert 0 < r["low"] < r["high"] < 60 and f"more than {r['high']:.0f}% a year" in money      # percent already
+    pm = __import__("sections.products", fromlist=["pms_spread"]).pms_spread()                  # the same figures as /invest/pms/
+    assert 5e6 < pm["low"] < pm["mid"] < pm["top"] and all(f"₹{pm[k] / 1e5:.1f} lakh" in money for k in ("top", "low"))

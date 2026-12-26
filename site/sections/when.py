@@ -194,13 +194,10 @@ def shares():
 
 @lru_cache
 def record():
-    """what our own data says: liquid funds, and how far apart portfolio managers are: a tenth did worse than low, a tenth better than high"""
+    """what our own data says about liquid funds"""
     fs = [x for x in json.loads((ROOT / "site/data/funds.json").read_text()) if x["peer_group"] == "Liquid" and x["plan_type"] == "Regular" and x.get("ret_3Y") is not None and x.get("ret_1Y") is not None]
     y = sorted(x["ret_1Y"] for x in fs)
-    ps = [s for s in json.loads((ROOT / "site/data/pms.json").read_text())["strategies"] if s.get("peer_group") == "Large and multi cap" and s.get("service") == "D" and s.get("tier") in ("A+", "A", "B", "C")]
-    ps = [s for s in ps if s["apmi"].get("r3y") is not None and (s.get("yr") or {}).get("r3y") is not None]
-    r3 = sorted(s["apmi"]["r3y"] for s in ps)
-    return dict(n=len(fs), bad=sum(1 for x in fs if x.get("neg_months_3y")), lo=y[0], mid=(y[len(y) // 2] + y[(len(y) - 1) // 2]) / 2, hi=y[-1], pms=len(ps), low=r3[len(r3) // 10], high=r3[-1 - len(r3) // 10])
+    return dict(n=len(fs), bad=sum(1 for x in fs if x.get("neg_months_3y")), lo=y[0], mid=(y[len(y) // 2] + y[(len(y) - 1) // 2]) / 2, hi=y[-1])
 
 
 def tax_foot():
@@ -313,7 +310,8 @@ WA_MONEY = "Hello Aeterna, ₹____ has come into my account from ____. What shou
 
 
 def money(B, urls):
-    p, f, r, R = "/when/money-in-the-bank/", three_crore(), record(), K.inr
+    from sections.products import pms_spread          # products.py reads this module, so it is asked for here
+    p, f, r, R, pm = "/when/money-in-the-bank/", three_crore(), record(), K.inr, pms_spread()
     kinds = K.table(["Where it came from", "What is taxed", "First thing to do"], [
         ("A business, sold whole", "The price less its net worth, worked out by the tax rules. 12.5% if you ran it for more than three years.", "Ask who will work out the net worth. A report on it has to be filed."),
         ("A customer paid a large bill", "Only your profit on it. Suppliers, salaries and GST come out first.", "List what is owed out of it. Much of it may already be spoken for."),
@@ -355,7 +353,7 @@ def money(B, urls):
         + K.aside("If part of it is for a house", "<p>Ask before 15 March, and before the money is spent. The law has a relief when the price of something other than a house goes into one house in India. Whether it covers a business sold whole depends on the facts, so it is not in the sums above. If it does, the tax could be lower.</p>", "It may reduce this tax.", "house")
         + later("A deposit, a Treasury bill or a liquid fund. At any one bank only ₹5 lakh is insured.", K.wide("Where it can wait safely", wait, f"With ₹3 crore in one bank, ₹5 lakh is insured and ₹2.95 crore rests on the bank itself. That is no reason to panic about a sound bank. It is a reason not to leave it all in one place for a year.", "wait"))
         + K.section('<div class="wh-two"><div>' + led2 + "</div><div><p>Only now is there a question about investing, and it is about the last line.</p><p>That money can go into equity funds in parts, over months. A portfolio manager needs at least ₹50 lakh in one account, and an alternative fund usually ₹1 crore, so both are open to him. "
-                    f"The best and the weakest are far apart. Among the {r['pms']} large and multi cap managers we rate, one in ten returned more than {r['high']:.0f}% a year over three years, and one in ten less than {r['low']:.0f}%. So which one matters most.</p>"
+                    f"With a portfolio manager, the choice is what matters. ₹50 lakh put in three years ago became at least ₹{pm['top'] / 1e5:.1f} lakh with the strongest tenth of the {pm['n']} large and multi cap strategies we rate, and at most ₹{pm['low'] / 1e5:.1f} lakh with the weakest, after fees. {nav.link('/invest/pms/', 'How we choose')}</p><p class=\"kt-fine\">As managers report it, not verified by SEBI. Past performance may or may not be sustained in future.</p>"
                     "<p>Your money never passes through us. It goes from your bank to the fund house, manager or platform.</p></div></div>", "Then, where it goes", "The dates come first. What is left after them is the money that can grow.", "goes", "goes")
         + later("A bank now needs your clear consent, and may call only between 9 and 7. Four questions to ask every caller, us too.", K.pair(("What a commercial bank must do from 1 January 2027", ["Check that a product suits you before offering it.", "Have your clear consent. It may not tie one product to another.", "Call only between 9 in the morning and 7 in the evening, unless you agree otherwise, and visit only if you say yes.", "Refund all you paid if it is shown that you were given the wrong product. Complain within 30 days of getting the papers, unless that product’s own regulator sets another limit."]),
                  ("What to ask anyone who calls, us included", ["What are you paid if I say yes, and by whom?", "If I need the money in six months, what do I get back?", "Who owes me this money, if something goes wrong?", "Will you put that in writing?"]),

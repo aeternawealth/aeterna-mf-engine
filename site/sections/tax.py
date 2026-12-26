@@ -27,6 +27,10 @@ CLOSING = (
      "Hello Aeterna, a property was purchased in ____ for ₹____, and the price now is ₹____.", None),
     (SL, "Your salary has slabs. Your investments have dates.", "Tell us what you hold beside the salary. That is where a family can still change the tax.", "Tell us what you hold",
      "Hello Aeterna, our income is about ₹____ a year. Besides that we hold:", None),
+    (ID, "Is most of it in deposits?", "Tell us how much, in whose name, and when it is needed. We show you what is left after tax, there and elsewhere.", "Tell us about the deposits",
+     "Hello Aeterna, we have about ₹____ in deposits, in the name of ____. What is left after tax?", None),
+    (DR, "Have you missed one?", "Say which year, and what was left out. We work out the gains, and tell you what whoever files your return will need.", "Tell us which year",
+     "Hello Aeterna, we have missed a tax date. The year is ____, and what was left out is ____.", None),
 )
 
 
@@ -248,10 +252,10 @@ def slabs(urls):
     band = lambda lo, hi: f"₹{lakh(lo)} lakh to ₹{lakh(hi)} lakh" if hi and lo else f"Up to ₹{lakh(hi)} lakh" if hi else f"Above ₹{lakh(lo)} lakh"
     led = K.table(["Taxable income", "Rate", "On ₹25 lakh of salary"], [(band(lo, hi), f"{r}%" if r else "Nil", R(x)) for lo, hi, r, x in cut] + [(("With 4% cess", "", R(total * T.CESS)), "tot")], num=(1, 2), fit=True)
     new, old = share()
-    draw = K.figure(K.lines([("New regime", new, "main"), ("Old regime", old, "quiet")], [(0, "₹5 lakh"), (10, "₹15 lakh"), (20, "₹25 lakh"), (30, "₹35 lakh"), (45, "₹50 lakh")], lambda v: f"{v:g}%" if v == int(v) else f"{v:.1f}%", zero=True),
+    draw = K.figure(K.lines([("New regime", new, "main"), ("Old regime", old, "quiet")], [(0, "₹5 lakh"), (10, "₹15 lakh"), (20, "₹25 lakh"), (30, "₹35 lakh"), (45, "₹50 lakh")], lambda v: f"{v:.1f}%".replace(".0%", "%"), zero=True),
                     "Tax as a share of salary, if the only deduction is the standard one. The gap between the lines is what 80C, rent and the rest have to make up.", label="Tax as a share of salary from 5 lakh to 50 lakh: the new regime is lower at every salary when nothing else is deducted")
     rows = [(K.words(s), R(n), R(o), f"{R(d)}") for s, n, o, d in salaries()]
-    at = K.table(["Salary", "New regime", "Old, nothing else deducted", "Old is lower with deductions above"], rows, num=(1, 2, 3), note="Below 60, salary only, tax with cess and surcharge. The last column is to the nearest ₹5,000 and comes on top of the ₹50,000 standard deduction: 80C, health cover, rent, home-loan interest and NPS together.")
+    at = K.table(["Salary", "New", "Old", "Old wins above"], rows, num=(1, 2, 3), fit=True, note="Tax below 60 on salary alone, with cess and surcharge. The last column is what you must deduct before the old regime is the lower one, to the nearest ₹5,000. It comes on top of the ₹50,000 standard deduction: 80C, health cover, rent, home-loan interest and NPS together.")
     ages = K.table(["Taxable income", "Below 60", "60 to 79", "80 and above"], [("Up to ₹2.5 lakh", "Nil", "Nil", "Nil"), ("₹2.5 lakh to ₹3 lakh", "5%", "Nil", "Nil"), ("₹3 lakh to ₹5 lakh", "5%", "5%", "Nil"), ("₹5 lakh to ₹10 lakh", "20%", "20%", "20%"), ("Above ₹10 lakh", "30%", "30%", "30%")], num=(1, 2, 3), fit=True)
     edge = K.table(["Taxable income", "Tax"], [(R(x), R(tax(otherIncome=x))) for x in (1200000, 1210000, 1250000, 1275000)], num=(1,), fit=True)
     sur = K.table(["Total income above", "New regime", "Old regime"], [("₹50 lakh", "10%", "10%"), ("₹1 crore", "15%", "15%"), ("₹2 crore", "25%", "25%"), ("₹5 crore", "25%", "37%")], num=(1, 2), fit=True)
@@ -274,6 +278,94 @@ def slabs(urls):
     put(urls, SL, f"Income tax slabs {T.YEAR}: both regimes, every age", f"Tax on salaries from ₹10 lakh to ₹1 crore in both regimes for {T.YEAR}, and how much you must deduct before the old one is lower: ₹5,45,000 at ₹15 lakh.", body, "0.9")
 
 
+# ================================================================ interest, dividends, TDS
+# Who opens it: a depositor, often retired, looking at a statement with tax taken off. The worry: is it too much, or will more be
+# asked for. After a minute they know which of the two it is for them, and the one paper that stops it.
+@lru_cache
+def deposit():
+    """₹20 lakh at 7%: the interest, the 10% kept back, and the tax at three slabs with cess"""
+    i = 140000
+    return dict(interest=i, tds=i // 10, owed=[round(i * r * T.CESS) for r in (0, .20, .30)])
+
+
+def interest(urls):
+    d = deposit()
+    left = [x - d["tds"] for x in d["owed"]]
+    led = K.ledger([("Interest in the year", (R(d["interest"]),) * 3, ""), ("Tax it owes", tuple(R(x) for x in d["owed"]), ""), ("Kept back by the bank", (R(d["tds"]),) * 3, "less"),
+                    ("Still to pay, or to come back", (f"{R(-left[0])} back", R(left[1]), R(left[2])), "total")], head=("", "No tax due", "20% slab", "30% slab"))
+    tds = K.table(["What you are paid", "Kept back", "Once it passes, in a year"], [
+        ("Interest from a bank or post office", "10%", "₹50,000, or ₹1,00,000 from the age of 60"), ("Interest on bonds, and from companies or anyone else", "10%", "₹10,000"), ("Dividends", "10%", "₹10,000"),
+        ("A fund’s payout, if you chose the payout plan", "10%", "₹10,000"), ("Redeeming a fund, for a resident", "Nothing", "The tax is yours to pay"), ("Payouts from REITs and InvITs", "10%", "The first rupee"),
+        ("Rent, when a family pays it", "2%", "₹50,000 in any month"), ("A life policy, on the part that is taxed", "2%", "₹1,00,000"), ("The price of a property", "1%", "₹50 lakh"), ("Crypto", "1%", "₹50,000 or ₹10,000, by who pays")],
+        cls="tx-tds", note="For residents. Without your PAN it is 20%. Interest on government securities has nothing kept back, except on savings bonds such as the floating rate ones.")
+    ask = [("Can we split deposits between banks?", "The limit applies to each bank, so less may be kept back. The tax does not change. All of it goes in your return."),
+           ("Tax was kept back but does not show.", "Ask whoever paid you to correct their statement. Your return can only take credit for what has reached your PAN."),
+           ("My deposit pays at the end. When is it taxed?", "The bank keeps tax back each year on the interest it adds, though you have not touched it. Report it year by year, or the figures will not match."),
+           ("We borrowed to purchase the shares.", "Until March 2026 the interest could reduce your dividends, up to 20% of them. For income since April 2026 nothing comes off dividends or fund payouts."),
+           ("Money sent abroad had tax collected.", "Above ₹10 lakh in a year the bank collects 2% for study or treatment and 20% for most other things, investing included. A tour package has 2% from the first rupee. Fees paid from an education loan have none. It is not a cost: it counts towards your own tax for the year."),
+           ("Is a life policy’s money taxed?", "Not if the yearly premium stayed within 10% of the cover. For policies since April 2023, the premiums of all of them together must also be within ₹5 lakh a year. What is paid on a death is free of tax.")]
+    body = (
+        K.opening("The bank took 10%. Is that all of it?", "Seldom. Interest is taxed at your slab rate, and the 10% is only a first payment. In the 30% slab you owe twice as much again. If you owe nothing, all of it comes back.", "answer", ID,
+                  meta=f"Tax year {T.YEAR}. Rates and limits checked {T.CHECKED}.")
+        + K.section(led + '<p class="kt-fine">A deposit of ₹20 lakh at 7%, with cess, before surcharge. The slab is that of your other income.</p>', "One deposit, three families", "The bank keeps back the same sum from all of them.", "one")
+        + K.statement(f"What is kept back is a payment towards the tax. {K.hl('It is not the tax.')}", "If ₹10,000 or more is left to pay for the year, it is due in four parts as advance tax, not with the return. A resident of 60 or more, with no business income, is excused from that.")
+        + K.wide("What is kept back, and from what", tds, "The limit decides whether they deduct. It does not decide whether you owe.", "rates")
+        + K.pair(("How interest is taxed", ["At your slab rate, from a bank, a bond, a company or a friend.", "In the old regime ₹10,000 of savings interest comes off. From 60, it is ₹50,000 of all bank and post office interest.", "PPF interest is free of tax. So is an NRE account’s, for someone living abroad."]),
+                 ("How dividends are taxed", ["At your slab rate, from shares and from a fund’s payout plan alike.", "Nothing comes off them, not even interest on a loan.", "A REIT or InvIT payout has several parts: rent and interest at your slab, a dividend that may or may not be taxed, and your own capital coming back. Its yearly statement gives the split."]), "Two kinds of income, one slab")
+        + K.aside("If you owe no tax at all", "<p>Give the bank a declaration, and it keeps nothing back. It is one form now, in place of 15G and 15H, under section 393(6). Give it in April, to each bank, each year.</p>"
+                  "<p><b>From the age of 60</b> you may give it whenever your tax for the year comes to nothing.</p><p><b>Below 60</b> there is a second test: the interest and dividends themselves must be within the exemption, which is ₹4 lakh in the new regime.</p>"
+                  "<p>If you missed it, the tax is not lost. File a return and it is refunded.</p>", "A false declaration is an offence, so do the sum first.")
+        + K.section(K.qa(ask), "Questions behind the statement")
+        + sources("act: sections 92, 93, 153, 393, 394 and Schedule II", "fa: borrowing to invest, tax collected on money sent abroad", method="The deposit is simple interest for one year at 7%, a round figure, not a rate on offer.")
+        + K.nexts((ADV, "Advance tax calculator", "What is left to pay, by which date."), ("/learn/debt-funds-or-fixed-deposits/", nav.name("/learn/debt-funds-or-fixed-deposits/"), "Why the year the tax falls in matters."), (DE + "section-80ttb/", "Deposit interest from the age of 60", "₹50,000 off, in the old regime.")))
+    put(urls, ID, f"TDS on FD interest and dividends {T.YEAR}: rates, limits", f"10% is kept back from bank interest above ₹50,000 a year, or ₹1,00,000 from the age of 60. What you still owe at each slab, and the declaration that stops it.", body)
+
+
+# ================================================================ dates and returns
+# Who opens it: somebody who has missed a date, or fears it. The worry: a penalty of unknown size. After a minute they know the size,
+# in rupees, and that nearly everything can still be put right, at a price that rises each year.
+def missed(tax_=100000, months_late=5):
+    """what waiting costs on tax_ that was never paid: return due 31 July, filed and paid on 31 December. s.423, 424, 425, 428"""
+    c = tax_ * .15 * .03 + tax_ * .45 * .03 + tax_ * .75 * .03 + tax_ * .01
+    return dict(tax=tax_, defer=round(c), unpaid=round(tax_ * .01 * 9), late=round(tax_ * .01 * months_late), fee=5000, all=round(c + tax_ * .01 * (9 + months_late) + 5000))
+
+
+def dates(urls):
+    m, today, y = missed(), date.today(), 2026
+    ahead = K.table(["By", "What", "More"], [(day(a), b, c) for a, b, c in T.ahead()], cls="tx-dates")
+    # the life of one return, that of April 2025 to March 2026
+    stops = [(date(y, 7, 31), "The return was due", "<p>31 August for a business without an audit. For those with an audit it was extended this year, to 21 November.</p>"),
+             (date(y, 12, 31), "A late return", "<p>A fee of ₹5,000, or ₹1,000 if income is within ₹5 lakh, and interest of 1% a month on unpaid tax. Losses on investments can no longer be carried forward. A mistake in a return already filed can be corrected without a fee.</p>"),
+             (date(y + 1, 3, 31), "A correction, with a fee", "<p>For a return that was filed. The same ₹5,000 or ₹1,000. It is new this year: until now, corrections ended in December.</p>")]
+    for k, (pct, _) in enumerate(T.UPDATED):
+        words = "<p>An updated return, for those who left income out or never filed. The tax and interest due, and a quarter more.</p>" if not k else f"<p>The tax and interest, and {pct}% more.</p>"
+        stops.append((date(y + 2 + k, 3, 31), f"An updated return, {pct}% extra", words + (f"<p>On ₹1,00,000 of tax and interest, {R(1000 * pct)} on top.</p>" if k in (0, 3) else "") + ("<p>After this day the year is closed to you.</p>" if k == 3 else "")))
+    now = next((i for i, s in enumerate(stops) if s[0] >= today), len(stops) - 1)
+    steps = [dict(when=day(a), title=b, body=c, now=i == now) for i, (a, b, c) in enumerate(stops)]
+    led = K.ledger([("Tax that was never paid", R(m["tax"]), ""), ("Interest for four missed instalments", R(m["defer"]), ""), ("Interest from April to December, 1% a month", R(m["unpaid"]), ""), ("Interest for the late return, 1% a month", R(m["late"]), ""), ("The late fee", R(m["fee"]), ""),
+                    ("What waiting cost", R(m["all"]), "total")])
+    inst = K.table(["By", "Paid so far", "Interest if you are short"], [("15 June", "15%", "3% of the gap"), ("15 September", "45%", "3% of the gap"), ("15 December", "75%", "3% of the gap"), ("15 March", "100%", "1% of the gap")], num=(1,), fit=True)
+    ask = [("Must we file if no tax is due?", "Yes, if your income before deductions and before the reliefs for a house or bonds is above the exemption. An ordinarily resident person with an account or shares abroad must file whatever the income. And it is worth filing for a refund, or to carry a loss forward."),
+           ("What can an updated return not do?", "It cannot lower your tax, claim a refund or make one larger. It can only add."),
+           ("I made a gain in February. Have I missed instalments?", f"No. For gains and dividends that come late in the year, pay in the instalments left, or by 31 March, and no interest is charged for the earlier ones. {L(ADV, 'Work out yours')}."),
+           ("Is the date ever extended?", "Often enough that people wait for it, and not often enough to rely on. An extended date for the return does not stop the interest on unpaid tax from April."),
+           ("What should we have ready?", "The bank’s interest certificates, the yearly statement from each fund house or registrar, the gain on anything redeemed, and the annual information statement from the tax portal. Compare the last with your own papers before you file.")]
+    if today <= date(2026, 12, 31):
+        ask.insert(2, ("We have something abroad we never reported.", "There is a one-time scheme for small cases, and the tax portal says it closes on 31 December 2026. Assets up to ₹5 crore that came from income already taxed, or earned while you lived abroad, can be declared for a fee of ₹1 lakh. Get help this week."))
+    d0, what = nav.next_dates(1)[0]
+    body = (
+        K.opening("What is due next, and what does it cost to be late?", f"Next is {day(d0)}, {what}. Nearly everything can be put right after its date, at a price that rises with each year.", "answer", DR,
+                  meta=f"Dates from today on, for tax years 2025-26 and 2026-27. Checked {T.CHECKED}.")
+        + K.wide("The dates ahead", ahead, "The department sometimes extends one. We change it here when it does.", "ahead")
+        + K.spine(steps, "One return, and how long it can be put right", "The return for April 2025 to March 2026. The filled mark is where it stands today.", name="Last day for", id="late")
+        + K.consequence("₹1,00,000 of tax, left until December.", "Nothing was paid in advance. The return was due on 31 July, and went in with the tax on 31 December.", led, "Interest under sections 423, 424 and 425, and the fee under section 428 (234A, 234B, 234C and 234F of the 1961 Act). Income above ₹5 lakh.", "cost")
+        + K.aside("Tax is paid in four parts", inst + "<p>This is advance tax. It applies if ₹10,000 or more is left after what others keep back for you. A resident of 60 or more with no business income pays with the return instead.</p>", "12% by June and 36% by September are enough to avoid interest.")
+        + K.section(K.qa(ask), "Before you file")
+        + sources("act: sections 111, 121, 263, 267, 404 to 408 and 423 to 428", "fa: sections 5, 66 and 68, and the scheme for assets abroad", "portal: closing date of the scheme for assets abroad", method="The updated return dates are 12, 24, 36 and 48 months after the year that follows the tax year. The interest is worked out month by month from the sections shown.")
+        + K.nexts((ADV, "Advance tax calculator", "Your own four figures."), (ID, "Interest, dividends and TDS", "What has been paid for you already."), (HOME, "What is happening in your family?", "The page for each case.")))
+    put(urls, DR, f"Income tax return dates {T.YEAR}, and what delay costs", f"Every date to March 2028, how long a return can still be corrected, and the bill for waiting: {R(m['all'])} on ₹1,00,000 of tax left until December.", body)
+
+
 def build(b, urls):
     global B
     B = b
@@ -283,3 +375,5 @@ def build(b, urls):
     capital(urls)
     prop(urls)
     slabs(urls)
+    interest(urls)
+    dates(urls)

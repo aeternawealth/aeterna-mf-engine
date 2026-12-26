@@ -2,7 +2,7 @@
 name: Tests
 on:
   push:
-    paths: ["rebalance/**", "run_rebalance.py", "family/**", "run_family.py", "engine/holdings.py", "engine/ingest.py", "engine/portfolios.py", "engine/portfolio_open/**", "tools/gate.py", "tools/pc_download.py", ".github/workflows/daily.yml", "site/**.py", "site/**.js", "data/manual/n500_tri_1995_2012.json", "site/home/**", "tests/**", ".github/workflows/tests.yml"]
+    paths: ["rebalance/**", "run_rebalance.py", "family/**", "run_family.py", "run_monthly.py", "engine/**.py", "tools/gate.py", "tools/pc_download.py", ".github/workflows/daily.yml", "site/**.py", "site/**.js", "data/manual/n500_tri_1995_2012.json", "site/home/**", "tests/**", ".github/workflows/tests.yml"]
   workflow_dispatch: {}
 jobs:
   calculators:

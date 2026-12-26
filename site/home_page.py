@@ -1,6 +1,7 @@
 """The home page (Jan 2027, "We keep a family's investments in order"): a family's fourteen scattered papers become one
-page, then three jobs, then a year; then the same idea for someone with only a savings account, what we look after, the
-written review, one tax example, a month's calendar, where the money is held, and one question.
+page, then three jobs, then a year. Then the reader's next questions in the order they come: is my money safe and who are
+you, can I look up a fund I hold (the button opens the site's own search), and what if I am only starting out. Then what we
+look after, the written review, one tax example, a month's calendar, and one question.
 
 The copy is site/home/home.html, its styles home.css, its scroll story home.js. The bar and the footer are the site's
 (site/shell.py). Night mode does not exist.
@@ -38,6 +39,7 @@ DATED = {"Fixed deposit": 600_000, "Government company bond 1": 500_000, "Corpor
 YEARS = {"Equity PMS 1": 5_800_000, "Private credit AIF 1": 4_200_000, "Provident fund (PPF)": 940_000, "Flexi Cap Fund 1": 720_000,
          "Flexi Cap Fund 1, folio 2": 210_000, "Large Cap Fund 2": 600_000, "Mid Cap Fund 1": 540_000, "Small Cap Fund 1": 360_000,
          "Hybrid Fund 1": 250_000, "Tax Saver Fund 1": 180_000}
+SAVINGS = (2_000_000, 800_000, 600_000)           # the savings account: the AIF in May, to invest, for emergencies (as in the sample review)
 STARTER = (800_000, 1_400_000, 1_800_000)        # "Only starting out?": the three parts of Rs 40 lakh
 GAIN_LT, GAIN_ST = 140_000, 70_000               # the gain in Large Cap Fund 2
 NEW_UNITS_BOUGHT = date(2026, 3, 12)
@@ -100,6 +102,9 @@ def check(page):
     total = sum(sum(d.values()) for d in (KEPT, DATED, YEARS))
     for v in (total, *(sum(d.values()) for d in (KEPT, DATED, YEARS)), sum(STARTER), *STARTER):
         assert inr(v) in page, f"home page: {inr(v)} is not in the copy"
+    assert sum(SAVINGS) == KEPT["Savings account"]
+    for v in SAVINGS:
+        assert f'<i style="flex:{v // 100_000}"></i>' in page and f"<b>{inr(v)}</b>" in page, f"home page: the savings split has no {inr(v)}"
     assert len(KEPT) + len(DATED) + len(YEARS) == 14 == len(re.findall(r'<li class="s ', page))
     for d in (KEPT, DATED, YEARS):
         for n, v in d.items():

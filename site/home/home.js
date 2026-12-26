@@ -4,13 +4,13 @@
 (function(){
  var story=document.getElementById("story"),stage=document.getElementById("stage");if(!story)return;
  var S=[].slice.call(stage.querySelectorAll(".s")),caps=[].slice.call(stage.querySelectorAll(".cap")),
-  sheet=stage.querySelector(".onepage"),jobs=[].slice.call(stage.querySelectorAll(".job")),beats=[].slice.call(stage.querySelectorAll(".beat")),ml=[].slice.call(stage.querySelectorAll(".mline i")),MO=[-1,0,2,4,5,7,8,11],bt=-1,
+  sheet=stage.querySelector(".onepage"),jobs=[].slice.call(stage.querySelectorAll(".job")),beats=[].slice.call(stage.querySelectorAll(".beat")),ml=[].slice.call(stage.querySelectorAll(".mline i")),yl=[].slice.call(stage.querySelectorAll(".yl li")),MO=[-1,0,2,4,5,7,8,11],bt=-1,
   P=S.map(function(s){var x=document.createElement("i");x.className="bx";x.innerHTML='<i class="ln"></i>';s.insertBefore(x,s.firstChild);
    return{s:s,x:x,raw:s.querySelector(".raw"),b:s.querySelector("b"),em:s.querySelector("em"),st:s.querySelector(".st")}}),
   tint=document.createElement("i"),ttl=sheet.querySelector("span"),ask=sheet.querySelector("i"),
   made=stage.querySelector(".made"),D0=0,flat=false,T0=0,span=0,cur=-1,run=0,t1=0,dir=0,y1=0,
-  // the story's own clock: three moves with a rest around each, then eight steps through the year
-  Z=[[.1,.5],[1.1,1.5],[2.1,2.5]],Y0=2.5,YS=.45,END=Y0+8*YS,MOVE=1.5,
+  // the story's own clock: three moves with a rest around each, then eight steps through the year (home.css sets its length)
+  Z=[[.1,.5],[.95,1.35],[1.8,2.2]],Y0=2.2,YS=.38,END=Y0+8*YS,MOVE=1.5,
   still=matchMedia("(prefers-reduced-motion: reduce)"),N=S.length,K=[],W,H,phone,last=-1;
  tint.className="tint";sheet.insertBefore(tint,sheet.firstChild);
  // desktop scatter: x, y as a share of the free area, then the tilt
@@ -22,15 +22,19 @@
   if(flat){caps.forEach(function(e){e.removeAttribute("style");e._o=undefined;e.inert=false});stage.classList.remove("in-year","in-jobs","rows");last=-1;return}
   W=stage.clientWidth;H=stage.clientHeight;phone=W<820;K=[[],[],[],[]];
   var gut=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gut")),g=Math.max(gut,(W-1280)/2+gut),R=W-g,i,top0;
+  // the sheet starts on the page's first third, as the sections below do; on a tablet it leaves the words a little more
+  var fx=phone?g:W<1200?g+(R-g)*.42:g+(R-g+96)/3,sh=(fx-g)/(R-g);
   // 0 scatter
   var c0=caps[0].getBoundingClientRect(),st=stage.getBoundingClientRect().top;
   top0=phone?c0.bottom-st+22+54:0;
   for(i=0;i<N;i++){var a=(phone?SP:SD)[i],w=phone?Math.min(172,W*.44):Math.max(188,Math.min(238,W*.186)),h=phone?58:82;
-   K[0].push(phone?{x:12+a[0]*(W-24-0),y:top0+a[1]*(H-top0>380?1.1:1)*(H-top0-20),w:w,h:h,r:a[2]}:{x:g+a[0]*(R-g)-10,y:(a[1]*.84+.17)*(Math.min(H,880)-40)+8,w:w,h:h,r:a[2]})}
+   K[0].push(phone?{x:12+a[0]*(W-24-0),y:top0+a[1]*(H-top0>380?1.1:1)*(H-top0-20),w:w,h:h,r:a[2]}:{x:g+(.84-(.84-a[0])*(.84-sh)/.42)*(R-g)-10,y:(a[1]*.84+.17)*(Math.min(H,1080)-40)+8,w:w,h:h,r:a[2]})}
   // 1 one page
-  var fx=phone?g:g+(R-g)*.42,fw=R-fx,ty=phone?caps[1].offsetHeight+caps[1].offsetTop+20:Math.max(40,H*.07),head=phone?40:60,
-   rh=Math.floor(Math.min(phone?38:46,(H-ty-head-(phone?44:54))/N)),pad=phone?14:28;
+  var fw=R-fx,ty=phone?caps[1].offsetHeight+caps[1].offsetTop+20:Math.max(40,H*.07),head=phone?40:60,
+   rh=Math.floor(Math.min(phone?(W<600?38:50):Math.min(60,Math.max(46,H*.051)),(H-ty-head-(phone?44:54))/N)),pad=phone?14:28;
   sheet.style.cssText="left:"+(fx-(phone?8:0))+"px;top:"+ty+"px;width:"+(fw+(phone?16:0))+"px;height:"+(head+rh*N+(phone?10:18))+"px";
+  // the words beside the sheet: as tall as it, and one column gap short of it
+  if(!phone)[["--cw",fx-g-(W<1200?32:48)],["--ty",ty],["--by",H-ty-head-rh*N-18]].forEach(function(v){stage.style.setProperty(v[0],Math.round(v[1])+"px")});
   for(i=0;i<N;i++)K[1].push({x:fx+(phone?pad-8:pad),y:ty+head+i*rh,w:fw-(phone?pad*2-16:pad*2),h:rh,r:0});
  D0=phone?top0-54-ty:Math.max(0,118-ty);
   // 2 three jobs
@@ -40,7 +44,7 @@
   jobs.forEach(function(e,q){e.style.cssText=phone?"left:"+g+"px;top:"+(y2+off[q]+6)+"px;width:"+fw+"px":"left:"+(fx+q*(cw+gap))+"px;top:"+ty+"px;width:"+cw+"px"});
   for(i=0;i<N;i++){j=+S[i].dataset.job;K[2].push(phone?{x:g,y:y2+off[j]+34+n[j]*bh,w:fw,h:bh-3,r:0}:{x:fx+j*(cw+gap),y:y2+6+n[j]*bh,w:cw,h:bh-6,r:0});n[j]++}
   // 3 the year: the same page again, one line at a time
-  var y3=phone?caps[3].offsetHeight+caps[3].offsetTop+16:ty+head,r3=phone?Math.floor(Math.min(38,(H-y3-28)/N)):rh;
+  var y3=phone?caps[3].offsetHeight+caps[3].offsetTop+16:ty+head,r3=phone?Math.floor(Math.min(W<600?38:50,(H-y3-28)/N)):rh;
   for(i=0;i<N;i++)K[3].push({x:fx-(phone?8:0),y:y3+i*r3,w:fw+(phone?16:0),h:r3,r:0});
   // whole pixels at rest, then centres; and where each paper's words sit in every layout
   K.forEach(function(k){k.forEach(function(o){var x=Math.round(o.x),y=Math.round(o.y);o.w=Math.round((o.x+o.w-x)/2)*2;o.h=Math.round(o.h);o.x=x+o.w/2;o.y=y+Math.round(o.h/2)})});
@@ -76,7 +80,7 @@
   for(i=0;i<3;i++)q+=Math.min(1,Math.max(0,(t-Z[i][0])/(Z[i][1]-Z[i][0])));
   if(t>=Y0)k=Math.min(7,Math.floor((t-Y0)/YS+1e-6));
   if(still.matches)q=Math.round(q);
-  if(k!==bt){bt=k;beats.forEach(function(e,n){e.classList.toggle("on",n===k)});ml.forEach(function(e,n){e.classList.toggle("on",n===MO[k]);e.classList.toggle("past",n<MO[k])});
+  if(k!==bt){bt=k;beats.forEach(function(e,n){e.classList.toggle("on",n===k)});ml.forEach(function(e,n){e.classList.toggle("on",n===MO[k]);e.classList.toggle("past",n<MO[k])});yl.forEach(function(e,n){e.classList.toggle("on",n===k-1);e.classList.toggle("past",n<k-1)});
    S.forEach(function(e){var n=+e.dataset.b;e.classList.toggle("now",n===k&&k<7);e.classList.toggle("done",n<=k)});stage.classList.toggle("sit",k===4)}
   if(q===last)return;last=q;
   var a=Math.min(2,Math.floor(q)),f=q-a,i;
@@ -99,7 +103,7 @@
  // Each move takes MOVE seconds however fast the page is scrolled. Rests pass quickly, and it hurries only when the
  // scroll is already more than a scene ahead.
  function step(now){run=0;if(flat)return;
-  var to=aim(),dt=Math.min(50,Math.max(0,now-t1))/1000,gap=Math.abs(to-cur),i,v=cur>=Y0?1.3:3,m=(cur+(to>cur?.001:-.001));t1=now;
+  var to=aim(),dt=Math.min(50,Math.max(0,now-t1))/1000,gap=Math.abs(to-cur),i,v=cur>=Y0?.8:3,m=(cur+(to>cur?.001:-.001));t1=now;
   for(i=0;i<3;i++)if(m>Z[i][0]&&m<Z[i][1])v=(Z[i][1]-Z[i][0])/MOVE;
   if(gap>1.4)v*=1+(gap-1.4)*2;
   cur=still.matches||gap<=v*dt||scrollY>T0+span+H||scrollY<T0-H?to:cur+(to>cur?1:-1)*v*dt;

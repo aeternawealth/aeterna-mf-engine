@@ -28,6 +28,8 @@ SRC = {
     "memo": ("Budget 2026: memorandum explaining the changes", "https://www.indiabudget.gov.in/doc/memo.pdf"),
     "cii": ("Cost inflation index 2026-27: 384 (CBDT notification 85/2026)", "https://taxguru.in/income-tax/cost-inflation-index-fy-2026-27-notified-384-cbdt-notification-85-2026.html"),
     "rbi": ("RBI Master Direction: Remittance of Assets", "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=10197"),
+    "faq": ("The tax portal’s answers on the 2026 scheme for assets abroad", "https://www.incometax.gov.in/iec/foportal/newdownloads/form1/of%20fast-ds-faq"),
+    "rule279": ("Income-tax Rules, 2026, rule 279: the eight cities", "https://www.incometaxindia.gov.in/"),
     "portal": ("The income tax portal", "https://www.incometax.gov.in/iec/foportal/"),
 }
 
@@ -44,7 +46,7 @@ UPDATED = ((25, "within 12 months"), (50, "12 to 24 months"), (60, "24 to 36 mon
 
 # ---------------------------------------------------------------- dates: (day, what, words, where to read more). Kept in order; the pages drop those gone by.
 DATES = (
-    (date(2026, 12, 31), "Late return, last day", "For April 2025 to March 2026. Also the last day to correct that return without a fee."),
+    (date(2026, 12, 31), "Late return, last day", "For April 2025 to March 2026. The last day to claim a refund if you have not filed, and to correct a filed return without a fee."),
     (date(2027, 3, 15), "Advance tax, last part", "All of the year’s tax, less what was deducted for you."),
     (date(2027, 3, 31), "The tax year ends", "This year’s ₹1,25,000 of tax-free gain, and old-regime savings. Also the last day to correct the 2025-26 return, with a fee, or to update the 2021-22 one."),
     (date(2027, 6, 15), "Advance tax, 15%", "The first part for 2027-28."),
@@ -53,7 +55,7 @@ DATES = (
     (date(2027, 9, 15), "Advance tax, 45%", "The second part for 2027-28."),
     (date(2027, 10, 31), "The return, audited", "Where the accounts must be audited."),
     (date(2027, 12, 15), "Advance tax, 75%", "The third part for 2027-28."),
-    (date(2027, 12, 31), "Late return, last day", "For 2026-27. Also the last day to correct it without a fee."),
+    (date(2027, 12, 31), "Late return, last day", "For 2026-27. The last day to claim a refund if you have not filed, and to correct a filed return without a fee."),
     (date(2028, 3, 31), "Last correction", "Of the 2026-27 return, with a fee."),
 )
 
@@ -75,6 +77,7 @@ SECTIONS = (
     ("70", "108", "Losses against gains", _CG), ("71", "109", "Losses against other income", _CG), ("74", "111", "Gains losses carried forward", _CG), ("80", "121", "A loss needs a return on time", _CG),
     ("80C", "123", "PF, PPF, ELSS, insurance", _D + "section-80c/"), ("80CCD(1B)", "124(3)", "Your own NPS", _D + "section-80ccd-1b/"), ("80CCD(2)", "124(1) and (2)", "Your employer’s NPS", _D + "section-80ccd-2/"),
     ("80D", "126", "Health insurance", _D + "section-80d/"), ("80DD", "127", "A dependant with a disability", _D + "section-80dd/"), ("80DDB", "128", "Treatment of listed illnesses", _D + "section-80ddb/"), ("80E", "129", "Education-loan interest", _D + "section-80e/"),
+    ("80EE", "130", "Home loans of 2016-17", _D + "section-24b-home-loan-interest/"), ("80EEA", "131", "Home loans of 2019 to 2022", _D + "section-24b-home-loan-interest/"), ("80EEB", "132", "Electric vehicle loans of 2019 to 2023", _D),
     ("80G", "133", "Donations", _D + "section-80g/"), ("80GG", "134", "Rent without an allowance", _D + "section-80gg/"), ("80TTA", "153", "Savings interest", _D + "section-80tta/"), ("80TTB", "153", "Deposit interest from 60", _D + "section-80ttb/"),
     ("80U", "154", "Your own disability", _D + "section-80u/"), ("87A", "156", "The rebate", _D + "section-87a-rebate/"), ("89", "157", "Relief for arrears of pay", ""), ("90", "159", "Tax treaties", _NR), ("91", "160", "Credit without a treaty", ""),
     ("111A", "196", "Equity held for a year or less", _CG), ("112", "197", "Other long-term gains", _CG), ("112A", "198", "Equity held longer", _CG), ("115A", "207", "Dividends to those abroad", _NR), ("115BAC", "202", "The new regime", _SL),

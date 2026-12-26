@@ -21,3 +21,4 @@
 .tx-who tbody th{width:44%}.tx-who td{width:28%}
 @media (max-width:819px){.tx-who tbody th,.tx-who td{width:auto}}
 .kt-ab ol{margin:0 0 18px;padding-left:22px}.kt-ab ol li{padding:3px 0}.tx-inst tbody th,#which .kt-tb tbody th{white-space:nowrap}
+@media (max-width:819px){#which .kt-tb td,#which .kt-tb th{padding-left:0;padding-right:6px}}

@@ -1,11 +1,11 @@
-# Collects last month's portfolios from every fund house, three times a day from the 1st to the 21st: each run asks only those
-# not in yet (engine/portfolios.py). The result is on the run's page and in outputs/latest/portfolio_coverage.md. From the
+# Collects last month's portfolios from every fund house, three times a day from the 11th to the 21st (they publish
+# by the 10th; owner, 26 Dec 2026): each run asks only those not in yet (engine/portfolios.py). The result is on the run's page and in outputs/latest/portfolio_coverage.md. From the
 # 12th a run turns red while any open scheme is missing, rated or not, and names it.
 name: Fund portfolios
 on:
   schedule:
-    - cron: "37 22 1-20 * *"      # 04:07 IST
-    - cron: "13 6,12 1-21 * *"    # 11:43, 17:43 IST
+    - cron: "37 22 10-20 * *"     # 04:07 IST, from the 11th
+    - cron: "13 6,12 11-21 * *"   # 11:43, 17:43 IST
   workflow_dispatch:
     inputs:
       month:

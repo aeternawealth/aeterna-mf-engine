@@ -2,8 +2,7 @@
 several starts and asks here first. All times are Indian time. Rules are plain functions of the clock (tests/test_gate.py).
 
     python tools/gate.py daily      go once each trading-day morning, at 07:45: live by about 08:15, 09:00 at the latest
-    python tools/gate.py monthly    go once a month: on the first day from the 16th when every fund house's portfolios are in,
-                                    on the 19th whatever is missing
+    python tools/gate.py monthly    go once a month: on the 20th, from half past midnight, whatever is still missing
 
 Prints the decision and writes go=true/false (and month=YYYY-MM) to GITHUB_OUTPUT, after waiting if it must.
 """
@@ -20,10 +19,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 STATE = ROOT / "outputs" / "monthly_state.json"                 # {"portfolios": the last month rated, "rated_on": date}
-COVERAGE = ROOT / "outputs" / "latest" / "portfolio_coverage.json"
 DAILY_START = dt.time(7, 45)
 LONGEST_WAIT = dt.timedelta(hours=5, minutes=30)                # a GitHub job may run six hours
-FIRST_DAY, LAST_DAY = 16, 19                                    # ratings live by the 20th
+RATE_DAY, RATE_START = 20, dt.time(0, 30)                       # portfolios are collected from the 11th; ratings are live on the 20th
 QUIET = dt.time(5, 30), dt.time(9, 5)                           # the morning refresh comes first
 
 
@@ -44,20 +42,16 @@ def portfolio_month(day: dt.date) -> str:
     return f"{day.replace(day=1) - dt.timedelta(days=1):%Y-%m}"
 
 
-def monthly(now: dt.datetime, rated: str | None, coverage: dict | None) -> tuple[bool, dt.timedelta, str]:
-    """(go, wait first, why). `rated`: the last portfolio month rated. `coverage`: the last check of fund portfolios."""
-    month, day = portfolio_month(now.date()), now.day
+def monthly(now: dt.datetime, rated: str | None) -> tuple[bool, dt.timedelta, str]:
+    """(go, wait first, why). `rated`: the last portfolio month rated. A fund with no new portfolio keeps its last one."""
+    month = portfolio_month(now.date())
     if rated and rated >= month:
         return False, dt.timedelta(0), f"{month} portfolios are already rated"
-    if day < FIRST_DAY:
-        return False, dt.timedelta(0), f"ratings change from the {FIRST_DAY}th"
-    c = coverage if coverage and coverage.get("month") == month else None
-    if day < LAST_DAY and not (c and c.get("complete")):
-        short = ", ".join(h["amc"] for h in c["houses"] if not h["in"]) if c else "nothing collected yet"
-        return False, dt.timedelta(0), f"waiting for portfolios: {short}"
+    start = dt.datetime.combine(now.date().replace(day=RATE_DAY), RATE_START, IST)
+    if start - now > LONGEST_WAIT:
+        return False, dt.timedelta(0), f"ratings change on the {RATE_DAY}th"
     a, b = (dt.datetime.combine(now.date(), t, IST) for t in QUIET)
-    why = "every fund house is in" if c and c.get("complete") else f"the {LAST_DAY}th has come: funds without a new portfolio keep their last one"
-    return True, b - now if a <= now < b else dt.timedelta(0), why
+    return True, max(start - now, dt.timedelta(0)) if not a <= now < b else b - now, f"the {RATE_DAY}th: rating"
 
 
 def _read(p: Path) -> dict | None:
@@ -83,7 +77,7 @@ def main(kind: str) -> int:
     elif kind == "daily":
         go, wait, why = daily(now, _refreshed(now))
     else:
-        go, wait, why = monthly(now, (_read(STATE) or {}).get("portfolios"), _read(COVERAGE))
+        go, wait, why = monthly(now, (_read(STATE) or {}).get("portfolios"))
     print(f"{now:%a %d %b %H:%M} IST: {'go' if go else 'stop'}, {why}" + (f"; waiting {wait.total_seconds() / 60:.0f} minutes" if wait else ""), flush=True)
     time.sleep(wait.total_seconds())
     if wait and kind == "daily" and _refreshed(dt.datetime.now(IST)):        # someone started it by hand meanwhile

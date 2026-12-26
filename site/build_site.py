@@ -1471,11 +1471,11 @@ def main():
             "and the fund's lean towards the part of the market its category allows); hybrid and debt funds are rated on return over their yardstick, "
             "protection in falls and consistency. Equity tiers: A+ = score of 75 or more out of 100, A = 65 or more, then B and C; hybrid, debt and "
             "index funds: A+ = top 10% with a score of 70+, A = top 30% with 55+. Red flags (a SEBI mandate breach in two consecutive portfolios, "
-            "deep drawdowns, closet indexing, credit events in debt funds) cap a fund's rating. Ratings are revised on the 11th and 16th of each month. "
+            "deep drawdowns, closet indexing, credit events in debt funds) cap a fund's rating. Ratings are revised once a month, on the 20th. "
             "They describe past track records and are not forecasts or recommendations. Full method and the published backtest: "
             f"{SITE}/method/\n",
             f"## Data sources and schedule\nNAVs: AMFI (daily). Index data: NSE Indices total-return indices (daily). Expense ratios, AUM and "
-            f"market-cap classes: AMFI. Holdings: each fund house's monthly portfolio disclosure (refreshed on the 11th and 16th). Latest data: {dmy(as_of)}.\n",
+            f"market-cap classes: AMFI. Holdings: each fund house's monthly portfolio disclosure (refreshed for the 20th). Latest data: {dmy(as_of)}.\n",
             "## Categories\n"]
     for c in cats:
         L = by_cat[c]

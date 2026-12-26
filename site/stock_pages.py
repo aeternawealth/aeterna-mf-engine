@@ -2,7 +2,7 @@
 
 Built from the monthly portfolios the engine already parses (site/data/holdings.json, one list per scheme) and, for
 what changed, the previous month's parsed weights (data/holdings/<YYYY-MM>/_weights.csv). Pages change only when the
-portfolios do (the 11th and 16th), so the daily data commit stays the same size. Standard library only (the site build
+portfolios do (the 20th), so the daily data commit stays the same size. Standard library only (the site build
 runs without numpy/pandas).
 """
 import json

@@ -42,8 +42,8 @@ got 38 on the 16th with 1,500 lines of guesses. Five steps, always in this order
 
 ## The month, for fund portfolios
 
-1st to 21st, three times a day: `portfolios.yml` asks every fund house with any scheme missing. From the 12th the run is red and names each
-missing scheme, and somebody opens that fund house's page the same day. 16th to 19th: the ratings run. 20th: the report to the owner gives
+11th to 21st, three times a day (fund houses publish by the 10th): `portfolios.yml` asks every fund house with any scheme missing. From the 12th the run is red and names each
+missing scheme, and somebody opens that fund house's page the same day. 20th, just after midnight: the ratings run, live that morning. Then the report to the owner gives
 received of open schemes for each fund house.
 
 ## Before saying it works

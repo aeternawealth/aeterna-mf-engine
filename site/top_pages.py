@@ -143,7 +143,7 @@ def build(B, by_cat, urls, as_of):
             change = ("<h2 style='font-size:24px;margin-top:34px'>What changed since last month</h2><div class='grid g2' style='margin-top:12px'>"
                       + (f"<div class='card'><b>Joined the shortlist</b><ul style='margin:8px 0 0;padding-left:20px'>{''.join(ups)}</ul></div>" if ups else "")
                       + (f"<div class='card'><b>Left the shortlist</b><ul style='margin:8px 0 0;padding-left:20px'>{''.join(downs)}</ul></div>" if downs else "")
-                      + "</div><p class='muted' style='font-size:13px;margin-top:8px'>Regular plans; ratings are revised on the 11th and 16th of each month, after fund houses publish their portfolios. "
+                      + "</div><p class='muted' style='font-size:13px;margin-top:8px'>Regular plans; ratings are revised once a month, on the 20th, after fund houses publish their portfolios. "
                         "Each fund's page explains its own change.</p>")
         else:
             change = "<p class='muted' style='margin-top:20px'>No fund joined or left the shortlist since last month.</p>"
@@ -179,7 +179,7 @@ def build(B, by_cat, urls, as_of):
              "The same portfolio. A Regular plan comes with a distributor's service (choosing, combining and reviewing funds, tax planning and paperwork), paid by the fund house "
              "out of the plan's expense ratio. Plans are rated separately: Regular against Regular, Direct against Direct, on returns that are already after costs."),
             ("How often does this list change?",
-             "Returns update every weekday, but ratings change twice a month: on the 11th and the 16th, after fund houses publish their monthly portfolios."),
+             "Returns update every weekday, but ratings change once a month: on the 20th, after fund houses publish their monthly portfolios."),
         ]
         faq_ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}
         list_ld = {"@context": "https://schema.org", "@type": "ItemList", "name": f"Top-rated {lc} funds, {mname}", "itemListElement": items}

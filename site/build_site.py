@@ -333,20 +333,22 @@ def drop(path):
         pass
 
 
+_HELD = re.compile(r'(<(?:p|div) class="(?:kt-fine|kt-say|kt-text|fm-all)\b[^"]*")(?! data-measure)')      # held to a reading width on purpose: tools/audit.py P6 reads the mark
 _TEXT = re.compile(r"(<(script|style|title|textarea|option)\b.*?</\2>|<[^>]*>)", re.S)
+_FUND = re.compile(r"\b(Fund|PMS|AIF|bond) (\d{1,2})\b(?![,.]?\d|%)")
 _AMOUNT, _DAY = re.compile(r"(₹[\d,.]+) (lakh|crore)\b"), re.compile(r"\b(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December)\b")
 
 
 def together(t):
-    """an amount and its lakh or crore, and a day and its month, never part at the end of a line. Words of the page only:
+    """an amount and its lakh or crore, and a day and its month, a numbered fund and its number, never part at the end of a line. Words of the page only:
     not its head, its scripts or its addresses."""
     i = t.find("<main")
     if i < 0:
         return t
-    bits = _TEXT.split(t[i:].replace(' <a class="kt-ref"', '<a class="kt-ref"'))      # text, tag, name of a skipped element, text, ...
+    bits = _TEXT.split(_HELD.sub("\\1 data-measure", t[i:]).replace(' <a class="kt-ref"', '<a class="kt-ref"'))      # text, tag, name of a skipped element, text, ...
     for k in range(0, len(bits), 3):
         if "₹" in bits[k] or " " in bits[k]:
-            bits[k] = _DAY.sub("\\1\u00a0\\2", _AMOUNT.sub("\\1\u00a0\\2", bits[k]))
+            bits[k] = _DAY.sub("\\1\u00a0\\2", _AMOUNT.sub("\\1\u00a0\\2", _FUND.sub("\\1\u00a0\\2", bits[k])))
     return t[:i] + "".join(b for k, b in enumerate(bits) if k % 3 < 2)
 
 

@@ -61,6 +61,7 @@ def test_notes_and_marks_match():
 def test_family_sample_is_a_second_family():
     made = R.family_sample()
     assert made and "made-up family" in made[0]
-    bars = re.findall(r"<li><span>([^<]+)</span><i[^>]*><u style=.?width:([\d.]+)%", made[0])
-    assert len(bars) >= 8 and all(0 < float(w) <= 100 for _, w in bars)          # plain bars, each with its name
-    assert "value not known" in made[0]                                         # a gap is named, never drawn as nothing
+    kinds = re.findall(r'<li(?: class=fp-nobar)?><span>([^<]*)</span>(?:<i aria-hidden="true"><u style="width:[\d.]+%"></u></i>)?<b>([^<]*)</b></li>', "".join(re.findall(r'<ul class="fp-bars.*?</ul>', made[0], re.S)))
+    assert len(kinds) > 5 and all(re.search(r"₹[\d.]+.(?:lakh|crore)$", b) or b.replace("\u00a0", " ") == "value not known" for _, b in kinds)
+    left = made[0]
+    assert "fp-slab" not in left and "fp-months" not in left and left.count("<div") == left.count("</div>")

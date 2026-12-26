@@ -324,3 +324,11 @@ def test_every_released_address_is_a_real_page_open_to_google():
     assert not [u for u in rel if not (DIST / u.strip("/") / "index.html").exists()]
     assert not [u for u in [*rel, *kinds] if f"{u}</loc>" not in sm]
     assert sum(u.startswith("/pms/") for u in rel) > 200 and sum(u.count("/") == 4 for u in rel) > 900
+
+
+def test_an_old_address_redirects_only_when_its_subject_has_a_page():
+    import build_site as B
+    rules = [x.split()[0] for x in (DIST / "_redirects").read_text(encoding="utf-8").splitlines()]
+    assert not [a for a in rules if a.startswith(B.LET_GO)]
+    assert "/mutual-funds/flexi-cap/parag-parikh-flexi-cap-fund-direct/" in rules
+    assert not [a for a in B.LET_GO if (DIST / a.strip("/") / "index.html").exists()]

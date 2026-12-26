@@ -397,10 +397,13 @@ GONE = {
     "/invest/portfolio-review/sample/": "/invest/portfolio-review/", "/portfolio-check/": "/invest/portfolio-review/", "/ratings-update/": "/method/", "/plan/": "/calculators/goal/", "/links/": "/", "/app/": "/mutual-funds/",
     "/calculators/lumpsum/": "/calculators/sip/", "/calculators/emi/": "/calculators/", "/calculators/inflation/": "/calculators/goal/", "/calculators/cagr/": "/calculators/", "/calculators/xirr/": "/calculators/",
     "/calculators/home-loan-prepayment/": "/calculators/", "/calculators/income-tax-old-vs-new/": "/income-tax/calculator/",
-    "/pms/how-pms-returns-are-measured/": "/method/", "/pms/ratings/*": "/pms/", "/compare/*": "/mutual-funds/", "/insights/*": "/mutual-funds/",
-    "/mutual-funds/holding/*": "/mutual-funds/", "/mutual-funds/amc/*": "/mutual-funds/", "/mutual-funds/index-fund/*": "/mutual-funds/", "/mutual-funds/index/*": "/mutual-funds/", "/mutual-funds/theme/*": "/mutual-funds/sectoral-thematic/",
-    "/mutual-funds/what-funds-bought-sold/": "/mutual-funds/", "/mutual-funds/crowded-stocks/": "/mutual-funds/", "/mutual-funds/money-flows/": "/mutual-funds/",
+    "/pms/how-pms-returns-are-measured/": "/method/", "/pms/ratings/*": "/pms/",
+    "/mutual-funds/theme/*": "/mutual-funds/sectoral-thematic/",
 }
+# let go on purpose (owner, 26 Dec 2026): nothing on this site answers what these pages did, so they are "not found", which search
+# engines drop cleanly. A redirect is only for an address whose subject still has a page.
+LET_GO = ("/compare/", "/insights/", "/mutual-funds/holding/", "/mutual-funds/amc/", "/mutual-funds/index-fund/", "/mutual-funds/index/",
+          "/mutual-funds/what-funds-bought-sold/", "/mutual-funds/crowded-stocks/", "/mutual-funds/money-flows/")
 
 
 def redirects(all_funds, moved):
@@ -423,7 +426,7 @@ def redirects(all_funds, moved):
                 break
             b = out[b]
         out[a] = b
-    plain = {a: b for a, b in out.items() if "*" not in a and not page_file(a).exists()}
+    plain = {a: b for a, b in out.items() if "*" not in a and not page_file(a).exists() and not a.startswith(LET_GO)}
     star = {a: b for a, b in out.items() if "*" in a}
     assert len(plain) <= 2000 and len(star) <= 100, (len(plain), len(star))
     # Pages applies a matching rule even when the page exists, so a * may not sit above real pages: those become plain lines

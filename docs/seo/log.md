@@ -1,5 +1,10 @@
 # SEO log (newest first). One entry per daily run.
 
+## 2026-12-26 (old addresses let go; staging)
+- Owner: why keep the old addresses? Now 1,289 with no matching page (index funds, stocks held, fund houses, comparisons, insights, market tables) answer
+  404 instead of a redirect to the ratings page, which Google treats as a soft 404 anyway. `LET_GO` in `site/build_site.py`.
+- 1,280 addresses whose subject still has a page keep their 301 (Direct plan to the same fund, moved calculators and tax pages, PMS to the ratings).
+
 ## 2026-12-26 (what Google may see when the new site goes live; staging)
 - Found by comparing with the live site: the new build kept 1,120 fund pages, 23 category pages and all PMS strategy pages noindex, 1,484 of them at an
   address the live site shows Google today. Going live would have hidden them, on top of about 2,570 addresses that are removed and redirected.

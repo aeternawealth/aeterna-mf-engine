@@ -168,7 +168,7 @@ boxes. Light only: there is no night mode. Archivo for names, headings and figur
   life); `/invest/` (mutual funds, PMS, AIFs, bonds, deposits, the portfolio review and its sample, the family page sample); `/mutual-funds/`
   with a page per category and fund (active funds, Regular plans); `/pms/` with a page per strategy; `/income-tax/`; `/calculators/`;
   `/learn/`; `/method/`; `/about/`, `/start/`, `/how-we-are-paid/`, `/contact/` and the policies. Google sees the category, fund and strategy
-  pages listed in `site/index_release.json` (those with a letter that the earlier site already showed it); the rest are noindex. Removed on purpose, with redirects:
+  pages listed in `site/index_release.json` (those with a letter that the earlier site already showed it); the rest are noindex. Removed on purpose (an old address redirects only when its subject still has a page; `LET_GO` in `site/build_site.py` lists those that are simply not found):
   Direct-plan and index-fund pages, comparisons, stock and fund-house pages, insights, rankings by period, the app and its data copies.
   Do not bring them back without the owner's word.
 - **Building a page:** `docs/site_kit.md` first. A page lives in `site/sections/<name>.py`, composed from `site/kit.py` (sections, tables,

@@ -100,8 +100,8 @@ html:not(.js) .mfind{display:none!important}@media (max-width:1199px){html:not(.
 @media print{.hdr{display:none}}
 
 /* ---- the closing band: one question, and the message as the reader will send it (every page but the home page) */
-.ask-band{background:#0B4A3C;color:#EEF4EF;margin-top:96px;padding:88px 0 80px}
-.ask-band .in{box-sizing:border-box;max-width:1280px;margin:0 auto;padding:0 var(--gut);display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:36px 72px;align-items:center}
+.ask-band{background:#0B4A3C;color:#EEF4EF;margin-top:64px;padding:68px 0 64px}
+.ask-band .in{box-sizing:border-box;max-width:1280px;margin:0 auto;padding:0 var(--gut);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px 48px;align-items:center}
 .ask-band h2{margin:0;font:560 clamp(2.1rem,4.4vw,3.7rem)/1.02 var(--sans);font-stretch:96%;letter-spacing:-.028em;color:inherit;text-wrap:balance}
 .ask-band p{margin:0;text-wrap:pretty}.ask-band h2 + p{margin-top:20px;max-width:30em;font:400 1.24rem/1.42 var(--serif);color:#C6D9CF}
 .ask-band .msg{transform:rotate(-1.2deg);background:#CFE6DA;color:#10221C;border-radius:16px 16px 16px 3px;padding:18px 22px 19px;box-shadow:0 14px 28px -12px rgb(6 26 20/.5);font:400 1.08rem/1.42 var(--sans);max-width:26rem}
@@ -111,7 +111,7 @@ html:not(.js) .mfind{display:none!important}@media (max-width:1199px){html:not(.
 .ask-band .go a + a{color:#EEF4EF;font:450 1rem/1.3 var(--sans);text-decoration-thickness:1px;text-underline-offset:.25em;padding:11px 0}
 .ask-band .how{margin-top:12px;font:400 .9rem/1.4 var(--sans);color:#A9C5B9}
 .ask-band a:focus-visible{outline:3px solid #EEF4EF;outline-offset:3px}
-@media (max-width:819px){.ask-band{margin-top:72px;padding:60px 0 56px}.ask-band .in{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:819px){.ask-band{margin-top:52px;padding:52px 0 48px}.ask-band .in{grid-template-columns:minmax(0,1fr)}}
 @media print{.ask-band{display:none}}
 
 /* ---- the footer: the menu's own names in the menu's own order */

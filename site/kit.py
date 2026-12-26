@@ -132,19 +132,21 @@ def ref(n):
 
 
 def sheet(title, body, notes=(), total="", foot="", id="", heading="", line=""):
-    """S4. A document you could hold: white paper with the mark, a title and a total. notes: [text, ...] in the margin,
+    """S4. A document you could hold: white paper with the mark, a title and a total. notes: [text, ...] in the margin
+    beside their lines when there are three or more, under the sheet when there are one or two,
     numbered 1, 2, 3; put ref(1) where the first belongs. Only for papers: a review page, a letter, an account.
     Never for a link or a topic."""
-    nt = '<ol class="kt-mar">' + "".join(f'<li id="s{i + 1}"><b>{i + 1}</b><p>{t}</p></li>' for i, t in enumerate(notes)) + "</ol>" if notes else ""
+    few = len(notes) < 3
+    nt = f'<ol class="kt-mar{" row" if few else ""}">' + "".join(f'<li id="s{i + 1}"><b>{i + 1}</b><p>{t}</p></li>' for i, t in enumerate(notes)) + "</ol>" if notes else ""
     s = (f'<article class="kt-sheet" aria-label="{esc(re.sub("<[^>]+>", "", title))}"><header>{MARK}<h3>{title}</h3>{f"<b>{total}</b>" if total else ""}</header>{body}'
          + (f"<footer>{foot}</footer>" if foot else "") + "</article>")
-    return section(f'<div class="kt-paper{" has" if notes else ""}" data-notes>{s}{nt}</div>', heading, line, id, "sheet")
+    return section(f'<div class="kt-paper{" has" if not few else ""}"{"" if few else " data-notes"}>{s}{nt}</div>', heading, line, id, "sheet")
 
 
 def spine(steps, title="", line="", rail="", name="The steps", id=""):
     """S5. Things done in order, on a line of dates. steps: [dict(when="This week", title="", body="", now=True,
-    ways=[(title, html), ...])]. `now` fills the dot; `ways` are alternatives, joined by "or". The list of steps follows
-    at the right; rail: more for that column (papers to find). Only for a real sequence."""
+    ways=[(title, html), ...])]. `now` fills the dot; `ways` are alternatives, joined by "or". The list of steps stays
+    at the left; rail: more for that column (papers to find). Only for a real sequence."""
     li, idx = "", ""
     for i, s in enumerate(steps, 1):
         ways = s.get("ways") or ()
@@ -152,7 +154,7 @@ def spine(steps, title="", line="", rail="", name="The steps", id=""):
         li += (f'<li id="step-{i}"{" class=now" if s.get("now") else ""}><p class="wn">{s["when"]}</p><div class="kt-st"><h3>{s["title"]}</h3>{s.get("body", "")}{w}</div></li>')
         idx += f'<li><a href="#step-{i}">{s["title"]}</a></li>'
     side = f'<aside class="kt-rail"><details open data-fold><summary>{name}</summary><ol>{idx}</ol></details>{rail}</aside>'
-    return section(f'<div class="kt-spine"><ol class="kt-steps" data-spine>{li}</ol>{side}</div>', title, line, id, "spine")
+    return section(f'<div class="kt-spine">{side}<ol class="kt-steps" data-spine>{li}</ol></div>', title, line, id, "spine")
 
 
 def ledger(rows, caption="", head=(), note=""):
@@ -266,10 +268,16 @@ def plate(amount, what, facts, checked="", source=""):
 
 def sources(items, changed=(), method=""):
     """Where the figures come from: items [(name, address, "read 24 Dec 2026")]; changed [("12 Jan 2027", "what changed")], newest first."""
-    a = '<div><h2>Sources</h2><ul>' + "".join(f'<li><a href="{esc(u)}"{" target=_blank rel=noopener" if u.startswith("http") else ""}>{n}</a>{f"<span>{d}</span>" if d else ""}</li>' for n, u, d in items) + "</ul></div>"
+    a = '<h2>Sources</h2><ul>' + "".join(f'<li><a href="{esc(u)}"{" target=_blank rel=noopener" if u.startswith("http") else ""}>{n}</a>{f"<span>{d}</span>" if d else ""}</li>' for n, u, d in items) + "</ul>"
     b = '<div><h2>What changed</h2><dl>' + "".join(f"<div><dt>{d}</dt><dd>{t}</dd></div>" for d, t in changed) + "</dl></div>" if changed else ""
-    c = f"<div><h2>How we worked it out</h2>{method if method.startswith('<') else f'<p>{method}</p>'}</div>" if method else ""
-    return f'<section class="kt-s kt-s-src"><div class="wrap"><div class="kt-src">{c}{a}{b}</div></div></section>'
+    c = f"<h2>How we worked it out</h2>{method if method.startswith('<') else f'<p>{method}</p>'}" if method else ""
+    many = len(items) > 4                                                # the longer of the two takes the wide column
+    if not (c or b):
+        left, right = "<h2>Sources</h2>", a.replace("<h2>Sources</h2>", "")
+    else:
+        left, right = (c + b, a) if many else (a, c + b)
+    w = " class=w" if many else ""
+    return f'<section class="kt-s kt-s-src"><div class="wrap"><div class="kt-src"><div>{left}</div><div{w}>{right}</div></div></div></section>'
 
 
 def nexts(work=None, why=None, then=None):
@@ -642,7 +650,7 @@ def calc(name, inputs, sentence, short, working="", drawing="", leaves_out="", d
     if ask:
         a = f'<div class="kt-ask"><p data-asktext>{esc(ask[1])}</p><a href="{esc(B.wa_link(ask[1]))}" data-asklink target="_blank" rel="noopener">{ask[0]}</a></div>'
     return (f'<div class="wrap"><div class="kt-calc" data-calc="{name}"><form class="kt-in" onsubmit="return false">{"".join(inputs)}{more("More detail", detail) if detail else ""}{f"<p class=kt-fine>Leaves out {leaves_out}.</p>" if leaves_out else ""}</form>'
-            f'<div class="kt-ans1" id="answer"><p class="kt-sent">{sentence}</p></div><div class="kt-res">{drawing}{working}</div>{a}'
+            f'<div class="kt-out"><div class="kt-ans1" id="answer"><p class="kt-sent">{sentence}</p></div><div class="kt-res">{drawing}{working}</div>{a}</div>'
             f'<p class="vh" aria-live="polite" data-live></p><div class="kt-stick" data-stick hidden><span data-short>{short}</span><a href="#answer">See the answer</a></div></div></div>')
 
 

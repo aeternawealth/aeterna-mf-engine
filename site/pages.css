@@ -4,6 +4,10 @@
 :root{
   --paper:#EEF2EE;--surface:#FBFDFB;--ink:#10221C;--ink-2:#42544C;--ink-3:#55665E;--rule:#CBD5CE;--band:#E4EBE5;
   --teal:#0B4A3C;--mark:#F2B321;--good:#1B6B46;--bad:#A23B2A;--t-ap:#0B4A3C;--t-a:#3A7462;--t-b:#56665E;--t-c:#9A4A22;--d-ap:#0B4A3C;--d-a:#4C9A83;--d-b:#8D9E95;--d-c:#C06F47;--brass:#A87708}
+/* The columns: a section is one column from edge to edge, or two in one of two splits, so that everything below starts on a third,
+   the middle or two thirds. No other split. */
+:root{--col:minmax(0,4fr) minmax(0,8fr);--half:minmax(0,1fr) minmax(0,1fr);--gap:48px;--sec:76px;
+ --h1:clamp(2.3rem,4.8vw,4rem);--h1s:clamp(1.9rem,3.3vw,2.7rem)}   /* a page has one of two title sizes: h1, or h1s where the answer or a tool comes first */
 *,*::before,*::after{box-sizing:border-box}
 html{overflow-x:clip;scroll-padding-top:100px;-webkit-text-size-adjust:100%}
 body{margin:0;overflow-x:clip;background:var(--paper);color:var(--ink);font:400 1.0625rem/1.55 var(--sans);-webkit-font-smoothing:antialiased;font-variant-numeric:lining-nums}
@@ -25,7 +29,7 @@ a{color:var(--teal);text-decoration-thickness:1px;text-underline-offset:.18em}@m
 /* the line-up */
 .lt-n{color:var(--ink-2);font-size:.95rem;max-width:62em}
 /* a question on the left, its answer on the right */
-.rs .wrap{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:20px 48px;padding-top:44px;padding-bottom:52px;position:relative}
+.rs .wrap{display:grid;grid-template-columns:var(--col);gap:20px var(--gap);padding-top:32px;padding-bottom:36px;position:relative}
 .rs .wrap::before{content:"";position:absolute;top:0;left:var(--gut);right:var(--gut);border-top:1px solid var(--rule)}
 .rs h2{font-size:clamp(1.5rem,2.3vw,1.95rem)}.rs-h p{margin-top:12px;color:var(--ink-2);font-size:.95rem;max-width:24em}
 .rs-b{min-width:0}.rs-b>:first-child{margin-top:0}
@@ -76,6 +80,7 @@ a{color:var(--teal);text-decoration-thickness:1px;text-underline-offset:.18em}@m
 .note{color:var(--ink-2)}
 @media (max-width:60rem){.stay{position:static}.rs .wrap{grid-template-columns:minmax(0,1fr);padding-top:34px;padding-bottom:40px}.rs-h p{max-width:38em}}
 @media (max-width:819px){
+ :root{--sec:56px}
  .ph{display:none!important}.po{display:inline}
  .lt th,.lt td{padding-left:10px}.lt .n{width:1.9em}.lt th[scope=row]{width:auto}
  .hi li{font-size:0;height:36px}

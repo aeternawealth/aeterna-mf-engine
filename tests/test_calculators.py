@@ -155,6 +155,13 @@ PROP = [  # what is typed over price, paid, year, and the tax (worked outside th
 ]
 
 
+def test_gains_residence_and_missing_amounts():
+    v = {**opening()["gains"], "inc": 0}
+    here, nri, blank = views([("gains", v), ("gains", {**v, "res": "0"}), ("gains", {**v, "g1": 0})])
+    assert here["short"] == "Tax ₹0" and nri["short"] == "Tax ₹29,250"
+    assert "Put in what you received" in blank["out"]["l1"] and "Loss" not in blank["out"]["l1"] and "₹6,00,000" not in blank["led"]
+
+
 def test_property():
     base = dict(k="home", x=0, im=0, iy="2015", bd=0, hm=0, res="1")
     got = views([("property", {**base, **c}) for c, _ in PROP])
@@ -168,8 +175,13 @@ def test_property():
 
 # ---------------------------------------------------------------- what people type
 def test_typed_amounts():
-    want = {"25 lakh": 2500000, "25,00,000": 2500000, "₹ 2.5 cr": 25000000, "40k": 40000, "Rs. 12,50,000/-": 1250000, "": 0, "0": 0, ".5 lac": 50000, "-5000": -5000, "1.2 crores": 12000000, "abc": None, "12..5": None, "5 lakh 3": None}
-    assert node(f"{json.dumps(list(want))}.map(CX.parse)") == list(want.values())
+    want = {"25 lakh": 2500000, "25,00,000": 2500000, "₹ 2.5 cr": 25000000, "40k": 40000, "Rs. 12,50,000/-": 1250000, "": 0, "0": 0, ".5 lac": 50000, "-5000": -5000, "1.2 crores": 12000000, "abc": None, "12..5": None, "5 lakh 3": None,
+            "Rs. 3,00,00,000": 30000000, "Rs 40,000": 40000, "INR 5 lakh": 500000, "2 crore 50 lakh": 25000000, "1 crore and 20 lakhs": 12000000, "10 lak": 1000000, "₹ 1,25,000 only": 125000, "50 lakh 2 crore": None, "8.5 %": 8.5, "12 years": 12, "25 lakhs.": 2500000, "10 apples": None, "5 lakh?": None}
+    kit = (ROOT / "site" / "kit.js").read_text(encoding="utf-8")
+    parse = kit[kit.index("function parse(t)"):kit.index("/* says beside a box")]
+    want[""] = None                                         # the pages read an empty box as nothing
+    assert node(f"(()=>{{{parse};return {json.dumps(list(want))}.map(parse)}})()") == list(want.values())
+    assert "function parse" not in (ROOT / "site" / "sections" / "calculators.js").read_text(encoding="utf-8")   # one reader, not two
 
 
 def opening():

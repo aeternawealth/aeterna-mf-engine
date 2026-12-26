@@ -35,7 +35,7 @@ EX = {  # what each page opens with
     "sip": dict(m=25000, y=10, r=10, s=0, i=6, d=0),
     "goal": dict(k="ed-8", p=2500000, i=8, r=10, h=0, s=0),                       # the date is twelve years ahead; see goal()
     "income": dict(c=30000000, w=125000, i=6, y=30, e="50", q=7, k=2),
-    "gains": dict(n=3, inc=3000000, reg="new", bs=0, bl=0, a1="eq", p1="2023-06-12", d1="2026-12-10", c1=600000, g1=1000000, f1=0,
+    "gains": dict(n=3, inc=3000000, res="1", reg="new", bs=0, bl=0, a1="eq", p1="2023-06-12", d1="2026-12-10", c1=600000, g1=1000000, f1=0,
                   a2="eq", p2="2026-03-03", d2="2026-12-10", c2=500000, g2=700000, f2=0, a3="eq", p3="2026-02-02", d3="2026-12-10", c3=1000000, g3=750000, f3=0),
     "tax": dict(age="<60", resident="1", salary=2500000),
     "advance": dict(age="<60", resident="1", salary=2500000, interestFD=600000, axTDS=60000, axRegime="lower", axSal="1", axPres="0", axMon="4"),
@@ -318,7 +318,7 @@ def capital_gains(B, urls):
         li += (f'<li data-line="{i}"{"" if i <= x["n"] else " hidden"}><b>{i}</b>{pick(f"a{i}", "What it is", ASSETS, g("a", "eq"), k=" data-k=a")}{dt("p", "Purchased")}{dt("d", "Redeemed")}{m("c", "Cost")}{m("g", "Received")}'
                f'<button type="button" data-del aria-label="Remove line {i}">Remove</button><div class="cx-old" data-old hidden>{m("f", "Its value on 31 January 2018")}</div>{slot("gains", f"l{i}", "p")}</li>')
     form = (f'<input type="hidden" id="n" value="{x["n"]}"><ol class="cx-lines">{li}</ol><div class="cx-row"><button type="button" class="cx-add" data-add>Add another</button>{money("inc", "Your other income this year, after deductions", x["inc"])}'
-            f'{pick("reg", "Regime", (("new", "New"), ("old", "Old")), "new")}{money("bs", "Short-term loss brought forward")}{money("bl", "Long-term loss brought forward")}</div>')
+            f'{pick("res", "For tax, you are", (("1", "Resident in India"), ("0", "NRI")), "1")}{pick("reg", "Regime", (("new", "New"), ("old", "Old")), "new")}{money("bs", "Short-term loss brought forward")}{money("bl", "Long-term loss brought forward")}</div>')
     body = K.opening("What is the tax on this gain?", "Put in everything you redeem this tax year. One exemption and one set of losses cover all of it.", "tool", path)
     body += tool("gains", [form], "Ask us about this", after=slot("gains", "more", cls="cx-tips"), cls="cx-wide")
     body += K.section(K.table(("What it is", "Long term after", "Before that", "After that"), (

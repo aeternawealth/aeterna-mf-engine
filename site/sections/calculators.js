@@ -17,9 +17,6 @@ const grp=n=>{const s=String(Math.round(Math.abs(n)));return s.length>3?s.slice(
  mon=i=>MN[i%12]+' '+(1995+Math.floor(i/12)),mons=i=>MN[i%12].slice(0,3)+' '+(1995+Math.floor(i/12)),
  dmy=(s,y=true)=>{const [a,b,c]=s.split('-');return +c+' '+MN[b-1]+(y?' '+a:'')},
  quant=(a,q)=>{const s=a.slice().sort((x,y)=>x-y),i=q*(s.length-1),f=Math.floor(i);return s[f]+(s[Math.min(f+1,s.length-1)]-s[f])*(i-f)};
-/* "25 lakh", "2.5 cr", "₹12,50,000", "40k". null: not a number */
-function parse(t){t=String(t==null?'':t).toLowerCase().replace(/rs\.?|inr|[₹,\s]|\/-/g,'').replace('−','-');if(t==='')return 0;
- const m=t.match(/^(-?(?:\d+\.?\d*|\.\d+))(crores?|cr|c|lakhs?|lacs?|l|k|thousand)?$/);if(!m)return null;const u=m[2]||'';return +m[1]*(u[0]==='c'?1e7:u[0]==='l'?1e5:u?1e3:1)}
 /* ---- pieces, in the kit's own HTML */
 function ledger(rows,head){return '<table class="kt-led">'+(head?'<thead><tr>'+head.map(h=>h?'<th scope="col">'+h+'</th>':'<td></td>').join('')+'</tr></thead>':'')+'<tbody>'+rows.filter(Boolean).map(r=>{const [l,a,k]=r,A=[].concat(a);
  return '<tr'+(k?' class="'+k+'"':'')+'><th scope="row">'+l+'</th>'+A.map(x=>'<td>'+(k==='less'&&x[0]==='₹'&&x!=='₹0'?'−':'')+x+'</td>').join('')+'</tr>'}).join('')+'</tbody></table>'}
@@ -99,18 +96,19 @@ function lot(a,p,d,cost,got,f){const A=AS[a]||AS.eq,ok=/^\d{4}-\d\d-\d\d$/;if(!o
  const never=A[1]==null||(a==='debt'&&p>='2023-04-01'),from=never?null:CALC.iso(CALC.day(CALC.addMonths(p,A[1]))+1),long=!never&&d>=from;let base=cost;
  if(a==='eq'&&p<'2018-02-01'&&f>0)base=Math.max(cost,Math.min(f,got));return {gain:got-base,long,kind:long?A[3]:A[2],from:long?null:from,never,name:A[0],base,out:d<'2026-04-01'||d>'2027-03-31'}}
 const RATE={s20:'20%',slab:'your slab rate',lteq:'12.5%',ltoth:'12.5%',vda:'30%'};
-function gainsTax(L,inc,reg,bs,bl){const g={s20:0,slab:0,lteq:0,ltoth:0};let vda=0,st=bs,lt=bl;L.forEach(x=>{if(x.kind==='vda')vda+=Math.max(0,x.gain);else if(x.gain>=0)g[x.kind]+=x.gain;else if(x.long)lt-=x.gain;else st-=x.gain});
- const base=txCompute({otherIncome:inc},reg).payable,tax=n=>txCompute({otherIncome:inc,stcg111A:n.s20,ltcg112A:n.lteq,ltcgOther:n.ltoth,stcgSlab:n.slab,vda},reg).payable-base,perm=a=>a.length<2?[a]:a.flatMap((x,i)=>perm(a.filter((_,j)=>j!==i)).map(r=>[x,...r]));
+function gainsTax(L,inc,reg,bs,bl,resident=true){const g={s20:0,slab:0,lteq:0,ltoth:0};let vda=0,st=bs,lt=bl;L.forEach(x=>{if(x.kind==='vda')vda+=Math.max(0,x.gain);else if(x.gain>=0)g[x.kind]+=x.gain;else if(x.long)lt-=x.gain;else st-=x.gain});
+ const base=txCompute({otherIncome:inc,resident},reg).payable,tax=n=>txCompute({otherIncome:inc,resident,stcg111A:n.s20,ltcg112A:n.lteq,ltcgOther:n.ltoth,stcgSlab:n.slab,vda},reg).payable-base,perm=a=>a.length<2?[a]:a.flatMap((x,i)=>perm(a.filter((_,j)=>j!==i)).map(r=>[x,...r]));
  let best=null;const O=st>0?perm(['slab','s20','ltoth','lteq']):[undefined],Q=lt>0?perm(['ltoth','lteq']):[undefined];for(const q of Q)for(const o of O){const n=CALC.setoff(g,st,lt,TAXRULES.ltcgEx,o,q),t=tax(n);if(!best||t<best.tax)best={tax:t,n}}
  return {g,st,lt,vda,tax:best.tax,n:best.n,plain:tax(g)}}
-V.gains=(v,c)=>{const L=[];for(let i=1;i<=+v.n;i++){const x=lot(v['a'+i],v['p'+i],v['d'+i],clean(v['c'+i]),clean(v['g'+i]),clean(v['f'+i]));x.i=i;L.push(x)}
+V.gains=(v,c)=>{const L=[];for(let i=1;i<=+v.n;i++){const x=lot(v['a'+i],v['p'+i],v['d'+i],clean(v['c'+i]),clean(v['g'+i]),clean(v['f'+i]));x.i=i;if(!x.err&&!clean(v['g'+i]))x.err='Put in what you received. This line is left out until then.';L.push(x)}
  const out={},say=x=>x.err?x.err:x.out?'Not in this tax year (1 April 2026 to 31 March 2027). Left out.':(x.gain<0?'Loss ':'Gain ')+B(I(Math.abs(x.gain)))+(x.kind==='vda'?', at 30%':(x.long?', long term':', short term')+(x.gain>0?', at '+RATE[x.kind]:''))+(x.from&&x.gain>0?'. Long term from '+dmy(x.from):'');
  for(let i=1;i<=8;i++)out['l'+i]=L[i-1]?say(L[i-1]):'';
- const K=L.filter(x=>!x.err&&!x.out),inc=clean(v.inc),reg=v.reg==='old'?'old':'new',bs=clean(v.bs),bl=clean(v.bl),R=gainsTax(K,inc,reg,bs,bl),n=R.n,made=R.g.s20+R.g.slab+R.g.lteq+R.g.ltoth+R.vda,lossUsed=R.st+R.lt-n.stl-n.ltl,free=Math.min(TAXRULES.ltcgEx,n.lteq),carry=n.stl+n.ltl;
+ const K=L.filter(x=>!x.err&&!x.out),inc=clean(v.inc),reg=v.reg==='old'?'old':'new',resident=v.res!=='0',bs=clean(v.bs),bl=clean(v.bl),R=gainsTax(K,inc,reg,bs,bl,resident),n=R.n,made=R.g.s20+R.g.slab+R.g.lteq+R.g.ltoth+R.vda,lossUsed=R.st+R.lt-n.stl-n.ltl,free=Math.min(TAXRULES.ltcgEx,n.lteq),carry=n.stl+n.ltl;
  // one later date that lowers it, inside the same tax year
- let tip='';{let b=null;K.forEach(x=>{if(!x.from||x.gain<=0||x.from>'2027-03-31')return;const k={eq:'lteq'}[v['a'+x.i]]||'ltoth',t=gainsTax(K.map(y=>y===x?{...x,long:true,kind:k}:y),inc,reg,bs,bl).tax;if(R.tax-t>100&&(!b||t<b.t))b={t,x}});
+ let tip='';{let b=null;K.forEach(x=>{if(!x.from||x.gain<=0||x.from>'2027-03-31')return;const k={eq:'lteq'}[v['a'+x.i]]||'ltoth',t=gainsTax(K.map(y=>y===x?{...x,long:true,kind:k}:y),inc,reg,bs,bl,resident).tax;if(R.tax-t>100&&(!b||t<b.t))b={t,x}});
   if(b)tip='<p>Redeem line '+b.x.i+' on or after '+B(dmy(b.x.from))+' in place of '+dmy(v['d'+b.x.i])+', at the same value, and the tax falls by '+B(I(R.tax-b.t))+'.</p>'}
- if(R.tax>0&&made>0&&txCompute({otherIncome:inc},reg).reb>0){const own=txCompute({otherIncome:inc+n.slab},reg).payable;if(!own&&txCompute({otherIncome:inc,stcg111A:n.s20,ltcg112A:n.lteq,ltcgOther:n.ltoth,stcgSlab:n.slab},reg).reb<1)tip+='<p>These gains take your total income past the rebate’s limit, so tax on your other income begins too. It is counted here, as the Act is worded. The tax department’s own return form for 2025-26 did not count gains, so your final tax can be lower.</p>'}
+ if(!resident&&made>0)tip+='<p>For an NRI there is no rebate and no unused exemption to set against a gain. Tax is taken off before you are paid, and counts towards this.</p>';
+ if(resident&&R.tax>0&&made>0&&txCompute({otherIncome:inc},reg).reb>0){const own=txCompute({otherIncome:inc+n.slab},reg).payable;if(!own&&txCompute({otherIncome:inc,stcg111A:n.s20,ltcg112A:n.lteq,ltcgOther:n.ltoth,stcgSlab:n.slab},reg).reb<1)tip+='<p>These gains take your total income past the rebate’s limit, so tax on your other income begins too. It is counted here, as the Act is worded. The tax department’s own return form for 2025-26 did not count gains, so your final tax can be lower.</p>'}
  if(carry>0)tip+='<p>'+B(I(carry))+' of loss is not used. It carries forward for eight tax years, if the return is filed on time.</p>';
  const saved=R.plain-R.tax;
  return {out,sent:!made&&!(R.st+R.lt)?'Put in a date, a cost and what you received.':'Tax on '+(K.length>1?'all of it':'this')+': '+HL(I(R.tax))+'.'+(saved>0?' Your '+(R.st+R.lt>=1e5?W(R.st+R.lt)+' ':'')+'loss saves '+B(I(saved))+'.':R.tax===0&&made?' '+(free&&!n.s20&&!n.slab&&!n.ltoth?'Up to ₹1,25,000 of long-term gain on equity is free each year.':''):''),
@@ -246,7 +244,7 @@ V.wait=(v,c)=>{const eq=v.k==='eq',val=clean(v.v),cost=clean(v.b),G=val-cost,m=M
   led:ledger([['Its value now',I(val)],['Gain',I(G)],['You keep, redeeming now',I(R.now)],['You keep, waiting, at the same value',I(R.later)],['Difference',I(R.saved),'total']]),
   past:eq&&!loss&&pay?'<p>Indian shares fell by more than '+P(room)+' in '+R.hit+' of '+R.of+' spells of '+pl(m,'month')+' since 1995. A single fund can fall further than the whole market.</p>':'<p>There is no record here of how often this kind of holding falls. Ask what could move its price before the date.</p>',
   short:loss?'At a loss':pay?'Waiting saves '+I(R.saved):'No gain in waiting',ask:q}};
-return {V,parse,W,I,grp,lot,gainsTax,MN};
+return {V,W,I,grp,lot,gainsTax,MN};
 })();
 if(typeof module!=='undefined')module.exports=CX;
 
@@ -256,29 +254,33 @@ if(typeof document!=='undefined')(function(){
 var el=document.querySelector('[data-calc]'),name=el&&el.dataset.calc;if(!el||!CX.V[name]||!window.KT)return;
 var all=function(s,r){return [].slice.call((r||document).querySelectorAll(s))},form=el.querySelector('.kt-in'),src=document.getElementById('n500'),t=new Date(),pad=function(x){return('0'+x).slice(-2)},
  ctx={X:src?JSON.parse(src.textContent):null,now:t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())},touched=false;
+var num=function(t){return String(t==null?'':t).trim()===''?0:KT.parse(t)};   // one reader of amounts, the kit's; an empty box means nothing
 /* our own small boxes ([data-x]): commas, "25 lakh", empty means nothing */
 var small=all('[data-x]',el),named=function(){return all('input[id],select[id]',el).concat(all('.kt-ch input[type=radio]',el))};
-function val(i){return i.dataset.x==='money'?Math.max(0,CX.parse(i.value)||0):i.value}
+function val(i){return i.dataset.x==='money'?Math.max(0,num(i.value)||0):i.value}
 /* the address: only what differs from the page as it opens. It stays after the #, so it is never sent to us */
 var first={};named().forEach(function(i){var k=i.type==='radio'?i.name:i.id;if(i.type!=='radio'||i.checked)first[k]=i.value});
-var raw=function(i){return i.dataset.x==='money'||(i.closest('.kt-i'))?String(Math.round((CX.parse(i.value)||0)*100)/100):i.value},h=location.hash.slice(1),given=h.indexOf('=')>0?new URLSearchParams(h):null;
+var raw=function(i){return i.dataset.x==='money'||(i.closest('.kt-i'))?String(Math.round((num(i.value)||0)*100)/100):i.value},h=location.hash.slice(1),given=h.indexOf('=')>0?new URLSearchParams(h):null;
 if(given){named().forEach(function(i){var k=i.type==='radio'?i.name:i.id;if(!given.has(k))return;var x=given.get(k);if(i.type==='radio')i.checked=i.value===x;else if(i.tagName==='SELECT'){if(all('option',i).some(function(o){return o.value===x}))i.value=x}
-  else if(i.type==='date'){if(/^\d{4}-\d\d-\d\d$/.test(x))i.value=x}else if(CX.parse(x)!=null)i.value=i.dataset.x==='money'?CX.grp(Math.max(0,CX.parse(x))):x})}
-function address(){var q=new URLSearchParams();named().forEach(function(i){var k=i.type==='radio'?i.name:i.id;if(i.type==='radio'&&!i.checked)return;var a=raw(i),b=first[k];if(i.type!=='date'&&i.tagName!=='SELECT'&&i.type!=='radio')b=String(CX.parse(b)||0);if(a!==b)q.set(k,a)});var s=q.toString();return location.pathname+location.search+(s?'#'+s:'')}
+  else if(i.type==='date'){if(/^\d{4}-\d\d-\d\d$/.test(x))i.value=x}else if(num(x)!=null)i.value=i.dataset.x==='money'?CX.grp(Math.max(0,num(x))):x})}
+function address(){var q=new URLSearchParams();named().forEach(function(i){var k=i.type==='radio'?i.name:i.id;if(i.type==='radio'&&!i.checked)return;var a=raw(i),b=first[k];if(i.type!=='date'&&i.tagName!=='SELECT'&&i.type!=='radio')b=String(num(b)||0);if(a!==b)q.set(k,a)});var s=q.toString();return location.pathname+location.search+(s?'#'+s:'')}
 /* lines that can be added and removed (capital gains) */
 var LN=all('[data-line]',el),cnt=el.querySelector('#n'),add=el.querySelector('[data-add]');
 function lines(){if(!cnt)return;var n=Math.max(1,Math.min(LN.length,+cnt.value||1));LN.forEach(function(l,i){l.hidden=i>=n;var f=l.querySelector('[data-old]');if(f)f.hidden=!(l.querySelector('[data-k=a]').value==='eq'&&l.querySelector('[data-k=p]').value&&l.querySelector('[data-k=p]').value<'2018-02-01');l.querySelector('[data-del]').hidden=n<2});add.hidden=n>=LN.length}
 if(cnt){add.addEventListener('click',function(){cnt.value=+cnt.value+1;lines();var l=LN[cnt.value-1],p=LN[cnt.value-2];['a','p','d'].forEach(function(k){l.querySelector('[data-k='+k+']').value=p.querySelector('[data-k='+k+']').value});changed();l.querySelector('select').focus()});
  LN.forEach(function(l,i){l.querySelector('[data-del]').addEventListener('click',function(){for(var j=i;j<LN.length-1;j++)all('[data-k]',LN[j]).forEach(function(f){f.value=LN[j+1].querySelector('[data-k='+f.dataset.k+']').value});all('[data-k]',LN[LN.length-1]).forEach(function(f){if(f.type!=='date'&&f.tagName!=='SELECT')f.value='0'});cnt.value=+cnt.value-1;lines();changed();add.focus()})})}
-function run(kv){lines();var v={};for(var k in kv)v[k]=kv[k];
+function run(kv){lines();var v={},bad=kv.unread;for(var k in kv)v[k]=kv[k];
  all('.kt-f[data-kind]',form).forEach(function(f){var id=f.querySelector('.kt-i input').id,k=f.dataset.kind;if(k!=='money'){v[id]=Math.max(+f.dataset.lo,Math.min(+f.dataset.hi,v[id]));if(k!=='pct')v[id]=Math.round(v[id])}else v[id]=Math.max(0,v[id])});
- all('[data-x],[type=hidden]',el).forEach(function(i){if(i.id)v[i.id]=val(i);if(i.dataset.x==='money'){var bad=CX.parse(i.value)==null;i.toggleAttribute('aria-invalid',bad)}});
- var r=CX.V[name](v,ctx);['sent','draw','led','tips','more','past','note'].forEach(function(k){if(r[k]!=null)all('[data-slot="'+k+'"]').forEach(function(x){x.innerHTML=r[k]})});for(var o in r.out||{})all('[data-slot="'+o+'"]').forEach(function(x){x.innerHTML=r.out[o]});
+ all('[data-x],[type=hidden]',el).forEach(function(i){if(i.id)v[i.id]=val(i);if(i.dataset.x==='money'&&!i.closest('[hidden]')){var no=num(i.value)==null;KT.unread(i,no);if(no&&bad==null)bad=i.value}});
+ var KEYS=['draw','led','tips','more','past','note'],slot=function(k,h){all('[data-slot="'+k+'"]').forEach(function(x){x.innerHTML=h})};
+ if(bad!=null){KEYS.forEach(function(k){slot(k,'')});el.querySelector('.kt-sent').innerHTML='We could not read “'+KT.esc(bad)+'”. Type it like 25 lakh or 25,00,000, and the answer comes back.';return {short:'Check one amount',ask:'Hello Aeterna, could you work something out with us?'}}
+ var r=CX.V[name](v,ctx);KEYS.forEach(function(k){if(r[k]!=null)slot(k,r[k])});for(var o in r.out||{})all('[data-slot="'+o+'"]').forEach(function(x){x.innerHTML=r.out[o]});
  el.querySelector('.kt-sent').innerHTML=r.sent;if(touched)history.replaceState(null,'',address());return {short:r.short,ask:r.ask}}
 KT.calc(name,run);
 if(given)all('.kt-i input',form).forEach(function(i){i.dispatchEvent(new Event('blur'))});
 function changed(){touched=true;form.dispatchEvent(new Event('change'))}
-small.forEach(function(i){i.addEventListener('input',changed);if(i.dataset.x==='money'){i.addEventListener('focus',function(){if(val(i)===0&&i.value==='0')i.select()});i.addEventListener('blur',function(){if(CX.parse(i.value)!=null)i.value=CX.grp(val(i))})}});
+small.forEach(function(i){var wait;i.addEventListener('input',function(){clearTimeout(wait);if(i.dataset.x==='money'&&num(i.value)==null)wait=setTimeout(changed,900);else changed()});
+ if(i.dataset.x==='money'){i.addEventListener('focus',function(){if(val(i)===0&&i.value==='0')i.select()});i.addEventListener('blur',function(){clearTimeout(wait);if(num(i.value)!=null)i.value=CX.grp(val(i));else changed()})}});
 form.addEventListener('input',function(){touched=true},true);form.addEventListener('change',function(){touched=true},true);
 /* an emptied box that may be nothing means nothing */
 all('.kt-f[data-kind=money][data-lo="0"] .kt-i input',form).forEach(function(i){i.addEventListener('blur',function(){if(i.value.trim()===''){i.value='0';i.dispatchEvent(new Event('input',{bubbles:true}))}},true)});

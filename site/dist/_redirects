@@ -19,12 +19,9 @@
 /category/blog/ /learn/ 301
 /wp-sitemap.xml /sitemap.xml 301
 /sitemap_index.xml /sitemap.xml 301
-/invest/pms/ /pms/ 301
-/invest/aif/ /aif/ 301
-/invest/mutual-funds/ /invest/ 301
+/invest/aif/ /invest/aifs/ 301
 /invest/tax-planning/ /income-tax/ 301
 /invest/unlisted-shares/ /invest/ 301
-/invest/portfolio-review/sample/ /invest/portfolio-review/ 301
 /portfolio-check/ /invest/portfolio-review/ 301
 /ratings-update/ /method/ 301
 /plan/ /calculators/goal/ 301
@@ -41,6 +38,8 @@
 /mutual-funds/what-funds-bought-sold/ /mutual-funds/ 301
 /mutual-funds/crowded-stocks/ /mutual-funds/ 301
 /mutual-funds/money-flows/ /mutual-funds/ 301
+/calculators/swp/ /calculators/monthly-income/ 301
+/aif/ /invest/aifs/ 301
 /mutual-funds/aggressive-hybrid/edelweiss-aggressive-hybrid-fund-direct/ /mutual-funds/aggressive-hybrid/edelweiss-aggressive-hybrid-fund-regular/ 301
 /mutual-funds/aggressive-hybrid/icici-prudential-aggressive-hybrid-fund-direct/ /mutual-funds/aggressive-hybrid/icici-prudential-aggressive-hybrid-fund-regular/ 301
 /mutual-funds/aggressive-hybrid/bandhan-aggressive-hybrid-fund-direct/ /mutual-funds/aggressive-hybrid/bandhan-aggressive-hybrid-fund-regular/ 301

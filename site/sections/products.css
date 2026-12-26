@@ -1,0 +1,8 @@
+/* What a family can hold: /invest/ and its pages (site/sections/products.py) */
+.pr-two{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px 72px;align-items:start}.pr-two.r{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+.pr-two p,.pr-text p{max-width:36em;line-height:1.62;font-size:1.08rem}.pr-two p + p,.pr-text p + p{margin-top:16px}.pr-text{margin-top:34px}.pr-mt{margin-top:44px}
+.pr-two + .kt-tb{margin-top:44px}
+.pr .kt-fine{max-width:62em}.pr .kt-dark .kt-led{max-width:50rem}.pr-two .kt-fine{margin-top:16px}.pr-two .kt-fine{font-size:.95rem;line-height:1.5}
+@media (min-width:820px){.pr-side tbody th{width:20%}.pr-side td:nth-child(2){width:18%}.pr-kinds tbody th{width:14%}.pr-who tbody th{width:26%}.pr-kd tbody th{width:20%}.pr-mv tbody th{width:15%}.pr-sch tbody th{width:19%}.pr-hwm td:nth-child(3){width:40%}}
+@media (max-width:819px){.pr-two,.pr-two.r{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:819px){.pr .kt-tb td a:not(.kt-ref),.pr .kt-tb th a:not(.kt-ref),.pr .kt-pts a,.pr .kt-src a{display:inline-block;padding:13px 0;margin:-13px 0}}

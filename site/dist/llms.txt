@@ -60,15 +60,20 @@ Profiles: https://www.linkedin.com/company/aeterna-wealth, https://www.instagram
 - [Capital gains tax calculator](https://aeternawealth.com/calculators/capital-gains-tax/)
 
 ## Guides
-- [How do you choose a mutual fund?](https://aeternawealth.com/learn/how-to-choose-a-mutual-fund/): Start with the date the money is needed, not with the fund. The date decides the kind of fund. Only then does it matter which one.
-- [How many mutual funds are enough?](https://aeternawealth.com/learn/how-many-mutual-funds-should-i-own/): For most families, four to seven. Each should do a job no other does. Beyond that, you mostly own the same shares again.
-- [When should you redeem a fund?](https://aeternawealth.com/learn/when-to-sell-a-mutual-fund/): When the money is needed, when the fund has stopped doing its job, or when it no longer fits. A fall in the market is not on that list.
-- [How are mutual funds taxed?](https://aeternawealth.com/learn/capital-gains-tax-on-mutual-funds/): You pay only when you redeem, and only on the gain. For equity funds it is 20% within a year, and 12.5% after that on what is above ₹1,25,000 in a tax year.
-- [All at once, or month by month?](https://aeternawealth.com/learn/sip-vs-lump-sum/): If you earn it monthly, invest it monthly. If it is already in the bank, going in a little each week over six to nine months is a fair middle: less regret, little lost.
-- [Is a tax-saving fund worth it?](https://aeternawealth.com/learn/elss-tax-saving-mutual-funds/): Only in the old tax regime, and only if your ₹1.5 lakh limit is not already filled by provident fund, insurance and school fees. In the new regime it saves nothing.
-- [A PMS, or more mutual funds?](https://aeternawealth.com/learn/pms-vs-mutual-funds/): A PMS should earn its place by doing something your funds do not. If it holds the same fifty companies, you are paying more for the same thing.
-- [What does it cost to leave a fund?](https://aeternawealth.com/learn/mutual-fund-exit-load/): For most equity funds, 1% of what you take out in the first year, and nothing after that. It is taken from the money before it reaches you.
-- [How do you turn investments into a monthly income?](https://aeternawealth.com/learn/stp-and-swp/): Keep two or three years of spending in steady funds and take a fixed sum from it each month. Refill it from equity in the years that go well.
+- [How do you choose a mutual fund?](https://aeternawealth.com/learn/how-to-choose-a-mutual-fund/): By the day you need the money. One year in equity has lost money one time in four; seven years, one in two hundred.
+- [All at once, or month by month?](https://aeternawealth.com/learn/sip-vs-lump-sum/): Over about six months. At once was ahead 57% of the time, by little; the worst year took more than half.
+- [Where should three-year money sit?](https://aeternawealth.com/learn/debt-funds-or-fixed-deposits/): A deposit if nothing can move, a good debt fund if it may. The tax differs by about ₹5,600 on ₹20 lakh.
+- [How many funds are enough?](https://aeternawealth.com/learn/how-many-mutual-funds-should-i-own/): Four to seven. 68% of a sixth equity fund is companies you already own.
+- [Your fund is behind. Wait, or redeem?](https://aeternawealth.com/learn/when-to-sell-a-mutual-fund/): Every one of the leading funds of ten years had a year in the lower half. Leave when the reason you chose it has gone.
+- [What do you do when the market falls?](https://aeternawealth.com/learn/when-the-market-falls/): Nothing, unless you need the money within three years. The worst fall took 2 years 10 months to make good.
+- [What does it cost to leave a fund?](https://aeternawealth.com/learn/mutual-fund-exit-load/): ₹23,520 on one ₹11.69 lakh holding today, or ₹4,550 if it leaves in order.
+- [How do savings become a monthly income?](https://aeternawealth.com/learn/stp-and-swp/): Begin near ₹33,000 a month from each ₹1 crore, with two or three years of spending kept out of shares.
+- [Will the fee be there on the day?](https://aeternawealth.com/learn/money-for-a-date/): If it leaves shares over the last three years. In March 2020 that meant ₹56.34 lakh against ₹39.74 lakh.
+- [A PMS, or more mutual funds?](https://aeternawealth.com/learn/pms-vs-mutual-funds/): A PMS, if it does something your funds do not. About three in four do, at least in part.
+- [How are mutual funds taxed?](https://aeternawealth.com/learn/capital-gains-tax-on-mutual-funds/): Equity: 20% within a year, then 12.5% above ₹1,25,000. Most debt funds: your slab.
+- [How do you use the ₹1,25,000 each year?](https://aeternawealth.com/learn/tax-free-gains-each-year/): Redeem and put back each March. It is worth up to ₹16,250 a person a year.
+- [Is a tax-saving fund worth it?](https://aeternawealth.com/learn/elss-tax-saving-mutual-funds/): In the new regime it saves nothing. In the old one, up to ₹46,800, if the limit is not already full.
+- [Is a nominee an heir?](https://aeternawealth.com/learn/nominee-or-heir/): No. A nominee receives, an heir owns. Since September 2026 a fund folio takes up to three names, not ten.
 
 ## How to cite
 Cite as: Aeterna Wealth (aeternawealth.com), with the page address and the data date shown on the page. Ratings are assessments of a past record by an AMFI-registered mutual fund distributor, not investment advice.

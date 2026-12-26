@@ -9,7 +9,7 @@
 /* bars beside the inputs: thinner than the kit's */
 .cx-c .kt-bars li{grid-template-columns:minmax(0,11.5rem) minmax(0,1fr) auto;gap:18px;padding:9px 0;font-size:1rem}.cx-c .kt-bars i{height:18px;grid-column:auto;grid-row:auto}.cx-c .kt-bars b{font-size:1.18rem;font-weight:600;letter-spacing:-.01em;min-width:5.6em}
 @media (max-width:560px){.cx-three th,.cx-three td{white-space:normal!important;padding-left:0!important;padding-right:8px!important}.cx-three :is(th,td):last-child{padding-right:0!important}.cx-three :is(th,td){font-size:.95rem}.cx-c .kt-bars li{grid-template-columns:minmax(0,1fr) auto;gap:6px 14px}.cx-c .kt-bars i{grid-column:1/-1;grid-row:2;height:12px}.cx-c .kt-bars b{min-width:0}}
-.cx-three-f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 18px;border-bottom:1px solid var(--rule)}.cx-three-f .kt-f{display:block;border:0}.cx-three-f .kt-f label{display:block;margin-bottom:8px}.cx-three-f .kt-i{width:auto}.cx-three-f .kt-i input{width:100%}.cx-three-f input[type=range]{display:none}
+.cx-three-f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 18px;border-bottom:1px solid var(--rule)}.cx-three-f .kt-f{display:block;border:0}.cx-three-f .kt-f label{display:block;margin-bottom:8px}.cx-three-f .kt-i{width:auto}.cx-three-f .kt-f[data-kind] .kt-i input{width:100%}.cx-three-f input[type=range]{display:none}
 /* small boxes, two to a line */
 .cx-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;align-items:end;padding:14px 0 16px}
 .cx-b{display:grid;gap:5px;min-width:0}.cx-b>span{font-size:.95rem;line-height:1.3;font-weight:500}.cx-b small{color:var(--ink-3)}
@@ -30,15 +30,26 @@
 .cx-dates{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}.cx-dates li{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,.9fr);gap:14px;align-items:end;padding:7px 0;border-bottom:1px solid var(--rule)}
 .cx-dates li>b{font-weight:560;align-self:center}.cx-dates small{display:block;color:var(--ink-3);font-weight:400;font-size:.92rem}.cx-dates i{font-style:normal;display:block;color:var(--ink-3);font-size:.88rem;line-height:1.35}.cx-dates strong{display:block;font-weight:500;line-height:36px;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}.cx-dates strong b{font-weight:640}.cx-dates strong span{color:var(--ink-3)}
 .cx-dates>li>span:not(.cx-r){text-align:right}.cx-dates .cx-r input{height:36px}.cx-dates .cx-r::before{line-height:36px}.cx-dates label i{text-align:right}
-/* several investments, one line each, above the answer */
-@media (min-width:820px){.kt-calc.cx-wide{grid-template-areas:"in in" "an rs" "ak rs";grid-template-rows:auto auto 1fr}.cx-wide :is(.kt-left,.kt-out){display:contents}.cx-wide .kt-in{grid-area:in}.cx-wide .kt-ans1{grid-area:an}.cx-wide .kt-res{grid-area:rs}.cx-wide .kt-ask{grid-area:ak}.cx-wide .kt-ans1{padding-top:16px}}
-.cx-lines{list-style:none;margin:0;padding:0}.cx-lines li{display:grid;grid-template-columns:1.2rem minmax(0,2.1fr) repeat(4,minmax(0,1.25fr)) auto;gap:4px 12px;align-items:end;padding:8px 0 9px;border-bottom:1px solid var(--rule)}
-.cx-lines li>b{line-height:42px;color:var(--ink-3)}.cx-lines [data-del]{height:42px;border:0;background:none;color:var(--ink-3);font:400 .95rem/1 var(--sans);cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:.2em}.cx-lines p{grid-column:2/-1;margin:0;font-size:.98rem;color:var(--ink-2)}.cx-old{grid-column:2/4}
-@media (min-width:820px){.cx-lines li:not(:first-child) .cx-b>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.cx-lines li .cx-old .cx-b>span{position:static;width:auto;height:auto;clip-path:none}}
-.cx-row{display:grid;grid-template-columns:auto minmax(0,1.35fr) minmax(0,1.05fr) minmax(0,.6fr) minmax(0,1.05fr) minmax(0,1.05fr);gap:12px 14px;align-items:end;padding:12px 0 14px;border-bottom:1px solid var(--ink)}.cx-add{height:42px;padding:0 16px;border:1px solid var(--teal);border-radius:6px;background:none;color:var(--teal);font:560 1rem/1 var(--sans);cursor:pointer;white-space:nowrap}
-@media (max-width:1100px) and (min-width:820px){.cx-lines li{gap:4px 9px}.cx-lines input,.cx-lines select{padding-left:8px;font-size:.95rem}.cx-lines .cx-r input{padding-left:18px;padding-right:7px}.cx-lines .cx-r::before{left:7px}.cx-lines input[type=date]{padding-right:4px;letter-spacing:-.02em}}
+/* several investments: what it is, then its dates and amounts on one line, beside the answer */
+.cx-lines{list-style:none;margin:0;padding:0;container-type:inline-size}.cx-lines li{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 12px;align-items:end;padding:14px 0 12px;border-bottom:1px solid var(--rule);position:relative}
+.cx-lines li>b{display:none}.cx-lines label:first-of-type{grid-column:1/-1}.cx-lines label:first-of-type select{font-weight:560}
+.cx-lines .cx-b>span{font-size:.9rem;color:var(--ink-2)}.cx-lines [data-del]{position:absolute;right:0;top:12px;border:0;background:none;color:var(--ink-3);font:400 .92rem/1.4 var(--sans);cursor:pointer;padding:0 0 4px;text-decoration:underline;text-underline-offset:.2em}
+.cx-lines p{grid-column:1/-1;margin:0;font-size:.98rem;line-height:1.45;color:var(--ink-2)}.cx-old{grid-column:1/-1}.cx-old label{max-width:calc(50% - 6px)}
+.cx-lines input[type=date]{padding:0 6px 0 8px;font-size:.95rem;letter-spacing:-.02em}
+@container (max-width:519px){.cx-lines li>*{grid-column:span 2}}
+@container (max-width:519px){.cx-lines [data-del]{top:auto;bottom:6px;padding:11px 0 11px 20px}}
+.cx-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;align-items:end;padding:14px 0 16px}.cx-add{grid-column:1/-1;justify-self:start;height:42px;padding:0 16px;border:1px solid var(--teal);border-radius:6px;background:none;color:var(--teal);font:560 1rem/1 var(--sans);cursor:pointer;white-space:nowrap}.cx-row label:nth-of-type(1){grid-column:1/-1}
+/* running text in two columns that end together */
+.cx-cols{columns:2;column-gap:48px}.cx-cols p{line-height:1.6;break-inside:avoid;text-wrap-style:pretty}.cx-cols>*+*{margin-top:14px}.kt-tb + .cx-cols{margin-top:24px}
+@media (max-width:819px){.cx-cols{columns:1}}
+.cx-c .kt-ch small{display:block;margin-top:10px}.kt-o-tool .kt-say{max-width:none}
+.cx-c .kt-led + .cx-tips,.cx-c .kt-res>div>p + .kt-led{margin-top:14px}
+/* questions and answers in two even columns, as on /learn/ */
+@media (min-width:820px){.kt-s-contents .kt-ans a{display:grid;grid-template-columns:var(--half);gap:var(--gap);align-items:baseline}.kt-s-contents .kt-ans i{display:none}.kt-s-contents .kt-ans span{text-align:left;max-width:none;width:auto}}
+@media (max-width:639px){.cx-spells{font-size:.95rem!important}.cx-spells th,.cx-spells td{padding-right:8px!important}.cx-spells .n{white-space:normal}}
 @media (max-width:819px){
  .cx-dates li{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,.9fr);gap:3px 12px}.cx-dates li>b{grid-column:1/-1}.cx-dates small{display:inline;margin-left:8px}.cx-dates>li>span:not(.cx-r){text-align:left}.cx-dates>li>span:last-child{text-align:right!important}.cx-dates .cx-r input{height:42px}.cx-dates .cx-r::before,.cx-dates strong{line-height:42px}.cx-dates label i{text-align:left}
- .cx-lines li{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 14px;padding:14px 0}.cx-lines li>b{display:none}.cx-lines label:first-of-type{grid-column:1/-1}.cx-lines [data-del]{order:9;grid-column:2;justify-self:end;height:30px}.cx-lines p{grid-column:1/-1}.cx-old{grid-column:1/-1}.cx-old label{max-width:calc(50% - 7px)}
- .cx-row{grid-template-columns:repeat(2,minmax(0,1fr))}.cx-add{grid-column:1/-1;justify-self:start}.cx-row label:nth-of-type(1){grid-column:1/-1}
  .cx-b input,.cx-b select,.cx-r input{font-size:16px}.cx-copy{text-align:center}}
+.cx-nw{font-style:normal;white-space:nowrap}
+@media (max-width:639px){.cx-spells th{white-space:nowrap}.cx-spells thead th{white-space:normal}}
+.cx-c .kt-say{text-wrap-style:pretty}

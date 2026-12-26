@@ -11,4 +11,8 @@
  .kt-s-contents .kt-ans i{display:none}.kt-s-contents .kt-ans span{text-align:left;max-width:none;width:auto}
 }
 @media (max-width:819px){.lr-two{grid-template-columns:minmax(0,1fr)}.lr-t3 td,.lr-t3 th:first-child,.lr-t4 td,.lr-kinds th:first-child{width:auto}}
-main:has(.kt-s-wrong) .kt-s-src + .who{margin-top:56px}main:has(.kt-s-wrong) .who + .kt-s-nx{padding-top:0}
+.lr-cols{columns:2;column-gap:48px}.lr-cols p{line-height:1.6;break-inside:avoid;text-wrap-style:pretty}
+@media (max-width:819px){.lr-cols{columns:1}}
+.lr-say{max-width:46rem;line-height:1.6;margin-bottom:26px}.kt-dr + .lr-cols{margin-top:26px}.kt-o + .kt-s-one,.kt-s + .kt-s-one{padding-top:var(--sec)}
+
+@media (min-width:640px){.kt-paper.has .kt-tb thead th:first-child{width:36%}}

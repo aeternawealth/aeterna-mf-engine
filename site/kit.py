@@ -271,6 +271,9 @@ def sources(items, changed=(), method=""):
     a = '<h2>Sources</h2><ul>' + "".join(f'<li><a href="{esc(u)}"{" target=_blank rel=noopener" if u.startswith("http") else ""}>{n}</a>{f"<span>{d}</span>" if d else ""}</li>' for n, u, d in items) + "</ul>"
     b = '<div><h2>What changed</h2><dl>' + "".join(f"<div><dt>{d}</dt><dd>{t}</dd></div>" for d, t in changed) + "</dl></div>" if changed else ""
     c = f"<h2>How we worked it out</h2>{method if method.startswith('<') else f'<p>{method}</p>'}" if method else ""
+    if len(re.sub(r"<[^>]+>", "", method)) > 260 and method.count("<p") < 2 and len(items) < 4:      # a long method would leave the other two thirds empty: it takes them, in two columns
+        head, text = c.split("</h2>", 1)
+        return f'<section class="kt-s kt-s-src"><div class="wrap"><div class="kt-src"><div>{a}{b}</div><div class="w">{head}</h2><div class="how">{text}</div></div></div></div></section>'
     left, right = (c + b, a) if c or b else ("<h2>Sources</h2>", a.replace("<h2>Sources</h2>", ""))
     return f'<section class="kt-s kt-s-src"><div class="wrap"><div class="kt-src"><div>{left}</div><div class="w">{right}</div></div></div></section>'
 

@@ -65,6 +65,14 @@ def put(urls, path, title, desc, body, pr="0.8"):
 # ================================================================ the front page
 # Who opens it: somebody with a tax worry and no idea how urgent it is. After a minute they know the next date, and which page is
 # about their family. The drawing says why the page exists: the same rupee owes very different tax.
+def dates_ahead(n):
+    """the next date in the left four columns, the ones after it at the right, a line each"""
+    (d, t, words), *rest = T.ahead(n)
+    li = "".join(f"<li><b>{day(x)}</b><span><strong>{a}.</strong> {w}</span></li>" for x, a, w in rest)
+    return (f'<div class="tx-next"><div class="nx"><p>Next</p><b>{d.day}<small>{d:%B %Y}</small></b><h2>{t}</h2><p>{words}</p></div><div><p>After that</p><ol>{li}</ol>'
+            f'<p>{L(DR, "Every date, and what being late costs")}</p></div></div>')
+
+
 def hub(urls):
     d0, what = nav.next_dates(1)[0]
     c = T.CESS
@@ -73,14 +81,14 @@ def hub(urls):
             (f"The same gain, inside the year’s first {R(T.EXEMPT)}", 0), ("Interest on a PPF account", 0), ("Money left in a will, or given by a parent", 0)]
     groups = [
         ("Something is changing hands", [
-            (CG, "We are redeeming shares, funds, gold or bonds", "12.5%, 20% or your slab. The time you held it decides"),
+            (CG, "We are redeeming shares, funds, gold or bonds", "12.5%, 20% or your slab, by how long you held it"),
             (PR, "A flat or a plot is being sold", "12.5%, or 20% after inflation. You pay the lower"),
             (GI, "Family is giving us money, or has left it to us", "Nothing on receiving it. The later gain is taxed")]),
         ("Money that comes every year", [
             (SL, "What do we pay on our income?", "Nothing up to ₹12 lakh, for a resident"),
             (ID, "The bank has already deducted tax", "10%, which is seldom all of it"),
             (DE, "What can we deduct?", "Three things in the new regime, sixteen in the old"),
-            (NR, "We live abroad, or are moving back", "Often too much is deducted. A return brings it back")]),
+            (NR, "We live abroad, or are moving back", "Too much is often deducted. A return brings it back")]),
         ("Work it out", [
             (CALC, "Old regime or new?", "Both, side by side"),
             (ADV, "How much advance tax, and by when?", "Four dates, and the interest if one is missed"),
@@ -102,8 +110,8 @@ def hub(urls):
             f'<p><b>80C</b> is now <b>section 123</b>. {L(DE + "section-80c/", "PF, PPF, ELSS, insurance")}</p></div>' + K.more(f"All {len(T.SECTIONS)} numbers", tb) + "</div>")
     body = (
         K.opening("Tax is mostly a matter of dates.", f"The next one is {day(d0)}, {'the last day to claim a refund if you have not filed' if refund_day(d0) else what}. These pages are for tax year {T.YEAR}, the first under the Income-tax Act, 2025.", "question", HOME,
-                  figure=K.year_line(T.ahead(6)))
-        + K.section(K.answers(groups), "What is happening in your family?", "The short answer stands beside each. The page has the rest.", "families")
+                  figure=dates_ahead(6))
+        + K.section(K.answers(groups), "What is happening in your family?", "The short answer comes with each. The page has the rest.", "families", "contents")
         + K.section(K.bars([(n, v, R(v)) for n, v in ways], 0), "₹1 lakh can owe ₹31,200, or nothing", "The same ₹1 lakh, received eight ways by someone in the 30% slab. With the 4% cess, before any surcharge.", "same", cls="tx-bars")
         + K.wide("What changed this year", new, "The first year of the Income-tax Act, 2025. Most rates stayed where they were. These did not.", "changed")
         + K.aside("The section you know has a new number", find, "Notices for years up to 2025-26 still carry the old ones.", "numbers")
@@ -137,7 +145,7 @@ def capital(urls):
         ("Gold, jewellery and gold funds. Unlisted and foreign shares. Hybrid funds that are neither equity nor debt", "24 months", S, "12.5%", "197 (112)"),
         ("A flat, a house, land", "24 months", S, f"12.5%, or 20% after inflation if that is lower. {L(PR, 'Which applies')}", "197 (112)"),
         ("Debt funds purchased before April 2023", "24 months", S, "12.5%", "197 (112)"),
-        ("Debt funds purchased since, unlisted bonds, market-linked debentures", "No time is long enough", S, S, "76 (50AA)"),
+        ("Debt funds purchased since, unlisted bonds, market-linked debentures", "No time is long&nbsp;enough", S, S, "76 (50AA)"),
         ("Crypto", "Time does not count", "30%", "30%, and no loss comes off", "194 (115BBH)"),
         ("A PMS", "As if you held each share yourself", "The same", "The same", "")], cls="tx-rates",
         note="Before the 4% cess and any surcharge. Equity funds are those with at least 65% in listed Indian shares, and debt funds those with more than 65% in debt and money market paper. If you were given the investment or inherited it, the earlier owner’s time counts as yours. Gold bonds are free of tax only for the first subscriber, at maturity: since April 2026 an early redemption with the RBI is taxed.")
@@ -163,7 +171,7 @@ def capital(urls):
         + K.wide("The same gain, two bills", two, "Nothing here is a trick. The law draws lines by date, and a family can stand on either side of most of them.", "both")
         + K.pair((f"The first {R(T.EXEMPT)}", ["Free of tax each year, for each person, on shares, equity funds, REITs and InvITs held for more than a year.", "One amount for all of them together. It is not one for each fund.", "What you do not use by 31 March is gone. It does not carry over.", "It does not apply to gold, property, bonds, or foreign and unlisted shares."]),
                  ("Losses", ["A loss on something held briefly comes off any gain.", "A loss on something held long comes off long-term gains only.", "Neither comes off salary, rent or business income.", "What is left waits for eight years, if the return was on time."]), "What brings the figure down", id="less")
-        + K.aside("The order is worth money", f"<p>Two gains on shares and a loss, all in one year. A short-term loss may be set against either gain. Set against the one taxed at 20% first, it saves {R(g['loss_last'] - g['loss_first'])} more, because the long gain already has {R(T.EXEMPT)} free.</p>" + order, "The same three figures, used in a different order.")
+        + K.section(f'<div class="tx-two"><div>{order}</div><div><p>Two gains on shares and a loss, all in one year. A short-term loss may be set against either gain. Set against the one taxed at 20% first, it saves {R(g['loss_last'] - g['loss_first'])} more, because the long gain already has {R(T.EXEMPT)} free.</p></div></div>', "The order is worth money", "The same three figures, used in a different order.")
         + K.consequence("A loss you report late is lost.", "A long-term loss of ₹5 lakh this year, and a gain of ₹8 lakh the next. The tax on that gain:", late, "Income-tax Act, 2025, sections 111 and 121 (74 and 80 of the 1961 Act). Both gains on equity funds held for more than a year. 31 July is the date for a family with no business income.", "late")
         + K.section(K.qa(ask), "Cases that surprise people")
         + sources("act: sections 2(101), 67 to 76, 90, 108 to 111, 194 to 198", "fa: gold bonds and shares a company takes back", method="Each tax figure is the rate on the gain, after the ₹1,25,000 where it applies, with 4% cess. The two that depend on other income come from the engine behind our calculators.")
@@ -226,7 +234,7 @@ def prop(urls):
         + K.wide("Three ways to pay less", ways, "Each asks for something. Bonds can be used beside either house relief.", "relief")
         + K.reading(parts, title="What else changes the figure", id="more")
         + sources("act: sections 72, 73, 78, 82, 85, 86, 90, 197 and 393", "cii", method="Before any surcharge. Relief is worked out on the plain gain, as we read section 197(3).")
-        + K.nexts(("/calculators/property-sale/", nav.name("/calculators/property-sale/"), "Your price, your year, your dates."), ("/learn/gain-on-a-house/", nav.name("/learn/gain-on-a-house/"), "When paying the tax is the better choice."),
+        + K.nexts(("/calculators/property-sale/", nav.name("/calculators/property-sale/"), "Your price, your year, your dates."), (CG, "Tax on investments", "If the money goes into funds, shares or gold next."),
                   ("/when/property-sold/", nav.name("/when/property-sold/"), "What to do, in order, from the deed onwards.")))
     put(urls, PR, f"Capital gains tax on property {T.YEAR}: 12.5% or 20%?", "Which rate is lower for the year you purchased, why 4.5 times the cost is the line for 2010, and sections 54, 54F and 54EC side by side under their new numbers.", body, "0.9")
 
@@ -271,13 +279,13 @@ def slabs(urls):
            ("How do I choose the old regime?", "In a return filed on time, each year, if you have no business income. A late return cannot choose it. Someone with business income chooses it by the due date, can come back to the new regime once, and after that it is for good."),
            ("We live abroad. Is it the same?", f"The slabs are. The rebate is not for you, nor the higher limits by age, nor the use of an unused exemption against gains. {L(NR, 'Tax for those who live abroad')}."),
            ("Is a gain on funds in these slabs?", f"Mostly not. Gains on shares, equity funds, property and gold have their own rates, and the rebate does not cover them. {L(CG, 'The rate for each')}."),
-           ("What is a tax year?", "1 April to 31 March, called by one name since April 2026. Tax year 2026-27 is what used to be financial year 2026-27 and assessment year 2027-28.")]
+           ("What is a tax year?", "1 April to 31 March, called by one name since April 2026. Tax year <span class=tx-nw>2026-27</span> is what used to be financial year 2026-27 and assessment year 2027-28.")]
     body = (
         K.opening("What does this year’s income pay?", "In the new regime a resident pays nothing on income up to ₹12 lakh, or ₹12.75 lakh if it is salary. Above that, each slice pays its own rate. The whole is not taxed at the top one.", "answer", SL,
                   actions=f'<a class="act" href="{CALC}">Work out your own</a>', meta=f"Tax year {T.YEAR}. The Budget of 2026 left the slabs as they were. Checked {T.CHECKED}.")
-        + K.section('<div class="tx-two"><div>' + led + f"</div><div><p>This is the new regime, which applies unless you choose the old one. It is the same at every age.</p><p>A salary of ₹25 lakh, less the ₹75,000 standard deduction, leaves ₹24.25 lakh to tax. Only the last ₹25,000 of it is taxed at 30%. The bill is {R(total * T.CESS)}, which is {total * T.CESS / 25000:.1f}% of the salary.</p></div></div>", "The new regime, slice by slice", id="new")
+        + K.section(f'<div class="tx-cols"><p>This is the new regime, which applies unless you choose the old one. It is the same at every age.</p><p>A salary of ₹25 lakh, less the ₹75,000 standard deduction, leaves ₹24.25 lakh to tax. Only the last ₹25,000 of it is taxed at 30%. The bill is {R(total * T.CESS)}, which is {total * T.CESS / 25000:.1f}% of the salary.</p></div>' + led, "The new regime, slice by slice", id="new")
         + K.wide("Is the old regime worth it?", draw + at, "Only with large deductions, and the figure is larger than most people expect.", "which")
-        + K.aside("The old regime, by age", ages + "<p>A resident with taxable income up to ₹5 lakh pays nothing here either, through a rebate of up to ₹12,500.</p>", "For residents. Someone living abroad has the first column at any age.")
+        + K.section(ages + '<p class="kt-fine">A resident with taxable income up to ₹5 lakh pays nothing here either, through a rebate of up to ₹12,500.</p>', "The old regime, by age", "For residents. Someone living abroad has the first column at any age.")
         + K.section('<div class="tx-two"><div><h3>Just above ₹12 lakh</h3><p>The rebate is up to ₹60,000 and stops at ₹12 lakh. So that a small rise does not cost you ₹62,400, tax just above the line is held to the amount by which you crossed it, plus cess. The help ends at about ₹12.7 lakh.</p>' + edge
                     + '</div><div><h3>Above ₹50 lakh</h3><p>A surcharge is added to the tax, not to the income. On gains taxed at 12.5% or 20%, and on dividends, it never goes above 15%, and they do not count towards the ₹2 crore and ₹5 crore lines. There is relief just above each line.</p>' + sur + "</div></div>", "Two lines worth knowing", id="lines", cls="tx-even")
         + K.section(K.qa(ask), "Questions we are asked")
@@ -319,9 +327,9 @@ def interest(urls):
         + K.wide("What is kept back, and from what", tds, "The limit decides whether they deduct. It does not decide whether you owe.", "rates")
         + K.pair(("How interest is taxed", ["At your slab rate, from a bank, a bond, a company or a friend.", "In the old regime ₹10,000 of savings interest comes off. From 60, it is ₹50,000 of all bank and post office interest.", "PPF interest is free of tax. So is an NRE account’s, for someone living abroad."]),
                  ("How dividends are taxed", ["At your slab rate, from shares and from a fund’s payout plan alike.", "Nothing comes off them, not even interest on a loan.", "A REIT or InvIT payout has several parts: rent and interest at your slab, a dividend that may or may not be taxed, and your own capital coming back. Its yearly statement gives the split."]), "Two kinds of income, one slab")
-        + K.aside("If you owe no tax at all", "<p>Give the bank a declaration, and it keeps nothing back. It is one form now, in place of 15G and 15H, under section 393(6). Give it in April, to each bank, each year.</p>"
+        + K.section('<div class="tx-cols">' + "<p>Give the bank a declaration, and it keeps nothing back. It is one form now, in place of 15G and 15H, under section 393(6). Give it in April, to each bank, each year.</p>"
                   "<p><b>From the age of 60</b> you may give it whenever your tax for the year comes to nothing.</p><p><b>Below 60</b> there is a second test: the interest and dividends themselves must be within the exemption, which is ₹4 lakh in the new regime.</p>"
-                  "<p><b>From 75</b>, with only a pension and interest from the bank that pays it, that bank can work out your whole tax on a declaration, and you need not file.</p><p>If you missed it, the tax is not lost. File a return by 31 December after the year ends, and it is refunded.</p>", "A false declaration is an offence, so do the sum first.")
+                  "<p><b>From 75</b>, with only a pension and interest from the bank that pays it, that bank can work out your whole tax on a declaration, and you need not file.</p><p>If you missed it, the tax is not lost. File a return by 31 December after the year ends, and it is refunded.</p></div>", "If you owe no tax at all", "A false declaration is an offence, so do the sum first.")
         + K.section(K.qa(ask), "Questions behind the statement")
         + sources("act: sections 92, 93, 153, 393, 394 and Schedule II", "fa: borrowing to invest, tax collected on money sent abroad", method="The deposit is simple interest for one year at 7%, a round figure, not a rate on offer.")
         + K.nexts((ADV, "Advance tax calculator", "What is left to pay, by which date."), ("/learn/debt-funds-or-fixed-deposits/", nav.name("/learn/debt-funds-or-fixed-deposits/"), "Why the year the tax falls in matters."), (DE + "section-80ttb/", "Deposit interest from the age of 60", "₹50,000 off, in the old regime.")))
@@ -372,7 +380,7 @@ def dates(urls):
         + K.wide("The dates ahead", ahead, "The department sometimes extends one. We change it here when it does.", "ahead")
         + K.spine(steps, "One return, and how long it can be put right", "The return for April 2025 to March 2026. The filled mark is where it stands today.", name="The stops", id="late")
         + K.consequence("₹1,00,000 of tax, left until December.", "Nothing was paid in advance. The return was due on 31 July, and went in with the tax on 31 December.", led, "Interest under sections 423, 424 and 425, and the fee under section 428 (234A, 234B, 234C and 234F of the 1961 Act). Income above ₹5 lakh.", "cost")
-        + K.aside("Tax is paid in four parts", inst + "<p>This is advance tax. It applies if ₹10,000 or more is left after what others keep back for you. A resident of 60 or more with no business income pays with the return instead.</p>", "12% by June and 36% by September are enough to avoid interest.")
+        + K.section('<div class="tx-two"><div>' + inst + "</div><div><p>This is advance tax. It applies if ₹10,000 or more is left after what others keep back for you. A resident of 60 or more with no business income pays with the return instead.</p><p>12% by June and 36% by September are enough to avoid interest.</p></div></div>", "Tax is paid in four parts")
         + K.section(K.qa(ask), "Before you file")
         + sources("act: sections 111, 121, 202(4), 263, 267, 404 to 408 and 423 to 428", "fa: sections 5, 6, 66, 68 and 130 to 139", "faq: last day 31 December 2026, and the two rates", method="The updated return dates are 12, 24, 36 and 48 months after the year that follows the tax year. The interest is worked out month by month from the sections shown.")
         + K.nexts((ADV, "Advance tax calculator", "Your own four figures."), (ID, "Interest, dividends and TDS", "What has been paid for you already."), (HOME, "What is happening in your family?", "The page for each case.")))

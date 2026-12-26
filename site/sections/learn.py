@@ -172,7 +172,7 @@ def choose(B):
                 data=K.table(["Held for", "Worth less than you put in", "Grew less than 7% a year", "Typical, a year"], [(yr(y), pc(v["below"], 2 if y == "10" else 1), pc(v["under7"], 1), pc(v["mid"], 1)) for y, v in h.items()], num=(1, 2, 3)))
     led = K.table(["The money", "Needed", "Where it waits"], [
         (f"₹3,00,000 for school fees {K.ref(1)}", "February 2028", "A liquid fund, or a deposit ending that month"),
-        (f"₹5,00,000 for a car {K.ref(2)}", "In about four years", "Debt funds of good quality"),
+        (f"₹5,00,000 for a car {K.ref(2)}", "In about four&nbsp;years", "Debt funds of good quality"),
         (f"₹10,00,000 with no plan yet {K.ref(3)}", "Not before 2038", "Two equity funds of different kinds")])
     look = K.table(["Look at", "A good sign", "A reason to pause"], [
         ("Its lead over its index", "Ahead in most periods, by a little", "One huge year, and little around it"),
@@ -188,9 +188,9 @@ def choose(B):
             + K.sheet("The Mehtas’ ₹18 lakh", led, notes=("Fourteen months away. A fall in shares could take the fee with it, and the school will not wait.", "A car can wait six months, so a little movement is all right. A large fall is not.", "Twelve years is long enough to sit through a bad stretch and still come out ahead. It has been so far."),
                       total="₹18,00,000", foot="A made-up family.", heading="Three dates, three kinds of fund", line="The Mehtas asked which fund to choose. The useful question was when they would need the money.")
             + K.wide("Now, which fund of that kind?", look, "Compare a fund with its index and with funds like it. Never with a deposit, or a friend’s fund.")
-            + K.aside("Why not the one that came first last year?",
-                      f"<p>It is a better guess than closing your eyes, and a weaker one than it looks. Of the funds that led their kind over a year, {pc(r['first'])} finished the next year in the upper half. One year shows what the market liked that year.</p>" + nxt
-                      + f'<p class="kt-fine">{r["n"]:,} monthly A+ ratings, using only what was known on each date. The rules were chosen after seeing this history, so the figures flatter them. {nav.link("/method/", "How we rate, and where it falls short")}</p>', "A rating looks at more than one number. It is still about the past.")
+            + K.section(
+                      f'<p class="lr-say">It is a better guess than closing your eyes, and a weaker one than it looks. Of the funds that led their kind over a year, {pc(r['first'])} finished the next year in the upper half. One year shows what the market liked that year.</p>' + nxt
+                      + f'<p class="kt-fine">{r["n"]:,} monthly A+ ratings, using only what was known on each date. The rules were chosen after seeing this history, so the figures flatter them. {nav.link("/method/", "How we rate, and where it falls short")}</p>', "Why not the one that came first last year?", "A rating looks at more than one number. It is still about the past.")
             + K.pair(("You can ignore", ["A low NAV. A ₹10 unit and a ₹1,000 unit both grow by the same percentage.", "“New fund offer.” A new fund has no record to look at.", "The number of stars, until you know what they count."]),
                      ("Ask before you invest", ["Is the fund house different from the ones you already use?", "Does it do a job none of your other funds does?", "What would make you leave it? Write that down on day one."]))
             + wrong(["A fund can pass every check here and still have three poor years. Good ones often do.", LIMITS, "India’s last twenty years were good ones for shares. The next twenty may be slower."])
@@ -220,7 +220,7 @@ def many(B):
     return (K.opening("How many mutual funds are enough?", f"Four to seven for most families, if no two do the same job. Once you hold five equity funds, about {pc(n['5'])} of the money in a sixth goes into companies you already own.", "answer", "/learn/how-many-mutual-funds-should-i-own/",
                       figure=fig, meta=meta(5, f"Rests on what {o['funds']} equity funds held in November 2026."))
             + K.wide("Same number of funds, two different results", sets, "Which funds you hold matters more than how many.")
-            + K.aside("Which pairs repeat each other?", pairs, "India has only a hundred large companies to choose from. It has hundreds of small ones.")
+            + K.wide("Which pairs repeat each other?", pairs, "India has only a hundred large companies to choose from. It has hundreds of small ones.")
             + K.sheet("A list where every fund has a job", job, notes=("A second small cap fund mostly holds different companies, so two can make sense. A second large cap fund rarely does.", "Fifteen funds are hard to watch. One weak one can sit among them for years before anybody notices."), foot="An outline, before anything is known about the family.", heading="What does a full set look like?")
             + K.spine(steps, "You have twenty. What now?", "A good fund that is one too many is not a problem. There is no prize for reaching seven by Friday.", name="In this order")
             + K.section(K.qa([("How do I check two of my funds?", "Take each company both funds hold, note the smaller of its two weights, and add those up. That is the overlap. Since February 2026 SEBI has asked each fund house to publish it every month, but only between its own funds."),
@@ -282,7 +282,7 @@ def pms(B):
     return (K.opening("A PMS, or more mutual funds?", "A portfolio manager has room that a fund does not: more than a tenth of your money in one company, a large part held in cash, a company you object to left out. It is worth having when yours uses that room, and when the money is a further sum and not the first.", "answer", "/learn/pms-vs-mutual-funds/",
                       meta=meta(5, "Rests on returns reported to APMI, after fees and before your tax."))
             + K.wide("What a manager may do for you", diff, "Look twice at the last row. The strongest did better than the strongest funds and the weakest did worse, so the choice of manager matters more here.")
-            + K.aside("Do they use the room?", fig + f"<p>About three in four moved at least partly in their own way. The rest moved almost like an ordinary kind of mutual fund, which you may already hold. That is what the first of the eight questions below is for.</p>", f"{p['n']} equity strategies with a three-year record.")
+            + K.section(fig + "<div class=lr-cols><p>About three in four moved at least partly in their own way.</p><p>The rest moved almost like an ordinary kind of mutual fund, which you may already hold. That is what the first of the eight questions below is for.</p></div>", "Do they use the room?", f"{p['n']} equity strategies with a three-year record.")
             + K.section(f'<div class="lr-two"><div>{led}</div><div><p>A fund pays no tax when it changes what it holds. You pay once, when you redeem, and until then the unpaid tax goes on earning for you.</p><p>With a portfolio manager the shares are yours, so each profit is yours to declare that year. A manager who takes every profit within the year starts each one about a point and a half behind the fund. Patience costs far less: ask how long they hold.</p></div></div>', "The tax comes every year", "In a fund you decide when the tax falls. With a portfolio manager, the manager does.", "tax", "goes")
             + K.sheet("Before you invest in a PMS", ask, notes=("If the answer is a list of large banks and software companies, you own them already.", "If this is much longer than two years, tax is a small matter."), foot="Print it, or send it to them before you meet.", heading="Eight questions for the manager", line="Good managers have answered them many times. Take the answers in writing.")
             + K.pair(("It fits when", ["Your funds are in order and this is a further sum, not the first one.", "It holds fewer companies, or smaller ones, than a fund could.", "You can watch it fall behind for two years and stay."]),
@@ -290,7 +290,7 @@ def pms(B):
             + wrong(["Three years is a short record, and these three were unusual ones: a strong year, then two dull ones.", "Strategies that closed are missing, so the group looks better than it was.", "A strategy’s return is the average of its clients. Yours can differ, because you joined on another day."])
             + K.sources((("APMI, monthly reports of portfolio managers", "https://www.apmiindia.org/", "December 2023 to November 2026"), ("SEBI (Portfolio Managers) Regulations, 2020: least amount of ₹50 lakh", "https://www.sebi.gov.in/", READ), ("SEBI, categories of mutual fund schemes: least amounts in shares", "https://www.sebi.gov.in/legal/circulars/feb-2026/categorization-and-rationalization-of-mutual-fund-schemes_99983.html", f"26 February 2026, {READ}"), ACT_SRC("sections 196 and 198")),
                         REWRITTEN, "Each strategy’s monthly returns were set beside the middle fund of each of ten kinds of equity fund, and we kept the kind it followed most closely.")
-            + K.nexts(None, ("/method/", "How we rate portfolio managers", "Which index each one is measured against, and why."), ("/pms/", "Look up a strategy", "Its record after fees, beside the index it follows.")))
+            + K.nexts(("/calculators/how-much-could-it-fall/", "How much could it fall?", "In rupees, before the money goes in."), ("/method/", "How we rate portfolio managers", "Which index each one is measured against, and why."), ("/pms/", "Look up a strategy", "Its record after fees, beside the index it follows.")))
 
 
 # ================================================================ 5. a fund that is behind
@@ -303,7 +303,7 @@ def behind(B):
     ab = F["after_bad"]
     test = K.table(["The question", "Mid Cap Fund 1", "Mid Cap Fund 2"], [
         ("Behind what?", "3 points behind its kind over a year", "3 points behind its kind over a year"), (f"Same manager? {K.ref(1)}", "Yes, eight years", "Left in May"), (f"Still the fund you chose? {K.ref(2)}", "Yes", "No. Outside SEBI’s limits two months running"),
-        (f"Behind in rises and in falls? {K.ref(3)}", "Only in the rise", "In both"), ("Do you still need this kind?", "Yes", "Yes"), (("Decision", "Keep. Look again in June", "Leave, in two parts"), "tot")], cls="lr-t3")
+        (f"Behind in rises and in&nbsp;falls? {K.ref(3)}", "Only in the rise", "In both"), ("Do you still need this kind?", "Yes", "Yes"), (("Decision", "Keep. Look again in June", "Leave, in two parts"), "tot")], cls="lr-t3")
     g = 1000000
     tax1, tax2 = long_tax(g), 2 * long_tax(g / 2)
     led = K.ledger([("Gain, held over a year", (R(g), R(g)), ""), ("Free of tax", (R(FREE), R(2 * FREE)), "less"), ("Tax", (R(round(tax1)), R(round(tax2))), "total")], head=("", "All in March", "Half in March, half in April"))
@@ -344,8 +344,8 @@ def free_gain(B):
             + (K.section(K.act_by(date(2027, 3, 19), "Give the redemption by this day", "It is a Friday. It leaves time for two market holidays, and for the money to go back in, before the tax year ends."), "", "", "march", "act") if date.today() <= date(2027, 3, 19) else "")
             + wrong(["The rate or the limit can change in any Budget. The one on 1 February 2027 will apply from the next tax year, or from the day it says.", "If the market jumps in the two or three days you are out, that can cost more than the tax you saved. It can also go the other way."])
             + K.sources((ACT_SRC("section 198 for the rate and the limit, section 99 for gifts, section 156 for the rebate"),), FIRST, "We ran the instalments month by month, twice: once untouched, and once redeeming ₹1,25,000 of gain at the end of every twelfth month but the last. Tax at 12.5% above ₹1,25,000, and 20% on units under a year old, with cess.")
-            + B.trust_box("/income-tax/")
-            + K.nexts(("/calculators/capital-gains-tax/", "The tax on your own gain", "It shows how much of the ₹1,25,000 is left."), ("/learn/capital-gains-tax-on-mutual-funds/", "How are mutual funds taxed?", "Every kind of fund, on one page."), ("/learn/mutual-fund-exit-load/", "What does it cost to leave a fund?", "If the fund itself is the problem.")))
+            + K.nexts(("/calculators/capital-gains-tax/", "The tax on your own gain", "It shows how much of the ₹1,25,000 is left."), ("/learn/capital-gains-tax-on-mutual-funds/", "How are mutual funds taxed?", "Every kind of fund, on one page."), ("/learn/mutual-fund-exit-load/", "What does it cost to leave a fund?", "If the fund itself is the problem."))
+            + B.trust_box("/income-tax/"))
 
 
 # ================================================================ 7. when the market falls
@@ -375,7 +375,7 @@ def fall(B):
             + K.aside("Is there anything worth doing?", "<p><b>Put the mix back.</b> If you wanted six parts in ten in shares and now have five, move a part across. That is purchasing lower, by rule and not by courage.</p><p><b>Use a loss.</b> If a fund you meant to leave is now worth less than you paid, redeeming it gives you a loss to set against other gains. File your return on time, and what is unused carries forward for eight years.</p>", "Two things, and neither is urgent.")
             + wrong([f"The deepest fall here rests on {f['funds']['2008']['funds']} funds that are still in our record. Those that did not survive it are missing.", "The typical fund was back in 2 years 10 months. Many single funds took longer, some of them well over four years.", "In other countries shares have taken much longer than three years to come back. India’s record is short.", "These are month-end figures. On the worst day it looked worse than this."])
             + K.sources((NAV_SRC, ACT_SRC("sections 108 and 111, losses")), FIRST, OURS + " The scale of the drawing goes by ratio, so that a fall of half looks the same in any year.")
-            + K.nexts(None, ("/learn/sip-vs-lump-sum/", "All at once, or month by month?", "If you have money waiting to go in."), ("/learn/money-for-a-date/", "Will the fee be there on the day?", "How the Iyers’ ₹10 lakh came to be in the right place.")))
+            + K.nexts(("/calculators/how-much-could-it-fall/", "How much could yours fall?", "Every large fall since 1995, in your rupees."), ("/learn/sip-vs-lump-sum/", "All at once, or month by month?", "If you have money waiting to go in."), ("/learn/money-for-a-date/", "Will the fee be there on the day?", "How the Iyers’ ₹10 lakh came to be in the right place.")))
 
 
 # ================================================================ 8. nominee or heir
@@ -383,7 +383,7 @@ def fall(B):
 # After a minute: a nominee receives, an heir owns; three names, not ten; and what to check this evening.
 def nominee(B):
     rows = [(f"His two oldest mutual fund folios {K.ref(1)}", "His father, who died in 2019", "Name his wife"), (f"His demat account {K.ref(2)}", "His brother", "Decide who, and make the will say the same"), ("Her mutual funds", "Her husband", "Nothing to do"),
-            (f"Three folios held jointly {K.ref(3)}", "Nobody", "Add one, with both agreeing"), (f"Four fixed deposits {K.ref(4)}", "His wife", "Nothing to do"), (f"Their daughter’s folio. She is 15 {K.ref(5)}", "Not allowed", "Put a date in the diary for her eighteenth birthday")]
+            (f"Three folios held jointly {K.ref(3)}", "Nobody", "Add one, with both&nbsp;agreeing"), (f"Four fixed deposits {K.ref(4)}", "His wife", "Nothing to do"), (f"Their daughter’s folio. She is 15 {K.ref(5)}", "Not allowed", "Put a date in the diary for her eighteenth&nbsp;birthday")]
     who = K.table(["Mr Rao dies without a will. His demat account holds ₹40 lakh", "Receives the shares", "Owns them"], [("His brother, the nominee", "All of it", "Nothing"), ("His wife", "Nothing yet", "₹10 lakh"), ("His son and his daughter", "Nothing yet", "₹10 lakh each"), ("His mother", "Nothing yet", "₹10 lakh")], cls="lr-t3",
                   note="Under the Hindu Succession Act, 1956, sections 8 and 10: the widow, each child and the mother take one share each. Other families follow other laws. With a will, the will decides.")
     steps = [dict(when="First half hour", title="List every account", now=True, body="<p>Funds, demat, bank accounts, deposits, locker, provident fund, PPF, NPS, insurance. For each: whose name, who is the nominee.</p>"),
@@ -409,7 +409,7 @@ def nominee(B):
                          ("AMFI’s nomination form: none where the holder is a minor", "https://www.amfiindia.com/uploads/Nomination_Form_Format_Sep_2026_ab1877c0b1.pdf", "September 2026"),
                          ("Ministry of Finance, nominations in bank accounts", "https://pib.gov.in/PressReleasePage.aspx?PRID=2181734", f"October 2025, {READ}"),
                          ("Hindu Succession Act, 1956, section 10", "https://www.advocatekhoj.com/library/bareacts/hindusuccession/10.php", f"a copy, {READ}"), ("Insurance Act, 1938, section 39", "https://www.advocatekhoj.com/library/bareacts/insurance/39.php", f"a copy, {READ}")), FIRST)
-            + K.nexts(None, ("/when/someone-has-died/", "When someone has died", "Which office asks for which paper, and what can wait."), ("/invest/portfolio-review/", "Your review, in writing", "It checks the nominee on every folio.")))
+            + K.nexts(("/income-tax/gifts-and-inheritance/", "Is what they receive taxed?", "Not on the day. The gain later is."), ("/when/someone-has-died/", "When someone has died", "Which office asks for which paper, and what can wait."), ("/invest/portfolio-review/", "Your review, in writing", "It checks the nominee on every folio.")))
 
 
 # ================================================================ 9. tax on funds
@@ -437,8 +437,8 @@ def tax(B):
                      ("Three that go wrong", ["Giving units to your husband or wife to redeem. The gain comes back to you.", "Staying in a poor fund for years to avoid a tax that would have been small.", "Forgetting advance tax. If more than ₹10,000 is due for the year, it has dates."]))
             + wrong(["A hybrid fund’s row depends on what it held over the year, and the fund house tells you which it is. The name does not.", "Surcharge is not in the sum above. NRIs have tax deducted before they are paid, and other rules besides."])
             + K.sources((ACT_SRC("sections 70, 72, 76, 90, 99, 108, 111, 121, 196, 197 and 198"),), REWRITTEN, "The instalment example is worked month by month. The rates are read from the Act and not from another website.")
-            + B.trust_box("/income-tax/")
-            + K.nexts(("/calculators/capital-gains-tax/", "Work out your own", "Type the dates and the amounts."), ("/learn/mutual-fund-exit-load/", "What does it cost to leave a fund?", "The exit load, on top of the tax."), ("/income-tax/advance-tax-calculator/", "Is advance tax due?", "The next date, and the amount.")))
+            + K.nexts(("/calculators/capital-gains-tax/", "Work out your own", "Type the dates and the amounts."), ("/learn/mutual-fund-exit-load/", "What does it cost to leave a fund?", "The exit load, on top of the tax."), ("/income-tax/advance-tax-calculator/", "Is advance tax due?", "The next date, and the amount."))
+            + B.trust_box("/income-tax/"))
 
 
 # ================================================================ 10. ELSS
@@ -458,8 +458,8 @@ def elss(B):
             + K.section(K.qa([("Can I change regime every year?", "With a salary, yes, when you file. With business income, you can go back to the new one once and then stay."), ("Does the employer’s form decide it?", "No. The form fixes what is deducted from your pay. You choose finally in the return, filed by the due date."), ("What if I miss 31 March?", "You lose that year’s deduction and nothing else. Money invested in April counts for the year that has just begun."), ("Is there tax when I redeem?", "Yes, as for any equity fund: 12.5% on long-term gain above ₹1,25,000 in the year.")]), "Asked every January")
             + wrong(["The bars are for one person with a salary and no other income. Rent, a home loan or parents over sixty can change the answer, so use your own figures.", "Governments have been moving people to the new regime for six years. A deduction can be cut in any Budget."])
             + K.sources((ACT_SRC("section 123 and Schedule XV for the deduction, section 202 for the new regime"), NAV_SRC), REWRITTEN, "The bars come from the engine behind our income tax calculator, which works out both regimes and raises the deductions until the old one is lower. Tax saved is 31.2% of the amount, the 30% slab with cess.")
-            + B.trust_box("/income-tax/")
-            + K.nexts(("/income-tax/calculator/", "Old regime or new?", "Both, side by side."), ("/learn/how-many-mutual-funds-should-i-own/", "How many funds are enough?", "If you have one tax-saving fund from every year."), ("/mutual-funds/elss/", "Tax-saving funds, rated", "Each beside its own kind.")))
+            + K.nexts(("/income-tax/calculator/", "Old regime or new?", "Both, side by side."), ("/learn/how-many-mutual-funds-should-i-own/", "How many funds are enough?", "If you have one tax-saving fund from every year."), ("/mutual-funds/elss/", "Tax-saving funds, rated", "Each beside its own kind."))
+            + B.trust_box("/income-tax/"))
 
 
 # ================================================================ 11. leaving a fund
@@ -485,8 +485,8 @@ def leave(B):
                               ("How do I find my own fund’s load?", "Open the scheme summary document on AMFI’s site, or the fund house’s own page, and read the line “Exit load”. Then check your transaction slip, because the load that applies is the one in force when you invested. Other websites are often out of date."), ("How do I find my dates?", "Your account statement lists every purchase. For a SIP, count twelve months from each instalment."), ("Is the tax taken out as well?", "Not for a resident. You are paid the amount after the load, and you pay the tax yourself, as advance tax or with your return. An NRI is paid after tax."), ("Is the load ever worth paying?", "Yes. 1% once is small beside money you need on Monday, or a fund you no longer trust.")]), "Before you press redeem")
             + wrong(["Loads change. Ours are from documents filed by December 2026. Read your own fund’s before you act.", "The slower way assumes the value stays the same. One poor month can cost more than the tax it saves."])
             + K.sources((ACT_SRC("sections 196 and 198"), ("Scheme summary documents, filed with AMFI", "https://www.amfiindia.com/", "to 26 December 2026"), ("SEBI, life cycle funds and their exit load", "https://www.sebi.gov.in/legal/circulars/feb-2026/categorization-and-rationalization-of-mutual-fund-schemes_99983.html", f"26 February 2026, {READ}")), REWRITTEN, "The load is taken off before the gain is worked out. Tax at 12.5% above ₹1,25,000 and 20%, with cess and no surcharge.")
-            + B.trust_box("/income-tax/")
-            + K.nexts(("/calculators/redeem-or-wait/", "Redeem now, or wait", "Your purchase date, and what waiting saves."), ("/learn/capital-gains-tax-on-mutual-funds/", "How are mutual funds taxed?", "Debt funds and hybrids follow other rules."), ("/learn/when-to-sell-a-mutual-fund/", "Should you leave at all?", "Five questions, before the sum.")))
+            + K.nexts(("/calculators/redeem-or-wait/", "Redeem now, or wait", "Your purchase date, and what waiting saves."), ("/learn/capital-gains-tax-on-mutual-funds/", "How are mutual funds taxed?", "Debt funds and hybrids follow other rules."), ("/learn/when-to-sell-a-mutual-fund/", "Should you leave at all?", "Five questions, before the sum."))
+            + B.trust_box("/income-tax/"))
 
 
 # ================================================================ 12. a monthly income
@@ -508,7 +508,7 @@ def monthly(B):
                       figure=fig, meta=meta(5, "Worked from the typical equity and liquid fund, after the fund’s expenses, before tax."))
             + K.statement(f"Fourteen months between them. The same funds, the same withdrawals. {K.hl(both)}.", "The first family put its money in at the end of December 2007, at the top. The second did so at the end of February 2009, at the bottom. Neither could have known.")
             + K.wide("So how much is safe to take?", rate, "At 4% both lasted, with plenty over. At 7% the unlucky family ran out in its nineteenth year.")
-            + K.aside("Our reading of it", f"<p>Begin near 4% of the money in the first year. That is about ₹33,000 a month from each ₹1 crore. If you are past seventy, or have a pension, there is room for more.</p><p>All of it in equity is not the way to more income. Begun at the same top, at 5%, it had fallen to {W(I['all_equity']['low'])} by February 2009, fourteen months in, with the monthly sum still going out.</p><p>Nineteen years is all the record there is. Someone retiring at 60 should plan for thirty. {nav.link("/when/retiring/", "Our page for a couple about to retire")} works from ₹2 crore with four parts in ten in shares, and points the same way: ₹75,000 a month left a great deal over, ₹1 lakh did not.</p>", "Careful on purpose.")
+            + K.section('<div class="lr-cols">' + f"<p>Begin near 4% of the money in the first year. That is about ₹33,000 a month from each ₹1 crore. If you are past seventy, or have a pension, there is room for more.</p><p>All of it in equity is not the way to more income. Begun at the same top, at 5%, it had fallen to {W(I['all_equity']['low'])} by February 2009, fourteen months in, with the monthly sum still going out.</p><p>Nineteen years is all the record there is. Someone retiring at 60 should plan for thirty. {nav.link("/when/retiring/", "Our page for a couple about to retire")} works from ₹2 crore with four parts in ten in shares, and points the same way: ₹75,000 a month left a great deal over, ₹1 lakh did not.</p></div>", "Our reading of it", "Careful on purpose.")
             + K.wide("How it is set up", pots, "The monthly payment is called an SWP, a systematic withdrawal plan. Moving money between funds on a fixed day is an STP, a transfer plan.")
             + K.section(f'<div class="lr-two"><div>{led}</div><div><p>Each payment is a small redemption, and only the gain inside it is taxed. In the first year that is very little.</p><p>It does not stay so. The gain in each payment grows every year, and after ten years about half of it can be gain. Interest from a deposit is taxed in full from the first year. Over a long life the two come closer than the first year suggests.</p></div></div>', "The tax starts low and rises", "", "tax", "goes")
             + K.pair(("Once a year, look at", ["What you drew, against what is left. Above 6%, slow down.", "Whether ready money still covers two years.", "The mix. Bring it back to where you set it."]), ("After a year when shares fell", ["Skip that year’s 6% rise. You keep the saving for good, because every later rise is worked on the smaller sum.", "Do not refill from equity. That is what the ready money is for.", "Change nothing else. Look again in a year."]), "One hour a year")
@@ -535,8 +535,8 @@ def three(B):
             + K.sheet("₹20 lakh for a wedding in December 2029", K.table(["Part", "Where", "Why"], [("₹10,00,000", f"Two deposits, at two banks, ending October 2029 {K.ref(1)}", "The hall and the caterer cannot wait"), ("₹7,00,000", f"A corporate bond fund, moved to a liquid fund in early 2029 {K.ref(2)}", "The jewellery can be ordered in any month"), ("₹3,00,000", "A liquid fund", "Advances, whenever they are asked for")], cls="lr-t3"), notes=("₹5 lakh in each, so the insurance covers the money put in. Interest above that is not covered.", "The last year is the wrong time to carry even a small swing."), total="₹20,00,000", foot="A made-up family. We keep track of deposits on your page; they stay with your bank.", heading="Most families need a little of both")
             + wrong(["The two returns will not be equal. Some years deposits pay more, some years funds do.", "Debt funds that failed and were wound up are missing from our record, so the true risk is higher than the bars show, most of all in credit risk.", "Tax rules for debt funds have changed more than once since 2014. They may again."])
             + K.sources((ACT_SRC("section 76, for units from 1 April 2023"), ("Deposit insurance: ₹5 lakh for each depositor at each bank", "https://www.dicgc.org.in/faqs", READ), ("Month-end NAVs of debt funds, from AMFI", "https://www.amfiindia.com/", "January 2016 to November 2026")), FIRST, "Regular plans, growth option, funds open today, before the investor’s tax. Stretches overlap. The tax sum uses 31.2%, the 30% slab with cess.")
-            + B.trust_box("/income-tax/")
-            + K.nexts(None, ("/method/", "How we rate debt funds", "And what a sudden fall does to a rating."), ("/invest/bonds/", "Bonds", "If you know the exact month you need the money.")))
+            + K.nexts(("/calculators/fd-or-debt-fund/", "Fixed deposit or debt fund?", "Your amount, your years and your slab."), ("/method/", "How we rate debt funds", "And what a sudden fall does to a rating."), ("/invest/bonds/", "Bonds", "If you know the exact month you need the money."))
+            + B.trust_box("/income-tax/"))
 
 
 # ================================================================ 14. money for a date
@@ -605,7 +605,7 @@ CLOSING = (
 def hub(B, urls):
     d = F["decade"]
     big = K.bars([(f"{y} of the 10 years", c, f"{c} fund{'s' if c != 1 else ''}") for y, c in ((int(k), v) for k, v in d["years"].items()) if c], [int(k) for k, v in d["years"].items() if v].index(d["mid"]))
-    body = (K.opening("What people ask us, and what we found.", "The answer is beside each question. Open one if you want to see how we got there.", "question", "/learn/")
+    body = (K.opening("What people ask us, and what we found.", "The answer comes with each question. Open one if you want to see how we got there.", "question", "/learn/")
             + K.section(K.answers([(t, [(f"/learn/{g[0]}/", g[2], g[3]) for g in GUIDES if g[4] == k]) for k, t in GROUPS]), "", "", "questions", "contents")
             + K.wide("Good funds spend years looking ordinary", K.figure(big, f"The {d['funds']} equity funds that finished highest over ten years, by how many of those years each spent in the lower half of its kind."), f"One finding from our own record. {nav.link('/learn/when-to-sell-a-mutual-fund/', 'What it means for a fund you are cross with')}.")
             + K.aside("How we work these out", f"<p>Our figures come from {N_FUNDS} equity funds month by month since 2006, the portfolios fund houses publish, and the reports of portfolio managers. Tax is read from the Income-tax Act, 2025. Each page says what its figures rest on and where they could mislead you.</p><p>{nav.link('/editorial-policy/', 'Sources, checks and corrections')}</p>", "Written and checked by our team in New Delhi.")

@@ -1,5 +1,4 @@
 /* The tax pages (site/sections/tax.py). Prefix: tx- */
-.kt-o .kt-yl{margin-top:52px}
 .tx-new thead th:first-child,.tx-new tbody th{width:32%}.tx-new td{width:34%}.tx-new td:last-child{font-weight:540}
 .tx-find label{display:block;font-weight:600;margin-bottom:8px}
 .tx-find input{width:100%;max-width:22rem;min-height:52px;padding:0 14px;border:1px solid var(--ink);border-radius:0;background:#fff;font:inherit;font-size:1.15rem}
@@ -17,8 +16,21 @@
 @media (max-width:819px){.tx-even .tx-two{grid-template-columns:minmax(0,1fr)}
 .tx-two{grid-template-columns:minmax(0,1fr)}.tx-ways tbody th,.tx-ways td{width:auto}
 .tx-rates tbody th,.tx-rates td:nth-child(n),.tx-both tbody th{width:auto}
-.tx-new thead th:first-child,.tx-new tbody th,.tx-new td{width:auto}.tx-old td:nth-child(2),.tx-old th{white-space:normal}.kt-o .kt-yl{margin-top:34px}}
+.tx-new thead th:first-child,.tx-new tbody th,.tx-new td{width:auto}.tx-old td:nth-child(2),.tx-old th{white-space:normal}}
 .tx-who tbody th{width:44%}.tx-who td{width:28%}
 @media (max-width:819px){.tx-who tbody th,.tx-who td{width:auto}}
 .kt-ab ol{margin:0 0 18px;padding-left:22px}.kt-ab ol li{padding:3px 0}.tx-inst tbody th,#which .kt-tb tbody th{white-space:nowrap}
 @media (max-width:819px){#which .kt-tb td,#which .kt-tb th{padding-left:0;padding-right:6px}}
+/* the next date, and the ones after it */
+.tx-next{display:grid;grid-template-columns:var(--col);gap:28px var(--gap);margin-top:44px;border-top:1px solid var(--ink);padding-top:20px}
+.tx-next p{color:var(--ink-3)}.tx-next .nx>b{display:block;margin-top:14px;background:var(--teal);color:#F1F6F2;border-radius:3px;padding:20px 22px 19px;font:600 5rem/.9 var(--sans);letter-spacing:-.045em}.tx-next .nx small{display:block;margin-top:12px;font:560 1.36rem/1.1 var(--sans);letter-spacing:-.015em}
+.tx-next h2{margin-top:18px;font-size:1.5rem;line-height:1.18}.tx-next h2 + p{margin-top:8px;color:var(--ink-2);line-height:1.5;text-wrap-style:pretty}
+.tx-next ol{list-style:none;padding:0;margin:8px 0 0}.tx-next li{display:grid;grid-template-columns:8.6rem minmax(0,1fr);gap:4px 20px;padding:13px 0;border-bottom:1px solid var(--rule);line-height:1.5}.tx-next li b{font-weight:560}.tx-next li strong{font-weight:560}.tx-next li span{color:var(--ink-2);text-wrap-style:pretty}.tx-next li strong{color:var(--ink)}.tx-next ol + p{margin-top:18px}
+@media (max-width:819px){.tx-next{grid-template-columns:minmax(0,1fr);margin-top:30px}.tx-next .nx>b{font-size:3.6rem;padding:16px 18px 15px}.tx-next li{grid-template-columns:minmax(0,1fr)}}
+.tx-find [data-hit] p:last-child{border-bottom:0}
+.tx-cols{columns:2;column-gap:48px}.tx-cols p{line-height:1.6;break-inside:avoid;text-wrap-style:pretty}.tx-cols + .kt-tb{margin-top:28px}
+@media (max-width:819px){.tx-cols{columns:1}}
+/* questions and answers in two even columns, as on /learn/ */
+@media (min-width:820px){.kt-s-contents .kt-ans a{display:grid;grid-template-columns:var(--half);gap:var(--gap);align-items:baseline}.kt-s-contents .kt-ans i{display:none}.kt-s-contents .kt-ans span{text-align:left;max-width:none;width:auto}}
+@media (min-width:640px){.tx-sum + * :is([data-id=s1],[data-id=s2]){display:flex;justify-content:space-between;align-items:center;gap:16px}.tx-sum + * :is([data-id=s1],[data-id=s2]) legend{margin:0;width:auto}}
+.kt-plate .am b{text-wrap-style:balance}.kt-plate dd{text-wrap-style:pretty}.tx-nw{white-space:nowrap}

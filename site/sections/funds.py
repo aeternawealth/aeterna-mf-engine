@@ -288,7 +288,8 @@ def fund_why(f, x):
         say = "For multi cap funds we place every fund three times, on three separate questions, and average the places."
         head, rows = ["The question", "Place in its group"], [(a, ord_of(p)) for a, p in led["rows"]] + [((f"Score {f['score']:.1f} of 100", me), "tot")]
     else:
-        hi, lo = max(led["rows"], key=lambda r: (r[2] - 50) * r[3]), min(led["rows"], key=lambda r: (r[2] - 50) * r[3])
+        said = [r for r in led["rows"] if "expense" not in (r[0] + r[1]).lower()]      # the table shows the expense ratio; the sentence never judges it
+        hi, lo = max(said, key=lambda r: (r[2] - 50) * r[3]), min(said, key=lambda r: (r[2] - 50) * r[3])
         say = (f"What lifts it most is {hi[1]}." if hi[2] > 50 else "") + (f" What holds it back most is {lo[1]}." if lo[2] < 50 else "")
         pt = led["adds"]
         rows = [(r[0], f"{r[2]:.0f} of 100", *((f"{r[2] * r[3] / 100:.1f}", f"{r[3]:.1f}".rstrip("0").rstrip(".")) if pt else ())) for r in led["rows"]]

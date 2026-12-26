@@ -132,3 +132,8 @@ def test_the_method_page_shows_every_year_and_the_engine_weights():
     lead = lambda c: sum(w for k, (_, w, _h) in C.v8_protocol(c).items() if k.startswith("mom_"))
     row = re.search(r"Lead over the index, last 1 to 12 months</th>(.*?)</tr>", raw).group(1)
     assert [float(x) for x in re.findall(r">([\d.]+)<", row)] == [lead(c) for c in ("Flexi Cap", "Large & Mid Cap", "Mid Cap", "Small Cap", "Focused")]
+
+
+def test_no_sentence_blames_or_praises_the_expense_ratio():
+    for p in pages().values():
+        assert not re.search(r"What (?:lifts|holds)[^.]*expense", text(p)), p

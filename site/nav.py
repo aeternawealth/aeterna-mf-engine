@@ -53,20 +53,13 @@ _p("/when/someone-has-died/", "Someone has died", "What to do first, and what ca
 _p("/when/company-shares/", "Most of it is company shares", "When one name holds too much", "rsu esop espp employer shares company stock vesting vested startup concentrated google microsoft amazon")
 _p("/when/studying-abroad/", "A child is going abroad", "Fees in another currency, on fixed dates", "study abroad education foreign university fees tcs lrs remittance child son daughter usa uk canada education loan")
 # ---- ratings
-_p("/mutual-funds/", "Fund ratings", "Every active fund, rated each month", "fund rating best fund compare nav returns look up a fund")
-_p("/mutual-funds/changes/", "What changed this month", "Letters that moved, and why", "rating change upgrade downgrade this month new rating")
+_p("/mutual-funds/", "Fund ratings", "Every active fund, rated each month", "fund rating best fund compare nav returns look up a fund rating change upgrade downgrade what changed this month new rating")
 _p("/pms/", "All PMS ratings", "Portfolio managers, after their fees", "pms returns rating portfolio manager performance compare pms")
 _p("/pms/large-and-multi-cap/", "Large and multi cap", "Larger companies, or a mix of sizes", "pms large cap multi cap flexi")
 _p("/pms/mid-and-small-cap/", "Mid and small cap", "Smaller companies, wider swings", "pms mid cap small cap")
 _p("/pms/hybrid/", "Hybrid", "Shares with bonds, gold or cash", "pms hybrid multi asset balanced")
 _p("/pms/debt/", "Debt", "Bonds and other loans", "pms debt bond fixed income")
-_p("/method/", "How we rate", "The rules, and where they fall short", "method methodology how rating works score a+ rules criteria")
-_p("/method/equity-funds/", "How equity funds are rated", "What we measure, and what it is worth", "method equity rating rules")
-_p("/method/hybrid-funds/", "How hybrid funds are rated", "Return, protection and steadiness", "method hybrid rating rules")
-_p("/method/debt-funds/", "How debt funds are rated", "Against the typical fund of the kind", "method debt rating rules credit event")
-_p("/method/pms/", "How PMS are rated", "After fees, against the index each one follows", "method pms rating rules")
-_p("/method/results/", "Did the ratings work?", "What each letter was worth", "backtest accuracy results do ratings work track record")
-_p("/method/changes/", "What we have changed", "Every rule change and mistake, dated", "corrections mistakes errors changelog history rules changed")
+_p("/method/", "How we rate", "The rules, and every year of the test", "method methodology how rating works score a+ rules criteria equity hybrid debt pms backtest accuracy results do ratings work track record corrections mistakes rules changed")
 # ---- tax
 _p("/income-tax/", "Tax", "Rates, dates, and what to keep", "tax income tax itr return tax year 2026-27 income-tax act 2025")
 _p("/income-tax/capital-gains/", "Tax on investments", "Funds, shares, bonds and gold", "capital gains ltcg stcg tax shares stocks mutual fund gold sgb crypto long term short term set off loss carry forward buyback reit invit")
@@ -150,7 +143,7 @@ MENU = (
         ("Equity funds", 1, ("/mutual-funds/large-cap/", "/mutual-funds/mid-cap/", "/mutual-funds/small-cap/", "/mutual-funds/flexi-cap/", "/mutual-funds/elss/")),
         ("Hybrid and debt funds", 1, ("/mutual-funds/aggressive-hybrid/", "/mutual-funds/balanced-advantage/", "/mutual-funds/multi-asset-allocation/", "/mutual-funds/corporate-bond/", "/mutual-funds/liquid/")),
         ("Portfolio managers", 1, ("/pms/", "/pms/large-and-multi-cap/", "/pms/mid-and-small-cap/", "/pms/hybrid/", "/pms/debt/")),
-        ("Behind the letters", 1, ("/mutual-funds/changes/", "/method/", "/method/results/"))), "find"),
+        ("Behind the letters", 1, ("/method/", "/editorial-policy/"))), "find"),
     ("tax", "Tax", "/income-tax/", (
         ("On what you own", 1, ("/income-tax/capital-gains/", "/income-tax/property/", "/income-tax/foreign-shares-and-esops/", "/income-tax/gifts-and-inheritance/", "/income-tax/nri/")),
         ("On what you earn", 1, ("/income-tax/slabs-fy-2026-27/", "/income-tax/deductions/", "/income-tax/interest-dividends-tds/", "/income-tax/dates-and-returns/", "/income-tax/notices/")),
@@ -167,7 +160,7 @@ MENU = (
         ("Tax, and the family’s papers", 1, ("/learn/capital-gains-tax-on-mutual-funds/", "/learn/tax-free-gains-each-year/", "/learn/nominee-or-heir/"))), None),
     ("firm", "The firm", "/about/", (
         ("Who we are", 1, ("/about/", "/how-we-are-paid/", "/contact/")),
-        ("How we work", 1, ("/method/", "/method/changes/", "/editorial-policy/", "/disclosures/"))), "office"),
+        ("How we work", 1, ("/method/", "/editorial-policy/", "/disclosures/"))), "office"),
 )
 SECTION = (("/invest/", "do"), ("/when/", "do"), ("/start/", "do"), ("/aif/", "do"), ("/mutual-funds/", "ratings"), ("/pms/", "ratings"), ("/method/", "ratings"), ("/income-tax/", "tax"),
            ("/calculators/", "calc"), ("/learn/", "know"), ("/about/", "firm"), ("/how-we-are-paid/", "firm"), ("/contact/", "firm"), ("/disclosures/", "firm"), ("/editorial-policy/", "firm"), ("/grievances/", "firm"),

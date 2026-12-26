@@ -95,9 +95,9 @@ def build(B, urls):
     words = "zero one two three four five six seven eight nine ten eleven twelve thirteen".split()
     count = lambda n: words[n] if n < len(words) else str(n)
     listed = lambda L: ", ".join(L[:-1]) + " and " + L[-1] if len(L) > 1 else L[0]
-    top = K.opening(f"How we rate funds, and the {count(len(bad))} years it went wrong",
+    top = K.opening("How we rate a fund, with every year of the test",
                     f"A letter says where a fund stands among funds of its own kind, on its record so far. In our test of the equity rules, {K.hl(f'{post['A+'] * 100:.0f} of every 100')} A+ ratings were ahead of their index a year later from 2020 to 2025, and {in100(pre['A+'])} from 2018 to 2020. For all ratings together it was {in100(post['all'])} and {in100(pre['all'])}. "
-                    f"In {listed(bad)} the A+ funds did worse than the rest.", "finding", "/method/",
+                    f"In {count(len(bad))} of the {count(len(yr))} years, {listed(bad)}, the A+ funds did worse than the rest.", "finding", "/method/",
                     facts=[("Letters checked", "Once a month, on the 16th"), ("Live on this site", "By the 20th"), ("The test covers", f"{res['funds']} funds, {res['from'][:4]} to {res['to'][:4]}"), ("Compared with", "Funds of the same kind only")])
     fam = pairs([("The same kind", "A small cap fund is compared only with small cap funds, a liquid fund only with liquid funds. Regular and Direct plans are placed apart."),
                   ("The right yardstick", "Equity funds: the index for their kind, dividends counted. Hybrid funds: a mix of the Nifty 50 and bond funds in the proportion that kind holds. Arbitrage funds: the Nifty 50 Arbitrage index. Debt funds: the middle fund of their kind."),

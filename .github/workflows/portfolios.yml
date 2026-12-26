@@ -1,0 +1,53 @@
+# Collects last month's portfolios from every fund house, three times a day from the 1st to the 21st: each run asks only those
+# not in yet (engine/portfolios.py). The result is on the run's page and in outputs/latest/portfolio_coverage.md. From the
+# 12th a run turns red while a rated fund is missing, and names it.
+name: Fund portfolios
+on:
+  schedule:
+    - cron: "37 22 1-20 * *"      # 04:07 IST
+    - cron: "13 6,12 1-21 * *"    # 11:43, 17:43 IST
+  workflow_dispatch:
+    inputs:
+      month:
+        description: "Portfolio month YYYY-MM (blank = previous calendar month)"
+        required: false
+        default: ""
+permissions:
+  contents: write
+concurrency: { group: fund-portfolios, cancel-in-progress: false }
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: "${{ github.ref_name }}", fetch-depth: 30 }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - id: m
+        env: { MONTH: "${{ inputs.month }}" }
+        run: echo "month=${MONTH:-$(TZ=Asia/Kolkata date -d "$(TZ=Asia/Kolkata date +%Y-%m-01) -1 day" +%Y-%m)}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4      # spreadsheets stay out of git
+        with: { path: "data/holdings/*/raw", key: "portfolios-${{ steps.m.outputs.month }}-none", restore-keys: "portfolios-${{ steps.m.outputs.month }}-" }
+      - run: python -m engine.portfolios collect --month "${{ steps.m.outputs.month }}"
+      - uses: actions/cache/save@v4
+        if: always()
+        with: { path: "data/holdings/*/raw", key: "portfolios-${{ steps.m.outputs.month }}-${{ github.run_id }}-${{ github.run_attempt }}" }
+      - name: Commit the coverage table, the manifest and our saved tables
+        run: |
+          git config user.name "aeterna-bot"; git config user.email "actions@users.noreply.github.com"
+          git add outputs/latest/portfolio_coverage.* data/holdings && git commit -m "Fund portfolios $(date -u +%F)" || { echo "nothing new"; exit 0; }
+          for i in 1 2 3; do git push && exit 0; git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || { git rebase --abort; exit 1; }; done
+          echo "push failed 3 times"; exit 1
+      - name: Every rated fund in, from the 12th
+        run: |
+          python - <<'PY'
+          import json, sys
+          c = json.load(open("outputs/latest/portfolio_coverage.json"))
+          for h in c["houses"]:
+              if not h["in"]:
+                  print(f"::warning::{h['amc']}: {h['received']} of {h['expected']}, missing {'; '.join(h['missing'])}")
+          if c["office"]:
+              sys.exit(f"Still missing: run on the office computer: python tools/pc_download.py --month {c['month']} --only {','.join(c['office'])}")
+          PY

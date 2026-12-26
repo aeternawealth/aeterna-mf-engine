@@ -1,0 +1,522 @@
+{
+ "month": "2026-11",
+ "complete": true,
+ "houses_expected": 40,
+ "houses_in": 40,
+ "equity_expected": 414,
+ "equity_received": 414,
+ "hybrid_expected": 139,
+ "hybrid_received": 139,
+ "others": [
+  {
+   "amc": "Abakkus Mutual Fund",
+   "portfolios": 4,
+   "notes": []
+  },
+  {
+   "amc": "AlphaGrep Mutual Fund",
+   "portfolios": 3,
+   "notes": [
+    "site did not answer: JSONDecodeError: Expecting value: line 1 column 1 (char 0)"
+   ]
+  },
+  {
+   "amc": "Angel One Mutual Fund",
+   "portfolios": 11,
+   "notes": [
+    "nothing for the month on its site yet"
+   ]
+  },
+  {
+   "amc": "ASK MUTUAL FUND",
+   "portfolios": 1,
+   "notes": []
+  },
+  {
+   "amc": "Capitalmind Mutual Fund",
+   "portfolios": 4,
+   "notes": []
+  },
+  {
+   "amc": "Carnelian Mutual Fund",
+   "portfolios": 0,
+   "notes": [
+    "nothing for the month on its site yet",
+    "the published copy does not have the month yet"
+   ]
+  },
+  {
+   "amc": "Choice Mutual Fund",
+   "portfolios": 5,
+   "notes": []
+  },
+  {
+   "amc": "Jio BlackRock Mutual Fund",
+   "portfolios": 0,
+   "notes": [
+    "site did not answer: HTTPError: 409 Client Error: Conflict for url: https://www.jioblackrockamc.com/statutory-disclosure/disclosures/monthly-portfolio-disclosure",
+    "the published copy does not have the month yet"
+   ]
+  },
+  {
+   "amc": "Lakshya Mutual Fund",
+   "portfolios": 0,
+   "notes": [
+    "nothing for the month on its site yet",
+    "the published copy does not have the month yet"
+   ]
+  },
+  {
+   "amc": "Monarch Mutual Fund",
+   "portfolios": 1,
+   "notes": []
+  },
+  {
+   "amc": "Old Bridge Mutual Fund",
+   "portfolios": 3,
+   "notes": []
+  },
+  {
+   "amc": "Trust Mutual Fund",
+   "portfolios": 11,
+   "notes": []
+  },
+  {
+   "amc": "Unifi Mutual Fund",
+   "portfolios": 3,
+   "notes": []
+  },
+  {
+   "amc": "The Wealth Company Mutual Fund",
+   "portfolios": 12,
+   "notes": []
+  },
+  {
+   "amc": "Zerodha CASE Mutual Fund",
+   "portfolios": 25,
+   "notes": []
+  }
+ ],
+ "refused": [
+  "quant Equity Savings Fund (its weights add to 64%)",
+  "UNIFI FLEXI CAP FUND (its weights add to 68%)",
+  "Bandhan Multi-Factor Fund (its weights add to 97%)"
+ ],
+ "office": [],
+ "houses": [
+  {
+   "amc": "360 ONE Mutual Fund",
+   "slug": "360one",
+   "expected": 4,
+   "received": 4,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "Aditya Birla Sun Life Mutual Fund",
+   "slug": "absl",
+   "expected": 29,
+   "received": 29,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "Axis Mutual Fund",
+   "slug": "axis",
+   "expected": 19,
+   "received": 19,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "Bajaj Finserv Mutual Fund",
+   "slug": "bajaj",
+   "expected": 2,
+   "received": 2,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "Bandhan Mutual Fund",
+   "slug": "bandhan",
+   "expected": 17,
+   "received": 17,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "Bank of India Mutual Fund",
+   "slug": "boi",
+   "expected": 11,
+   "received": 11,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "Baroda BNP Paribas Mutual Fund",
+   "slug": "barodabnp",
+   "expected": 18,
+   "received": 18,
+   "in": true,
+   "source": "published",
+   "missing": [],
+   "notes": [
+    "site did not answer: RuntimeError: downloads/monthly-portfolio-scheme has no CSRF token (23 bytes, likely blocked)"
+   ]
+  },
+  {
+   "amc": "Canara Robeco Mutual Fund",
+   "slug": "canararobeco",
+   "expected": 13,
+   "received": 13,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "DSP Mutual Fund",
+   "slug": "dsp",
+   "expected": 19,
+   "received": 19,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "Edelweiss Mutual Fund",
+   "slug": "edelweiss",
+   "expected": 14,
+   "received": 14,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "Franklin Templeton Mutual Fund",
+   "slug": "franklin",
+   "expected": 17,
+   "received": 17,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": [
+    "wrong month, dropped: Franklin India Dynamic Accrual Fund - Segregated Portfolio 3 - 9.50% Yes Bank Ltd CO 23 Dec 2021 (site file dated 2021-12-23)",
+    "wrong month, dropped: Franklin India Short Term Income Plan - Segregated Portfolio 3 - 9.50% Yes Bank Ltd CO 23 Dec 2021 (site file dated 2021-12-23)",
+    "wrong month, dropped: Franklin India Credit Risk Fund - Segregated Portfolio 3 - 9.50% Yes Bank Ltd CO 23 Dec 2021 (site file dated 2021-12-23)"
+   ]
+  },
+  {
+   "amc": "Groww Mutual Fund",
+   "slug": "groww",
+   "expected": 4,
+   "received": 4,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "HDFC Mutual Fund",
+   "slug": "hdfc",
+   "expected": 26,
+   "received": 26,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "HSBC Mutual Fund",
+   "slug": "hsbc",
+   "expected": 17,
+   "received": 17,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "Helios Mutual Fund",
+   "slug": "helios",
+   "expected": 1,
+   "received": 1,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "ICICI Prudential Mutual Fund",
+   "slug": "icici",
+   "expected": 35,
+   "received": 35,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "ITI Mutual Fund",
+   "slug": "iti",
+   "expected": 12,
+   "received": 12,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "Invesco Mutual Fund",
+   "slug": "invesco",
+   "expected": 17,
+   "received": 17,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "JM Financial Mutual Fund",
+   "slug": "jm",
+   "expected": 8,
+   "received": 8,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "Kotak Mahindra Mutual Fund",
+   "slug": "kotak",
+   "expected": 23,
+   "received": 23,
+   "in": true,
+   "source": "published",
+   "missing": [],
+   "notes": [
+    "site did not answer: HTTPError: HTTP Error 403: Forbidden"
+   ]
+  },
+  {
+   "amc": "LIC Mutual Fund",
+   "slug": "lic",
+   "expected": 18,
+   "received": 18,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "Mahindra Manulife Mutual Fund",
+   "slug": "mahindra",
+   "expected": 14,
+   "received": 14,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "Mirae Asset Mutual Fund",
+   "slug": "mirae",
+   "expected": 14,
+   "received": 14,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "Motilal Oswal Mutual Fund",
+   "slug": "motilal",
+   "expected": 6,
+   "received": 6,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "NJ Mutual Fund",
+   "slug": "nj",
+   "expected": 4,
+   "received": 4,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "Navi Mutual Fund",
+   "slug": "navi",
+   "expected": 4,
+   "received": 4,
+   "in": true,
+   "source": "published",
+   "missing": [],
+   "notes": [
+    "site did not answer: RuntimeError: portfolio page has no REST nonce (5943 bytes, likely blocked)"
+   ]
+  },
+  {
+   "amc": "Nippon India Mutual Fund",
+   "slug": "nippon",
+   "expected": 21,
+   "received": 21,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "PGIM India Mutual Fund",
+   "slug": "pgim",
+   "expected": 9,
+   "received": 9,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": [
+    "wrong month, dropped: PGIM INDIA MONEY MARKET FUND (site file dated 2022-01-22)"
+   ]
+  },
+  {
+   "amc": "PPFAS Mutual Fund",
+   "slug": "ppfas",
+   "expected": 4,
+   "received": 4,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "Quantum Mutual Fund",
+   "slug": "quantum",
+   "expected": 4,
+   "received": 4,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "SBI Mutual Fund",
+   "slug": "sbi",
+   "expected": 26,
+   "received": 26,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "Samco Mutual Fund",
+   "slug": "samco",
+   "expected": 3,
+   "received": 3,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "Shriram Mutual Fund",
+   "slug": "shriram",
+   "expected": 5,
+   "received": 5,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "Sundaram Mutual Fund",
+   "slug": "sundaram",
+   "expected": 19,
+   "received": 19,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "Tata Mutual Fund",
+   "slug": "tata",
+   "expected": 23,
+   "received": 23,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "Taurus Mutual Fund",
+   "slug": "taurus",
+   "expected": 7,
+   "received": 7,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "UTI Mutual Fund",
+   "slug": "uti",
+   "expected": 23,
+   "received": 23,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "Union Mutual Fund",
+   "slug": "union",
+   "expected": 14,
+   "received": 14,
+   "in": true,
+   "source": "published",
+   "missing": [],
+   "notes": [
+    "site did not answer: ConnectionError: HTTPSConnectionPool(host='www.unionmf.com', port=443): Max retries exceeded with url: /about-us/downloads/monthly-portfolio (Caused by Proto"
+   ]
+  },
+  {
+   "amc": "WhiteOak Capital Mutual Fund",
+   "slug": "whiteoak",
+   "expected": 8,
+   "received": 8,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  },
+  {
+   "amc": "quant Mutual Fund",
+   "slug": "quant",
+   "expected": 21,
+   "received": 21,
+   "in": true,
+   "source": "site",
+   "missing": [],
+   "notes": []
+  }
+ ]
+}

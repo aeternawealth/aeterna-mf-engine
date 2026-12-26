@@ -639,18 +639,19 @@ def out(key, value):
     return f'<b data-o="{key}">{value}</b>'
 
 
-def calc(name, inputs, sentence, short, working="", drawing="", leaves_out="", detail="", ask=None):
+def calc(name, inputs, sentence, short, working="", drawing="", leaves_out="", detail="", ask=None, ask_under="inputs"):
     """The calculator. Everything fits one screen at 1280 by 900 with up to four inputs and a ledger of eight lines.
     name: its key in the script. inputs: [field(...), ...]. sentence: the answer, a sentence with out() figures in it.
     short: the answer alone, kept in view on a phone. working: a ledger(). drawing: a figure's body, or an empty
     '<div data-draw></div>' for the script. leaves_out: "tax and exit load". detail: rare inputs, folded.
-    ask: (button, message) for WhatsApp with their own figures in it; the script rewrites it.
+    ask: (button, message) for WhatsApp with their own figures in it; the script rewrites it. ask_under: "inputs" or "answer",
+    whichever column is the shorter, so that the two end together.
     The script: KT.calc("sip", function (v, el) { return {out: {...}, short: "", ask: ""} }) in the section's js."""
     a = ""
     if ask:
         a = f'<div class="kt-ask"><p data-asktext>{esc(ask[1])}</p><a href="{esc(B.wa_link(ask[1]))}" data-asklink target="_blank" rel="noopener">{ask[0]}</a></div>'
-    return (f'<div class="wrap"><div class="kt-calc" data-calc="{name}"><form class="kt-in" onsubmit="return false">{"".join(inputs)}{more("More detail", detail) if detail else ""}{f"<p class=kt-fine>Leaves out {leaves_out}.</p>" if leaves_out else ""}</form>'
-            f'<div class="kt-out"><div class="kt-ans1" id="answer"><p class="kt-sent">{sentence}</p></div><div class="kt-res">{drawing}{working}</div>{a}</div>'
+    return (f'<div class="wrap"><div class="kt-calc" data-calc="{name}"><div class="kt-left"><form class="kt-in" onsubmit="return false">{"".join(inputs)}{more("More detail", detail) if detail else ""}{f"<p class=kt-fine>Leaves out {leaves_out}.</p>" if leaves_out else ""}</form>{a if ask_under == "inputs" else ""}</div>'
+            f'<div class="kt-out"><div class="kt-ans1" id="answer"><p class="kt-sent">{sentence}</p></div><div class="kt-res">{drawing}{working}</div>{a if ask_under != "inputs" else ""}</div>'
             f'<p class="vh" aria-live="polite" data-live></p><div class="kt-stick" data-stick hidden><span data-short>{short}</span><a href="#answer">See the answer</a></div></div></div>')
 
 

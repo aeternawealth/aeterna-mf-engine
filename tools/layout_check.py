@@ -13,7 +13,10 @@ Flags, per page and width:
   small-text   text drawn under 14px (a drawing's text counts at the size it is really shown)
   contrast     text under 4.5 to 1 against what is behind it (3 to 1 when it is large)
   tap-size     on a phone, something to press that is under 44px high and has no room around it (links inside a sentence are exempt)
-  half-empty   two columns where one ends and leaves more than 500px of nothing beside the other
+  half-empty   two columns where one ends and leaves more than 320px of nothing beside the other
+  off-line     a second column that starts on none of the shared lines (a third, the middle, two thirds: --col and --half, site/pages.css)
+  short-table  a table that stops well before the edge of its column, with nothing beside it
+  gap          more than 175px down the page with nothing in it
   widow        a heading whose last line is one short word
   broken       a picture or a typeface that did not load, a script error, or "undefined", "NaN", "None" in the text
   wide-table   a table wider than the box it is in, at any width (a ledger of four columns on a phone)
@@ -61,7 +64,7 @@ JS = r"""async () => {
   document.querySelectorAll('.sr').forEach(e => e.classList.add('in'));
   const W = innerWidth, out = [], seen = new Set();
   const say = (k, e, x) => { const t = (e.innerText || e.getAttribute('aria-label') || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 60); const key = k + t; if (!seen.has(key)) { seen.add(key); out.push([k, t, x]); } };
-  const vis = e => { const s = getComputedStyle(e); return s.display !== 'none' && s.visibility !== 'hidden' && !e.closest('[hidden],details:not([open]) > :not(summary)') && e.getBoundingClientRect().width > 0; };
+  const vis = e => { const s = getComputedStyle(e); return s.display !== 'none' && s.visibility !== 'hidden' && e.checkVisibility() && e.getBoundingClientRect().width > 0; };
   const inScroll = e => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (/(auto|scroll|hidden)/.test(s.overflowX)) return true; } return false; };
   const main = document.querySelector('main') || document.body;
   for (const t of main.querySelectorAll('table')) { if (!vis(t) || inScroll(t)) continue; const p = t.parentElement, b = p.getBoundingClientRect(), s = getComputedStyle(p), edge = b.right - parseFloat(s.paddingRight) - parseFloat(s.borderRightWidth); let r = t.getBoundingClientRect().right; for (const c of t.querySelectorAll('td,th')) if (vis(c)) r = Math.max(r, c.getBoundingClientRect().right); if (r > edge + 3) say('wide-table', t.querySelector('th') || t, `${Math.round(r - edge)}px past its box`); }
@@ -81,7 +84,7 @@ JS = r"""async () => {
   for (const g of document.querySelectorAll('main thead, main tbody')) { if (!vis(g)) continue; const d = getComputedStyle(g).display, t = getComputedStyle(g.closest('table')).display; if (t === 'table' && !/^table-/.test(d)) say('cell-display', g, `${g.tagName} is ${d}`); if (t !== 'table' && getComputedStyle(g.querySelector('tr') || g).display === 'table-row') say('cell-display', g, `table is ${t}`); }
   // ---- text over text, text out of its drawing, too small, too faint
   const texts = [], tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), px = v => parseFloat(v) || 0;
-  const seen2 = e => { for (let p = e; p; p = p.parentElement) { const s = getComputedStyle(p); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < .1 || s.position === 'fixed' || s.clipPath !== 'none' && p.getBoundingClientRect().width < 3 || p.matches('.menu,.vh,.palette,.hdr,[aria-hidden=true]:not(svg)')) return false; } return !e.closest('details:not([open]) > :not(summary)'); };
+  const seen2 = e => { for (let p = e; p; p = p.parentElement) { const s = getComputedStyle(p); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < .1 || s.position === 'fixed' || s.clipPath !== 'none' && p.getBoundingClientRect().width < 3 || p.matches('.menu,.vh,.palette,.hdr,[aria-hidden=true]:not(svg)')) return false; } return e.checkVisibility(); };   // a fold that the wide page lays open counts as open
   while (tw.nextNode()) { const n = tw.currentNode, e = n.parentElement; if (!n.data.trim() || /^(SCRIPT|STYLE|NOSCRIPT|OPTION|TITLE)$/.test(e.tagName) || !seen2(e)) continue; const g = document.createRange(); g.selectNodeContents(n); for (const r of g.getClientRects()) if (r.width > 1 && r.height > 1) texts.push([e, r, n.data.trim()]); }
   const rgb = c => { const m = c.match(/[\d.]+/g); return m ? m.map(Number) : [0, 0, 0, 0]; }, lum = c => { const f = c.slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
   const back = e => { for (let p = e; p; p = p.parentElement) { const s = getComputedStyle(p); if (s.backgroundImage !== 'none') return null; const c = rgb(s.backgroundColor); if (c.length === 3 || c[3] > .95) return c; if (c[3] > .05) return null; } return [255, 255, 255]; };
@@ -114,7 +117,20 @@ JS = r"""async () => {
     const s = getComputedStyle(g); if (!/grid|flex/.test(s.display) || !vis(g) || g.closest('svg')) continue; const K = [...g.children].filter(k => vis(k) && k.innerText && k.innerText.trim() && getComputedStyle(k).position !== 'absolute').map(k => [k, k.getBoundingClientRect()]);
     if (K.length !== 2 || Math.abs(K[0][1].top - K[1][1].top) > 60 || K[0][1].right > K[1][1].left + 2) continue;
     const deep = k => { let b = 0; for (const c of k.querySelectorAll('*')) if (vis(c) && c.children.length === 0) b = Math.max(b, c.getBoundingClientRect().bottom); return b || k.getBoundingClientRect().bottom; }, d = [deep(K[0][0]), deep(K[1][0])], gap = Math.abs(d[0] - d[1]);
-    const short = K[d[0] < d[1] ? 0 : 1][0]; if (gap > 500 && short.getBoundingClientRect().width > 200 && !/sticky/.test(getComputedStyle(short).position + (short.firstElementChild ? getComputedStyle(short.firstElementChild).position : ''))) say('half-empty', short, `${Math.round(gap)}px of nothing below it`);
+    const short = K[d[0] < d[1] ? 0 : 1][0]; if (gap > 320 && short.getBoundingClientRect().width > 200 && !/sticky/.test(getComputedStyle(short).position + (short.firstElementChild ? getComputedStyle(short.firstElementChild).position : ''))) say('half-empty', short, `${Math.round(gap)}px of nothing below it`);
+  }
+  // ---- the shared column lines, tables that stop short, and empty stretches (the home page has its own story and its own check by eye)
+  if (W > 1000 && location.pathname !== '/') {
+    for (const g of main.querySelectorAll('.wrap *, .wrap, .ask-band .in')) {
+      const s = getComputedStyle(g); if (s.display !== 'grid' || !vis(g) || g.closest('svg,li,a,dl,form,figure,.kt-sheet,.kt-p,.kt-calc .kt-out,details')) continue;
+      const w = (g.closest('.wrap') || g), ws = getComputedStyle(w), L = w.getBoundingClientRect().left + parseFloat(ws.paddingLeft), C = w.clientWidth - parseFloat(ws.paddingLeft) - parseFloat(ws.paddingRight);
+      const K = [...g.children].filter(k => vis(k) && !/absolute|fixed/.test(getComputedStyle(k).position)); if (K.length !== 2) continue;
+      const [a, b] = K.map(k => k.getBoundingClientRect()); if (b.left < a.right || a.height < 60 || b.height < 60 || b.right - a.left < C * .9) continue;
+      const x = b.left - L, ok = [1 / 3, 1 / 2, 2 / 3].some(f => Math.abs(x - ((C - 48) * f + 48)) < 4) || g.matches('.kt-pair,.kt-act'); if (!ok) say('off-line', K[1], `starts ${Math.round(x)}px in, class "${g.className}"`);
+    }
+    for (const t of main.querySelectorAll('table')) { if (!vis(t) || t.closest('.kt-sheet,.kt-calc,.kt-dark')) continue; let c = t; while (c.parentElement && !c.matches('.wrap') && !(c !== t && /grid|flex/.test(getComputedStyle(c.parentElement).display))) c = c.parentElement; const cs = getComputedStyle(c), room = c.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), tw0 = t.getBoundingClientRect().width; if (tw0 < room - 90) say('short-table', t.querySelector('th') || t, `${Math.round(tw0)}px in a column of ${Math.round(room)}px`); }
+    const mr = main.getBoundingClientRect(), spans = [...texts.filter(t => main.contains(t[0])).map(t => [t[1].top, t[1].bottom, t[2]]), ...[...main.querySelectorAll('svg,img,input,button,canvas,.kt-bars i')].filter(vis).map(e => { const r = e.getBoundingClientRect(); return [r.top, r.bottom, e.tagName]; })].sort((a, b) => a[0] - b[0]);
+    let low = spans.length ? spans[0][1] : 0, was = ''; for (const [a, b, t] of spans) { if (a - low > 175) out.push(['gap', t.slice(0, 50), `${Math.round(a - low)}px empty above it`]); if (b > low) { low = b; was = t; } }
   }
   for (const h of main.querySelectorAll('h1,h2')) { if (!vis(h)) continue; const g = document.createRange(), it = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), q = []; while (it.nextNode()) { const re = /\S+/g; let m; while (m = re.exec(it.currentNode.data)) { g.setStart(it.currentNode, m.index); g.setEnd(it.currentNode, m.index + m[0].length); q.push([g.getBoundingClientRect().top, m[0]]); } }
     if (q.length < 4) continue; const last = Math.max(...q.map(x => x[0])), L = q.filter(x => last - x[0] < 8); if (L.length === 1 && Math.min(...q.map(x => x[0])) < last - 8 && L[0][1].length < 8) say('widow', h, `last line: "${L[0][1]}"`); }

@@ -80,7 +80,7 @@ main:has(.wh-quiet) + .ask-band .go a:first-child{background:#EEF4EF;color:#1022
 /* a property: on a phone and a tablet the dates come before the papers to find */
 @media (max-width:72rem){.kt-spine:has(.wh-find) .kt-rail{order:1;margin:28px 0 0}.kt-spine:has(.wh-find) .kt-rail details{display:none}}
 /* sources and method end together: the longer list takes the wide column, in two */
-@media (min-width:820px){.kt-src:has(>div:first-child ul)>div:first-child{order:2}.kt-src ul{columns:2;column-gap:var(--gap)}.kt-src li{break-inside:avoid}}
+
 main{text-wrap:pretty}.kt-nx span,.kt-ang span{text-wrap:balance}
 .kt-ab:has(>.kt-tb:first-child),.kt-ab:has(>.kt-led:first-child){border-top:0;padding-top:4px}
 @media (max-width:819px){.kt-say{text-wrap:pretty}}

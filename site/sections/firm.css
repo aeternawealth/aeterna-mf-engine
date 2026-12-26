@@ -42,7 +42,7 @@ html:not(.js) .fm-mk .kt-in{display:none}
 .fm-nb{white-space:nowrap}
 .fm-end{height:clamp(56px,7vw,96px)}
 @media (max-width:819px){#check details,#next details,#steps details{display:none}}
-.kt-mar.row.three{grid-template-columns:repeat(3,minmax(0,1fr))}@media (max-width:819px){.kt-mar.row.three{grid-template-columns:minmax(0,1fr)}}
+
 .kt-o1.has{align-items:start}.kt-o1.has .kt-of{margin-top:.5rem}.kt-hd p,.kt-ah p,.kt-say,.kt-of dd{text-wrap:balance}@media (max-width:819px){.kt-o1.has .kt-of{margin-top:0}}
 /* what we never ask for: beside the steps on a wide screen, after them on a narrow one */
 @media (max-width:72rem){.kt-spine:has(.fm-never) .kt-rail{order:1;margin:28px 0 0}.kt-spine:has(.fm-never) .kt-rail details{display:none}}
@@ -51,7 +51,7 @@ html:not(.js) .fm-mk .kt-in{display:none}
 @media (max-width:819px){.fm-mk .kt-f{grid-template-columns:minmax(0,1fr);gap:8px}.fm-out a.act{width:100%;justify-content:center;text-align:center}}
 @media (max-width:480px){.kt-o .kt-go .act{width:100%;justify-content:center;text-align:center}}
 /* sources and method end together: the longer list takes the wide column, in two */
-@media (min-width:820px){.kt-src:has(>div:first-child ul)>div:first-child{order:2}.kt-src ul{columns:2;column-gap:var(--gap)}.kt-src li{break-inside:avoid}}
+
 main{text-wrap:pretty}.kt-nx span,.kt-ang span{text-wrap:balance}
 .kt-ab:has(>.kt-tb:first-child),.kt-ab:has(>.kt-led:first-child){border-top:0;padding-top:4px}
 @media (max-width:819px){.fm-dl.two a[href^="tel:"],.fm-dl.two a[href^="mailto:"]{display:inline-block;padding:12px 0;margin:-10px 0 -12px}}

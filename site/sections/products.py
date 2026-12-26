@@ -158,11 +158,11 @@ def hub(urls):
                   actions=K.say("Hello Aeterna, here is what our family holds, and what the money is for:", "Tell us what you hold") + L("/invest/portfolio-review/", "Or have your funds reviewed"),
                   facts=[("We arrange", "Mutual funds, portfolio managers, AIFs and bonds"), ("We keep track of", "Deposits, PPF, NPS, gold bonds and the rest"), ("We watch", "The dates and the tax, across all of it")])
         + K.section(jobs, "What is the money for?", "Choose the line that sounds like yours.", "jobs")
-        + W.rowed(K.sheet("A family’s page, on one day", paper, notes=(
+        + K.sheet("A family’s page, on one day", paper, notes=(
             f"The AIF has asked for ₹45 lakh so far. The other {w(CALLS)} waits inside the mutual funds, in a liquid fund that can be redeemed when the request comes.",
             "Two deposits, in two banks. One ends in March, and the car is purchased from it.",
             "Purchased years ago through their bank. We keep the dates. Since April 2026 the gain at the end is free of tax only for someone who has held them from the day they were issued."),
-            total=w(TOTAL), foot="A made-up family: two parents who work, and two children at school.", id="family", heading="Seven kinds of holding, one page", line="Each line has a purpose beside it. A line without one is where the next conversation starts."))
+            total=w(TOTAL), foot="A made-up family: two parents who work, and two children at school.", id="family", heading="Seven kinds of holding, one page", line="Each line has a purpose beside it. A line without one is where the next conversation starts.", row=True)
         + K.wide("The same money, by when it is needed", bars, f"The bank sees the deposits. The manager sees the shares. Someone has to see that {w(CALLS)} must be ready, at short notice, for an AIF that has not asked yet.", "needed")
         + K.section(side, "The four we arrange", "Each has a page: when it suits, what can go wrong, and an example worked through.", "arrange")
         + K.statement(OWN_BANK)

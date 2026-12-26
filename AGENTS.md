@@ -144,6 +144,9 @@ indexable page reached directly.
 
 ## Looking at the site: layout check and design review
 
+- Columns (owner, 26 Dec 2026): a section is one column from edge to edge, or two: `--col`, `--loc` (thirds) or `--half`, all in `site/pages.css`.
+  Nothing starts anywhere else, a table fills its column, a note sits under its heading, two columns end close together. The check flags
+  `off-line`, `short-table`, `gap` and `half-empty`.
 - `python tools/layout_check.py` after every build. It serves its own copy, reads its pages from the build, and checks them at 1280, 768 and
   390px: tables wider than their box, anything off the edge or off its column, clipped or colliding text, text under 14px, faint colours,
   half-empty rows, small tap targets, last lines of one word, failed images and script errors. `--only /tax/` picks pages; `--shots <folder>`

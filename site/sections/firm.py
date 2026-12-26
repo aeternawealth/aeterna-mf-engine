@@ -17,7 +17,6 @@ import kit as K
 import nav
 import owner_facts as OF
 import shell as SH
-from sections import when as W
 
 ARN_FROM, ARN_TO, REG_READ = date(2025, 1, 6), date(2028, 1, 5), "25 December 2026"
 AMFI = "https://www.amfiindia.com/locate-distributor"
@@ -86,8 +85,8 @@ def family_page():
     if total != sum(H.values()) or len(funds) != 8:      # seven funds, one of them in two folios
         raise SystemExit("the family page on /about/ does not match site/home_page.py")
     body = '<ul class="fm-fam">' + "".join(f"<li><b>{n}</b><span>{K.inr(v)}</span><p>{w}{f'<small>{x}</small>' if x else ''}</p></li>" for n, v, w, x in rows) + "</ul>"
-    return W.rowed(K.sheet("Everything the family owns" + K.ref(1), body, ("Fourteen investments, from apps, a bank and a steel almirah. Now there is one total.", "What to do, on which date, and what the tax will be. Nothing happens until you say yes.", "The gaps in the paperwork, found before anyone needs them."),
-                   K.inr(total), foot="A made-up family. Funds are numbered, not named, and every figure is an example. " + nav.link(SAMPLE, "Read their whole review", missing="drop"), heading="This is what you get from us.", id="page"))
+    return K.sheet("Everything the family owns" + K.ref(1), body, ("Fourteen investments, from apps, a bank and a steel almirah. Now there is one total.", "What to do, on which date, and what the tax will be. Nothing happens until you say yes.", "The gaps in the paperwork, found before anyone needs them."),
+                   K.inr(total), foot="A made-up family. Funds are numbered, not named, and every figure is an example. " + nav.link(SAMPLE, "Read their whole review", missing="drop"), heading="This is what you get from us.", id="page", row=True)
 
 
 def put(B, urls, path, title, desc, body, og="og-firm.png", **kw):

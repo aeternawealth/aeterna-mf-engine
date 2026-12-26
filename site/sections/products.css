@@ -6,7 +6,7 @@
 @media (min-width:820px){.pr-side tbody th{width:20%}.pr-side td:nth-child(2){width:18%}.pr-kinds tbody th{width:14%}.pr-who tbody th{width:26%}.pr-kd tbody th{width:20%}.pr-mv tbody th{width:15%}.pr-sch tbody th{width:19%}.pr-hwm td:nth-child(3){width:40%}}
 @media (max-width:819px){.pr-two,.pr-two.r{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:819px){.pr .kt-tb td a:not(.kt-ref),.pr .kt-tb th a:not(.kt-ref),.pr .kt-pts a,.pr .kt-src a{display:inline-block;padding:13px 0;margin:-13px 0}}
-.kt-mar.row.three{grid-template-columns:repeat(3,minmax(0,1fr))}@media (max-width:819px){.kt-mar.row.three{grid-template-columns:minmax(0,1fr)}}
+
 .kt-o1.has{align-items:start}.kt-o1.has .kt-of{margin-top:.5rem}.kt-hd p,.kt-ah p,.kt-say,.kt-of dd{text-wrap:balance}@media (max-width:819px){.kt-o1.has .kt-of{margin-top:0}}
 .pr-cols{columns:2;column-gap:var(--gap)}.pr-cols p{break-inside:avoid;line-height:1.6;margin:0 0 16px!important}.pr .kt-pair p{line-height:1.6}
 @media (max-width:819px){.pr-text{grid-template-columns:minmax(0,1fr)}.pr-cols{columns:1}}
@@ -15,6 +15,6 @@
 @media screen and (max-width:639px){.pr-sch.cut tbody tr:not(.open) :is(td:nth-child(2),td:nth-child(5)){display:none}.kt-tb.pr-sch.cut .pr-x{display:block;padding:0}.pr-x::before{content:none!important}
  .pr-x button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;padding:0;border:0;background:none;color:var(--teal);font:560 1rem/1.3 var(--sans);text-align:left;cursor:pointer}.pr-x button::after{content:"";width:9px;height:9px;margin-right:4px;border:solid var(--teal);border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg)}.open .pr-x button::after{transform:translateY(2px) rotate(225deg)}}
 /* sources and method end together: the longer list takes the wide column, in two */
-@media (min-width:820px){.kt-src:has(>div:first-child ul)>div:first-child{order:2}.kt-src ul{columns:2;column-gap:var(--gap)}.kt-src li{break-inside:avoid}}
+
 main{text-wrap:pretty}.kt-nx span,.kt-ang span{text-wrap:balance}
 .kt-ab:has(>.kt-tb:first-child),.kt-ab:has(>.kt-led:first-child){border-top:0;padding-top:4px}

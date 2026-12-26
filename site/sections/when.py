@@ -208,11 +208,6 @@ def call(label="Call us", cls="act"):
     return f'<a class="{cls}" href="tel:{TEL}">{label}</a>'
 
 
-def rowed(sheet):
-    """a sheet across the whole page, its three notes in one row under it"""
-    return sheet.replace('<div class="kt-paper has" data-notes>', '<div class="kt-paper">').replace('<ol class="kt-mar">', '<ol class="kt-mar row three">')
-
-
 def beside(sheet, title):
     """a sheet whose notes stand in one list at its side under their own heading, not each at its line"""
     return sheet.replace('<div class="kt-paper has" data-notes>', '<div class="kt-paper has">').replace('<ol class="kt-mar">', f'<div class="wh-why"><h3>{title}</h3><ol class="kt-mar">').replace("</ol></div></div></section>", "</ol></div></div></div></section>")

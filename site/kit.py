@@ -131,13 +131,13 @@ def ref(n):
     return f'<a class="kt-ref" href="#s{n}" aria-label="Note {n}">{n}</a>'
 
 
-def sheet(title, body, notes=(), total="", foot="", id="", heading="", line=""):
+def sheet(title, body, notes=(), total="", foot="", id="", heading="", line="", row=False):
     """S4. A document you could hold: white paper with the mark, a title and a total. notes: [text, ...] in the margin
-    beside their lines when there are three or more, under the sheet when there are one or two,
+    beside their lines when there are three or more, in a row under the sheet when there are one or two, or when row=True,
     numbered 1, 2, 3; put ref(1) where the first belongs. Only for papers: a review page, a letter, an account.
     Never for a link or a topic."""
-    few = len(notes) < 3
-    nt = f'<ol class="kt-mar{" row" if few else ""}">' + "".join(f'<li id="s{i + 1}"><b>{i + 1}</b><p>{t}</p></li>' for i, t in enumerate(notes)) + "</ol>" if notes else ""
+    few = row or len(notes) < 3
+    nt = f'<ol class="kt-mar{" row" if few else ""}{" three" if few and len(notes) > 2 else ""}">' + "".join(f'<li id="s{i + 1}"><b>{i + 1}</b><p>{t}</p></li>' for i, t in enumerate(notes)) + "</ol>" if notes else ""
     s = (f'<article class="kt-sheet" aria-label="{esc(re.sub("<[^>]+>", "", title))}"><header>{MARK}<h3>{title}</h3>{f"<b>{total}</b>" if total else ""}</header>{body}'
          + (f"<footer>{foot}</footer>" if foot else "") + "</article>")
     return section(f'<div class="kt-paper{" has" if not few else ""}"{"" if few else " data-notes"}>{s}{nt}</div>', heading, line, id, "sheet")
@@ -271,13 +271,8 @@ def sources(items, changed=(), method=""):
     a = '<h2>Sources</h2><ul>' + "".join(f'<li><a href="{esc(u)}"{" target=_blank rel=noopener" if u.startswith("http") else ""}>{n}</a>{f"<span>{d}</span>" if d else ""}</li>' for n, u, d in items) + "</ul>"
     b = '<div><h2>What changed</h2><dl>' + "".join(f"<div><dt>{d}</dt><dd>{t}</dd></div>" for d, t in changed) + "</dl></div>" if changed else ""
     c = f"<h2>How we worked it out</h2>{method if method.startswith('<') else f'<p>{method}</p>'}" if method else ""
-    many = len(items) > 4                                                # the longer of the two takes the wide column
-    if not (c or b):
-        left, right = "<h2>Sources</h2>", a.replace("<h2>Sources</h2>", "")
-    else:
-        left, right = (c + b, a) if many else (a, c + b)
-    w = " class=w" if many else ""
-    return f'<section class="kt-s kt-s-src"><div class="wrap"><div class="kt-src"><div>{left}</div><div{w}>{right}</div></div></div></section>'
+    left, right = (c + b, a) if c or b else ("<h2>Sources</h2>", a.replace("<h2>Sources</h2>", ""))
+    return f'<section class="kt-s kt-s-src"><div class="wrap"><div class="kt-src"><div>{left}</div><div class="w">{right}</div></div></div></section>'
 
 
 def nexts(work=None, why=None, then=None):

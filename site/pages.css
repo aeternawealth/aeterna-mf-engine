@@ -6,7 +6,7 @@
   --teal:#0B4A3C;--mark:#F2B321;--good:#1B6B46;--bad:#A23B2A;--t-ap:#0B4A3C;--t-a:#3A7462;--t-b:#56665E;--t-c:#9A4A22;--d-ap:#0B4A3C;--d-a:#4C9A83;--d-b:#8D9E95;--d-c:#C06F47;--brass:#A87708}
 /* The columns: a section is one column from edge to edge, or two in one of two splits, so that everything below starts on a third,
    the middle or two thirds. No other split. */
-:root{--col:minmax(0,4fr) minmax(0,8fr);--half:minmax(0,1fr) minmax(0,1fr);--gap:48px;--sec:76px;
+:root{--col:calc((100% - 2*var(--gap))/3) minmax(0,1fr);--loc:minmax(0,1fr) calc((100% - 2*var(--gap))/3);--half:minmax(0,1fr) minmax(0,1fr);--gap:48px;--sec:76px;
  --h1:clamp(2.3rem,4.8vw,4rem);--h1s:clamp(1.9rem,3.3vw,2.7rem)}   /* a page has one of two title sizes: h1, or h1s where the answer or a tool comes first */
 *,*::before,*::after{box-sizing:border-box}
 html{overflow-x:clip;scroll-padding-top:100px;-webkit-text-size-adjust:100%}

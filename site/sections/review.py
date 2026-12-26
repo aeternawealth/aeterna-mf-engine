@@ -20,7 +20,6 @@ import kit as K
 import nav
 import owner_facts as OF
 from kit import inr
-from sections import when as W
 
 HERE = Path(__file__).resolve().parent
 PAGE, SAMPLE, FAMILY = "/invest/portfolio-review/", "/invest/portfolio-review/sample/", "/invest/portfolio-review/family-page/"
@@ -121,8 +120,7 @@ def sheet(n, title, body, notes=(), foot="", found=""):
     found: the page in one line. On a phone the page folds under it (review.js); on a laptop, on paper and without a script it is open."""
     if found:
         body = f'<details class="rv-fold" open><summary><span>{found}</span></summary>{body}</details>'
-    s = K.sheet(title, body, notes, f"<small>Page {n}</small>", foot, id=f"p{n}")
-    s = W.rowed(s)
+    s = K.sheet(title, body, notes, f"<small>Page {n}</small>", foot, id=f"p{n}", row=True)
     for i in range(1, len(notes) + 1):
         s = s.replace(f'id="s{i}"', f'id="p{n}n{i}"').replace(f'href="#s{i}"', f'href="#p{n}n{i}"')
     return s

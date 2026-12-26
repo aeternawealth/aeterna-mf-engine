@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import json
 import re
+import socket
 import subprocess
 import sys
 import time
@@ -215,6 +216,8 @@ PAGE_JS = r"""async () => {
     const par = e.parentElement; if (!par || e.closest('header,footer,nav,[hidden],.hero-top,.prose,details,[data-measure],.tx,.ro,.qa,.who,.rs-n,.rs-l,.fine,.most,.lt-n,.lu-c,.rs-h')) continue;   // data-measure: a paragraph held to a reading width on purpose (the home page and the inner pages' text classes: about 66 characters a line)
     const ps = getComputedStyle(par); if (/(flex|grid)/.test(ps.display)) continue;
     const cs = getComputedStyle(e); if (cs.display === 'inline' || cs.position === 'absolute' || cs.textAlign === 'center' || cs.marginLeft !== '0px' && cs.marginLeft === cs.marginRight) continue;
+    const mw = parseFloat(cs.maxWidth) / parseFloat(cs.fontSize);   // a paragraph set to a reading width in the style sheet (22 to 42 em, about 45 to 85 characters) and filling it is meant to stop there
+    if (e.tagName === 'P' && mw >= 22 && mw <= 42 && e.getBoundingClientRect().width >= parseFloat(cs.maxWidth) - 2) continue;
     const col = par.clientWidth - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight), b = e.getBoundingClientRect();
     if (col < 600 || b.width < 40 || (e.tagName === 'P' && (e.innerText || '').length < 120)) continue;
     if (b.width < col * 0.85) out.short.push((e.className || e.tagName) + ' ' + Math.round(b.width) + '/' + Math.round(col) + 'px: ' + (e.innerText || '').trim().slice(0, 50).replace(/\s+/g, ' '));
@@ -247,7 +250,10 @@ def page_checks():
     except Exception:
         say("INFO", "P0", "Playwright not installed: page checks skipped")
         return
-    srv = subprocess.Popen([sys.executable, "-m", "http.server", "8791"], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    with socket.socket() as so:   # a free port each time: two audits at once must not read, or stop, each other's site
+        so.bind(("127.0.0.1", 0))
+        port = so.getsockname()[1]
+    srv = subprocess.Popen([sys.executable, "-m", "http.server", str(port)], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1)
     try:
         with sync_playwright() as p:
@@ -262,7 +268,7 @@ def page_checks():
                     errs = []
                     pg.on("pageerror", lambda e: errs.append(str(e)[:120]))
                     try:
-                        pg.goto(f"http://localhost:8791{path}", wait_until="networkidle", timeout=30000)
+                        pg.goto(f"http://localhost:{port}{path}", wait_until="networkidle", timeout=30000)
                         res = pg.evaluate(PAGE_JS)
                     except Exception as e:
                         say("FAIL", "P0", f"{path} ({w}px) did not load: {str(e)[:100]}")

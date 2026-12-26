@@ -175,6 +175,7 @@ boxes. Light only: there is no night mode. Archivo for names, headings and figur
   addresses that need a redirect. Calculator sums: `calc.js`, `tax_engine.js`.
 - **Made like this:** one builds, another who did not build it checks facts and look, the builder corrects. Look at pages at full size,
   390 and 1280 wide, before they are shown. A drawing must be understood in three seconds: line, bars or table, the point in yellow.
+- **Home page story:** one page, three jobs, then March, June and December (26 Dec 2026: most of 18 role-played readers found seven months too long). Do not add steps.
 - **Headings:** no full stop, unless the heading is two sentences (`bare_heading` in `build_site.py`).
 - **Words:** the firm speaks as "we" or "our team" and names no person; never "signed"; review or redeem, never sell; purchase,
   never buy; no em dashes or middle dots. `tests/test_home_page.py` checks every built page.

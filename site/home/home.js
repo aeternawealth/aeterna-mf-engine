@@ -2,23 +2,23 @@
    Only transform and opacity change while scrolling, so the browser never lays out or repaints a paper on the way:
    each paper is a point (.s) carrying its handwritten face (.raw), a plain row that stretches (.bx) and its words. */
 (function(){
- var story=document.getElementById("story"),stage=document.getElementById("stage");if(!story)return;
+ var paper=false,story=document.getElementById("story"),stage=document.getElementById("stage");if(!story)return;
  var S=[].slice.call(stage.querySelectorAll(".s")),caps=[].slice.call(stage.querySelectorAll(".cap")),
-  sheet=stage.querySelector(".onepage"),jobs=[].slice.call(stage.querySelectorAll(".job")),beats=[].slice.call(stage.querySelectorAll(".beat")),ml=[].slice.call(stage.querySelectorAll(".mline i")),yl=[].slice.call(stage.querySelectorAll(".yl li")),MO=[-1,0,2,4,5,7,8,11],bt=-1,
+  sheet=stage.querySelector(".onepage"),jobs=[].slice.call(stage.querySelectorAll(".job")),beats=[].slice.call(stage.querySelectorAll(".beat")),ml=[].slice.call(stage.querySelectorAll(".mline i")),yl=[].slice.call(stage.querySelectorAll(".yl li")),MO=[-1,2,5,11],DO=[0,2,4,7],bt=-1,
   P=S.map(function(s){var x=document.createElement("i");x.className="bx";x.innerHTML='<i class="ln"></i>';s.insertBefore(x,s.firstChild);
    return{s:s,x:x,raw:s.querySelector(".raw"),b:s.querySelector("b"),em:s.querySelector("em"),st:s.querySelector(".st")}}),
   tint=document.createElement("i"),ttl=sheet.querySelector("span"),ask=sheet.querySelector("i"),
   made=stage.querySelector(".made"),D0=0,flat=false,T0=0,span=0,cur=-1,run=0,t1=0,dir=0,y1=0,
-  // the story's own clock: three moves with a rest around each, then eight steps through the year (home.css sets its length)
-  Z=[[.1,.5],[.95,1.35],[1.8,2.2]],Y0=2.2,YS=.38,END=Y0+8*YS,MOVE=1.5,
+  // the story's own clock: three moves with a rest around each, then an opening and three stops in the year (home.css sets its length)
+  Z=[[.1,.5],[.95,1.35],[1.8,2.2]],Y0=2.2,YS=.38,END=Y0+4*YS,MOVE=1.5,
   still=matchMedia("(prefers-reduced-motion: reduce)"),N=S.length,K=[],W,H,phone,last=-1;
  tint.className="tint";sheet.insertBefore(tint,sheet.firstChild);
  // desktop scatter: x, y as a share of the free area, then the tilt
  var SD=[[.47,.135,-4],[.80,.115,5],[.625,.235,3],[.445,.335,-5],[.655,.395,4],[.83,.285,-6],[.82,.46,-3],[.475,.505,5],[.655,.565,-4],[.425,.665,6],[.84,.625,5],[.635,.725,-3],[.465,.86,-4],[.79,.80,-6]];
  var SP=[[.00,.01,-4],[.52,.00,4],[.27,.105,-3],[-.03,.20,5],[.55,.165,4],[.30,.285,-4],[.60,.33,5],[-.02,.375,-5],[.33,.455,4],[.62,.505,-4],[.02,.56,4],[.36,.615,-5],[.60,.72,4],[.06,.745,-3]];
  function measure(){
-  // a phone held sideways is too short for the story: show it as plain text instead
-  flat=innerHeight<480;document.documentElement.classList.toggle("flat",flat);
+  // a phone held sideways is too short for the story, and paper cannot scroll: show it as plain text instead
+  flat=innerHeight<480||paper;document.documentElement.classList.toggle("flat",flat);
   if(flat){caps.forEach(function(e){e.removeAttribute("style");e._o=undefined;e.inert=false});stage.classList.remove("in-year","in-jobs","rows");last=-1;return}
   W=stage.clientWidth;H=stage.clientHeight;phone=W<820;K=[[],[],[],[]];
   var gut=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gut")),g=Math.max(gut,(W-1280)/2+gut),R=W-g,i,top0;
@@ -78,10 +78,10 @@
  function draw(t){
   var q=0,k=0,i; // 0..3 with rests
   for(i=0;i<3;i++)q+=Math.min(1,Math.max(0,(t-Z[i][0])/(Z[i][1]-Z[i][0])));
-  if(t>=Y0)k=Math.min(7,Math.floor((t-Y0)/YS+1e-6));
+  if(t>=Y0)k=Math.min(3,Math.floor((t-Y0)/YS+1e-6));
   if(still.matches)q=Math.round(q);
-  if(k!==bt){bt=k;beats.forEach(function(e,n){e.classList.toggle("on",n===k)});ml.forEach(function(e,n){e.classList.toggle("on",n===MO[k]);e.classList.toggle("past",n<MO[k])});yl.forEach(function(e,n){e.classList.toggle("on",n===k-1);e.classList.toggle("past",n<k-1)});
-   S.forEach(function(e){var n=+e.dataset.b;e.classList.toggle("now",n===k&&k<7);e.classList.toggle("done",n<=k)});stage.classList.toggle("sit",k===4)}
+  if(k!==bt){bt=k;beats.forEach(function(e,n){e.classList.toggle("on",n===k)});ml.forEach(function(e,n){e.classList.toggle("on",n===MO[k]);e.classList.toggle("past",n<MO[k])});yl.forEach(function(e,n){e.classList.toggle("on",n===DO[k]-1);e.classList.toggle("past",n<DO[k]-1)});
+   S.forEach(function(e){var n=+e.dataset.b;e.classList.toggle("now",k===1&&n===2);e.classList.toggle("done",n<=DO[k])});stage.classList.toggle("sit",k===2)}
   if(q===last)return;last=q;
   var a=Math.min(2,Math.floor(q)),f=q-a,i;
   for(i=0;i<N;i++){var e=ease((f-i/N*.4)/.6),A=K[a][i],B=K[a+1][i],p=P[i],g=a+e,m=function(k){return(A[k]+(B[k]-A[k])*e).toFixed(2)},
@@ -105,10 +105,11 @@
  function step(now){run=0;if(flat)return;
   var to=aim(),dt=Math.min(50,Math.max(0,now-t1))/1000,gap=Math.abs(to-cur),i,v=cur>=Y0?.8:3,m=(cur+(to>cur?.001:-.001));t1=now;
   for(i=0;i<3;i++)if(m>Z[i][0]&&m<Z[i][1])v=(Z[i][1]-Z[i][0])/MOVE;
-  if(gap>1.4)v*=1+(gap-1.4)*2;
+  if(gap>1)v=Math.max(v,gap/.55);
   cur=still.matches||gap<=v*dt||scrollY>T0+span+H||scrollY<T0-H?to:cur+(to>cur?1:-1)*v*dt;
   draw(cur);if(cur!==to)run=requestAnimationFrame(step)}
  function on(){var d=scrollY-y1;if(Math.abs(d)>6){dir=d>0?1:-1;y1=scrollY}if(!run&&!flat){t1=performance.now();run=requestAnimationFrame(step)}}
  addEventListener("scroll",on,{passive:true});var rz;addEventListener("resize",function(){if(!flat&&phone&&stage.clientWidth===W&&Math.abs(stage.clientHeight-H)<2)return;clearTimeout(rz);rz=setTimeout(measure,60)});
+ [["beforeprint",true],["afterprint",false]].forEach(function(e){addEventListener(e[0],function(){paper=e[1];measure()})});
  measure();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(measure);
 })();

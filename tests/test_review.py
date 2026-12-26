@@ -34,9 +34,9 @@ def test_sample_agrees_with_home():
     t = words(R.SAMPLE)
     for rank in re.findall(r"\d+(?:st|nd|rd|th) of \d+", home[home.index("You get it in writing"):home.index("You always know when")])[:5]:
         assert rank in t, rank
-    for x in ("₹1,87,50,000", "₹15,875", "A made-up family", "New money goes only to funds rated A+ and A"):
+    for x in ("₹1,87,50,000", "₹16,510", "A made-up family", "New money goes only to funds rated A+ and A"):
         assert x in t, x
-    assert "₹15,875" in home
+    assert "₹16,510" in home
 
 
 @built

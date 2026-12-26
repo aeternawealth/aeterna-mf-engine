@@ -1,7 +1,6 @@
 """A second calculation of everything site/calc.js works out, written on its own in Python from the formulas, so that a mistake in
 one shows up against the other. tests/test_calculators.py compares them. X stops at November 2026, so that its counts stay put."""
 import json
-import subprocess
 from datetime import date
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]

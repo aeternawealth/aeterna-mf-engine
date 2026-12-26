@@ -32,7 +32,7 @@ The tilt is a bet on which segment leads, not a measure of skill. It looked usef
 
 ## The test (`audit/size_tilt_test.py`, results in `audit/size_tilt_results.csv`)
 
-The test uses the same panel and rules as `audit/compare_live.py`:
+The test uses the same panel and rules as the v8 comparison (`docs/history/rating_research.md`):
 
 - Data: the production engine's measures at every month-end since 2015, Regular and Direct plans, closed funds
   included.

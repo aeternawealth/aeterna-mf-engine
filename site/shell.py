@@ -6,7 +6,6 @@ grows into the phone menu, with the same groups opening in place. One set of HTM
 are plain links to each section's front page. Every entry is a page in this build (tools/link_audit.py checks). Client login
 is for existing clients; "Talk to us" is the one action."""
 import html
-import json
 from pathlib import Path
 
 import nav

@@ -26,8 +26,8 @@ def action_id(session):
             m = ACTION_RE.search(session.get(BASE + path, timeout=60).text)
             if m:
                 return m.group(1)
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"  Jio BlackRock: page address not read ({type(e).__name__}), trying the last known one")
     return ACTION
 
 

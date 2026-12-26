@@ -4,9 +4,7 @@ Every number the engine produces is computed deterministically in Python from
 public data. The weights below are the "house view" and are meant to be
 reviewed against the walk-forward backtest (backtest.py) each quarter.
 """
-import json
 import re
-import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -175,75 +173,15 @@ TIER_CUTS = [                   # (label, min percentile rank of blended score w
 # Weights inside a protocol need not sum to 100; they are renormalised over
 # the metrics actually available for that fund (e.g. if TER is missing).
 # ---------------------------------------------------------------------------
-# v3 (audit Nov-2026). Changes vs v1:
-#  * de-duplicated: 3Y excess, 3Y IR and 3Y Sortino are 0.95-0.98 rank-correlated within a peer group -> IR only;
-#    upside capture (0.71 corr. with beta) dropped; fund age and AUM dropped (no performance content; AUM is
-#    0.81 correlated with low TER = double-counted cost).
-#  * beta-neutral risk: raw downside capture and max drawdown mostly reward LOW BETA (a cheap, passive exposure)
-#    and were the most anti-predictive inputs in the 2019-25 backtest; replaced by the capture ratio
-#    (upside/downside) and Jensen's alpha. Downside capture / drawdown remain on display and in the
-#    deep-drawdown flag.
-#  * rolling metrics on a common sample of window end-dates for every fund (metrics.ROLL_LOOKBACK).
-ACTIVE_EQUITY_PROTOCOL = {
-    "roll3y_excess_median": ("Long-run excess", 15, True),
-    "roll3y_hit_rate":      ("Long-run excess", 10, True),
-    "info_ratio_3y":        ("Risk-adjusted", 15, True),
-    "capture_ratio_3y":     ("Risk-adjusted", 12, True),
-    "alpha_3y":             ("Risk-adjusted", 8, True),
-    "roll3y_excess_p10":    ("Consistency", 10, True),
-    "roll1y_hit_rate":      ("Consistency", 10, True),
-    "ter":                  ("Cost", 10, False),
-    "active_share":         ("Portfolio", 4, True),
-    "mandate_ok":           ("Portfolio", 3, True),
-    "cash_other_pct":       ("Portfolio", 2, False),
-    "turnover_1m":          ("Portfolio", 1, False),
-}
+# ---------------------------------------------------------------- equity: v8, a model per category
+# Each entry is metric -> (pillar, weight, higher is better). How it was chosen: docs/history/rating_research.md
+# (the production engine at every month-end 2015 to 2026, Regular and Direct, closed funds included). A category has
+# its own model only where that did better than the core model by 3 points or more both before and after COVID.
+EQUITY_MODEL = "v8"
+EQUITY_CATEGORIES = ["Large Cap", "Large & Mid Cap", "Mid Cap", "Small Cap", "Flexi Cap", "Multi Cap", "Focused", "ELSS", "Value", "Contra",
+                     "Value / Contra", "Dividend Yield", "Sectoral/Thematic"]
 
-V3_ACTIVE_EQUITY_PROTOCOL = dict(ACTIVE_EQUITY_PROTOCOL)   # kept for reference and the backtest
 
-# v4 (Nov 2026, audit/research_monthly.py): the inputs that predicted the next 1 month to 3 years over the benchmark in
-# both 2012-18 and 2019-26 (walk-forward, monthly, closed funds included). Long-run quality measures (information
-# ratio, alpha, Sharpe, Sortino, capture ratio, hit rates) predicted in 2012-18 and then flipped, so they are shown on
-# fund pages but carry no weight. A+ in 2019-26: 56% beat the benchmark next year (all funds 48%; v3 45%).
-LEAN_EQUITY_PROTOCOL = {
-    "mom_1m":            ("Momentum", 12.5, True),     # fund minus benchmark TRI return, last month
-    "mom_3m":            ("Momentum", 12.5, True),
-    "mom_6m":            ("Momentum", 12.5, True),
-    "mom_12m":           ("Momentum", 12.5, True),
-    "style_small":       ("Size tilt", 15, True),      # weekly slope on Nifty Smallcap 250 over the benchmark, 3Y
-    "style_mid":         ("Size tilt", 15, True),      # weekly slope on Nifty Midcap 150 over the benchmark, 3Y
-    "upside_capture_3y": ("Upside capture", 20, True),
-}
-# Which equity model rates the funds (the data workflows set AETERNA_EQUITY_MODEL from the branch):
-#   "v3"  the live model
-#   "v4"  the lean model for every equity category
-#   "v5"  a model per category (audit/research_final.py): lean, or a comprehensive linear model on all 31 measures where
-#         that did better in the walk-forward test. The choice and the fitted weights are in audit/equity_models.json.
-# The candidate runs on the staging branch only until it is approved for the live site.
-EQUITY_MODEL = os.environ.get("AETERNA_EQUITY_MODEL", "v8")
-ACTIVE_EQUITY_PROTOCOL = LEAN_EQUITY_PROTOCOL if EQUITY_MODEL in ("v4", "v5", "v7", "v8") else V3_ACTIVE_EQUITY_PROTOCOL
-EQUITY_BY_CATEGORY = {}          # category -> protocol, for categories that do not use ACTIVE_EQUITY_PROTOCOL
-EQUITY_MODEL_NAMES = {}          # category -> "lean" / "comp_all" / "comp_cat", for the Method page
-if EQUITY_MODEL == "v5":
-    _m = json.loads((Path(__file__).resolve().parent.parent / "audit" / "equity_models.json").read_text())
-    for _cat, _d in _m["categories"].items():
-        for _c in (("Value", "Contra") if _cat == "Value / Contra" else (_cat,)):
-            EQUITY_MODEL_NAMES[_c] = _d["model"]
-            if _d["model"] != "lean":
-                EQUITY_BY_CATEGORY[_c] = {s: ("Comprehensive", abs(w), w > 0) for s, w in _d["weights"].items()}
-
-SMALL_MID_PROTOCOL = dict(ACTIVE_EQUITY_PROTOCOL)
-if EQUITY_MODEL == "v3":   # v4, v5, v7: the capacity and liquidity inputs were not in the walk-forward test, so they carry no weight there
-    SMALL_MID_PROTOCOL.update({
-        "aum_capacity_penalty": ("Portfolio", 2, False),   # capacity: very large small/mid funds struggle to deploy
-        "beyond500_pct": ("Portfolio", 2, False),          # liquidity risk
-    })
-
-THEMATIC_PROTOCOL = dict(ACTIVE_EQUITY_PROTOCOL)
-
-# ---------------------------------------------------------------- v7 (Nov 2026): a model per equity category
-# audit/research_final2.py: post-COVID data weighted twice; tested with these tier rules. Each entry is
-# metric -> (pillar, weight, higher is better).
 def _size(cat, w):
     """the size tilt for a category: what a manager there can choose (see the Method page)"""
     if cat == "Mid Cap":
@@ -262,34 +200,13 @@ def _core(cat):
     return p
 
 
-V7_SMALL = {"mom_1m": ("Momentum", 25, True), "mom_3m": ("Momentum", 25, True), "beta_3y": ("Market exposure", 20, True),
-            "age_years": ("Fund size and age", 15, False), **_size("Small Cap", 15)}
-V7_MULTI = {"mom_3m": ("Momentum", 16.67, True), "mom_6m": ("Momentum", 16.67, True), "mom_12m": ("Momentum", 16.66, True),
-            "upside_capture_3y": ("Upside capture", 35, True), **_size("Multi Cap", 15)}
-_comp = json.loads((Path(__file__).resolve().parent.parent / "audit" / "equity_models_v7.json").read_text())
-V7_COMP = {s: ("Comprehensive", abs(w), w > 0) for s, w in _comp["weights"].items()}
-V7_CATEGORIES = ["Large Cap", "Large & Mid Cap", "Mid Cap", "Small Cap", "Flexi Cap", "Multi Cap", "Focused", "ELSS", "Value", "Contra",
-                 "Dividend Yield", "Sectoral/Thematic"]
-V7_MODEL_NAME = {"Large & Mid Cap": "comprehensive", "Small Cap": "small-cap", "Multi Cap": "multi-cap"}
-
-
-def v7_protocol(cat):
-    if cat == "Large & Mid Cap": return V7_COMP
-    if cat == "Small Cap": return V7_SMALL
-    if cat == "Multi Cap": return V7_MULTI
-    return _core(cat)
-
-
-def v7_rebound(cat):
+def rebound(cat):
     """after-a-fall criteria: the funds that rebound first after the category's index has fallen"""
     return {"upside_capture_3y": ("Rebound", 30, True), "beta_3y": ("Rebound", 25, True), "style_val": ("Rebound", 20, True), **_size(cat, 25)}
 
 
-# ---------------------------------------------------------------- v8 (Nov 2026): v7 checked on the live engine
-# audit/validate_live.py + compare_live.py + wf_select.py: the production engine at every month-end 2015-2026, Regular and
-# Direct, closed funds included. A category leaves its v7 model only where another candidate did better by 3 points or
-# more both before and after COVID. Large & Mid Cap: the comprehensive model was fitted on the test years (0.41 before
-# COVID, 0.81 after); the all-rounder below holds in both (0.68 / 0.71).
+V8_SMALL = {"mom_1m": ("Momentum", 25, True), "mom_3m": ("Momentum", 25, True), "beta_3y": ("Market exposure", 20, True),
+            "age_years": ("Fund size and age", 15, False), **_size("Small Cap", 15)}
 V8_QUALITY = {**{f"mom_{m}m": ("Momentum", 11.25, True) for m in (1, 3, 6, 12)}, "upside_capture_3y": ("Upside capture", 20, True),
               "info_ratio_3y": ("Risk-adjusted", 10, True), "capture_ratio_3y": ("Risk-adjusted", 10, True), **_size("Large & Mid Cap", 15)}
 V8_MID = {"mom_1m": ("Momentum", 25, True), "mom_3m": ("Momentum", 25, True), "beta_3y": ("Market exposure", 20, True),
@@ -307,6 +224,7 @@ V8_APLUS, V8_A = 75, 65     # v8 tiers: by score, any number of funds (the test:
 def v8_protocol(cat):
     if cat == "Large & Mid Cap": return V8_QUALITY
     if cat == "Mid Cap": return V8_MID
+    if cat == "Small Cap": return V8_SMALL
     if cat == "Focused": return V8_FOCUSED
     if cat in V8_ENSEMBLE:     # the merged inputs, for the fund page and the history's reasons; the score is the ensemble
         m = {}
@@ -314,11 +232,10 @@ def v8_protocol(cat):
             for k, (pl, w, h) in p.items():
                 m[k] = (pl, m.get(k, (pl, 0, h))[1] + w / len(V8_ENSEMBLE[cat]), h)
         return m
-    return v7_protocol(cat)
+    return _core(cat)
 
 
-V7_MARKET_DAYS = 200        # after-a-fall mode when the category's index is below its 200-day average on the rating date
-V7_MIN_APLUS = 3            # at least 3 A+ places in a peer group of 15 or more
+MARKET_DAYS = 200        # after-a-fall mode when the category's index is below its 200-day average on the rating date
 
 INDEX_PROTOCOL = {
     "tracking_diff_1y":     ("Tracking", 35, True),   # fund minus index return (negative); closer to 0 better
@@ -400,30 +317,11 @@ def protocol_for(category: str):
         return "Arbitrage protocol", ARBITRAGE_PROTOCOL
     if category == "Index Fund":
         return "Index protocol", INDEX_PROTOCOL
-    if EQUITY_MODEL == "v8" and category in V7_CATEGORIES:
+    if category in EQUITY_CATEGORIES:
         return f"Equity v8: {V8_MODEL_NAME.get(category, 'core')} model", v8_protocol(category)
-    if EQUITY_MODEL == "v7" and category in V7_CATEGORIES:
-        return f"Equity v7: {V7_MODEL_NAME.get(category, 'core')} model", v7_protocol(category)
-    if category in EQUITY_BY_CATEGORY:
-        return "Comprehensive equity protocol", EQUITY_BY_CATEGORY[category]
-    if category in ("Small Cap", "Mid Cap"):
-        return "Small/Mid protocol", SMALL_MID_PROTOCOL
-    if category == "Sectoral/Thematic":
-        return "Thematic protocol", THEMATIC_PROTOCOL
-    return "Active equity protocol", ACTIVE_EQUITY_PROTOCOL
+    raise KeyError(f"no rating rules for the category {category!r}")
 
-# Red flags -> override tier to "Avoid" / "Watch"
-RED_FLAGS = {
-    "chronic_underperformer": "3Y rolling hit rate < 25% and median rolling excess < -2%",
-    "turnaround_unproven": "Chronic rolling underperformance but positive 3Y excess recently -> capped at B",
-    "risk_without_reward": "Downside capture > 110% and 3Y info ratio < 0",
-    "deep_drawdown": "5Y max drawdown worse than category 10th percentile by >5pp",
-    "mandate_breach": "Portfolio violates SEBI category mandate in two consecutive months (e.g. small cap fund <65% in small caps) -> capped at B",
-    "mandate_watch": "Portfolio violates SEBI category mandate in the latest month only (informational, no cap)",
-    "closet_indexer": "Active share below threshold (50%; 30% for large caps) AND no 3Y excess return - paying active fees for index returns",
-    "credit_event": "Debt fund: a single day in the last 5 years on which it fell far more than its category median, too much to be interest rates (holdings marked down, e.g. after a downgrade; not by itself evidence of a default) -> capped at B",
-    "trails_liquid_after_tax": "Arbitrage fund: 3Y return after tax below the median liquid fund's after tax, top slab (cannot be rated A or A+)",
-}
+
 CLOSET_INDEX_ACTIVE_SHARE = 50          # default threshold
 CLOSET_INDEX_BY_CATEGORY = {"Large Cap": 30}   # large caps structurally hug the index (80% in top 100)
 

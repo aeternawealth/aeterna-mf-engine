@@ -81,12 +81,10 @@ BUCKET_CATEGORIES = {
 }
 # the non-equity sleeve: short horizons and high slabs favour arbitrage (taxed as equity), longer ones short-duration debt
 NONEQUITY_CATEGORIES = {"short": ["Arbitrage", "Money Market"], "long": ["Short Term", "Corporate Bond", "Banking & PSU"]}
-THEMATIC_MAX = 0.10            # of equity
 
 # ------------------------------------------------------------------ rebalancing rules
 BAND_ABS = 0.05                # a sleeve is "off" when more than 5 points from target ...
 BAND_REL = 0.25                # ... or 25% away in relative terms (whichever is wider)
-MAX_EQUITY_FUNDS = 7
 MAX_FUNDS_PER_BUCKET = 2
 MAX_AMC_SHARE = 0.40           # of equity, before a concentration warning
 OVERLAP_HIGH = 0.50            # two funds sharing this much count as one bet

@@ -10,7 +10,6 @@ We open it in a headless browser, choose the month, submit the form and read the
 at a time, a few seconds apart. Writes OUT_DIR/<YYYY-MM>.csv and OUT_DIR/_fetch_log.csv.
 """
 import csv
-import json
 import re
 import sys
 import time
@@ -22,18 +21,6 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 
 def _clean(s):
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", s or "")).strip()
-
-
-def _table(html):
-    """Every <table> row as a list of cell texts; returns (header, rows) of the widest table."""
-    best = ([], [])
-    for t in re.findall(r"<table.*?</table>", html, re.S | re.I):
-        rows = [[_clean(c) for c in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", r, re.S | re.I)]
-                for r in re.findall(r"<tr.*?</tr>", t, re.S | re.I)]
-        rows = [r for r in rows if r]
-        if len(rows) > len(best[1]) + 1:
-            best = (rows[0], rows[1:])
-    return best
 
 
 TYPES = ("Equity", "Debt", "Hybrid", "Multi Asset")

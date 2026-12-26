@@ -103,7 +103,7 @@ def build(B, urls):
                   ("After expenses", "Every return comes from the fund’s own price, after its expenses are taken out."),
                   ("A long enough record", "Three years. Until then a fund has an <a href=\"#early\">early letter</a> at most, marked as early.")])
     s_same = K.section(fam, "What every fund is measured on", "The same four rules, whichever fund house it comes from.", "same")
-    reb = {k: (w, h) for k, (_, w, h) in D.C.v7_rebound("Flexi Cap").items()}
+    reb = {k: (w, h) for k, (_, w, h) in D.C.rebound("Flexi Cap").items()}
     t = sum(w for w, _ in reb.values())
     fall = ", ".join(f"{D.say(k, h, 1)} ({n1(w * 100 / t)})" for k, (w, h) in reb.items())
     s_eq = K.section(K.fold("Every input, and its points", equity_table()) + K.fold("What the words mean, and what changes after a fall", '<div class="mt-n">'

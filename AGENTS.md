@@ -18,7 +18,8 @@ Any code that collects, parses or publishes data: load the `data-pipeline` skill
 
 ## How the engine runs
 
-- `python run_monthly.py` (`--offline` reuses cached data, `--backtest` adds the test). Results in `outputs/<YYYY-MM>/`.
+- `python run_monthly.py` (`--offline` reuses cached data). Results in `outputs/<YYYY-MM>/`. It stops, and yesterday's site stays, if over 25
+  live plans would lose their figures. The test of the rules: `audit/validate_live.py`. Monthly code check: the `clean-up` skill.
 - Data: `engine/ingest.py` (AMFI NAVs, index TRI), `engine/extras.py` (expenses, AUM, market-cap list), `engine/holdings.py` (monthly
   portfolios). Sums: `engine/metrics.py`. Rules: `engine/config.py`. Letters: `engine/protocols.py`. Output: `engine/rank.py`.
 - Hand-kept inputs in `data/manual/`: `flags.csv` (code, flag, note: manager exit, merger, mandate change, SEBI action), `amfi_mcap.xlsx`.

@@ -60,7 +60,7 @@ def say(key, higher=True, form=0):
 
 def proto(cat):
     """{input: (part, weight, higher is better)}, as the engine applies it to this category today"""
-    return C.protocol_for("Value" if cat == "Value / Contra" else cat)[1]
+    return C.protocol_for(cat)[1]
 
 
 def family(cat):
@@ -77,7 +77,7 @@ def rules(cat, mode="normal"):
         return {k: (w * 100 / t, h) for k, (_, w, h) in p.items()}
     w = scaled(proto(cat))
     if mode == "after a fall":
-        r = scaled(C.v7_rebound(cat))
+        r = scaled(C.rebound(cat))
         w = {k: (w.get(k, (0, True))[0] / 2 + r.get(k, (0, True))[0] / 2, (w.get(k) or r[k])[1]) for k in [*w, *(k for k in r if k not in w)]}
     return [(k, v, h) for k, (v, h) in w.items()]
 
@@ -203,7 +203,6 @@ def changes(funds):
     return {"month": runs[-1].name, "before": runs[-2].name, "day": day, "day_before": before, "both": len(both), "rows": rows, "was": was}
 
 
-_BAND = {"top 10%": "top tenth", "bottom 10%": "bottom tenth"}
 _WHY = [
     (r"its score went from \d+ to \d+(?: \([^)]*\))?;? ?", ""),
     (r"its category['’]s index fell below its 200-day average, so the after-a-fall criteria now count for half the score", "the market had fallen below its 200-day average, so half the score looked at which funds recover first"),

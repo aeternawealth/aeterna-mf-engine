@@ -42,7 +42,7 @@ return), for 2024→25 and 2025→26:
 | Arbitrage (52) | 0.76 / 0.47 | −0.14 / −0.22 | −0.19 / −0.15 |
 | Hybrid (218) | 0.00 / 0.43 | −0.41 / −0.36 | −0.41 / −0.20 |
 
-Script: `tools/cost_test.py`; data: `data/nav/`, current expense ratios.
+Script: `tools/cost_test.py` (see `docs/history/rating_research.md`); data: `data/nav/`, current expense ratios.
 
 ## Reading it
 

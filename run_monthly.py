@@ -3,7 +3,6 @@
     python run_monthly.py                    # full run: data + AMC portfolios + ranking + dashboard
     python run_monthly.py --no-download      # skip AMC portfolio downloads (use what is already in data/holdings)
     python run_monthly.py --offline          # reuse cached data only, no internet
-    python run_monthly.py --backtest         # also run walk-forward validation (~5-10 min)
 Results: outputs/<YYYY-MM>/dashboard.html, rankings.xlsx, rankings.csv, run_log.txt
 """
 import argparse
@@ -23,6 +22,22 @@ def log(msg=""):
     LOG.append(str(msg))
 
 
+MAX_GONE = 25       # more live plans than this without figures means a source failed, not that funds closed
+
+
+def missing_plans(navall, out, last=None):
+    """Plans on the site yesterday that AMFI still prices, but absent from today's figures. Read from AMFI's own price file, not
+    our universe: a plan can also drop out of the universe (Dec 2026: 54 plans have no plan name there without the scheme master)."""
+    last = last or C.OUT / "latest" / "rankings.csv"
+    if not last.exists():
+        return []
+    had = pd.read_csv(last, usecols=["code", "name", "plan_type"])
+    live = navall.loc[navall.nav_date >= navall.nav_date.max() - pd.Timedelta(days=10), "code"]
+    shown = set(zip(out["name"], out["plan_type"]))      # the same plan under another code is not lost
+    g = had[had.code.isin(live) & ~had.code.isin(out.code) & [k not in shown for k in zip(had["name"], had["plan_type"])]]
+    return [f"{n} ({p})" for n, p in zip(g["name"], g["plan_type"])]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--offline", action="store_true")
@@ -33,7 +48,6 @@ def main():
                     help="with --daily: re-rate Overall tiers today instead of keeping the monthly snapshot (model changes on staging)")
     ap.add_argument("--history", action="store_true",
                     help="with --daily: also fill and update the monthly rating history (the monthly run always does)")
-    ap.add_argument("--backtest", action="store_true")
     ap.add_argument("--as-of", default=None)
     ap.add_argument("--holdings-month", default=None, help="YYYY-MM (default: previous calendar month)")
     a = ap.parse_args()
@@ -103,6 +117,11 @@ def main():
     log("[6/7] Metrics, protocols, ranking committee")
     out = rank_universe(u, navs, tri, as_of=a.as_of, ter=ingest.load_manual("ter"),
                         aum=ingest.load_manual("aum"), flags=ingest.load_manual("flags"), holdings=hold, log=log, liquid=liquid, bond=bond)
+    gone = missing_plans(navall, out)
+    if gone:
+        log(f"  {len(gone)} live plans on the site have no figures today: {', '.join(gone[:15])}")
+    if len(gone) > MAX_GONE:
+        raise SystemExit(f"{len(gone)} live plans would vanish from the site (a source did not answer in full). Nothing is saved: yesterday's site stays.")
     from engine import flows as FL
     if not (a.offline or a.daily):
         try:
@@ -162,13 +181,6 @@ def main():
         shutil.copytree(folder, C.OUT / "latest", dirs_exist_ok=True)
     log(f"  wrote {folder}")
     log(out.groupby(["category", "tier"]).size().unstack(fill_value=0).to_string())
-
-    if a.backtest:
-        log("[7/7] Walk-forward backtest")
-        from engine.backtest import run_backtest
-        bt = run_backtest(up, navs, tri, log=log)
-        bt.to_csv(folder / "backtest.csv", index=False)
-        log(bt.drop(columns="as_of").mean().round(3).to_string())
 
     (folder / "run_log.txt").write_text("\n".join(LOG), encoding="utf-8")
     log(f"\nDONE. Open: {dash}")

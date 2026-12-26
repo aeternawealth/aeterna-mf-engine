@@ -89,7 +89,7 @@ def test_end_to_end_fifo_and_classes(tmp_path):
     assert t["equity_lt"]["q"][1] == t["equity_lt"]["gain"]   # sold 10 Sep: second quarter
     assert G.from_casparser(_cas([eq, debt]), "2024-25").rows == []
 
-    import importlib.util, sys
+    import importlib.util
     from pathlib import Path
     spec = importlib.util.spec_from_file_location("cg", Path(__file__).resolve().parents[1] / "tools" / "cg_statement.py")
     cg = importlib.util.module_from_spec(spec)

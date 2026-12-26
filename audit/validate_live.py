@@ -4,7 +4,7 @@ equity funds that later closed or merged), using only data up to each date. Runs
 reachable elsewhere).
 
     python audit/validate_live.py fetch          # data: TRI from 2008, NAVs, closed funds; month-end NAV/TRI files
-    python audit/validate_live.py rate v7        # rate every month-end with that model (env AETERNA_EQUITY_MODEL)
+    python audit/validate_live.py rate           # rate every month-end with the engine's own rules
 Outputs (committed):
     audit/live/rated_<model>.csv.gz   per fund and month: tier, score, rank, market mode, every measure the engine computed
     audit/live/nav_me.csv.gz          month-end NAV per fund (forward returns, review-rule simulation)
@@ -109,9 +109,9 @@ def _one(t):
     return t
 
 
-def rate(model, budget_min=300):
+def rate(budget_min=300):
     from engine import config as C, ingest
-    assert C.EQUITY_MODEL == model, (C.EQUITY_MODEL, model)
+    model = C.EQUITY_MODEL
     tri = ingest.load_cached_tri()
     u = _universe()
     navs = _navs(u)
@@ -141,4 +141,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "fetch":
         fetch()
     else:
-        rate(sys.argv[2], float(os.environ.get("BUDGET_MIN", "150")))
+        rate(float(os.environ.get("BUDGET_MIN", "150")))

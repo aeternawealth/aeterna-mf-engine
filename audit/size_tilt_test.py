@@ -3,7 +3,7 @@
 The live v8 model gives about 15% of an equity fund's score to its size tilt (how much it moves with small and mid caps
 over its benchmark, from weekly returns). A check on the backtest panel showed that tilt helped when small caps went on
 to beat large caps and hurt when large caps led: a market bet, not manager skill. This script tests three versions on
-the same live-engine backtest as audit/compare_live.py (audit/live/rated_v8.csv.gz: the production engine's measures
+the same live-engine backtest as the v8 comparison (audit/live/rated_v8.csv.gz: the production engine's measures
 at every month-end since 2015, Regular and Direct, closed funds included):
 
   current   v8 as live (size tilt in every category model and in the after-a-fall model)
@@ -35,7 +35,7 @@ G = ["month", "peer_group", "plan_type"]
 SIZE = ("style_small", "style_mid", "style_n50")
 
 M = pd.read_csv(L + "rated_v8.csv.gz", low_memory=False)
-M = M[M.category.isin(C.V7_CATEGORIES) & M.score.notna()].reset_index(drop=True)
+M = M[M.category.isin(C.EQUITY_CATEGORIES) & M.score.notna()].reset_index(drop=True)
 M["t"] = pd.PeriodIndex(M.month, freq="M").to_timestamp("M")
 M = M[M.groupby(G).code.transform("size") >= 5].reset_index(drop=True)
 M["fall"] = M.market_mode.eq("after a fall")
@@ -100,7 +100,7 @@ print(f"panel: {len(M)} fund-months, {M.code.nunique()} funds, {M.month.min()}..
 
 # ---------------------------------------------------------------- engine percentiles and scores
 P = {}
-for s in set(sum([list(C.v8_protocol(c)) for c in C.V7_CATEGORIES], [])) | set(C.v7_rebound("Flexi Cap")) | {"alpha_size"}:
+for s in set(sum([list(C.v8_protocol(c)) for c in C.EQUITY_CATEGORIES], [])) | set(C.rebound("Flexi Cap")) | {"alpha_size"}:
     if s not in M:
         continue
     x = pd.to_numeric(M[s], errors="coerce")
@@ -139,7 +139,7 @@ GR = lambda x: x.groupby([M[g] for g in G]).rank(pct=True) * 100
 
 def model_score(how):
     s = pd.Series(np.nan, index=M.index)
-    for c in C.V7_CATEGORIES:
+    for c in C.EQUITY_CATEGORIES:
         m = M.category == c
         if not m.any():
             continue
@@ -147,7 +147,7 @@ def model_score(how):
             x = sum(GR(score(variant(p, how))) for p in C.V8_ENSEMBLE[c]) / len(C.V8_ENSEMBLE[c])
         else:
             x = score(variant(C.v8_protocol(c), how))
-        reb = score(variant(C.v7_rebound(c), how))
+        reb = score(variant(C.rebound(c), how))
         x = x.where(~M.fall, (x + reb) / 2)     # market mode: half the after-a-fall criteria
         s[m] = x[m]
     return s

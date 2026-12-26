@@ -2,7 +2,6 @@
 Figures of our own are worked out by tools/knowhow_figures.py and frozen in site/data/knowhow.json; the sums below are worked again
 in tests/test_learn.py. To add a guide: a function that returns its body, a row in GUIDES, a line in site/nav.py."""
 import json
-import re
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
@@ -299,7 +298,6 @@ def pms(B):
 # ones; five questions that tell the two cases apart.
 def behind(B):
     d, eg = F["decade"], F["decade"]["example"]
-    lows = [p for p in eg["places"] if p > eg["n"][0] / 2]
     fig = K.figure(places(eg), f"One large cap fund’s place among {eg['n'][0]}, each year to November. The yellow years are the ones it spent in the lower half.", label=f"Places by year: {', '.join(K._ord(p) for p in eg['places'])}. Over the ten years together it came {K._ord(eg['end'])}.")
     ab = F["after_bad"]
     test = K.table(["The question", "Mid Cap Fund 1", "Mid Cap Fund 2"], [

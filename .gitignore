@@ -15,9 +15,6 @@ outputs/20*/dashboard.html
 # the same table as rankings.csv, and a view of outputs/rating_history.csv.gz
 outputs/20*/rankings.xlsx
 outputs/20*/rating_history.json
-audit/bt_parts/
-audit/ter_hist/
-audit/aum_hist/
 *.log
 __pycache__/
 *.pyc
@@ -52,9 +49,6 @@ site/dist/icon-512.png
 site/dist/icon-192.png
 site/dist/plan/
 site/dist/preview/
-audit/bt_parts/
-audit/bt_parts_long/
-audit/bt_metrics_long.csv
 # 38 MB of demo assets; restore with: npx skills experimental_install (reads skills-lock.json)
 .claude/skills/design-taste-frontend/
 .claude/skills/impeccable/scripts/bin/

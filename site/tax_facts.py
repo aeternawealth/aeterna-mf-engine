@@ -41,7 +41,6 @@ CII = dict(zip(range(2001, 2027), (100, 105, 109, 113, 117, 122, 129, 137, 148, 
 NOW = 2026
 NEW = [(0, 4e5, 0), (4e5, 8e5, 5), (8e5, 12e5, 10), (12e5, 16e5, 15), (16e5, 20e5, 20), (20e5, 24e5, 25), (24e5, None, 30)]      # s.202
 OLD = {"<60": [(0, 2.5e5, 0), (2.5e5, 5e5, 5), (5e5, 10e5, 20), (10e5, None, 30)], "60-79": [(0, 3e5, 0), (3e5, 5e5, 5), (5e5, 10e5, 20), (10e5, None, 30)], "80+": [(0, 5e5, 0), (5e5, 10e5, 20), (10e5, None, 30)]}
-HRA_CITIES = "Delhi, Mumbai, Kolkata, Chennai, Bengaluru, Hyderabad, Pune or Ahmedabad"
 UPDATED = ((25, "within 12 months"), (50, "12 to 24 months"), (60, "24 to 36 months"), (70, "36 to 48 months"))      # s.267(5), after the year that follows the tax year
 
 # ---------------------------------------------------------------- dates: (day, what, words, where to read more). Kept in order; the pages drop those gone by.

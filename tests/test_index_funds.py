@@ -1,7 +1,6 @@
 """The index-fund pages say what the data says, and nothing more: no letter, no score, no place, no verdict. Needs a built site."""
 import json
 import re
-from pathlib import Path
 
 import pytest
 from test_fund_pages import DIST, ROOT, pc, text

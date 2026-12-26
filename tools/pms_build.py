@@ -80,7 +80,7 @@ def extra(r, b):
     me = sum(ex) / n
     te = math.sqrt(sum((e - me) ** 2 for e in ex) / (n - 1)) * math.sqrt(12)
     # months to recover from the worst fall (None if not yet recovered)
-    g, peak, trough_i, peak_i, worst, rec = 1.0, 1.0, 0, 0, 0.0, None
+    g, rec = 1.0, None
     path = []
     for x in r:
         g *= 1 + x / 100
@@ -134,7 +134,6 @@ BUFFER = 0.05
 
 def bond_returns():
     """Monthly % return of the median high-quality bond mutual fund (all plans), from the site's category NAV series."""
-    import numpy as np
     frames = []
     for c in BOND_CATS:
         p = ROOT / f"site/data/series/{c}.json"
@@ -159,7 +158,6 @@ def refresh_bond_column(bl):
     for m in sorted(br.index):
         g *= 1 + br[m] / 100
         lv[m] = g
-    first = min(lv)
     lv = pd.Series(lv)
     bl = bl.copy()
     bl["BOND"] = lv.reindex(bl.index)
@@ -290,10 +288,7 @@ def build(review=None):
     prev_p = ROOT / "site/data/pms.json"
     shown_before = set()
     if prev_p.exists():
-        try:
-            shown_before = {s["id"] for s in json.loads(prev_p.read_text())["strategies"]}
-        except Exception:
-            pass
+        shown_before = {s["id"] for s in json.loads(prev_p.read_text())["strategies"]}
     state_p = ROOT / "data/pms/ratings_state.json"
     state = json.loads(state_p.read_text()) if state_p.exists() else {}
     if review is None:

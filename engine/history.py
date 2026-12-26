@@ -48,14 +48,13 @@ ORDER = {"A+": 0, "A": 1, "B": 2, "C": 3}
 
 def _equity(u: pd.DataFrame) -> pd.DataFrame:
     """Active equity funds: every category rated by an equity protocol."""
-    ok = u["category"].map(lambda c: any(k in C.protocol_for(c)[0].lower() for k in ("equity", "small/mid", "thematic")))
-    return u[ok]
+    return u[u["category"].isin(C.EQUITY_CATEGORIES)]
 
 
 def _inputs(category: str, mode: str = "normal") -> dict:
     w = {m: wt for m, (pl, wt, hib) in C.protocol_for(category)[1].items() if wt > 0}
-    if mode == "after a fall" and C.EQUITY_MODEL in ("v7", "v8") and category in C.V7_CATEGORIES:   # half the model, half rebound
-        r = {m: wt for m, (pl, wt, hib) in C.v7_rebound(category).items()}
+    if mode == "after a fall" and category in C.EQUITY_CATEGORIES:   # half the model, half rebound
+        r = {m: wt for m, (pl, wt, hib) in C.rebound(category).items()}
         w = {m: w.get(m, 0) / 2 + r.get(m, 0) / 2 for m in set(w) | set(r)}
     return w
 
@@ -93,7 +92,6 @@ def _one(t):
 def update(u, navs, tri, current: pd.DataFrame | None = None, months: int = HISTORY_MONTHS, log=print, liquid=None, bond=None, ter=None, aum=None,
            budget_min: float | None = None) -> pd.DataFrame:
     """Add the missing month-ends (and the current run as its own month) to the history file."""
-    from .rank import rank_universe
     hist = pd.read_csv(HIST, low_memory=False) if HIST.exists() else pd.DataFrame(columns=KEEP + ["month"])
     have = set(hist["month"].astype(str))
     eq = _equity(u)

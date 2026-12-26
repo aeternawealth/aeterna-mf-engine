@@ -18,7 +18,6 @@ from pathlib import Path
 import home_page as HP
 import kit as K
 import nav
-import owner_facts as OF
 from kit import inr
 
 HERE = Path(__file__).resolve().parent

@@ -382,9 +382,13 @@ def fall_line(v, months, least, name, unit=1.0):
     i0 = tail(v, 121)
     s, ms = [10 * z / v[i0] for z in v[i0:]], months[i0:]
     big = K.deep_falls(s, least)
-    while len(big) > 6:                     # a jumpy fund: mark only its larger falls
-        least = round(least + .05, 2)
-        big = K.deep_falls(s, least)
+    near = lambda g: any(b[1] - a[1] < .24 * len(s) for a, b in zip(g, g[1:]))
+    while len(big) > 3 or near(big):        # their words would touch: mark only the larger falls
+        least = round(least + .01, 2)
+        if not (more := K.deep_falls(s, least)):
+            break
+        big = more
+    least = least if K.deep_falls(s, least) else round(least - .01, 2)
     if len(s) < 36 or not big:
         return None
     yrs = {lo: D.mname(ms[lo]) for _, lo, _, _ in big}
@@ -701,7 +705,7 @@ def category_page(c, fs, groups, x):
         a, lo, b, dp = max(big, key=lambda z: z[3])
         off, y = len(x.months) - len(ms), x.yard
         say = f" In the same months {ys.replace('its', 'the')} fell {pc(abs(y[off + lo] / y[off + a] - 1), 0)}." if y and y[off + a] and y[off + lo] and y[off + lo] < y[off + a] else ""
-        back = f", and took {b - lo} months to come back" if b else ", and is not back yet"
+        back = f". It was back at its old high {b - a} months after it began" if b else ", and is not back yet"
         s_fall = K.wide("What a fall looked like", K.figure(svg, f"₹10 lakh in the typical {e(w)} fund since {D.mname(ms[0], True)}. Yellow is the time below an old high, in every fall of {least * 100:.0f}% or more.",
                                                             data=K.table(["Lowest in", "Fall", "Months down", "Months back"], [(D.mname(ms[l_], True), pc(d_, 0), str(l_ - a_), str(b_ - l_) if b_ else "not yet") for a_, l_, b_, d_ in big[::-1]], num=(1, 2, 3), fit=True))
                         + '<p class="kt-fine">Month-end prices of the funds open today, so falls inside a month were deeper, and funds that closed are missing.</p>', f"The deepest fall, to {D.mname(ms[lo], True)}, was {pc(dp, 0)}{back}.{say}", "falls")

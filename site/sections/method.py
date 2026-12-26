@@ -111,7 +111,7 @@ def build(B, urls):
                      f"<p><b>Most kinds</b> means {listed([kind(c) for c in ('Large Cap', 'Flexi Cap', 'Value / Contra', 'Dividend Yield', 'ELSS', 'Sectoral/Thematic')])} funds. A fund earns each input’s points by its place in its group: first gets nearly all, last gets nearly none.</p>"
                      "<p><b>Multi cap</b> funds are placed three times, on three separate questions: recent lead and rises kept, holding up in falls, and the quality of what they own. The score is the average.</p>"
                      f"<p><b>After a market fall</b>, when the index is below its 200-day average, half the score comes from a second set. For most kinds, out of 100: {fall}.</p>"
-                     "<p><b>The expense ratio is not one of the inputs</b> for equity funds. The returns are already after it.</p></div>", "Equity funds: what the score adds up", "Points out of 100. More than half rest on the last twelve months or less, which is why these letters move often.", "equity")
+                     "<p><b>The expense ratio is not one of the inputs</b> for equity funds. The returns are already after it.</p></div>", "Equity funds: what the score adds up", "Points out of 100. About half rest on the last twelve months or less, which is why these letters move often.", "equity")
     hy = D.C.HYBRID_COMPOSITE
     mixes = ", ".join(f"{kind(c)} {hy[c][0] * 100:.0f}%" for c in W.ORDER if c in hy)
     cr = D.C.CREDIT_EVENT_DAY
@@ -137,8 +137,8 @@ def build(B, urls):
     worse = [kind(c) for c in cats if (cell(c, "pre", "A+") or 1) < bt["categories"][c]["pre"]["all_1y"]]
     mt, mb = bt["categories"]["Mid Cap"], bt["categories"]["Mid Cap"]["post"]
     avg = lambda w, k: sum(v[w][k] for v in bt["categories"].values()) / len(bt["categories"])
-    s_cat = K.section(f'<div class="mt-two">{K.table(["", "A+", "C", "Any"], [(r[0][0], *r[0][1:4]) if isinstance(r[0], tuple) else r[:4] for r in crow], num=(1, 2, 3), fit=True, caption="April 2020 to October 2025")}'
-                      f'{K.table(["", "A+", "C", "Any"], [(r[0][0], *r[0][4:7]) if isinstance(r[0], tuple) else (r[0], *r[4:7]) for r in crow], num=(1, 2, 3), fit=True, caption="June 2018 to February 2020")}</div>'
+    s_cat = K.section(f'<div class="mt-two">{K.table(["", "A+", "C", "Any"], [((r[0][0], *r[0][1:4]), "tot") if isinstance(r[0], tuple) else r[:4] for r in crow], num=(1, 2, 3), fit=True, caption="April 2020 to October 2025")}'
+                      f'{K.table(["", "A+", "C", "Any"], [((r[0][0], *r[0][4:7]), "tot") if isinstance(r[0], tuple) else (r[0], *r[4:7]) for r in crow], num=(1, 2, 3), fit=True, caption="June 2018 to February 2020")}</div>'
                       f'<p class="mt-p">In the earlier window A+ funds did worse than the rest of their kind among {listed(worse)} funds. Those were months when the largest companies led, and the rules lean towards smaller ones. Three years after the rating, {avg("post", "aplus_3y") * 100:.0f} in 100 A+ ratings were ahead in the later window against {avg("post", "all_3y") * 100:.0f} for any letter, and {avg("pre", "aplus_3y") * 100:.0f} against {avg("pre", "all_3y") * 100:.0f} in the earlier one.</p>', "The same test, kind by kind",
                       "Two stretches of the market, out of every 100 ratings, one year later.", "kinds")
     s_rule = K.section(

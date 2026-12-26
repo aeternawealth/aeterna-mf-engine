@@ -343,7 +343,7 @@ def together(t):
     i = t.find("<main")
     if i < 0:
         return t
-    bits = _TEXT.split(t[i:])      # text, tag, name of a skipped element, text, ...
+    bits = _TEXT.split(t[i:].replace(' <a class="kt-ref"', '<a class="kt-ref"'))      # text, tag, name of a skipped element, text, ...
     for k in range(0, len(bits), 3):
         if "₹" in bits[k] or " " in bits[k]:
             bits[k] = _DAY.sub("\\1\u00a0\\2", _AMOUNT.sub("\\1\u00a0\\2", bits[k]))

@@ -54,7 +54,7 @@
 .kt-p{display:grid;grid-template-columns:minmax(0,39rem) minmax(0,1fr);gap:0 44px}.kt-notes{height:0}
 .kt-text .kt-note{font-size:.92rem;line-height:1.46;color:var(--ink-2);margin:4px 0 14px}.kt-note b,.kt-mar b{color:var(--teal);font-weight:640}
 /* inline, so that the number never starts a line without its word */
-.kt-ref{margin:0 .12em 0 .2em;padding:.16em .46em;border-radius:3px;background:#D2E2D9;color:var(--teal);font:640 .7em/1.15 var(--sans);text-align:center;text-decoration:none;vertical-align:.32em;position:relative}.kt-ref::after{content:"";position:absolute;inset:-12px}
+.kt-ref{white-space:nowrap;margin:0 .12em 0 .26em;padding:.16em .46em;border-radius:3px;background:#D2E2D9;color:var(--teal);font:640 .7em/1.15 var(--sans);text-align:center;text-decoration:none;vertical-align:.32em;position:relative}.kt-ref::after{content:"";position:absolute;inset:-12px}
 .kt-ref[aria-expanded=true],.kt-note:target,.kt-mar li:target{background:var(--mark);color:var(--ink)}.kt-note:target,.kt-mar li:target{box-shadow:-8px 0 0 var(--mark),8px 0 0 var(--mark);background:var(--mark)}
 /* S4 */
 .kt-paper{display:grid;grid-template-columns:minmax(0,1fr);gap:0 48px}.kt-paper.has{grid-template-columns:minmax(0,8fr) minmax(0,3.6fr)}
@@ -182,6 +182,6 @@
  .kt-led.many,.kt-led.many :is(thead,tbody){display:block}.kt-led.many tr{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:0 14px;padding:9px 0;border-bottom:1px solid var(--rule)}.kt-led.many tr>*{border:0;padding:0}.kt-led.many tbody th{grid-column:1/-1;padding-bottom:2px}.kt-led.many thead td{display:none}.kt-led.many thead tr{border-color:var(--ink);align-items:end}.kt-led.many .less th{padding-left:0}.kt-led.four tr{grid-template-columns:minmax(0,1fr)}.kt-led.four thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.kt-led.four tbody{border-top:1px solid var(--ink)}.kt-led.four tbody th{font-weight:560}.kt-led.four td{display:flex;justify-content:space-between;gap:16px;padding:2px 0}.kt-led.four td::before{content:attr(data-h);font-weight:400;color:var(--ink-3)}.kt-led.many .sum{border-top:1px solid var(--ink)}.kt-led.many .total{border-top:1px solid var(--ink);border-bottom:3px double var(--ink)}
 }
 /* more room to tap, without moving a line: padding on a link that stays in its line */
-@media (pointer:coarse){.kt-act p>a,.kt-steps p>a,.kt-ab p>a,.kt-of dd a,.kt-tb td a:not(.kt-ref),.kt-sheet footer a,.kt-pair p>a{padding-block:12px}.kt-pts a,.fm-all a,.ov p a{padding-block:12px}.who p + p a{padding:12px 0}.who p + p{margin-top:0}}
+@media (pointer:coarse){.kt-act p>a,.kt-steps p>a,.kt-ab p>a,.kt-of dd a,.kt-tb td a:not(.kt-ref),.kt-sheet footer a,.kt-pair p>a{padding-block:12px}.kt-pts a,.fm-all a{padding-block:12px}:where(main p>a){padding-block:12px}.who p + p a{padding:12px 0}.who p + p{margin-top:0}}
 a[href^="tel:"]{white-space:nowrap}
 @media print{.kt-stick,.kt-go,.kt-ask{display:none!important}.kt-s{padding-top:28px}.kt-dark{background:none;color:#10221C;--ink:#10221C;--ink-2:#42544C}}

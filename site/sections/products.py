@@ -11,7 +11,7 @@ from sections import when as W
 
 B = None
 ROOT = Path(__file__).resolve().parents[2]
-READ = W.READ
+READ, NEW = W.READ, "read 26 December 2026"
 PMS_MC = ("SEBI, Master Circular for Portfolio Managers, 16 July 2025", "https://www.sebi.gov.in/legal/master-circulars/jul-2025/master-circular-for-portfolio-managers_95347.html")
 AIF_REG = ("SEBI, Alternative Investment Funds Regulations, amended to 15 October 2026", "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1792668513871.pdf")
 PMS_2027 = ("SEBI, Portfolio Managers Regulations, 2026, from 1 April 2027", "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1791802492923.pdf")
@@ -167,7 +167,7 @@ def hub(urls):
         + K.section(side, "The four we arrange", "Each has a page: when it suits, what can go wrong, and an example worked through.", "arrange")
         + K.statement(OWN_BANK)
         + K.aside("And if yours is something else?", "<p>A specialised investment fund. A loan against your funds. Investing overseas, or from overseas. Ask us. We will tell you plainly whether it is something we can help with.</p><p>If an insurance policy is part of what the family has, bring it along, so that the page is complete.</p>", id="else")
-        + K.sources([(*PMS_MC, "The ₹50 lakh minimum and the leaving charge, " + READ), (*AIF_REG, "The ₹1 crore minimum, " + READ), (*MF_MC, "Three working days, " + READ), (*RETAIL_DIRECT, "₹10,000 for government bonds, " + READ)])
+        + K.sources([(*PMS_MC, "The ₹50 lakh minimum and the leaving charge, " + READ), (*AIF_REG, "The ₹1 crore minimum, " + NEW), (*MF_MC, "Three working days, " + READ), (*RETAIL_DIRECT, "₹10,000 for government bonds, " + READ)])
         + K.nexts(("/calculators/goal/", "How much a month, for a date", "Put in the sum and the year, and see what it takes."), ("/how-we-are-paid/", "How we are paid", "Who pays us on each of these."), ("/start/", "When you message us", "What happens in the first days.")))
     put(urls, p, "Mutual funds, PMS, AIFs and bonds, by one team", "Which kind of investment suits which need, from ₹500 to ₹1 crore, when the money comes back, and how one team looks after all that a family holds.", body, "0.9")
 
@@ -209,7 +209,7 @@ def pms(urls):
         + K.section(check, "What we ask before we bring you a name", "An A rating is where we start. What the money is for decides the rest.", "check")
         + K.aside("Who pays us?", f"<p>The manager pays us, out of the fee it receives. Ask us before you invest what we earn. {nav.link('/how-we-are-paid/', 'How we are paid')}</p>" + W.tax_foot(), id="paid")
         + K.aside("What changes in April 2027?", "<p>SEBI’s new rules for portfolio managers begin on 1 April 2027. The ₹50 lakh minimum stays, except for an accredited investor.</p>", id="new-rules")
-        + K.sources([(*PMS_MC, "The minimum, fees, the share of profit and the leaving charge, " + READ), (*PMS_2027, "The ₹50 lakh minimum stays, " + READ), ACT("196 to 198"), ("Our ratings, from what managers report each month", "/pms/", f"data to {upto}")],
+        + K.sources([(*PMS_MC, "The minimum, fees, the share of profit and the leaving charge, " + READ), (*PMS_2027, "The ₹50 lakh minimum stays, " + NEW), ACT("196 to 198"), ("Our ratings, from what managers report each month", "/pms/", f"data to {upto}")],
                     method="We took each rated strategy’s own three-year return, after fees, worked out what ₹50 lakh became, and put the results in order. The strongest tenth begins, and the weakest tenth ends, at the figures shown.")
         + K.nexts(("/pms/", "All PMS ratings", "Type a strategy or a manager and see where it stands."), ("/learn/pms-vs-mutual-funds/", "A PMS, or more mutual funds?", "The same money both ways, with fees and tax."), ("/invest/aifs/", "AIFs", "For money that can be away for longer.")))
     put(urls, p, "PMS in India: how it works, fees, tax and choosing one", f"A portfolio manager runs shares in your own name from ₹50 lakh. What the choice of manager was worth over three years, the fees, the yearly tax and how to leave.", body)
@@ -257,7 +257,7 @@ def aifs(urls):
         + K.section(join, "Who can join", "", "join")
         + K.section(ask, "What we ask before we bring you one", "No one publishes results for each AIF, so we do not rate them. We ask, and we read the papers.", "check")
         + K.aside("Who pays us?", f"<p>The AIF’s manager pays us. The fund must tell you about it when you join. Ask us before you invest what we earn. {nav.link('/how-we-are-paid/', 'How we are paid')}</p>" + W.tax_foot(), id="paid")
-        + K.sources([(*AIF_REG, "Categories, minimum, time and the manager’s own money, " + READ), (*AIF_MC, "Missed payments, reports and distribution fees, " + READ), (*ACCRED, READ), ACT("224 and 393")],
+        + K.sources([(*AIF_REG, "Categories, minimum, time and the manager’s own money, " + NEW), (*AIF_MC, "Missed payments, reports and distribution fees, " + READ), (*ACCRED, READ), ACT("224 and 393")],
                     method=f"The yearly return on the ₹1 crore treats each payment as made once a year, on the same date. Minus 25, 30, 25 and 20, then plus 15, 35, 50 and 60, comes to {rate * 100:.1f}% a year.")
         + K.nexts(None, ("/learn/aif-explained/", "What happens to money in an AIF", "The same story, more slowly, with the words you will meet."), ("/invest/bonds/", "Bonds", "Where the part not yet asked for can wait.")))
     put(urls, p, "AIFs in India: how the money goes in, tax and who can join", "From ₹1 crore, asked for in parts and returned over years. How an AIF works, what each category does, tax before the money comes, and what we ask first.", body)
@@ -410,6 +410,6 @@ def deposits(urls):
         + K.consequence("Before you break one, count what it costs.", f"The scheme takes back all the interest if you close it in the first year, 1.5% of the deposit in the second, and 1% after that. In the first year of an extension it is 1% again.", early, "Sometimes a loan against a bank deposit for a few weeks costs less than breaking it. The bank will tell you both figures.", "early")
         + K.aside("Is a finance company’s deposit the same thing?", "<p>No. It is a loan to that company, and it is not insured. A finance company may take deposits only for one to five years, and only with a rating of BBB− or better.</p><p>We explain what to check: who the company is, what it is rated, and what its other loans are. Then the date goes on your page.</p>", id="company")
         + K.aside("What we do with these", "<p>The deposit stays with your bank. PPF and the savings schemes stay with your bank or post office. Your NPS stays with its own record keeper. We keep them on your page, with the dates, and explain the rules on taking money out.</p><p>When one is about to end, the question is simple: what is this money for now? Sometimes the answer is another deposit.</p>" + W.tax_foot(), id="we")
-        + K.sources([(*DICGC, READ), (*SCSS, READ), (*PPF, READ), (*FRSB, READ), (*FRSB_EARLY, READ), (*SGB, READ), (*NPS, READ), (*NBFC, READ), ACT("70(1)(x) and 393, and Schedule II")]))
+        + K.sources([(*DICGC, READ), (*SCSS, NEW), (*PPF, READ), (*FRSB, READ), (*FRSB_EARLY, NEW), (*SGB, NEW), (*NPS, READ), (*NBFC, READ), ACT("70(1)(x) and 393, and Schedule II")]))
     body += K.nexts(("/income-tax/calculator/", "Income tax calculator", "Add the year’s interest and see what it does."), ("/learn/debt-funds-or-fixed-deposits/", "Debt funds or fixed deposits?", "Where three-year money can sit."), ("/invest/portfolio-review/family-page/", "The family page", "Where all of it is written down."))
     put(urls, p, "FDs, PPF, SCSS, RBI bonds and NPS: safety, lock-in, tax", f"How much of {w(whole)} in one bank is insured, what each scheme locks and for how long, what is left after tax, and what breaking one early costs.", body)

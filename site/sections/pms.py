@@ -113,7 +113,7 @@ def growth(s):
     ser = [("This strategy", vals[0], "main")] + ([(yard(s)[1].capitalize(), vals[1], "quiet")] if len(vals) > 1 else [])
     say, short = lambda v: f"₹{round(v, 1):g} lakh", lambda m: f"{P.month(m)[:3]} ’{m[2:4]}"
     mid = [(i + 1, str(int(m[:4]) + 1)) for i, m in enumerate(ms) if m.endswith("-12") and .22 < (i + 1) / len(ms) < .8]
-    mid = mid if any(.36 < i / len(ms) < .62 for i, _ in mid) else []                     # a phone has room for one between the ends
+    mid = mid if any(.4 < i / len(ms) < .62 for i, _ in mid) else []                     # a phone has room for one between the ends
     x = [(0, short(ms[0])), *mid, (len(ms), short(ms[-1]))]
     draw = re.sub(r'viewBox="0 0 (\d+) (\d+)"', lambda v: f'viewBox="0 -18 {v[1]} {int(v[2]) + 18}"', K.lines(ser, x, say))      # room above for the name of a line that ends at the top
     whole = z == len(s["months"])

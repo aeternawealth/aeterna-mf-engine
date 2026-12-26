@@ -31,7 +31,6 @@ def score_group(g: pd.DataFrame, protocol: dict) -> pd.DataFrame:
         g[col] = _pct(pd.to_numeric(g[metric], errors="coerce"), hib)
         pillars.setdefault(pillar, []).append((col, wt))
 
-    total_w = sum(w for v in pillars.values() for _, w in v)
     num = pd.Series(0.0, index=g.index)
     den = pd.Series(0.0, index=g.index)
     for pillar, items in pillars.items():
@@ -97,40 +96,26 @@ def red_flags(g: pd.DataFrame) -> pd.Series:
     return flags
 
 
-def assign_tiers_v7(g: pd.DataFrame) -> pd.DataFrame:
-    """v7 equity tiers (audit/research_final2.py): by place in the peer group. A+ = top 10%, at least 3 places where
-    the group has 15 or more funds; A = up to the top 30%; C = the bottom 30%; B = the rest. The fund's 3-year
-    record against its index is shown on its page but no longer caps the rating (in the test the cap lowered
-    results in every category). Statistical red flags are shown as notes; a portfolio outside SEBI's limits in two
-    consecutive months still caps at B, and qualitative flags (manager exit, merger) still bring 'Watch'."""
+def assign_equity_tiers(g: pd.DataFrame) -> pd.DataFrame:
+    """v8 equity letters, by score, any number of funds: A+ at 75 or more, A at 65 or more, C = the bottom 30% of the group below
+    that, B = the rest. The fund's 3-year record against its index is shown on its page and does not cap the letter (in the test
+    the cap lowered results in every category). Statistical red flags are notes. Outside SEBI's limits two months running: one
+    letter lower, with the reason on the page. Manual flags (manager exit, merger) bring 'Watch' later, in rank_universe."""
     g = g.copy()
     s = g["score"]
     n = int(s.notna().sum())
     g["peer_rank"] = s.rank(ascending=False, method="min")
     g["peer_count"] = n
-    pos = s.rank(ascending=False, method="first")
-    k = max(int(np.ceil(.1 * n)), C.V7_MIN_APLUS if n >= 15 else 1)
-    k30 = max(k, int(np.ceil(.3 * n)))
-    bottom = n - int(np.floor(.3 * n))
     tier = pd.Series("B", index=g.index)
-    if C.EQUITY_MODEL == "v8":   # by score, any number of funds: A+ at 75 or more, A at 65 or more; C = the bottom 30% below that
-        tier[(pos > bottom) & (s < C.V8_A)] = "C"
-        tier[s >= C.V8_A] = "A"
-        tier[s >= C.V8_APLUS] = "A+"
-    else:
-        tier[pos <= k30] = "A"
-        tier[pos <= k] = "A+"
-        tier[(pos > bottom) & (pos > k30)] = "C"
+    tier[(s.rank(ascending=False, method="first") > n - int(np.floor(.3 * n))) & (s < C.V8_A)] = "C"
+    tier[s >= C.V8_A] = "A"
+    tier[s >= C.V8_APLUS] = "A+"
     g["flags"] = red_flags(g)
-    breach = g["flags"].map(lambda f: "mandate_breach" in f)
+    down = {"A+": "A", "A": "B", "B": "C"}
+    hit = g["flags"].map(lambda f: "mandate_breach" in f) & tier.isin(list(down))
     g["tier_before_cap"] = None
-    if C.EQUITY_MODEL == "v8":   # outside SEBI's limits two months running: one rating lower, with the reason on the page
-        down = {"A+": "A", "A": "B", "B": "C"}
-        hit = breach & tier.isin(list(down))
-        g.loc[hit, "tier_before_cap"] = tier[hit]
-        tier[hit] = tier[hit].map(down)
-    else:
-        tier[breach & tier.isin(["A+", "A"])] = "B"
+    g.loc[hit, "tier_before_cap"] = tier[hit]
+    tier[hit] = tier[hit].map(down)
     g["guard_capped"] = False
     g["behind_index_3y"] = (g["excess_cagr_3y"] < 0) if "excess_cagr_3y" in g.columns else False
     tier[s.isna()] = "Unrated"

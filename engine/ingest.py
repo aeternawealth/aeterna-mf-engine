@@ -335,7 +335,7 @@ def _tri_via_browser(log=print) -> dict:
       for (const g of groups) { const a = JSON.parse(await post('/BackPage/gethistoricaltypeindexdata', {cinfo:{indexgroup:'Historical Index Data', indextype:g}})); names.push(...a.map(x => [g, x.indextype])); }
       const out = {};
       for (const [g, n] of names) {
-        try { const ci = JSON.stringify({name:n, startDate:start, endDate:end, indexName:n}).replace(/"/g, "'");
+        for (let go = 0; go < 2 && !out[n]; go++) try { const ci = JSON.stringify({name:n, startDate:start, endDate:end, indexName:n}).replace(/"/g, "'");
               const d = JSON.parse(await post('/BackPage/getTotalReturnIndexString', {cinfo: ci}));
               if (d.length) out[n] = d.map(x => [x.Date, x.TotalReturnsIndex]); } catch (e) {}
       }
@@ -386,8 +386,21 @@ def _fetch_all_tri_http(log=print, workers=4) -> pd.DataFrame:
             if sr is not None and len(sr) > 50:
                 series[n] = sr
                 groups[n] = g
+    lost = []
+    for g, n in names:      # one quiet second try for each index that did not arrive; what is still missing is named
+        if n not in series:
+            try:
+                sr = fetch_tri(s, n)
+            except Exception:
+                sr = None
+            if sr is not None and len(sr) > 50:
+                series[n], groups[n] = sr, g
+            else:
+                lost.append(n)
     if len(series) < 20:
         raise RuntimeError("too few TRI series via HTTP")
+    if lost:
+        log(f"  TRI: {len(lost)} indices did not arrive or are under 50 days old: {', '.join(lost)}")
     tri = pd.DataFrame(series).sort_index()
     C.RAW.mkdir(parents=True, exist_ok=True)
     tri.to_csv(C.RAW / "tri.csv")

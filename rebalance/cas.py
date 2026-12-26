@@ -95,10 +95,10 @@ def cas_kind(d: dict) -> str:
 
 def _as_of(d: dict) -> date:
     end = (d.get("statement_period") or {}).get("to")
-    try:
-        return pd.to_datetime(end, dayfirst=True).date()
-    except Exception:
-        return date.today()
+    d1 = pd.to_datetime(end, dayfirst=True, errors="coerce")
+    if pd.isna(d1):     # tax and exit loads run from this date: never guess it
+        raise ValueError(f"This statement's end date could not be read ({end!r}), so holding periods cannot be worked out. " + SEND_INSTEAD)
+    return d1.date()
 
 
 def read_cas(path, password: str) -> Portfolio:

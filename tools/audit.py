@@ -110,6 +110,11 @@ def completeness_checks():
         return
     funds = json.loads(fp.read_text(encoding="utf-8"))
     sys.path.insert(0, str(ROOT))
+    # C0: site/build_series.py keeps the last good charts when it fails, so say when that has happened
+    charts = json.loads((ROOT / "site" / "data" / "series" / "last.json").read_text())["as_of"]
+    prices = max(str(f["nav_date"])[:10] for f in funds if f.get("nav_date"))
+    if charts != prices:
+        say("CHECK", "C0", f"charts stop at {charts} but prices are of {prices}: site/build_series.py failed")
     # C1
     try:
         from engine import ingest
@@ -256,7 +261,7 @@ def page_checks():
     try:
         from playwright.sync_api import sync_playwright
     except Exception:
-        say("INFO", "P0", "Playwright not installed: page checks skipped")
+        say("CHECK", "P0", "no browser here: the pages were NOT looked at")
         return
     with socket.socket() as so:   # a free port each time: two audits at once must not read, or stop, each other's site
         so.bind(("127.0.0.1", 0))

@@ -48,7 +48,7 @@ def _equity(f, rated, cat):
     if cat in C.V8_ENSEMBLE:
         s = place(s, score_group(rated, p)["score"], True)
     if rated["market_mode"].eq("after a fall").any():
-        rb = C.v7_rebound(cat)
+        rb = C.rebound(cat)
         kk = _has(f, rated, rb)
         if sum(rb[k][1] for k in kk) >= .5 * sum(v[1] for v in rb.values()):
             s = (s + _blend(f, rated, rb, kk)) / 2
@@ -64,7 +64,7 @@ def add(out: pd.DataFrame) -> pd.DataFrame:
         rated = g[g["gate"].eq("ok") & g["score"].notna()]
         # a liquid, overnight or money market fund passes the gate at one year, but its score needs nearly three
         young = g[g["gate"].isin(["track record too short", "ok"]) & g["score"].isna() & g["age_years"].between(FROM_YEARS, C.MIN_HISTORY_YEARS_ACTIVE)]
-        equity = cat in C.V7_CATEGORIES
+        equity = cat in C.EQUITY_CATEGORIES
         if cat == "Index Fund" or cat in C.HYBRID_COMPOSITE or len(rated) < MIN_PEERS or not len(young):
             continue
         ref = rated["score"] if equity else pd.concat([_pct(rated[k], True) for k in LEADS], axis=1).mean(axis=1)

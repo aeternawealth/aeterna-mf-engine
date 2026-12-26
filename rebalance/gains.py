@@ -35,7 +35,6 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from dateutil.relativedelta import relativedelta
 
-from . import config as C
 from . import data as D
 from .plan import inr
 
@@ -339,7 +338,7 @@ def from_casparser(data, fy: str) -> Statement:
         if g.sale_date < CUTOFF and cls != "equity":
             try:
                 idx = float(g.coa)
-            except Exception:
+            except (TypeError, ValueError):
                 idx = None
         r = Realised(scheme=g.fund.scheme, folio=g.fund.folio, isin=g.fund.isin or "", tax_class=cls,
                      purchase_date=g.purchase_date, sale_date=g.sale_date, units=float(g.units),

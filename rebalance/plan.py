@@ -131,10 +131,6 @@ def _kept(client: Client, h: Holding) -> bool:
     return False
 
 
-def _fund_str(f) -> str:
-    return f"{f['name']} ({f['plan_type']})"
-
-
 def _tier(f) -> str:
     return "" if f is None else str(f.get("tier") or "")
 
@@ -164,7 +160,6 @@ def judge(port: Portfolio, client: Client) -> list:
     total = port.value
     # ------------------------------------------------------------ verdict on each holding
     verdicts = []
-    held_eq = [h for h in port.holdings if h.bucket in C.EQUITY_BUCKETS + ["thematic"]]
     for h in port.holdings:
         f, t = h.fund, _tier(h.fund)
         v = Verdict(h, "hold")

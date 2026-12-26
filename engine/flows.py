@@ -39,6 +39,9 @@ def fetch_latest(log=print, quarters=6):
                         break
                 except Exception:
                     d = []
+            else:
+                log(f"  flows: {p['period']} did not arrive in full; asked again next run")
+                continue
             rows = [(s.get("AMFI_Code"), sum(x for x in (s.get("AverageAumForTheMonth") or {}).values() if isinstance(x, (int, float))))
                     for c in d for s in c.get("schemes", [])]
             if rows:

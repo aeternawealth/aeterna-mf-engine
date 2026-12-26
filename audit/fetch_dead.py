@@ -1,5 +1,5 @@
 import sys; sys.path.insert(0,'.')
-import pandas as pd, requests, json
+import pandas as pd, requests
 from concurrent.futures import ThreadPoolExecutor
 from engine.ingest import normalise_category
 c=pd.read_csv('audit/dead_candidates.csv')

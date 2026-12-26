@@ -163,7 +163,8 @@ def _members(blob: bytes, prefix: str):
             elif n.lower().endswith(SHEET_EXT):
                 try:
                     wb = _open(z.read(n))
-                except Exception:
+                except Exception as e:
+                    print(f"  unreadable sheet inside the zip: {prefix}{n} ({type(e).__name__})")
                     continue
                 yield prefix + n, wb
 

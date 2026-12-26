@@ -61,13 +61,6 @@ def match(name: str, plan: str | None = None, code=None, isin: str | None = None
     return pool[pool._n == hit[0]].iloc[0] if hit else None
 
 
-def other_plan(row):
-    """the same scheme's other plan (Direct <-> Regular)"""
-    f = funds()
-    o = f[(f.pair_key == row["pair_key"]) & (f.plan_type != row["plan_type"])]
-    return o.iloc[0] if len(o) else None
-
-
 # ------------------------------------------------------------------ portfolios
 def _latest_month() -> str | None:
     ms = sorted(p.name for p in (ROOT / "data" / "holdings").glob("20??-??") if (p / "_weights.csv").exists())
@@ -101,17 +94,6 @@ def overlap(pk_a: str, pk_b: str) -> float | None:
         return None
     j = pd.concat([w[pk_a], w[pk_b]], axis=1).fillna(0)
     return float(j.min(axis=1).sum())
-
-
-def mcap_mix(pk: str) -> dict | None:
-    pm = port_metrics()
-    if pk not in pm.index:
-        return None
-    r = pm.loc[pk]
-    if isinstance(r, pd.DataFrame):
-        r = r.iloc[0]
-    return {k: float(r[k + "_pct"]) / 100 for k in ("large", "mid", "small") if pd.notna(r.get(k + "_pct"))} | {
-        "other": max(0.0, 1 - sum(float(r[k + "_pct"]) / 100 for k in ("large", "mid", "small") if pd.notna(r.get(k + "_pct"))))}
 
 
 # ------------------------------------------------------------------ NAVs

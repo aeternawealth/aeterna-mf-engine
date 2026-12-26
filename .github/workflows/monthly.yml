@@ -17,8 +17,6 @@ on:
 permissions:
   contents: write
 concurrency: { group: monthly-ratings, cancel-in-progress: false }
-env:
-  AETERNA_EQUITY_MODEL: v8   # tested on the live engine (audit/validate_live.py); set v3 here to return to the old ratings
 jobs:
   gate:
     runs-on: ubuntu-latest

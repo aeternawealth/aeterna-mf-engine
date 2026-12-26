@@ -1,5 +1,4 @@
 """No word in a drawing may sit on a line, on another word, or outside the drawing."""
-import json
 import re
 import random
 import sys

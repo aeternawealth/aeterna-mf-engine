@@ -10,7 +10,7 @@ import pandas as pd
 from . import config as C
 from . import early
 from .metrics import arbitrage_metrics, debt_clean, debt_metrics, lean_metrics, median_series, fund_metrics, horizon_metrics, index_metrics
-from .protocols import _pct, assign_tiers, assign_tiers_v7, score_group
+from .protocols import _pct, assign_equity_tiers, assign_tiers, score_group
 
 
 def _key(s: str) -> str:
@@ -266,25 +266,24 @@ def rank_universe(u, navs, tri, as_of=None, ter=None, aum=None, flags=None, hold
         rest = g[g.gate != "ok"].copy()
         cat = g.category.iloc[0]
         proto_name, proto = C.protocol_for(cat)
-        v7 = C.EQUITY_MODEL in ("v7", "v8") and cat in C.V7_CATEGORIES
-        if len(ok) and v7:
+        if len(ok) and cat in C.EQUITY_CATEGORIES:
             # market mode: when the category's own index is below its 200-day average on the rating date, the score
             # is half the category model and half the after-a-fall (rebound) criteria
             b = ok["benchmark"].mode()
             bs = tri[b.iloc[0]][:as_of].dropna() if len(b) and b.iloc[0] in tri else pd.Series(dtype=float)
-            fall = len(bs) > C.V7_MARKET_DAYS and bs.iloc[-1] < bs.iloc[-C.V7_MARKET_DAYS:].mean()
+            fall = len(bs) > C.MARKET_DAYS and bs.iloc[-1] < bs.iloc[-C.MARKET_DAYS:].mean()
             s1 = score_group(ok, proto)
-            if C.EQUITY_MODEL == "v8" and cat in C.V8_ENSEMBLE:   # each view's score as a place in the group, averaged
+            if cat in C.V8_ENSEMBLE:   # each view's score as a place in the group, averaged
                 parts = [_pct(score_group(ok, p)["score"], True) for p in C.V8_ENSEMBLE[cat]]
                 s1["score"] = (sum(x.fillna(50) for x in parts) / len(parts)).where(s1["score"].notna()).round(1)
             if fall:
-                s2 = score_group(ok, C.v7_rebound(cat))
+                s2 = score_group(ok, C.rebound(cat))
                 s1["score"] = ((s1["score"] + s2["score"].fillna(s1["score"])) / 2).round(1)
                 for c in s2.columns:
                     if c.startswith("p_") and c not in s1.columns:
                         s1[c] = s2[c]
             s1["market_mode"] = "after a fall" if fall else "normal"
-            ok = assign_tiers_v7(s1)
+            ok = assign_equity_tiers(s1)
         elif len(ok):
             ok = assign_tiers(score_group(ok, proto))
         rest["tier"] = "Unrated"
@@ -348,7 +347,7 @@ def data_meta(holdings_month=None, tri_date=None):
     return {"nav_source": "AMFI daily NAV (via mfapi.in)", "tri_date": str(tri_date)[:10] if tri_date is not None else None,
             "holdings_month": holdings_month, "aum_period": rd("aum.period.txt"), "mcap_period": rd("amfi_mcap.period.txt"),
             "ter_source": "AMFI TER disclosure (latest revision per scheme)",
-            "equity_model": C.EQUITY_MODEL, "equity_models": C.EQUITY_MODEL_NAMES}
+            "equity_model": C.EQUITY_MODEL}
 
 
 def write_outputs(out: pd.DataFrame, folder, holdings_top=None, meta=None):

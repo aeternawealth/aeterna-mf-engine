@@ -183,7 +183,7 @@ def median_series(navs: list) -> pd.Series | None:
     return (1 + med).cumprod()
 
 
-# the same style indices as the research panel (audit/research_panel.py), so live inputs match what was tested
+# the style indices the equity rules were tested on
 STYLE_INDEX = {"small": "NIFTY SMALLCAP 250", "mid": "NIFTY MIDCAP 150", "mom": "NIFTY200 MOMENTUM 30", "val": "NIFTY200 VALUE 30",
                "lowvol": "NIFTY100 LOW VOLATILITY 30", "qual": "NIFTY100 QUALITY 30", "n50": "NIFTY 50"}
 
@@ -195,10 +195,10 @@ def _ret_months(s: pd.Series, t, months: int):
 
 
 def lean_metrics(nav: pd.Series, bench: pd.Series, tri, as_of: pd.Timestamp) -> dict:
-    """Inputs of the v4 equity score (audit/research_monthly.py, Nov 2026): momentum over 1, 3, 6 and 12 months (fund
+    """Inputs of the equity score: momentum over 1, 3, 6 and 12 months (fund
     return minus benchmark TRI return), and the fund's tilt towards small and mid caps: the slope of its weekly return
     over the benchmark on each size index's weekly return over the benchmark, over 3 years. Same formulas as the
-    research panel (audit/research_panel.py), so live ratings match what was tested."""
+    rules' test (audit/validate_live.py), so live ratings match what was tested."""
     m = {}
     for mo in (1, 3, 6, 12):
         m[f"mom_{mo}m"] = _ret_months(nav, as_of, mo) - _ret_months(bench, as_of, mo)
@@ -324,7 +324,6 @@ def horizon_metrics(nav: pd.Series, bench: pd.Series, as_of: pd.Timestamp) -> di
         j = j[j.index >= base.max()]
         if len(j) < max(15, min(60, int(yrs * 150))):      # ~20 trading days in 1M, 60 in 3M+
             continue
-        span = (j.index[-1] - j.index[0]).days / 365.25
         # one return definition everywhere: last NAV on/before (end - period) to last NAV, CAGR over the nominal years
         nb, bb = nav[nav.index <= start], bench[bench.index <= start]
         fr, br = nav.iloc[-1] / nb.iloc[-1], bench.iloc[-1] / bb.iloc[-1]

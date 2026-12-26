@@ -146,7 +146,7 @@ def falls(nav, eq, m):
 
 # ---------------------------------------------------------------- one sum, or parts
 def parts(m, liquid):
-    T, out = m.loc["2007-12":].index, {}
+    T = m.loc["2007-12":].index
     cur = {}
     for k in (6, 12):
         rows = []

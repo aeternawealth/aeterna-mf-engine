@@ -106,7 +106,6 @@ def reading(parts, contents=True, title="", id=""):
     n, out = 0, ""
 
     def para(m):
-        nonlocal n
         notes = []
 
         def one(x):
@@ -290,11 +289,6 @@ def on_path(path, event, step, label=None):
     """a link out of an event page to a guide or calculator; that page then says "Part of: <event>, step 2" at its top.
     event: "/when/property-sold/"."""
     return nav.link(f"{path}?path={event.strip('/').split('/')[-1]}.{step}", label if label is not None else nav.name(path))
-
-
-def part_of(event, step):
-    """the same line written in for good, on a page that has one usual home. Goes in opening(meta=...)."""
-    return f"Part of: {nav.link(f'{event}#step-{step}', nav.name(event))}, step {step}"
 
 
 # ================================================================ drawings. Each is drawn three times (wide, middle, phone) and the right one shows.

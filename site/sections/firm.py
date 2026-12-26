@@ -288,7 +288,6 @@ def visits(cfg):
 
 def policies(B, urls):
     R, L, P = reach(B), nav.link, lambda *t: "".join(x if x.startswith("<") else f"<p>{x}</p>" for x in t)
-    ul = lambda *t: "<ul>" + "".join(f"<li>{x}</li>" for x in t) + "</ul>"
     gr_mail, gr_tel = OF.GRIEVANCE_EMAIL or R["mail"], OF.GRIEVANCE_PHONE or R["call"]
     if OF.GRIEVANCE_EMAIL:
         gr_mail = f'<a href="mailto:{gr_mail}">{gr_mail}</a>'

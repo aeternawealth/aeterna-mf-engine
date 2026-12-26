@@ -11,11 +11,6 @@ import pandas as pd
 from . import config as C
 
 
-def _fy(d: date) -> str:
-    y = d.year if d.month >= 4 else d.year - 1
-    return f"{y}-{y + 1}"
-
-
 def _nm(s: str) -> str:
     s = re.sub(r"(?i)\b(direct|regular)\s*(plan)?\b|\bgrowth( option| plan)?\b", "", str(s))
     return re.sub(r"[^a-z0-9&]+", "", s.lower())
@@ -79,16 +74,18 @@ def fetch_aum_qavg(universe: pd.DataFrame, log=print, navall: pd.DataFrame | Non
     rows, label = [], ""
     for fy in (1, 2):
         meta = httpx.get(url, params={"strType": "Categorywise", "fyId": fy}, headers=h, timeout=120).json()
-        fy_label = meta["data"].get("financial_year", "")
         for p in sorted(meta["data"]["periods"], key=lambda p: p["id"]):
             for attempt in range(3):
                 try:
                     r = httpx.get(url, params={"strType": "Categorywise", "fyId": fy, "periodId": p["id"], "MF_ID": "0" if attempt % 2 == 0 else ""},
                                   headers=h, timeout=180)
-                    data = r.json().get("data") if r.status_code == 200 else None
+                    r.raise_for_status()
+                    data = r.json().get("data")
                     break
-                except Exception:
-                    data = None
+                except Exception as e:
+                    data, why = None, f"{type(e).__name__}: {str(e)[:100]}"
+            else:
+                log(f"  Quarterly AUM: {p['period']} did not arrive ({why})")
             for cat in data or []:
                 for sch in cat.get("schemes", []):
                     v = sch.get("AverageAumForTheMonth") or {}
@@ -141,7 +138,7 @@ def fetch_aum_monthend(universe: pd.DataFrame, log=print, today: date | None = N
     h = {**C.HTTP_HEADERS, "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", "Referer": "https://www.amfiindia.com/otherdata/fund-performance"}
     d = pd.Timestamp(today or date.today()).replace(day=1) - pd.Timedelta(days=1)   # last day of the previous month
     for _ in range(6):   # walk back over a month-end weekend / holiday
-        rows = []
+        rows, lost = [], []
         for cat, subs in _FP_SUBS:
             for sc in subs:
                 body = {"maturityType": 1, "category": cat, "subCategory": sc, "mfid": 0, "reportDate": d.strftime("%d-%b-%Y")}
@@ -151,11 +148,15 @@ def fetch_aum_monthend(universe: pd.DataFrame, log=print, today: date | None = N
                         break
                     except Exception:
                         data = []
+                else:
+                    lost.append(sc)
                 rows += data
         rows = [x for x in rows if x.get("navDate") == d.strftime("%d-%b-%Y")]
         if len(rows) > 500:
             from .fund_facts import save_performance   # riskometer, benchmark and returns arrive in the same answer
             save_performance(rows)
+            if lost:
+                log(f"  Month-end AUM and fund facts: AMFI did not answer for {len(lost)} of its sub-categories ({lost}); their size is AMFI's quarterly average until the next run")
             break
         d -= pd.Timedelta(days=1)
     else:

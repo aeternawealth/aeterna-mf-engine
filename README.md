@@ -1,9 +1,11 @@
 # Aeterna MF Engine
 
-Rates every Indian equity and index mutual fund on its track record, and powers the public site at aeternawealth.com.
+Rates Indian mutual funds and PMS strategies on their track record, and builds aeternawealth.com.
 
-- `engine/`: data ingestion, metrics, category protocols, holdings analysis, AMC downloaders.
-- `run_monthly.py`: full monthly run (`--daily` for the weekday-morning NAV refresh).
-- `site/`: the public website; `build_data.py` (data) then `build_site.py` (pages) produce `site/dist/`.
-- `.github/workflows/`: daily (08:45 IST, Tue–Sat) and monthly (16th) automation.
-- `AGENTS.md`: methodology. `audit/`: Nov-2026 audit and backtest scripts.
+- `AGENTS.md`: the rules, the rating method and how everything runs. Read it first.
+- `engine/`: prices, portfolios, sums and letters. `run_monthly.py` is the monthly run (`--daily`: new prices only).
+- `site/`: the website. `build_data.py`, `build_series.py`, then `build_site.py` make `site/dist/`.
+- `rebalance/` and `family/`: the client review and the family page. `tools/`: checks and schedules.
+- `.github/workflows/`: daily prices, portfolios from the 11th, ratings on the 20th, PMS, tests, publishing.
+- `audit/`: the evidence behind today's rules. `docs/`: theses; `docs/history/`: what is no longer in use.
+- `DEPLOY.md`: how the site is published. `PC_SETUP.md`: when a fund house refuses our servers.

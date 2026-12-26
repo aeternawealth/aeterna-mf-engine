@@ -59,6 +59,5 @@ HEDGED = ("Arbitrage", "Equity Savings", "Balanced Advantage")
 
 # Claims after a death. Read at the source on 25 December 2026: RBI's 2025 directions on deceased customers' claims
 # (rbi.org.in, notification 12901) and SEBI's circular of 23 July 2026.
-CLAIM_CHECKED = "25 December 2026"
 BANK_SIMPLE, COOP_SIMPLE, FUND_SIMPLE = 1_500_000, 500_000, 1_000_000
 BANK_DAYS, FUND_DAYS = 15, 21

@@ -1,6 +1,6 @@
 """Builds the public website's data files from the engine's latest outputs.
 site/data/funds.json (one record per plan), holdings.json (top holdings per scheme), meta.json."""
-import json, math, sys
+import json, math
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 src = json.loads((ROOT / "outputs" / "latest" / "rankings.json").read_text())

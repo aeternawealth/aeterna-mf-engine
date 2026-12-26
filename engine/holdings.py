@@ -50,7 +50,7 @@ def _clean_title(t: str) -> str:
     if m:
         t = m.group(2)
     t = re.sub(r"(?i)^(scheme name|name of the scheme)\s*[:\-]\s*", "", t)
-    t = re.split(r"(?i)\s*[\(\-–]\s*(an open|open[- ]ended|formerly|erstwhile)", t)[0]
+    t = re.split(r"(?i)\s*[\(\-–]\s*(an open|open[- ]ended|formerly|erstwhile|the scheme has|scheme has)", t)[0]
     return t.strip(" -:")
 
 
@@ -91,7 +91,7 @@ def _cat_words(s: str) -> set:
     schemes, however similar the rest (Nov 2026: 'Motilal Oswal Midcap Fund' scored 0.87 against 'Motilal Oswal
     Flexi Cap Fund'; 'HSBC Small Cap Fund' 0.84 against 'HSBC Multi Cap Fund')."""
     t = " " + re.sub(r"[^a-z0-9&]+", " ", (s or "").lower()) + " "
-    for a_, b_ in (("midcap", "mid cap"), ("smallcap", "small cap"), ("largecap", "large cap"), ("flexicap", "flexi cap"),
+    for a_, b_ in (("midcap", "mid cap"), ("smallcap", "small cap"), ("largecap", "large cap"), ("largemid", "large mid"), ("flexicap", "flexi cap"),
                    ("multicap", "multi cap"), ("tax saver", "elss"), ("taxsaver", "elss")):
         t = t.replace(a_, b_)
     out = set()
@@ -147,7 +147,7 @@ def map_to_schemes(parsed, universe: pd.DataFrame, cutoff=0.80) -> pd.DataFrame:
         ok = best[0] >= cutoff
         if ok:   # reject hybrid/arbitrage/ETF etc. sheets matched to a similarly named equity fund
             # a former name in brackets does not count: 'Sundaram Focused Fund (Formerly Known as Principal Focused Multicap Fund)'
-            tl, nm = (re.sub(r"\((formerly|erstwhile|earlier|ex)\b.*", " ", x.lower())
+            tl, nm = (re.sub(r"\((formerly|erstwhile|earlier|ex)\b.*", " ", " ".join(x.lower().split()))
                       for x in (best[2] or "", base.loc[base.pair_key == best[1], "name"].iloc[0]))
             ok = not any(w in tl and w not in nm for w in _GUARD)
             ct, cn = _cat_words(tl), _cat_words(nm)

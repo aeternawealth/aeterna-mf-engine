@@ -9,7 +9,8 @@ from ..base import Disclosure, parse_period
 AMC = "Carnelian Mutual Fund"
 SLUG = "carnelian"
 INDEX = "https://carnelianmf.com/statutory-disclosures"
-ITEM = re.compile(r'\\"url\\":\\"([^"\\]*Monthly[^"\\]*)\\".{0,300}?\\"name\\":\\"([^"\\]*)\\"', re.S)
+# Ours: every file is read by the name its page gives it. The address says "monthly", "MP" or nothing, as the uploader chose.
+ITEM = re.compile(r'\\"url\\":\\"([^"\\]*)\\"(?:(?!\\"url\\").){0,300}?\\"name\\":\\"([^"\\]*)\\"', re.S)
 
 
 def list_disclosures(session):

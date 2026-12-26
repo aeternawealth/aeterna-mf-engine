@@ -53,6 +53,7 @@ SOURCES = ["site", "office", "published"]     # first choice first
 RATED = ["A+", "A", "B", "C", "Watch"]
 BAND = (98, 102)            # a fund's holdings add to its net assets
 BAND_HEDGED = (90, 125)     # hybrids and arbitrage: futures and hedges are printed on both sides
+NOTHING = "our reader found nothing for the month on its site"     # never "it has not published": we only know what we read
 LATE_DAY = 12               # fund houses publish by the 10th: from this day the summary asks for the office command
 HOLD_DIR = C.DATA / "holdings"
 INBOX = C.DATA / "holdings_inbox"
@@ -111,7 +112,7 @@ def fetch_site(slug: str, month: str, known: dict) -> tuple[list[dict], list[str
     except Exception as e:
         return [], [f"site did not answer: {type(e).__name__}: {str(e)[:140]}"]
     if not files:
-        return [], ["nothing for the month on its site yet"]
+        return [], [NOTHING]
     s = session(getattr(mod, "IMPERSONATE", None))
     for d in files:
         path = folder / d.filename
@@ -249,6 +250,25 @@ def in_month(as_on: str, month: str) -> bool:
     return (d.to_period("M") == p and d.day >= 20) or (d.to_period("M") == p + 1 and d.day == 1)
 
 
+def whole(g: pd.DataFrame) -> float:
+    """What a sheet's lines add up to. Sheets print some things twice or badly, so when the plain sum is off we leave out, one after
+    the other: a line printed twice and a subtotal of the lines above it; futures, whose cash cover is already in the assets; and the
+    net receivables line (Unifi, Nov 2026: a slipped decimal). A sheet with holdings missing still falls short after all of that."""
+    g = g[g["w"].notna()]
+    label, w = (g["section"] + " " + g["name"]).str.lower(), g["w"].tolist()
+    same = g[["name", "isin", "quantity", "w"]]
+    again = (same == same.shift()).all(axis=1).tolist()
+    for i in range(len(w)):
+        again[i] = again[i] or (abs(w[i]) > 0.5 and not g["isin"].iloc[i].strip() and any(abs(sum(w[i - k:i]) - w[i]) < 0.015 for k in range(2, min(i, 6) + 1)))
+    keep = pd.Series(True, index=g.index)
+    for drop in (None, pd.Series(again, index=g.index), label.str.contains(r"\bfutures?\b|\boptions?\b|derivative"),
+                 g["name"].str.contains(r"receivable|payable|net current asset", case=False)):
+        keep = keep if drop is None else keep & ~drop
+        if BAND[0] <= g["w"][keep].sum() <= BAND[1]:
+            return g["w"][keep].sum()
+    return g["w"].sum()
+
+
 def split_portfolios(rows: pd.DataFrame, month: str, amc: str, source: str) -> tuple[list[tuple], list[str]]:
     """Rows of one fund house -> [(titles, holdings, file, fund house)] for holdings.map_to_schemes, and what was dropped.
     The holdings carry their date, their total weight (every line, cash and hedges included) and their source in .attrs."""
@@ -264,9 +284,7 @@ def split_portfolios(rows: pd.DataFrame, month: str, amc: str, source: str) -> t
                            "industry": g["industry_rating"].str.strip(), "weight": g["w"]})
         df = df[df["isin"].str.match(r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$", na=False)].dropna(subset=["weight"]).reset_index(drop=True)
         df["is_equity"] = df["isin"].map(_is_equity_isin)
-        total, deriv = g["w"].sum(), (g["section"] + " " + g["name"]).str.contains(r"\bfutures?\b|\boptions?\b|derivative", case=False)
-        if not BAND[0] <= total <= BAND[1] and BAND[0] <= g["w"][~deriv].sum() <= BAND[1]:
-            total = g["w"][~deriv].sum()     # futures listed on top of the assets, whose cash cover is already in them
+        total = whole(g)
         df.attrs.update(as_on=as_on, total=round(float(total), 2), source=source)
         if _key(scheme) not in best or len(df) > len(best[_key(scheme)][1]):     # one scheme in two files: the fuller one
             best[_key(scheme)] = ([_clean_title(scheme)], df, f"{file}#{sheet}", amc)
@@ -343,6 +361,23 @@ def expected(u: pd.DataFrame) -> pd.DataFrame:
     return r.drop_duplicates("pair_key")[["pair_key", "name", "amc", "category", "asset_class"]]
 
 
+KINDS = ["Active equity", "Hybrid", "Index", "Debt"]
+
+
+def every_scheme(portfolios: list[tuple], u: pd.DataFrame, month: str, refused: dict | None = None) -> pd.DataFrame:
+    """Every scheme on AMFI's list that was open at the month's end, rated or not, and whether its portfolio is here. Closed schemes
+    stay on AMFI's list with an old price, so a price within ten days of the month's end (or later) is what "open" means."""
+    from .holdings import map_to_schemes
+    end, s = pd.Timestamp(month_end(month)), u.drop_duplicates("pair_key").copy()
+    if "nav_date" in s:
+        seen = pd.to_datetime(s["nav_date"])
+        s = s[(seen >= end - pd.Timedelta(days=10)) & (seen - pd.to_timedelta(s["age_years"].fillna(99) * 365.25, unit="D") <= end)].copy()
+    s["kind"] = ["Index" if c == "Index Fund" else a if a in KINDS else "Active equity" for a, c in zip(s["asset_class"], s["category"])]
+    got = set(map_to_schemes(portfolios, u)["pair_key"].dropna()) if portfolios else set()
+    s["why"] = ["" if k in got and k not in (refused or {}) else (refused or {}).get(k, "not received") for k in s["pair_key"]]
+    return s[["pair_key", "name", "amc", "kind", "why"]]
+
+
 def check(month: str, portfolios: list[tuple], u: pd.DataFrame, notes: dict | None = None, today: datetime.date | None = None) -> dict:
     """Received against expected, fund by fund. A fund house is in only when every rated fund is."""
     want, notes = expected(u), notes or {}
@@ -358,20 +393,29 @@ def check(month: str, portfolios: list[tuple], u: pd.DataFrame, notes: dict | No
                        "source": " + ".join(f"{s} {n[s]}" if len(n) > 1 else s for s in SOURCES if n[s]) or "none",
                        "missing": missing, "notes": notes.get(slug, [])})
     eq, have = want["asset_class"].ne("Hybrid"), want["pair_key"].isin(src.index)
+    every = every_scheme(portfolios, u, month, refused)
+    in_ = every["why"].eq("")
     late = (today or datetime.date.today()) >= datetime.date.fromisoformat(f"{pd.Period(month) + 1}-{LATE_DAY}")
-    return {"month": month, "complete": bool(houses) and all(h["in"] for h in houses),
+    return {"month": month, "late": late, "complete": bool(houses) and all(h["in"] for h in houses),
             "houses_expected": len(houses), "houses_in": sum(h["in"] for h in houses),
             "equity_expected": int(eq.sum()), "equity_received": int((eq & have).sum()),
             "hybrid_expected": int((~eq).sum()), "hybrid_received": int((~eq & have).sum()),
+            "schemes_expected": len(every), "schemes_received": int(in_.sum()),
+            "schemes": {amc: {k: [int(g[in_[g.index]]["kind"].eq(k).sum()), int(g["kind"].eq(k).sum())] for k in KINDS} for amc, g in every.groupby("amc")},
+            "schemes_missing": [f"{n} ({w})" for n, w in every.loc[~in_, ["name", "why"]].values],
+            "nothing": [m.AMC for m in registry().values() if not count[m.AMC]],
+            "look": [m.AMC for m in registry().values() if not count[m.AMC]] if late else [],
             "others": [{"amc": m.AMC, "portfolios": count[m.AMC], "notes": notes.get(s, [])} for s, m in registry().items() if m.AMC not in set(want["amc"])],
-            "refused": [f"{n} ({refused[k]})" for k, n in u.drop_duplicates("pair_key")[["pair_key", "name"]].values if k in refused and k not in set(want["pair_key"])],
             "office": [h["slug"] for h in houses if not h["in"]] if late else [], "houses": houses}
 
 
 def to_markdown(c: dict) -> str:
     L = [f"# Fund portfolios for {c['month']}", "",
          f"{'Complete' if c['complete'] else 'NOT complete'}: {c['houses_in']} of {c['houses_expected']} fund houses, "
-         f"{c['equity_received']} of {c['equity_expected']} rated equity funds, {c['hybrid_received']} of {c['hybrid_expected']} rated hybrid funds.", ""]
+         f"{c['equity_received']} of {c['equity_expected']} rated equity funds, {c['hybrid_received']} of {c['hybrid_expected']} rated hybrid funds. "
+         f"Every scheme, rated or not: {c['schemes_received']} of {c['schemes_expected']}.", ""]
+    if c.get("look"):
+        L += [f"**Past the {LATE_DAY}th with nothing at all: open the fund house's own page and look.** {', '.join(c['look'])}.", ""]
     if c["office"]:
         L += [f"**Past the {LATE_DAY}th and still short.** On the office computer run "
               f"`python tools/pc_download.py --month {c['month']} --only {','.join(c['office'])}` (PC_SETUP.md).", ""]
@@ -381,11 +425,12 @@ def to_markdown(c: dict) -> str:
     why = lambda h: "" if h["in"] and h["source"] == "site" else "; ".join(re.sub(r"\s+", " ", x).replace("|", "/")[:160] for x in h["notes"][:2])
     houses = sorted(c["houses"], key=lambda h: (h["in"], h["amc"].lower()))
     L += [f"| {h['amc']} | {c['month']} | {h['expected']} | {h['received']} | {h['source']} | {'; '.join(h['missing'])} | {why(h)} |" for h in houses]
-    if c.get("others"):
-        L += ["", "Fund houses without a rated equity or hybrid fund (not waited for), and the portfolios that arrived:", ""]
-        L += [f"- {o['amc']}: {o['portfolios'] or 'none'}" + (f" ({'; '.join(o['notes'][:2])[:200]})" if o["notes"] and not o["portfolios"] else "") for o in c["others"]]
-    if c.get("refused"):
-        L += ["", "Funds we do not rate whose portfolio was refused:", ""] + [f"- {x}" for x in c["refused"]]
+    L += ["", "## Every scheme of every fund house: received of open", "", f"| Fund house | {' | '.join(KINDS)} | Nothing came, and why |", "|---|" + "---|" * (len(KINDS) + 1)]
+    note = {o["amc"]: "; ".join(o["notes"][:2])[:200].replace("|", "/") for o in c["others"] if not o["portfolios"]}
+    L += [f"| {amc} | " + " | ".join(f"{g} of {n}" if n else "" for g, n in (k[x] for x in KINDS)) + f" | {note.get(amc, '')} |"
+          for amc, k in sorted(c["schemes"].items(), key=lambda x: x[0].lower())]
+    if c["schemes_missing"]:
+        L += ["", "Missing:", ""] + [f"- {x}" for x in c["schemes_missing"]]
     return "\n".join(L) + "\n"
 
 
@@ -411,10 +456,10 @@ def collect(month: str, slugs=None, everyone=False, log=print, today=None) -> tu
         portfolios, warn = load(month, log=log)
         return portfolios, check(month, portfolios, u, {s: list(dict.fromkeys(problems.get(s, []) + warn.get(s, []))) for s in registry()}, today)
 
-    def short(c):       # not in, or nothing at all from a young fund house we show but do not rate
-        got = {_key(p[3]) for p in portfolios}
-        rated = {h["slug"]: h["in"] for h in c["houses"]}
-        return [s for s in slugs if not rated.get(s, _key(registry()[s].AMC) in got)]
+    def short(c):       # any scheme missing, rated or not, or nothing at all from the fund house
+        lacking = {amc for amc, k in c["schemes"].items() if any(g < n for g, n in k.values())}
+        lacking_rated = {h["slug"] for h in c["houses"] if not h["in"]}
+        return [s for s in slugs if registry()[s].AMC in lacking or registry()[s].AMC in c["nothing"] or s in lacking_rated]
     portfolios, c = look()
     for published in (False, True):
         todo = slugs if everyone and not published else short(c)

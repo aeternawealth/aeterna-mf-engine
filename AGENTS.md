@@ -12,6 +12,8 @@ An internal Aeterna tool that ranks every open-ended equity fund and equity inde
 6. **One way to do each thing.** A new way removes the old one in the same change. No dead code, no second copy of data.
 7. **Rules live once,** here or in one skill, and describe what runs today. Old rules go to `docs/history/`.
 
+8. **Finding nothing is a failure of ours until a person has looked.** Never tell the owner a source "has nothing yet" on our reader's word.
+
 Any code that collects, parses or publishes data: load the `data-pipeline` skill first.
 
 ## How the engine runs

@@ -32,6 +32,20 @@ got 38 on the 16th with 1,500 lines of guesses. Five steps, always in this order
     small results.
 11. **A fix is one place.** If a second source fails the same way, the shared part changes, not the source file.
 
+12. **Finding nothing is a failure, not an answer.** Never write or say "not published yet" because our reader returned nothing. Say "our
+   reader found nothing", then open the page and look. (Dec 2026: Carnelian and Lakshya had published; our readers missed both.)
+13. **Know a file by what the site calls it and by its first bytes,** never by the words in its address or by its stated type. (Carnelian's
+   address did not say "Monthly"; Lakshya sent an older kind of Excel file.)
+14. **Count every open scheme on AMFI's list,** rated or not, index and debt too. A count of the rated ones hid 300 schemes.
+15. **When a sheet is refused, open it before blaming it.** Hedges, a subtotal, a line printed twice, or a note about an old merger with its
+   own date are ours to read (`whole` in `engine/portfolios.py`, `find_meta` in `parse.py`).
+
+## The month, for fund portfolios
+
+1st to 21st, three times a day: `portfolios.yml` asks every fund house with any scheme missing. From the 12th the run is red and names each
+missing scheme, and somebody opens that fund house's page the same day. 16th to 19th: the ratings run. 20th: the report to the owner gives
+received of open schemes for each fund house.
+
 ## Before saying it works
 
 - Run `list`, `fetch`, `parse --check` for one source, then for all. Paste expected, received, missing.

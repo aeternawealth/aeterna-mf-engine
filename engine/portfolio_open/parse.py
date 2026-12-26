@@ -221,7 +221,8 @@ def find_meta(rows, hi, sheet_name):
                 as_on = c.date() if isinstance(c, datetime.datetime) else c
                 continue
             t = text(c)
-            if as_on is None and re.search(r"as on|as at|ended|for the month|portfolio", t, re.I):
+            # Ours: a note on an old merger or side portfolio carries that day's date, not the month's (PGIM, Nov 2026)
+            if as_on is None and re.search(r"as on|as at|ended|for the month|portfolio", t, re.I) and not re.search(r"segregated|merged", t, re.I):
                 as_on = parse_date(t)
             m = re.match(r"(?:scheme name|name of the scheme|scheme)\s*[:\-]\s*(.*)", t, re.I)
             if m and not scheme:

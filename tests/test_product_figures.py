@@ -38,3 +38,17 @@ def test_spread_is_a_tenth_from_each_end():
     assert len(r) == s["n"]
     for edge, beyond in ((s["top"], sum(v > s["top"] + 1 for v in r)), (s["low"], sum(v < s["low"] - 1 for v in r))):
         assert beyond / len(r) <= .11 and edge in r
+
+
+def test_aif_years_and_the_familys_liquid_fund():
+    assert int(P.AIF_LIFE[-1][0]) - int(P.AIF_LIFE[0][0]) == 7
+    assert f"₹{P.CALLS // 100000} lakh kept for the AIF" in P.FAMILY[0][2]
+
+
+def test_rules_read_in_the_primary_texts():
+    """each checked on 26 December 2026 in the text the page links to; a change here needs the text read again"""
+    t = (ROOT / "site/sections/products.py").read_text(encoding="utf-8")
+    for words in ("within three months of receiving the benefits", "5 years, then 3 at a time", "after 6 years, 5 from age 70, 4 from age 80", "or 40% for government staff",
+                  "At the end 60% of it is free of tax", "on set dates after the fifth year", "2.5% a year on the sum first put in", "purchased at the original issue and hold to the last day",
+                  "it lasts three years", "begin on 1 April 2027. The ₹50 lakh minimum stays", "In the first year of an extension it is 1% again"):
+        assert words in t, words

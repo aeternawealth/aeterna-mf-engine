@@ -181,72 +181,10 @@ def links(items):
     return '<ul class="lk">' + "".join(f'<li><a href="{u}"><b>{t}</b><span>{d}</span></a></li>' for u, t, d in items) + "</ul>"
 
 
-# ------------------------------------------------------------------ guides
 def guides():
-    """slug, the question, the short answer, title for search, description, sections [(question, html)]"""
-    return [
-        ("how-to-choose-a-mutual-fund", "How do you choose a mutual fund?", "Start with the date the money is needed, not with the fund. The date decides the kind of fund. Only then does it matter which one.",
-         "How to choose a mutual fund: start with the date", "How to choose a mutual fund in India: pick the category by when you need the money, then compare funds against their index and their own kind, after costs.",
-         [("Which kind of fund?", tab(("When you need it", "What usually suits"), (("Any day", "A liquid fund"), ("Within three years", "Short-term debt funds, deposits, bonds with that date"), ("Three to seven years", "A mix: hybrid funds, or equity and debt together"), ("Seven years or more", "Mostly equity funds"))) + para("Shares can fall by a third and take years to come back. Money with a near date cannot wait for that.")),
-          ("Which fund of that kind?", ul("Has it been ahead of its index, after costs, and in most years rather than one?", "What did it lose when the market fell, against funds like it?", "How does it rank among its own kind today, and six months ago?", "Is it from a different fund house than your others?") + para('<p>Every fund’s page here answers these. <a href="/mutual-funds/">Look one up</a>.</p>')),
-          ("What should you ignore?", ul("Last year’s return on its own. The top of that list changes every year.", "A low NAV. ₹10 and ₹1,000 a unit grow by the same percentage.", "A new fund because it is new. It has no record to judge.")),
-          ("And after that?", para("Look once a month, and act rarely. Most of the harm comes from changing funds after a bad quarter."))]),
-        ("how-many-mutual-funds-should-i-own", "How many mutual funds are enough?", "For most families, four to seven. Each should do a job no other does. Beyond that, you mostly own the same shares again.",
-         "How many mutual funds should you own?", "Four to seven funds are enough for most families in India. How to tell when two funds do the same job, and how to cut down without paying needless tax.",
-         [("Why not more?", para("Two large cap funds hold many of the same companies, because their list is short. A third and a fourth add paperwork, not safety.", "More funds also hide what is happening. A weak one among fifteen is easy to miss.")),
-          ("What does a full set look like?", tab(("Job", "Funds"), (("Kept ready", "One liquid fund"), ("Money with a date", "One or two debt funds, or bonds"), ("The years ahead", "Two to four equity funds, of different kinds and from different fund houses")))),
-          ("You have twenty. What now?", ul("Stop new money into the ones you will not keep. That costs nothing.", "Join folios of the same fund.", "Redeem the weak ones in parts, using the ₹1,25,000 of tax-free gain in each tax year.", "Leave a good fund alone, even if it is one too many."))]),
-        ("when-to-sell-a-mutual-fund", "When should you redeem a fund?", "When the money is needed, when the fund has stopped doing its job, or when it no longer fits. A fall in the market is not on that list.",
-         "When should you redeem a mutual fund?", "Three good reasons to redeem a mutual fund, one bad one, and how to time it so that exit load and tax are small.",
-         [("How do you know it has stopped doing its job?", para("Compare it with its index and its own kind, never with a fixed deposit or a friend’s fund. One weak quarter says little. A year in the bottom third of its group is worth a question.", '<p><a href="/mutual-funds/">See where a fund stands</a></p>')),
-          ("What should be checked first?", ul("Has each purchase completed a year? Before that, most equity funds charge about 1% to leave, and the gain is taxed at 20%.", "How much of this year’s ₹1,25,000 tax-free gain is unused?", "Would part now and part after 31 March cost less?", "Where does the money go next, and on what day?")),
-          ("If you need the money next year?", para("Begin moving it out of shares a year or more ahead, a part at a time. Waiting for a better price is how a college fee gets caught in a fall."))]),
-        ("capital-gains-tax-on-mutual-funds", "How are mutual funds taxed?", "You pay only when you redeem, and only on the gain. For equity funds it is 20% within a year, and 12.5% after that on what is above ₹1,25,000 in a tax year.",
-         "Tax on mutual funds, tax year 2026-27: equity, debt and hybrid", "How mutual fund gains are taxed in tax year 2026-27: 20% and 12.5% on equity funds, slab rate on debt funds, how a SIP is counted, and three ways to lower it.",
-         [("The rates", tab(("Kind of fund", "Held a short time", "Held longer"), (("Equity: 65% or more in Indian shares", "20%, up to 12 months", "12.5% above ₹1,25,000 a year"), ("Debt, purchased from 1 April 2023", "At your slab", "At your slab"), ("Others: gold, foreign shares, some hybrids", "At your slab, up to 24 months", "12.5%"))) + '<p class="rs-n">Before surcharge and the 4% cess. Arbitrage funds are taxed as equity.</p>'),
-          ("What about a SIP?", para("Each instalment is its own purchase with its own date. The oldest units go first. So after two years of a SIP, only the first year’s units have completed twelve months.")),
-          ("Does a switch count?", para("Yes. Moving from one fund to another, or from one plan of the same fund to another, is a redemption and a new purchase. The tax is due, and the clock starts again.")),
-          ("How can it be made smaller?", ul("Take up to ₹1,25,000 of long-term gain each tax year, even if you put the money straight back.", "Split a large redemption across 31 March.", "Set a loss against a gain. A loss you cannot use can be carried forward for eight years, if the return is filed on time.", "Each person in the family has their own ₹1,25,000.") + para('<p><a href="/calculators/capital-gains-tax/">Work out the tax on a gain</a></p>'))]),
-        ("sip-vs-lump-sum", "All at once, or month by month?", "If you earn it monthly, invest it monthly. If it is already in the bank, going in a little each week over six to nine months is a fair middle: less regret, little lost.",
-         "SIP or lump sum: which is better for you?", "SIP or lump sum: when each makes sense, why markets rising most of the time favours early money, and how to put a large sum in without regret.",
-         [("What does the past say?", para("Markets rise in more years than they fall, so money that went in earlier has more often ended higher. But a large sum put in just before a fall is the experience that makes families stop investing for good. Avoiding that is worth a little return.")),
-          ("How is it done?", para("The sum goes into a liquid fund on day one. Each week, a fixed part moves into your equity funds. That is a systematic transfer plan. Each transfer is a small redemption from the liquid fund, so a little tax falls due.")),
-          ("When is all at once right?", ul("When the money goes into debt funds.", "When it is a small part of what you already have invested.", "When it has just come out of the market and is going back."))]),
-        ("elss-tax-saving-mutual-funds", "Is a tax-saving fund worth it?", "Only in the old tax regime, and only if your ₹1.5 lakh limit is not already filled by provident fund, insurance and school fees. In the new regime it saves nothing.",
-         "ELSS funds: do they still save tax in 2026-27?", "ELSS tax-saving funds in tax year 2026-27: who still gets the deduction, how much it saves, how the three-year lock-in works with a SIP, and when to skip it.",
-         [("How much does it save?", tab(("Your slab, old regime", "Tax saved on ₹1,50,000"), (("20%", "₹31,200"), ("30%", "₹46,800"))).replace("rt words", "rt fig") + '<p class="rs-n">With the 4% cess, before surcharge. In the 5% slab the old regime’s rebate already brings the tax to nothing.</p>'),
-          ("What is the lock-in?", para("Three years for each purchase. With a SIP, each instalment has its own three years, so the last one frees up three years after you stop.")),
-          ("If you are in the new regime?", para("A flexi cap fund does the same job without the lock-in. If you already hold an ELSS, there is no hurry: treat it as an equity fund and judge it as one.", '<p><a href="/mutual-funds/elss/">See how tax-saving funds rate</a></p>'))]),
-        ("pms-vs-mutual-funds", "A PMS, or more mutual funds?", "A PMS should earn its place by doing something your funds do not. If it holds the same fifty companies, you are paying more for the same thing.",
-         "PMS or mutual funds: when does a PMS make sense?", "PMS and mutual funds compared: the minimum, the fees, the tax on every trade, what is published, and four questions before putting ₹50 lakh in one.",
-         [("How do they differ?", tab(("", "Mutual fund", "PMS"), (("From", "₹500", "₹50 lakh"), ("You own", "Units of the fund", "The shares, in your demat account"), ("Tax on the manager’s trades", "Nothing until you redeem", "Yours, each year"), ("Limits on one company", "10% of the fund", "Set by the agreement"), ("Fee", "Inside the NAV", "Fixed, a share of profit, or both"), ("Results", "Published daily", "Reported monthly")))),
-          ("When does it fit?", ul("Your funds are already in order, and this is a further sum.", "It holds fewer or smaller companies than a fund could.", "You can watch it lag for two years without leaving.")),
-          ("What to ask", ul("What was the return after every fee, against the index it really follows?", "Has the same person run it throughout?", "How much of the gain went in tax, for someone in your slab?", "What does it cost to leave in the first three years?") + para('<p><a href="/pms/">Returns after fees, for every strategy we rate</a></p>'))]),
-        ("mutual-fund-exit-load", "What does it cost to leave a fund?", "For most equity funds, 1% of what you take out in the first year, and nothing after that. It is taken from the money before it reaches you.",
-         "Exit load on mutual funds: how much, and when it ends", "What exit load is, the usual charge by kind of fund, how it is counted on a SIP, and how to avoid paying it.",
-         [("The usual charge", tab(("Kind of fund", "Usually"), (("Equity", "1% within a year. Some allow the first tenth free, and some use a shorter period"), ("Arbitrage", "0.25% to 0.5% within a month"), ("Liquid", "A very small charge in the first six days"), ("Overnight", "Nothing"), ("Tax-saving (ELSS)", "Nothing; it is locked in for three years"))) + '<p class="rs-n">Each fund sets its own. The scheme document has the exact one, and the charge that applies is the one on the day you invested.</p>'),
-          ("What about a SIP?", para("Each instalment has its own year. Redeem after fourteen months, and the first two or three instalments are free to go; the rest are charged.")),
-          ("How do you avoid it?", para("Take out only the units that have finished the period. Your statement shows the date of each purchase, and we list it in your review."))]),
-        ("stp-and-swp", "How do you turn investments into a monthly income?", "Keep two or three years of spending in steady funds and take a fixed sum from it each month. Refill it from equity in the years that go well.",
-         "SWP and STP: a monthly income from mutual funds", "How a systematic withdrawal plan pays a monthly income, how much can be taken safely, how it is taxed, and how a transfer plan moves money between funds.",
-         [("How much can you take?", para("There is no rate that is safe for everyone. With prices rising 5% to 7% a year, taking more than about 4% to 5% of the money in the first year, and raising it each year, risks running out within 25 to 30 years.", '<p><a href="/calculators/monthly-income/">Try your own figures</a></p>')),
-          ("How is it taxed?", para("Each payment is a small redemption. Only the gain inside it is taxed, not the whole payment. Interest from a deposit is taxed in full.")),
-          ("And a transfer plan?", para("The same idea between two funds: a fixed part moves on a fixed day. It is how a large sum goes into equity slowly, and how money for a date comes out of equity in time."))]),
-    ]
-
-
-def learn(B, urls, as_of):
-    G = guides()
-    for sl, q, a, title, desc, secs in G:
-        path = f"/learn/{sl}/"
-        body = opening(q, a, (("Guides", "/learn/"),)) + "".join(sect(h, b) for h, b in secs)
-        i = [g[0] for g in G].index(sl)
-        body += sect("Read next", links([(f"/learn/{g[0]}/", g[1], "") for g in (G[(i + 1) % len(G)], G[(i + 2) % len(G)], G[(i + 3) % len(G)])]).replace("<span></span>", ""))
-        ld = {"@context": "https://schema.org", "@type": "Article", "headline": q, "description": desc, "datePublished": "2026-11-06", "dateModified": "2026-12-25", "inLanguage": "en-IN", "author": {"@id": B.SITE + "/#org"},
-              "publisher": {"@id": B.SITE + "/#org"}, "image": B.SITE + "/og.png", "mainEntityOfPage": B.SITE + path}
-        put(B, urls, path, title, desc, body, q, "0.8", (("Guides", "/learn/"),), (ld,))
-    body = opening("The questions we are asked most.", "Short answers first. Read on only if you need the reason.") + '<div class="wrap">' + links([(f"/learn/{g[0]}/", g[1], g[2]) for g in G]) + "</div>"
-    put(B, urls, "/learn/", "Guides: mutual funds, tax, PMS and monthly income", "Short, plain answers for Indian families: choosing a fund, how many to own, when to redeem, tax on funds, SIP or lump sum, ELSS, PMS and monthly income.", body, "Guides", "0.8")
+    """the know-how guides, for llms.txt: (address, question, answer). They are written in site/sections/learn.py"""
+    from sections import learn
+    return [(g[0], g[2], g[3]) for g in learn.GUIDES]
 
 
 def build(B, urls, as_of, legal):
@@ -254,4 +192,3 @@ def build(B, urls, as_of, legal):
     for f in (what_we_do, review, bonds, aif, about, contact, method):
         f(B, urls)
     policies(B, urls, legal)
-    learn(B, urls, as_of)

@@ -5,7 +5,7 @@
 .tx-find input{width:100%;max-width:22rem;min-height:52px;padding:0 14px;border:1px solid var(--ink);border-radius:0;background:#fff;font:inherit;font-size:1.15rem}
 .tx-find [data-hit]{margin:18px 0 6px;min-height:3.4em}.tx-find [data-hit] p{margin:0;padding:9px 0;border-bottom:1px solid var(--rule)}
 .tx-old td:nth-child(2),.tx-old th{white-space:nowrap}
-.tx-rates tbody th{width:27%}.tx-rates td:nth-child(2){width:15%}.tx-rates td:nth-child(3){width:12%}.tx-rates td:last-child{width:18%;color:var(--ink-2)}
+.tx-rates tbody th{width:27%}.tx-rates td:nth-child(2){width:15%}.tx-rates td:nth-child(3){width:13%}.tx-rates td:last-child{width:18%;color:var(--ink-2)}
 .tx-both tbody th{width:28%}
 .kt-ab p + .kt-led{margin-top:26px}
 .tx-two{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px 72px;align-items:start}

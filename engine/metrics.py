@@ -213,15 +213,22 @@ def lean_metrics(nav: pd.Series, bench: pd.Series, tri, as_of: pd.Timestamp) -> 
     return m
 
 
+def unit_factor(nav: pd.Series) -> pd.Series:
+    """1 on every day but those when a debt fund's units were re-denominated (Rs 10 to Rs 1,000 units, or back): then the
+    NAV moves by a power of ten, give or take a few days' interest, and the factor is that power of ten. Every
+    face-value change in our debt funds since 2006 is 10 or 100 times, within 0.3%. Any other large move is a real gain
+    or loss to the holder: Bank of India Credit Risk halved on 24 April 2020 (write-downs) and more than doubled on
+    31 March 2022, 'due to recoveries of funds from defaulted securities' (Bank of India Mutual Fund, abridged annual
+    report 2021-22, comments on performance)."""
+    lg = np.log10(nav / nav.shift())
+    k = lg.round()
+    return (10.0 ** k).where((k != 0) & ((lg - k).abs() < 0.005), 1.0)
+
+
 def debt_clean(nav: pd.Series) -> pd.Series:
-    """A debt fund's NAV cannot halve or double in a day: such jumps are face-value changes (e.g. Rs 1,000 to
-    Rs 10 units) or data slips. The day's return is set to zero and the series rebuilt."""
-    r = nav.pct_change()
-    bad = (r <= -0.4) | (r >= 0.6)
-    if not bad.any():
-        return nav
-    r[bad] = 0.0
-    return nav.iloc[0] * (1 + r.fillna(0)).cumprod()
+    """The NAV restated in the first day's units, so that a face-value change is not a return."""
+    f = unit_factor(nav)
+    return nav / f.cumprod() if (f != 1).any() else nav
 
 
 def debt_metrics(nav: pd.Series, bench: pd.Series, as_of: pd.Timestamp, rate_days=None) -> dict:

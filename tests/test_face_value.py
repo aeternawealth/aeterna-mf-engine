@@ -43,3 +43,25 @@ def test_chart_series_restated_in_todays_units():
 def test_clean_series_untouched():
     _, bench = _liquid()
     pd.testing.assert_series_equal(BS.face_value_clean(bench), bench)
+
+
+def _step(ratio, day="2022-03-31", base=4.6321):
+    idx = pd.bdate_range("2021-01-01", "2026-11-19")
+    nav = pd.Series(base * (1 + 0.06 / 252) ** np.arange(len(idx)), index=idx)
+    nav[nav.index >= day] *= ratio
+    return nav
+
+
+def test_recovery_and_write_down_are_real_returns():
+    """Bank of India Credit Risk: +122% on 31 Mar 2022 (money recovered on defaulted bonds), -50% on 24 Apr 2020."""
+    for ratio in (10.2756 / 4.6321, 2.079, 0.498, 8.0, 12.0, 60.0):
+        nav = _step(ratio)
+        pd.testing.assert_series_equal(debt_clean(nav), nav)
+        pd.testing.assert_series_equal(BS.face_value_clean(nav), nav)
+
+
+def test_every_real_face_value_change_is_removed():
+    # the smallest and largest seen in our funds since 2006, up and down, including a few days' interest
+    for ratio in (10.0024, 10.005, 100.0116, 100.2209, 0.10002, 0.0100035):
+        r = debt_clean(_step(ratio)).pct_change().dropna()
+        assert r.abs().max() < 0.004

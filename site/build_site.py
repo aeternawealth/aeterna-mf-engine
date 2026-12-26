@@ -252,7 +252,7 @@ def crumbs_ld(items):   # breadcrumbs for search engines
 
 WA = "918595993600"
 CSS_VER = SEARCH_TAG = DATA_AS_OF = ""      # set in main()
-FUNDS, HOLD, HISTORY = [], {}, {}     # the ratings data a section may read, set in main()
+FUNDS, INDEX, HOLD, HISTORY = [], [], {}, {}     # the ratings data a section may read, set in main()
 JS_VER = {"shell": "", "kit": ""}
 WRITTEN, SECTION, EXTRA = {}, "", {}            # address -> the section that wrote it; the section now writing; its css and js tags
 FONT_HEAD = SH.head()   # typefaces, light-only, the script flag
@@ -272,6 +272,8 @@ def trust_box(path):
     judged on who publishes them, so the page says it itself, not only the footer. No person is named."""
     if path.startswith(TRUST_TAX):
         h, what = "Who publishes this", "The rules come from the Income-tax Act, 2025, the Finance Act, and the tax department’s notifications and circulars. Every calculator shows its working."
+    elif path.startswith("/mutual-funds/index-fund/"):
+        h, what = "Who publishes this", f"The figures come from public data: AMFI for NAVs, costs and fund size; NSE Indices for index returns; and the portfolio each fund house publishes. Data to {dmy(DATA_AS_OF)}."
     elif path.startswith("/mutual-funds/"):
         h, what = "Who makes these ratings", ("They are worked out by published rules from public data: AMFI for NAVs, costs and fund size; NSE Indices for index returns; and the portfolio each fund house publishes. "
                                               f"The same rules apply to every fund house. Data to {dmy(DATA_AS_OF)}.")
@@ -402,19 +404,20 @@ GONE = {
 }
 # let go on purpose (owner, 26 Dec 2026): nothing on this site answers what these pages did, so they are "not found", which search
 # engines drop cleanly. A redirect is only for an address whose subject still has a page.
-LET_GO = ("/compare/", "/insights/", "/mutual-funds/holding/", "/mutual-funds/amc/", "/mutual-funds/index-fund/", "/mutual-funds/index/",
+LET_GO = ("/compare/", "/insights/", "/mutual-funds/holding/", "/mutual-funds/amc/", "/mutual-funds/index/",
           "/mutual-funds/what-funds-bought-sold/", "/mutual-funds/crowded-stocks/", "/mutual-funds/money-flows/")
 
 
 def redirects(all_funds, moved):
     """One line per old address. Cloudflare Pages takes 2,000 plain rules and 100 with a *."""
-    regular = {f["pair_key"]: f["_url"] for f in all_funds if f["_shown"]}
+    paged = [f for f in all_funds if f["_shown"] or f["_index"]]
+    regular = {f["pair_key"]: f["_url"] for f in paged}
     out = {a: b for a, b in GONE.items()}
     out.update({d["was"]: p for p, d in nav.PAGES.items() if d["was"] and nav.BUILT and p in nav.BUILT})
     for f in all_funds:
-        if not f["_shown"] and f["category"] != "Index Fund":
+        if not (f["_shown"] or f["_index"]):
             out[f["_url"]] = regular.get(f.get("pair_key"), f"/mutual-funds/{slug(f['category'])}/")
-    real = {f["_url"] for f in all_funds if f["_shown"]}
+    real = {f["_url"] for f in paged}
     for a, b in moved.items():
         out.setdefault(a, b if b in real else out.get(b, "/mutual-funds/"))
     for a in (S / "old_paths.txt").read_text(encoding="utf-8").split():     # guides, PMS manager pages and category extras of the earlier site
@@ -439,7 +442,7 @@ def page_file(u):
 
 
 def fund_urls(funds):
-    """every plan gets an address, so an old one keeps its meaning; only the Regular plans of active funds have a page"""
+    """every plan gets an address, so an old one keeps its meaning; only the Regular plans have a page"""
     used = set()
     for f in sorted(funds, key=lambda x: (x["name"], x["plan_type"], x["code"])):
         base = f"{slug(f['name'])}-{slug(f['plan_type'])}"
@@ -447,17 +450,19 @@ def fund_urls(funds):
         used.add(u)
         f["_url"] = f"/mutual-funds/{slug(f['category'])}/{u}/"
         f["_name"] = names.nice(f["name"])
-        f["_shown"] = f["plan_type"] == "Regular" and f["category"] != "Index Fund"
+        regular, index = f["plan_type"] == "Regular", f["category"] == "Index Fund"
+        f["_shown"], f["_index"] = regular and not index, regular and index
 
 
 def main():
-    global DATA_AS_OF, CSS_VER, SEARCH_TAG, FUNDS, HOLD, HISTORY, SECTION, EXTRA
+    global DATA_AS_OF, CSS_VER, SEARCH_TAG, FUNDS, INDEX, HOLD, HISTORY, SECTION, EXTRA
     B = sys.modules[__name__]
     load = lambda n, d: json.loads((S / "data" / n).read_text(encoding="utf-8")) if (S / "data" / n).exists() else d
     all_funds, hold, as_of = load("funds.json", []), load("holdings.json", {}), load("meta.json", {}).get("as_of")
     DATA_AS_OF = as_of or ""
     fund_urls(all_funds)
     funds = [f for f in all_funds if f["_shown"]]
+    INDEX = [f for f in all_funds if f["_index"]]      # a page of facts, no letter (site/sections/_index_funds.py)
 
     # a fund whose address changed since the last build (a corrected name) keeps its old one as a redirect
     mv_p, prev_p = S / "moved_funds.json", DIST / "data" / "fund-urls.json"
@@ -534,7 +539,8 @@ def main():
     strat = [[s["name"], f"/pms/{s['mslug']}/{s['slug']}/", s["manager"]] for s in sorted(load("pms.json", {}).get("strategies", []), key=lambda s: -(s.get("aum") or 0))
              if page_file(f"/pms/{s['mslug']}/{s['slug']}/").exists()]
     (DIST / "data" / "search.json").write_text(json.dumps({"g": search_pages(urls, funds, strat), "p": strat,
-                                                           "f": [[f["_name"], records_word(f["category"]), f.get("amc") or "", f"Early {f['early_tier']}" if f.get("early_tier") else f.get("tier") or "Unrated", f["_url"], round(f.get("aum_cr") or 0), names.old_names(f["code"])] for f in funds], "h": names.OLD_HOUSE, "k": {records_word(c): w for c, w in names.OLD_KIND.items()}},
+                                                           "f": [[f["_name"], records_word(f["category"]), f.get("amc") or "", f"Early {f['early_tier']}" if f.get("early_tier") else f.get("tier") or "Unrated", f["_url"], round(f.get("aum_cr") or 0), names.old_names(f["code"])] for f in funds]
+                                                                + [[f["_name"], "index", f.get("amc") or "", "", f["_url"], round(f.get("aum_cr") or 0), names.old_names(f["code"])] for f in INDEX], "h": names.OLD_HOUSE, "k": {records_word(c): w for c, w in names.OLD_KIND.items()}},
                                                           ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     cols = ["code", "name", "amc", "category", "plan_type", "benchmark", "tier", "score", "peer_rank", "peer_count", "nav_latest", "nav_date", "ter", "aum_cr", "ret_1M", "ret_3M", "ret_YTD", "ret_6M", "ret_1Y",
             "ret_3Y", "ret_5Y", "excess_1Y", "excess_3Y", "excess_5Y", "max_drawdown_5y", "upside_capture_3y", "downside_capture_3y", "info_ratio_3y", "alpha_3y"]
@@ -557,7 +563,7 @@ def search_pages(urls, funds, strat):
     """[name, address, line, words] for every page that is not a single fund or strategy: site/nav.py first, then the fund
     categories, then any page nav.py does not name (its heading and description)"""
     rows = nav.search_rows()
-    have = {r[1] for r in rows} | {f["_url"] for f in funds} | {s[1] for s in strat}
+    have = {r[1] for r in rows} | {f["_url"] for f in funds + INDEX} | {s[1] for s in strat}
     extra = {"ELSS": "tax saver 80c lock-in", "Liquid": "park cash emergency", "Gilt": "government bonds", "Sectoral/Thematic": "sector theme pharma banking it infra", "Value / Contra": "value contra"}
     by_url = {f"/mutual-funds/{slug(c)}/": c for c in names.CAT_SAY}
     rows = [r[:3] + [r[3] + " funds fund " + extra.get(by_url[r[1]], "")] if r[1] in by_url else r for r in rows]

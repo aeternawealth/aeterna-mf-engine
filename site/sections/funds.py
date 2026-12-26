@@ -9,6 +9,7 @@ Drawings: line graphs, plain bars and one scatter. Where a place or a mix can be
 import json
 import math
 import re
+import sys
 
 import closings
 import kit as K
@@ -19,6 +20,7 @@ from datetime import date, timedelta
 from . import _exit_load as LOAD
 from . import _fund_data as D
 from . import _fund_kinds as W
+from . import _index_funds as X
 
 RATED = D.RATED
 B = None
@@ -546,7 +548,7 @@ def saved(name):
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
 
 
-def live_chart(f, x, still, bench):
+def live_chart(f, x, still, bench, pick=True):
     """The fund's own chart (site/chart.js): every day's price, any period, beside its yardstick or another fund. The still
     drawing stays for a visitor without a script. Writes the prices it reads to /data/fund/."""
     out = B.DIST / "data" / "fund"
@@ -572,10 +574,10 @@ def live_chart(f, x, still, bench):
         if d := x.days.get(f["category"]) or daily(x.bench[0].get(ix), x.bench[1].get(ix)):
             (out / f"index-{B.slug(ix)}.json").write_text(json.dumps({"d": pack(d)}, separators=(",", ":")), encoding="utf-8")
     g, d2 = f.get("peer_group") or f["category"], 2 if B.asset_class(f["category"]) == "Debt" or f["category"] == "Arbitrage" else 1
-    if g not in x.sent:
+    if pick and g not in x.sent:
         x.sent.add(g)
         (out / f"group-{B.slug(g)}.json").write_text(json.dumps(sorted(([p["code"], split_name(p["_name"])[0], p["tier"] if p.get("tier") in RATED else "Not rated", [pc(p["ret_" + h], d2) if ok(p.get("ret_" + h)) else "–" for h in ("1M", "3M", "6M", "1Y", "3Y", "5Y")]] for p in x.all if p["code"] in x.navs), key=lambda z: z[1].lower()), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    return (f'<div class="fx" data-code="{c}" data-group="{B.slug(g)}" data-bench="{e(bench)}" data-per="3Y" data-tier="{f["tier"] if f.get("tier") in RATED else "Not rated"}"' + (f' data-index="{B.slug(ix)}"' if ix else "") + f'><div class="fx-still">{still}</div></div>')
+    return (f'<div class="fx" data-code="{c}" data-group="{B.slug(g) if pick else ""}" data-bench="{e(bench)}" data-per="3Y" data-tier="{f["tier"] if f.get("tier") in RATED else "Not rated"}"' + (f' data-index="{B.slug(ix)}"' if ix else "") + f'><div class="fx-still">{still}</div></div>')
 
 
 def fund_returns(f, x):
@@ -1029,7 +1031,8 @@ def hub(cats, by, shorts, x):
         L, m = [f for f in R if B.asset_class(f["category"]) == k and f["category"] != "Arbitrage" and ok(f.get("excess_3Y"))], sum(B.asset_class(c) == k for c in cats)
         return f"{m} kinds, by return over three years" if k == "Debt" else f"{m} kinds. {'Arbitrage aside, ' if k == 'Hybrid' else ''}{sum(f['excess_3Y'] > 0 for f in L)} of {len(L)} funds are ahead of their {'index' if k == 'Equity' else 'yardstick'}"
     kinds = K.section(K.answers([(h, [(f"/mutual-funds/{B.slug(c)}/", cap1(kind_word(c)), shorts.get(c) or f"{len(by[c])} fund{'s' if len(by[c]) != 1 else ''}") for c in cats if B.asset_class(c) == k],
-                                  said(k)) for k, h in (("Equity", "Shares, for money you can leave for years"), ("Hybrid", "A mix: shares with bonds or gold, or shares that are hedged"), ("Debt", "Lending, for money with a date on it"))]),
+                                  said(k)) for k, h in (("Equity", "Shares, for money you can leave for years"), ("Hybrid", "A mix: shares with bonds or gold, or shares that are hedged"), ("Debt", "Lending, for money with a date on it"))]
+                                + [("Index funds, which follow a published list", [(X.HUB, "Every index fund, by its index", f"{len(B.INDEX)} funds, set out as facts. We do not rate them")], "Not rated")]),
                       "Or open its kind", "Beside each, how it did over three years. Bonds have no single index, so there it is the lowest and the highest return.", "kinds", "plain", "fd-kinds")
     rows, G3 = [], {"Equity": "Shares", "Hybrid": "A mix", "Debt": "Lending"}
     for f in R:
@@ -1058,7 +1061,7 @@ def hub(cats, by, shorts, x):
         lst = lambda L: '<ul class="nl fd-ch">' + "".join(f'<li><a href="{f["_url"]}">{e(split_name(f["_name"])[0])}<small>{cap1(e(kind_word(f["category"])))}</small></a><span>{a} to {b}</span></li>' for f, a, b in L) + "</ul>"
         into, out = [r for r in ch["rows"] if r[2] == "A+"], [r for r in ch["rows"] if r[1] == "A+"]
         rest = sorted([r for r in ch["rows"] if "A+" not in r[1:]], key=lambda r: (cats.index(r[0]["category"]), rk[r[2]], r[0]["_name"].lower()))
-        fold = K.more(f"The {len(rest)} changes between A, B and C", '<table class="lt fd-lt"><thead><tr><th scope="col">Fund</th><th scope="col" class="t ph">Kind</th><th scope="col">Was</th><th scope="col">Now</th></tr></thead><tbody>' + "".join(f'<tr><th scope="row"><a href="{f["_url"]}">{e(split_name(f["_name"])[0])}</a></th><td class="t ph">{cap1(e(kind_word(f["category"])))}</td><td>{a}</td><td>{tier_mark(b)}</td></tr>' for f, a, b in rest) + "</tbody></table>")
+        fold = K.more(f"The {len(rest)} changes between A, B and C", '<table class="lt fd-lt"><thead><tr><th scope="col" class="l">Fund</th><th scope="col" class="t ph">Kind</th><th scope="col">Was</th><th scope="col">Now</th></tr></thead><tbody>' + "".join(f'<tr><th scope="row"><a href="{f["_url"]}">{e(split_name(f["_name"])[0])}</a></th><td class="t ph">{cap1(e(kind_word(f["category"])))}</td><td>{a}</td><td>{tier_mark(b)}</td></tr>' for f, a, b in rest) + "</tbody></table>")
         k = min(6, len(into) or 6, len(out) or 6)                       # as many on one side as on the other; the rest is folded
         for L in (into, out):
             L.sort(key=lambda r: -(r[0].get("aum_cr") or 0))
@@ -1152,4 +1155,5 @@ def build(b, urls):
                 x.nav, x.hold, x.hist = nav.get(f["code"]), B.HOLD.get(f.get("pair_key")) or [], B.HISTORY.get(str(f["code"])) or []
                 x.yard = yard_line(f)
                 fund_page(f, x)
+    X.build(sys.modules[__name__], base, B.INDEX)
     hub(cats, by, shorts, base)

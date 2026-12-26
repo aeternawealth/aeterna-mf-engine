@@ -26,7 +26,7 @@ Any code that collects, parses or publishes data: load the `data-pipeline` skill
 ## Equity ratings: v8 (live). The rules are the code: `engine/config.py`, `v8_protocol`
 
 - Ranked within SEBI category and plan type, against the category's total-return index. Three years of history needed, NAV not over
-  10 days old. Value and Contra are one group; small themes are pooled in "Other Themes"; index funds are not on the site.
+  10 days old. Value and Contra are one group; small themes are pooled in "Other Themes"; index funds have pages of facts, with no letter shown.
 - Core model: return over 1, 3, 6 and 12 months 55, share of market rises kept over 3 years 30, size lean 15. Large & Mid, Mid, Small,
   Multi Cap and Focused have their own models. After a market fall (index below its 200-day average) the after-a-fall inputs count too.
 - Letters: A+ at 75 or more, A at 65 or more, C the bottom 30% below that, B the rest. No limit on how many get A+.
@@ -169,8 +169,9 @@ boxes. Light only: there is no night mode. Archivo for names, headings and figur
   with a page per category and fund (active funds, Regular plans); `/pms/` with a page per strategy; `/income-tax/`; `/calculators/`;
   `/learn/`; `/method/`; `/about/`, `/start/`, `/how-we-are-paid/`, `/contact/` and the policies. Google sees the category, fund and strategy
   pages listed in `site/index_release.json` (those with a letter that the earlier site already showed it); the rest are noindex. Removed on purpose (an old address redirects only when its subject still has a page; `LET_GO` in `site/build_site.py` lists those that are simply not found):
-  Direct-plan and index-fund pages, comparisons, stock and fund-house pages, insights, rankings by period, the app and its data copies.
-  Do not bring them back without the owner's word.
+  Direct-plan pages, comparisons, stock and fund-house pages, insights, rankings by period, the app and its data copies.
+  Do not bring them back without the owner's word. Index funds have pages of facts at `/mutual-funds/index-fund/` (owner, 26 Dec 2026;
+  `site/sections/_index_funds.py`): no letter, score, place or order but the alphabet, and an index's return only where we hold its history.
 - **Building a page:** `docs/site_kit.md` first. A page lives in `site/sections/<name>.py`, composed from `site/kit.py` (sections, tables,
   charts); it is registered in `site/nav.py` (menu, footer, search and breadcrumbs read it; nothing links to a page that is not in the
   build); its closing band is in `site/closings.py`; facts only the owner can give are in `site/owner_facts.py`, printed only once filled.

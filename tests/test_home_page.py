@@ -93,6 +93,11 @@ def test_words_on_every_page():
             assert t.count(who) == 1
             assert t.count(OF.DIRECTORS) == 1
             t = t.replace(who, "").replace(OF.DIRECTORS, "")
+        if u.startswith("/mutual-funds/index-fund/"):      # facts about index funds stand here and nowhere else (tests/test_index_funds.py)
+            t = re.sub(r"[Ii]ndex [Ff]unds?\b", "", t)
+        if u == "/mutual-funds/":                          # and one row that leads there
+            assert len(re.findall(r"[Ii]ndex funds?\b", t)) <= 2
+            t = re.sub(r"[Ii]ndex funds?\b", "", t)
         m = re.search(BANNED, t) or re.search(r"\bnan\b|\bundefined\b|\[object|\bNone\b|—| · ", t)
         if not m:
             m = next((x for x in re.finditer(SALE, t, re.I) if not re.search(SALE_OF, t[max(0, x.start() - 90):x.end() + 90], re.I)), None)

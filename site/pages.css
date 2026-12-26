@@ -37,7 +37,7 @@ a{color:var(--teal);text-decoration-thickness:1px;text-underline-offset:.18em}@m
 .lt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums lining-nums}
 .lt th,.lt td{padding:12px 0 12px 16px;border-top:1px solid var(--rule);text-align:right;font-weight:400;vertical-align:baseline;white-space:nowrap}
 .lt thead th{border-top:0;color:var(--ink-3);font-size:.9rem;padding-top:0;padding-bottom:9px;letter-spacing:0;text-transform:none;background:none}
-.lt th[scope=row],.lt thead th:nth-child(2){text-align:left;padding-left:0}.lt .n{text-align:left;padding-left:0;width:2.4em;color:var(--ink-3)}
+.lt th[scope=row],.lt thead th:nth-child(2){text-align:left;padding-left:0}.lt thead th.l{text-align:left;padding-left:0}.lt thead th.l + th:not(.t){text-align:right;padding-left:16px}.lt .n{text-align:left;padding-left:0;width:2.4em;color:var(--ink-3)}
 .up{color:var(--good)}
 .lt th[scope=row]{white-space:normal;width:44%}.lt th a{color:var(--ink);text-decoration:none;font-weight:500;display:block}@media (hover:hover){.lt tbody tr:hover{background:var(--band)}.lt th a:hover{text-decoration:underline}}
 .lt .t{text-align:left}.lt .nw>*{border-top:2px solid var(--ink)}

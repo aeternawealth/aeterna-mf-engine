@@ -26,10 +26,15 @@ def funds():
     return {str(f["code"]): f for f in (d if isinstance(d, list) else d["funds"])}
 
 
+def rated_pages():
+    """the fund pages with a letter or a place in the queue for one; index funds have pages of facts (tests/test_index_funds.py)"""
+    return [p for p in (DIST / "mutual-funds").glob("*/*/index.html") if p.parts[-3] != "index-fund"]
+
+
 def pages():
     """{AMFI code: page}, read from the pages themselves"""
     out = {}
-    for p in (DIST / "mutual-funds").glob("*/*/index.html"):
+    for p in rated_pages():
         m = re.search(r"<dt>AMFI code</dt><dd>(\d+)</dd>", p.read_text(encoding="utf-8"))
         assert m, p
         out[m.group(1)] = p
@@ -55,7 +60,7 @@ def sample():
 
 def test_every_fund_has_one_page():
     P = pages()
-    assert len(P) == len(list((DIST / "mutual-funds").glob("*/*/index.html"))) > 1000
+    assert len(P) == len(rated_pages()) > 1000
 
 
 def test_fifteen_funds_match_the_data():

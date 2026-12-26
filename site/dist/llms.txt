@@ -62,10 +62,10 @@ Profiles: https://www.linkedin.com/company/aeterna-wealth, https://www.instagram
 ## Guides
 - [How do you choose a mutual fund?](https://aeternawealth.com/learn/how-to-choose-a-mutual-fund/): By the day you need the money. One year in equity has lost money one time in four; seven years, one in two hundred.
 - [All at once, or month by month?](https://aeternawealth.com/learn/sip-vs-lump-sum/): Over about six months. At once was ahead 57% of the time, by little; the worst year took more than half.
-- [Where should three-year money sit?](https://aeternawealth.com/learn/debt-funds-or-fixed-deposits/): A deposit if nothing can move, a good debt fund if it may. The tax differs by about ₹5,600 on ₹20 lakh.
+- [Where should three-year money sit?](https://aeternawealth.com/learn/debt-funds-or-fixed-deposits/): A deposit if nothing can move, a good debt fund if it may. At the same rate, tax leaves them within about ₹1,600 on ₹20 lakh.
 - [How many funds are enough?](https://aeternawealth.com/learn/how-many-mutual-funds-should-i-own/): Four to seven. 68% of a sixth equity fund is companies you already own.
 - [Your fund is behind. Wait, or redeem?](https://aeternawealth.com/learn/when-to-sell-a-mutual-fund/): Every one of the leading funds of ten years had a year in the lower half. Leave when the reason you chose it has gone.
-- [What do you do when the market falls?](https://aeternawealth.com/learn/when-the-market-falls/): Nothing, unless you need the money within three years. The worst fall took 2 years 10 months to make good.
+- [What do you do when the market falls?](https://aeternawealth.com/learn/when-the-market-falls/): Nothing, unless you need the money within three years. After the worst fall the typical fund was back in 2 years 10 months, the index in 6 years 3 months.
 - [What does it cost to leave a fund?](https://aeternawealth.com/learn/mutual-fund-exit-load/): ₹23,520 on one ₹11.69 lakh holding today, or ₹4,550 if it leaves in order.
 - [How do savings become a monthly income?](https://aeternawealth.com/learn/stp-and-swp/): Begin near ₹33,000 a month from each ₹1 crore, with two or three years of spending kept out of shares.
 - [Will the fee be there on the day?](https://aeternawealth.com/learn/money-for-a-date/): If it leaves shares over the last three years. In March 2020 that meant ₹56.34 lakh against ₹39.74 lakh.

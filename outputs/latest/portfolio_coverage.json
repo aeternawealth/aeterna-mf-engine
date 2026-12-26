@@ -1,5 +1,6 @@
 {
  "month": "2026-11",
+ "late": true,
  "complete": true,
  "houses_expected": 40,
  "houses_in": 40,
@@ -7,6 +8,1022 @@
  "equity_received": 414,
  "hybrid_expected": 139,
  "hybrid_received": 139,
+ "schemes_expected": 1405,
+ "schemes_received": 1391,
+ "schemes": {
+  "360 ONE Mutual Fund": {
+   "Active equity": [
+    3,
+    3
+   ],
+   "Hybrid": [
+    2,
+    2
+   ],
+   "Index": [
+    1,
+    1
+   ],
+   "Debt": [
+    3,
+    3
+   ]
+  },
+  "ASK MUTUAL FUND": {
+   "Active equity": [
+    0,
+    0
+   ],
+   "Hybrid": [
+    0,
+    0
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    1,
+    1
+   ]
+  },
+  "Abakkus Mutual Fund": {
+   "Active equity": [
+    3,
+    3
+   ],
+   "Hybrid": [
+    0,
+    0
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    1,
+    1
+   ]
+  },
+  "Aditya Birla Sun Life Mutual Fund": {
+   "Active equity": [
+    25,
+    25
+   ],
+   "Hybrid": [
+    6,
+    6
+   ],
+   "Index": [
+    10,
+    10
+   ],
+   "Debt": [
+    16,
+    16
+   ]
+  },
+  "AlphaGrep Mutual Fund": {
+   "Active equity": [
+    1,
+    1
+   ],
+   "Hybrid": [
+    1,
+    1
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    0,
+    0
+   ]
+  },
+  "Angel One Mutual Fund": {
+   "Active equity": [
+    0,
+    0
+   ],
+   "Hybrid": [
+    0,
+    0
+   ],
+   "Index": [
+    3,
+    3
+   ],
+   "Debt": [
+    0,
+    0
+   ]
+  },
+  "Axis Mutual Fund": {
+   "Active equity": [
+    17,
+    17
+   ],
+   "Hybrid": [
+    6,
+    6
+   ],
+   "Index": [
+    19,
+    19
+   ],
+   "Debt": [
+    14,
+    14
+   ]
+  },
+  "Bajaj Finserv Mutual Fund": {
+   "Active equity": [
+    9,
+    9
+   ],
+   "Hybrid": [
+    4,
+    4
+   ],
+   "Index": [
+    2,
+    2
+   ],
+   "Debt": [
+    6,
+    6
+   ]
+  },
+  "Bandhan Mutual Fund": {
+   "Active equity": [
+    17,
+    17
+   ],
+   "Hybrid": [
+    6,
+    6
+   ],
+   "Index": [
+    17,
+    17
+   ],
+   "Debt": [
+    16,
+    16
+   ]
+  },
+  "Bank of India Mutual Fund": {
+   "Active equity": [
+    12,
+    12
+   ],
+   "Hybrid": [
+    5,
+    5
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    6,
+    6
+   ]
+  },
+  "Baroda BNP Paribas Mutual Fund": {
+   "Active equity": [
+    20,
+    20
+   ],
+   "Hybrid": [
+    6,
+    6
+   ],
+   "Index": [
+    3,
+    3
+   ],
+   "Debt": [
+    8,
+    8
+   ]
+  },
+  "Canara Robeco Mutual Fund": {
+   "Active equity": [
+    13,
+    13
+   ],
+   "Hybrid": [
+    4,
+    4
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    10,
+    10
+   ]
+  },
+  "Capitalmind Mutual Fund": {
+   "Active equity": [
+    1,
+    1
+   ],
+   "Hybrid": [
+    2,
+    2
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    1,
+    1
+   ]
+  },
+  "Carnelian Mutual Fund": {
+   "Active equity": [
+    1,
+    1
+   ],
+   "Hybrid": [
+    0,
+    0
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    1,
+    1
+   ]
+  },
+  "Choice Mutual Fund": {
+   "Active equity": [
+    1,
+    1
+   ],
+   "Hybrid": [
+    0,
+    0
+   ],
+   "Index": [
+    2,
+    2
+   ],
+   "Debt": [
+    1,
+    1
+   ]
+  },
+  "DSP Mutual Fund": {
+   "Active equity": [
+    15,
+    15
+   ],
+   "Hybrid": [
+    6,
+    6
+   ],
+   "Index": [
+    15,
+    15
+   ],
+   "Debt": [
+    15,
+    15
+   ]
+  },
+  "Edelweiss Mutual Fund": {
+   "Active equity": [
+    13,
+    13
+   ],
+   "Hybrid": [
+    5,
+    5
+   ],
+   "Index": [
+    11,
+    11
+   ],
+   "Debt": [
+    7,
+    7
+   ]
+  },
+  "Franklin Templeton Mutual Fund": {
+   "Active equity": [
+    15,
+    15
+   ],
+   "Hybrid": [
+    6,
+    6
+   ],
+   "Index": [
+    1,
+    1
+   ],
+   "Debt": [
+    12,
+    12
+   ]
+  },
+  "Groww Mutual Fund": {
+   "Active equity": [
+    6,
+    6
+   ],
+   "Hybrid": [
+    3,
+    3
+   ],
+   "Index": [
+    10,
+    10
+   ],
+   "Debt": [
+    6,
+    6
+   ]
+  },
+  "HDFC Mutual Fund": {
+   "Active equity": [
+    22,
+    22
+   ],
+   "Hybrid": [
+    6,
+    6
+   ],
+   "Index": [
+    21,
+    21
+   ],
+   "Debt": [
+    15,
+    15
+   ]
+  },
+  "HSBC Mutual Fund": {
+   "Active equity": [
+    14,
+    14
+   ],
+   "Hybrid": [
+    6,
+    6
+   ],
+   "Index": [
+    2,
+    2
+   ],
+   "Debt": [
+    13,
+    13
+   ]
+  },
+  "Helios Mutual Fund": {
+   "Active equity": [
+    5,
+    5
+   ],
+   "Hybrid": [
+    2,
+    2
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    1,
+    1
+   ]
+  },
+  "ICICI Prudential Mutual Fund": {
+   "Active equity": [
+    36,
+    36
+   ],
+   "Hybrid": [
+    7,
+    7
+   ],
+   "Index": [
+    19,
+    19
+   ],
+   "Debt": [
+    16,
+    16
+   ]
+  },
+  "ITI Mutual Fund": {
+   "Active equity": [
+    13,
+    13
+   ],
+   "Hybrid": [
+    3,
+    3
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    5,
+    5
+   ]
+  },
+  "Invesco Mutual Fund": {
+   "Active equity": [
+    18,
+    18
+   ],
+   "Hybrid": [
+    5,
+    5
+   ],
+   "Index": [
+    4,
+    4
+   ],
+   "Debt": [
+    11,
+    11
+   ]
+  },
+  "JM Financial Mutual Fund": {
+   "Active equity": [
+    8,
+    8
+   ],
+   "Hybrid": [
+    3,
+    3
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    6,
+    6
+   ]
+  },
+  "Jio BlackRock Mutual Fund": {
+   "Active equity": [
+    0,
+    3
+   ],
+   "Hybrid": [
+    0,
+    2
+   ],
+   "Index": [
+    0,
+    4
+   ],
+   "Debt": [
+    0,
+    5
+   ]
+  },
+  "Kotak Mahindra Mutual Fund": {
+   "Active equity": [
+    27,
+    27
+   ],
+   "Hybrid": [
+    6,
+    6
+   ],
+   "Index": [
+    27,
+    27
+   ],
+   "Debt": [
+    15,
+    15
+   ]
+  },
+  "LIC Mutual Fund": {
+   "Active equity": [
+    16,
+    16
+   ],
+   "Hybrid": [
+    6,
+    6
+   ],
+   "Index": [
+    3,
+    3
+   ],
+   "Debt": [
+    9,
+    9
+   ]
+  },
+  "Lakshya Mutual Fund": {
+   "Active equity": [
+    0,
+    0
+   ],
+   "Hybrid": [
+    0,
+    0
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    1,
+    1
+   ]
+  },
+  "Mahindra Manulife Mutual Fund": {
+   "Active equity": [
+    14,
+    14
+   ],
+   "Hybrid": [
+    5,
+    5
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    6,
+    6
+   ]
+  },
+  "Mirae Asset Mutual Fund": {
+   "Active equity": [
+    12,
+    12
+   ],
+   "Hybrid": [
+    5,
+    5
+   ],
+   "Index": [
+    4,
+    4
+   ],
+   "Debt": [
+    10,
+    10
+   ]
+  },
+  "Monarch Mutual Fund": {
+   "Active equity": [
+    0,
+    0
+   ],
+   "Hybrid": [
+    0,
+    0
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    1,
+    1
+   ]
+  },
+  "Motilal Oswal Mutual Fund": {
+   "Active equity": [
+    21,
+    21
+   ],
+   "Hybrid": [
+    2,
+    2
+   ],
+   "Index": [
+    24,
+    24
+   ],
+   "Debt": [
+    2,
+    2
+   ]
+  },
+  "NJ Mutual Fund": {
+   "Active equity": [
+    4,
+    4
+   ],
+   "Hybrid": [
+    2,
+    2
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    1,
+    1
+   ]
+  },
+  "Navi Mutual Fund": {
+   "Active equity": [
+    3,
+    3
+   ],
+   "Hybrid": [
+    1,
+    1
+   ],
+   "Index": [
+    11,
+    11
+   ],
+   "Debt": [
+    1,
+    1
+   ]
+  },
+  "Nippon India Mutual Fund": {
+   "Active equity": [
+    20,
+    20
+   ],
+   "Hybrid": [
+    3,
+    3
+   ],
+   "Index": [
+    16,
+    16
+   ],
+   "Debt": [
+    13,
+    13
+   ]
+  },
+  "Old Bridge Mutual Fund": {
+   "Active equity": [
+    2,
+    2
+   ],
+   "Hybrid": [
+    1,
+    1
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    0,
+    0
+   ]
+  },
+  "PGIM India Mutual Fund": {
+   "Active equity": [
+    8,
+    8
+   ],
+   "Hybrid": [
+    5,
+    5
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    7,
+    7
+   ]
+  },
+  "PPFAS Mutual Fund": {
+   "Active equity": [
+    3,
+    3
+   ],
+   "Hybrid": [
+    3,
+    3
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    1,
+    1
+   ]
+  },
+  "Quantum Mutual Fund": {
+   "Active equity": [
+    6,
+    6
+   ],
+   "Hybrid": [
+    1,
+    1
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    2,
+    2
+   ]
+  },
+  "SBI Mutual Fund": {
+   "Active equity": [
+    25,
+    25
+   ],
+   "Hybrid": [
+    7,
+    7
+   ],
+   "Index": [
+    14,
+    14
+   ],
+   "Debt": [
+    16,
+    16
+   ]
+  },
+  "Samco Mutual Fund": {
+   "Active equity": [
+    9,
+    9
+   ],
+   "Hybrid": [
+    4,
+    4
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    1,
+    1
+   ]
+  },
+  "Shriram Mutual Fund": {
+   "Active equity": [
+    3,
+    3
+   ],
+   "Hybrid": [
+    3,
+    3
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    3,
+    3
+   ]
+  },
+  "Sundaram Mutual Fund": {
+   "Active equity": [
+    16,
+    16
+   ],
+   "Hybrid": [
+    6,
+    6
+   ],
+   "Index": [
+    1,
+    1
+   ],
+   "Debt": [
+    9,
+    9
+   ]
+  },
+  "Tata Mutual Fund": {
+   "Active equity": [
+    20,
+    20
+   ],
+   "Hybrid": [
+    4,
+    4
+   ],
+   "Index": [
+    17,
+    17
+   ],
+   "Debt": [
+    9,
+    9
+   ]
+  },
+  "Taurus Mutual Fund": {
+   "Active equity": [
+    7,
+    7
+   ],
+   "Hybrid": [
+    0,
+    0
+   ],
+   "Index": [
+    1,
+    1
+   ],
+   "Debt": [
+    0,
+    0
+   ]
+  },
+  "The Wealth Company Mutual Fund": {
+   "Active equity": [
+    6,
+    6
+   ],
+   "Hybrid": [
+    3,
+    3
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    1,
+    1
+   ]
+  },
+  "Trust Mutual Fund": {
+   "Active equity": [
+    5,
+    5
+   ],
+   "Hybrid": [
+    1,
+    1
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    5,
+    5
+   ]
+  },
+  "UTI Mutual Fund": {
+   "Active equity": [
+    18,
+    18
+   ],
+   "Hybrid": [
+    8,
+    8
+   ],
+   "Index": [
+    19,
+    19
+   ],
+   "Debt": [
+    17,
+    17
+   ]
+  },
+  "Unifi Mutual Fund": {
+   "Active equity": [
+    1,
+    1
+   ],
+   "Hybrid": [
+    1,
+    1
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    1,
+    1
+   ]
+  },
+  "Union Mutual Fund": {
+   "Active equity": [
+    13,
+    13
+   ],
+   "Hybrid": [
+    5,
+    5
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    8,
+    8
+   ]
+  },
+  "WhiteOak Capital Mutual Fund": {
+   "Active equity": [
+    14,
+    14
+   ],
+   "Hybrid": [
+    6,
+    6
+   ],
+   "Index": [
+    0,
+    0
+   ],
+   "Debt": [
+    2,
+    2
+   ]
+  },
+  "Zerodha CASE Mutual Fund": {
+   "Active equity": [
+    0,
+    0
+   ],
+   "Hybrid": [
+    1,
+    1
+   ],
+   "Index": [
+    5,
+    5
+   ],
+   "Debt": [
+    1,
+    1
+   ]
+  },
+  "quant Mutual Fund": {
+   "Active equity": [
+    21,
+    21
+   ],
+   "Hybrid": [
+    5,
+    5
+   ],
+   "Index": [
+    3,
+    3
+   ],
+   "Debt": [
+    3,
+    3
+   ]
+  }
+ },
+ "schemes_missing": [
+  "JioBlackRock Arbitrage Fund (not received)",
+  "JioBlackRock Balanced Advantage Fund (not received)",
+  "JioBlackRock Flexi Cap Fund (not received)",
+  "JioBlackRock Nifty 50 Index Fund (not received)",
+  "JioBlackRock Nifty Midcap 150 Index Fund (not received)",
+  "JioBlackRock Nifty Next 50 Index Fund (not received)",
+  "JioBlackRock Nifty Smallcap 250 Index Fund (not received)",
+  "JioBlackRock Large Cap Fund (not received)",
+  "JioBlackRock Liquid Fund (not received)",
+  "JioBlackRock Money Market Fund (not received)",
+  "JioBlackRock Overnight Fund (not received)",
+  "JioBlackRock Sector Rotation Fund (not received)",
+  "JioBlackRock Short Term Fund (not received)",
+  "JioBlackRock Ultra Short to Short Term Fund (not received)"
+ ],
+ "nothing": [
+  "Jio BlackRock Mutual Fund"
+ ],
+ "look": [
+  "Jio BlackRock Mutual Fund"
+ ],
  "others": [
   {
    "amc": "Abakkus Mutual Fund",
@@ -35,11 +1052,8 @@
   },
   {
    "amc": "Carnelian Mutual Fund",
-   "portfolios": 0,
-   "notes": [
-    "nothing for the month on its site yet",
-    "the published copy does not have the month yet"
-   ]
+   "portfolios": 2,
+   "notes": []
   },
   {
    "amc": "Choice Mutual Fund",
@@ -56,11 +1070,8 @@
   },
   {
    "amc": "Lakshya Mutual Fund",
-   "portfolios": 0,
-   "notes": [
-    "nothing for the month on its site yet",
-    "the published copy does not have the month yet"
-   ]
+   "portfolios": 1,
+   "notes": []
   },
   {
    "amc": "Monarch Mutual Fund",
@@ -92,11 +1103,6 @@
    "portfolios": 25,
    "notes": []
   }
- ],
- "refused": [
-  "quant Equity Savings Fund (its weights add to 64%)",
-  "UNIFI FLEXI CAP FUND (its weights add to 68%)",
-  "Bandhan Multi-Factor Fund (its weights add to 97%)"
  ],
  "office": [],
  "houses": [
@@ -212,11 +1218,7 @@
    "in": true,
    "source": "site",
    "missing": [],
-   "notes": [
-    "wrong month, dropped: Franklin India Dynamic Accrual Fund - Segregated Portfolio 3 - 9.50% Yes Bank Ltd CO 23 Dec 2021 (site file dated 2021-12-23)",
-    "wrong month, dropped: Franklin India Short Term Income Plan - Segregated Portfolio 3 - 9.50% Yes Bank Ltd CO 23 Dec 2021 (site file dated 2021-12-23)",
-    "wrong month, dropped: Franklin India Credit Risk Fund - Segregated Portfolio 3 - 9.50% Yes Bank Ltd CO 23 Dec 2021 (site file dated 2021-12-23)"
-   ]
+   "notes": []
   },
   {
    "amc": "Groww Mutual Fund",
@@ -390,9 +1392,7 @@
    "in": true,
    "source": "site",
    "missing": [],
-   "notes": [
-    "wrong month, dropped: PGIM INDIA MONEY MARKET FUND (site file dated 2022-01-22)"
-   ]
+   "notes": []
   },
   {
    "amc": "PPFAS Mutual Fund",

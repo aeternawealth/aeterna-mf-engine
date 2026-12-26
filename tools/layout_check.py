@@ -112,6 +112,16 @@ JS = r"""async () => {
     const free = y => { const z = document.elementFromPoint(x, y), o = z && z.closest('a,button,input,select,summary'); return !o || o === e || e.contains(o); };
     if (r.height < 24 || !(free(m - 21) && free(m + 21))) say('tap-size', e, `${Math.round(r.width)} x ${Math.round(r.height)}px`);
   }
+  // ---- side by side, but the first lines are not level: neither the tops of the capitals, nor the lines they stand on, nor the edge of a card or the line it hangs from
+  if (W > 1000) for (const g of main.querySelectorAll('*')) {
+    const s = getComputedStyle(g); if (!/grid|flex/.test(s.display) || !vis(g) || /center|baseline/.test(s.alignItems) || g.closest('svg,button,a,form,label,table,dl,.stage,.kt-mar')) continue;
+    const K = [...g.children].filter(k => vis(k) && k.offsetWidth > 150 && k.offsetHeight > 24 && !k.matches('.kt-mar') && !/absolute|fixed/.test(getComputedStyle(k).position)); if (K.length !== 2) continue;
+    const [a, b] = K.map(k => k.getBoundingClientRect()); if (b.left < a.right - 2 || Math.abs(a.top - b.top) > 60) continue;
+    const first = k => { const v = texts.filter(t => k.contains(t[0]) && !t[0].closest('svg')).sort((p, q) => p[1].top - q[1].top)[0], q = getComputedStyle(k), c = k.getBoundingClientRect(); const f = v && px(getComputedStyle(v[0]).fontSize), line = x => px(getComputedStyle(x).borderTopWidth) > 0, hung = line(k) || k.querySelector('textarea') || (k.firstElementChild && (line(k.firstElementChild) || (k.firstElementChild.firstElementChild && line(k.firstElementChild.firstElementChild)))); return v && { m: [v[1].bottom - .9 * f, v[1].bottom - .21 * f], t: v[2], box: hung || q.backgroundColor !== 'rgba(0, 0, 0, 0)' || k.querySelector('svg') ? c.top : null }; };
+    const [p, q] = K.map(first); if (!p || !q) continue;
+    const off = Math.min(Math.abs(p.m[0] - q.m[0]), Math.abs(p.m[1] - q.m[1]), p.box !== null ? Math.abs(p.box - q.m[0]) - 4 : 1e9, q.box !== null ? Math.abs(q.box - p.m[0]) - 4 : 1e9);
+    if (off > 6) say('not-level', K[1], `${Math.round(off)}px from "${p.t.slice(0, 30)}", class "${g.className}"`);
+  }
   // ---- one column long finished while its neighbour runs on
   if (W > 1000) for (const g of main.querySelectorAll('*')) {
     const s = getComputedStyle(g); if (!/grid|flex/.test(s.display) || !vis(g) || g.closest('svg')) continue; const K = [...g.children].filter(k => vis(k) && k.innerText && k.innerText.trim() && getComputedStyle(k).position !== 'absolute').map(k => [k, k.getBoundingClientRect()]);

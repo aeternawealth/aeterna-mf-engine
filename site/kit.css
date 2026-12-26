@@ -40,9 +40,9 @@
 
 /* S1 */
 .kt-s-aside .wrap{display:grid;grid-template-columns:var(--col);gap:18px var(--gap)}
-@media (min-width:820px){.kt-ah{position:sticky;top:104px;align-self:start}}
+@media (min-width:820px){.kt-ah{position:sticky;top:104px;align-self:start;padding-top:12px}.kt-ah.tb{padding-top:2px}}
 .kt-ah p{margin-top:12px;color:var(--ink-2);font-size:.98rem;max-width:22em}
-.kt-ab{border-top:1px solid var(--ink);padding-top:20px;min-width:0}.kt-ab:has(>.kt-tb:first-child:not(:has(caption))){border-top:0;padding-top:4px}.kt-ab>p{max-width:40em;line-height:1.6}
+.kt-ab{border-top:1px solid var(--ink);padding-top:20px;min-width:0}.kt-ah.tb + .kt-ab{border-top:0;padding-top:4px}.kt-ab>p{max-width:40em;line-height:1.6}
 /* S3 */
 .kt-read{display:grid;grid-template-columns:var(--col);gap:0 var(--gap)}.kt-read.no-toc{grid-template-columns:minmax(0,1fr)}
 .kt-toc details{position:sticky;top:112px}.kt-toc summary,.kt-rail summary{list-style:none;font-weight:600;padding-bottom:9px;border-bottom:1px solid var(--ink);pointer-events:none}.kt-toc summary::-webkit-details-marker,.kt-rail summary::-webkit-details-marker{display:none}
@@ -74,6 +74,8 @@
 /* S6 */
 .kt-led{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums lining-nums}.kt-led caption{text-align:left;font:600 1.08rem/1.3 var(--sans);letter-spacing:-.01em;padding-bottom:10px}
 .kt-led th,.kt-led td{padding:8px 0;font-weight:400;text-align:left;vertical-align:baseline;border-bottom:1px solid var(--rule)}.kt-led td{text-align:right;white-space:nowrap;padding-left:20px}.kt-led thead th{color:var(--ink-3);font-size:.92rem;text-align:right;padding:0 0 6px 20px;border-color:var(--ink)}.kt-led thead td{border-color:var(--ink)}
+/* a table with no heading row, beside text: its first line is level with the text's first line */
+:is(:is(div,td)>.kt-led:first-child,.kt-fold>.kt-led):not(:has(caption,thead)) tr:first-child>*{padding-top:0}
 .kt-led small{color:var(--ink-3);font-size:.9rem}.kt-led .less th{padding-left:16px;color:var(--ink-2)}.kt-led .sum>*{border-top:1px solid var(--ink);font-weight:560}.kt-led .total>*{border-top:1px solid var(--ink);border-bottom:3px double var(--ink);font-weight:640;font-size:1.12rem;padding:11px 0 10px}.kt-led .total td{padding-left:20px}
 /* S7 */
 .kt-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kt-pair>div{padding:2px 24px 4px 0}.kt-pair>div + div{padding:2px 0 4px 24px;border-left:1px solid var(--ink)}.kt-pair h3{font-size:1.5rem;letter-spacing:-.02em;margin-bottom:20px}
@@ -132,6 +134,9 @@
 /* calculators: inputs at the left, the answer beside them, the working under it; one screen at 1280 x 900 */
 .kt-calc{display:grid;grid-template-columns:var(--half);gap:0 var(--gap);margin-top:26px;border-top:1px solid var(--ink)}
 .kt-left,.kt-out{position:sticky;top:96px;align-self:start;min-width:0}
+/* the answer begins level with the first question, whichever way that question is laid out */
+@media (min-width:801px){.kt-out>.kt-ans1{padding-top:31px}.kt-left:has(.kt-in>:is(.kt-ch,.cx-three-f,input):first-child) + .kt-out>.kt-ans1{padding-top:20px}
+ .cx-dense>.kt-out>.kt-ans1{padding-top:24px}.cx-dense>.kt-left:has(.kt-in>.cx-g:first-child) + .kt-out>.kt-ans1{padding-top:12px}}
 .kt-in{padding-top:8px}.kt-ans1{padding-top:20px;scroll-margin-top:110px}.kt-res{padding-top:18px;display:grid;gap:18px;align-content:start;min-width:0}
 .kt-f{margin:0;padding:12px 0 10px;border:0;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:center;min-width:0}.kt-f label,.kt-f legend{font-weight:500;line-height:1.3}.kt-f small{grid-column:1/-1;color:var(--ink-3);font-size:.92rem;line-height:1.4}
 .kt-i{display:flex;align-items:center;gap:6px;border:1px solid #8FA398;border-radius:6px;background:var(--surface);padding:0 11px;height:44px}.kt-i i{font-style:normal;color:var(--ink-3)}.kt-i input{width:7.2em;border:0;background:none;color:var(--ink);text-align:right;padding:0;height:42px;font:560 1.08rem/1 var(--sans);font-variant-numeric:tabular-nums;outline:none}.kt-i:focus-within{outline:3px solid var(--teal);outline-offset:0}
@@ -215,3 +220,4 @@ a[href^="tel:"]{white-space:nowrap}
 :is(.kt-tb,.kt-led) :is(th,td),.kt-bars span,:is(.kt-qa,.kt-ab,.kt-ah,.kt-src,.kt-st,.kt-act) p,.kt-src a,.kt-nx span,.kt-pts li,.kt-fine,.kt-mar li,.kt-hd p{text-wrap-style:pretty}.kt-nx a,.kt-s-contents .kt-ans :is(b,span){text-wrap-style:balance}
 @media (max-width:800px){.kt-src>div:first-child:has(>h2:only-child) + div{margin-top:-24px}}
 .kt-mar li:last-child{padding-bottom:0}
+@media (min-width:820px){.kt-src .w>ul:first-child>li:first-child{padding-top:0}.kt-src .w>ul:first-child>li:first-child a{padding-top:0}}

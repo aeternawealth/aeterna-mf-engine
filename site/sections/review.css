@@ -58,7 +58,7 @@
 .kt-o1.has{align-items:start}.kt-o1.has .kt-of{margin-top:.5rem}.kt-hd p,.kt-ah p,.kt-say,.kt-of dd{text-wrap:balance}@media (max-width:819px){.kt-o1.has .kt-of{margin-top:0}}
 /* the inside of a sheet that runs the whole width: words beside their figures, a list in two columns */
 .rv-48,.rv-66{display:grid;gap:26px var(--gap);align-items:start}.rv-66 h4{margin-top:0}.rv-48>*,.rv-66>*{margin-top:0!important}.kt-tb + .rv-66{margin-top:28px!important}.kt-mar.row:has(li:only-child){grid-template-columns:minmax(0,1fr)}.rv-48 p + p,.rv-66 p + p,.rv-66 .kt-bars + p{margin-top:18px}
-@media (min-width:60.01rem){.rv-48{grid-template-columns:var(--col)}.rv-66{grid-template-columns:var(--half)}
+@media (min-width:60.01rem){.kt-sheet .rv-48>.kt-bars li:first-child{padding-top:3px}.rv-48{grid-template-columns:var(--col)}.rv-66{grid-template-columns:var(--half)}
  .rv-66 .kt-bars li{grid-template-columns:minmax(0,11.5rem) minmax(0,1fr) auto}.rv-66 .kt-bars b{min-width:5.2em}
  .rv-nm{display:inline-block;width:15.5rem}.rv-all small{display:inline}
  .rv-year,.rv-left{columns:2;column-gap:var(--gap)}.rv-year li,.rv-left div{break-inside:avoid;grid-template-columns:9.4rem minmax(0,1fr)}
@@ -68,4 +68,3 @@
 /* sources and method end together: the longer list takes the wide column, in two */
 
 main{text-wrap:pretty}.kt-nx span,.kt-ang span{text-wrap:balance}
-.kt-ab:has(>.kt-tb:first-child),.kt-ab:has(>.kt-led:first-child){border-top:0;padding-top:4px}

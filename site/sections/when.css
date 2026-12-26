@@ -63,7 +63,7 @@ main:has(.wh-quiet) + .ask-band .go a:first-child{background:#EEF4EF;color:#1022
 
 /* leaving a bank */
 .kt-sheet button.wh-copy{font:560 .98rem/1.2 var(--sans);letter-spacing:0;color:var(--teal);background:none;border:1px solid var(--teal);border-radius:3px;min-height:44px;padding:0 16px;cursor:pointer}.wh-copy:active{background:#DCE8E1}
-.kt-paper.has:has(.wh-why){align-items:start}.wh-why h3{padding:14px 0 12px;margin-bottom:14px;border-bottom:1px solid var(--ink)}.wh-why .kt-mar{padding:0}.wh-why .kt-mar li:last-child{padding-bottom:0}
+.kt-paper.has:has(.wh-why){align-items:start}@media (min-width:60.01rem){.kt-paper .wh-why h3{padding-top:40px}}.wh-why h3{padding:14px 0 12px;margin-bottom:14px;border-bottom:1px solid var(--ink)}.wh-why .kt-mar{padding:0}.wh-why .kt-mar li:last-child{padding-bottom:0}
 @media (max-width:60rem){.wh-why{margin-top:22px}}@media (max-width:480px){.kt-sheet>header:has(.wh-copy){flex-wrap:wrap}.kt-sheet>header:has(.wh-copy) h3{flex-basis:70%}.kt-sheet>header:has(.wh-copy) b{width:100%}.wh-copy{width:100%}}
 .kt-sheet>ol{margin:14px 0;padding-left:1.4em}.kt-sheet>ol li{padding:5px 0;line-height:1.5}
 
@@ -91,5 +91,4 @@ main:has(.wh-quiet) + .ask-band .go a:first-child{background:#EEF4EF;color:#1022
 /* sources and method end together: the longer list takes the wide column, in two */
 
 main{text-wrap:pretty}.kt-nx span,.kt-ang span{text-wrap:balance}
-.kt-ab:has(>.kt-tb:first-child),.kt-ab:has(>.kt-led:first-child){border-top:0;padding-top:4px}
 @media (max-width:819px){.kt-say{text-wrap:pretty}}

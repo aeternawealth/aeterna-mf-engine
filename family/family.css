@@ -87,6 +87,7 @@ container-type:inline-size;color-scheme:only light;background:var(--fp-paper);co
 .fp-two>.fp-in>div>.fp-rows{margin-top:24px;border-top:1px solid var(--fp-ink)}
 .fp .fp-grew p{margin-top:12px}
 .fp .fp-sub{font-size:18px;line-height:1.3;letter-spacing:-.008em}
+@media screen{@container (min-width:760.01px){.fp-side>.fp-in>div>.fp-sub:first-child{padding-top:16px}}}
 .fp-bars li{display:grid;grid-template-columns:168px minmax(0,1fr) 160px;gap:0 14px;align-items:center;padding:7px 0;font-size:16px;line-height:1.3}
 .fp .fp-bars{margin-top:8px}
 .fp-bars+h3,.fp-bars+h4{margin-top:26px!important}

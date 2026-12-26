@@ -87,7 +87,8 @@ def section(body, title="", line="", id="", shape="plain", cls=""):
 
 def aside(title, body, note="", id=""):
     """S1. Heading in 4 columns, text in 8. Definitions and short notes. Two a page at most, never next to each other."""
-    return (f'<section class="kt-s kt-s-aside"{_id(id)}><div class="wrap"><div class="kt-ah"><h2>{title}</h2>{f"<p>{note}</p>" if note else ""}</div><div class="kt-ab">{body}</div></div></section>')
+    tb = body.startswith(('<table class="kt-tb', '<table class="kt-led'))      # a table brings its own line
+    return (f'<section class="kt-s kt-s-aside"{_id(id)}><div class="wrap"><div class="kt-ah{" tb" if tb else ""}"><h2>{title}</h2>{f"<p>{note}</p>" if note else ""}</div><div class="kt-ab">{body}</div></div></section>')
 
 
 def wide(title, fig, line="", id=""):
@@ -273,7 +274,7 @@ def sources(items, changed=(), method=""):
     c = f"<h2>How we worked it out</h2>{method if method.startswith('<') else f'<p>{method}</p>'}" if method else ""
     if len(re.sub(r"<[^>]+>", "", method)) > 260 and method.count("<p") < 2 and len(items) < 4:      # a long method would leave the other two thirds empty: it takes them, in two columns
         head, text = c.split("</h2>", 1)
-        return f'<section class="kt-s kt-s-src"><div class="wrap"><div class="kt-src"><div>{a}{b}</div><div class="w">{head}</h2><div class="how">{text}</div></div></div></div></section>'
+        return f'<section class="kt-s kt-s-src"><div class="wrap"><div class="kt-src"><div>{a}</div><div class="w">{head}</h2><div class="how">{text}</div>{b}</div></div></div></section>'
     left, right = (c + b, a) if c or b else ("<h2>Sources</h2>", a.replace("<h2>Sources</h2>", ""))
     return f'<section class="kt-s kt-s-src"><div class="wrap"><div class="kt-src"><div>{left}</div><div class="w">{right}</div></div></div></section>'
 

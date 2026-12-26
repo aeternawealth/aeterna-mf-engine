@@ -154,6 +154,8 @@ indexable page reached directly.
 - Then the `design-review` skill, by someone other than the builder. A fault is redone in a form that works, not just removed. Nothing goes
   to the owner before it.
 
+Two columns side by side start on the same line (`not-level`, owner, 26 Dec 2026): fix the shared style, never one page.
+
 ## The website (rebuilt December 2026)
 
 One pattern for every page: a plain opening, then sections with the heading on the left and the answer on the right. Lines, not

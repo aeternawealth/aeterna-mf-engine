@@ -9,7 +9,7 @@ Source: site = the fund house's own site; office = the office computer or a file
 | 360 ONE Mutual Fund | 2026-11 | 4 | 4 | site |  |  |
 | Aditya Birla Sun Life Mutual Fund | 2026-11 | 29 | 29 | site |  |  |
 | Axis Mutual Fund | 2026-11 | 19 | 19 | site |  |  |
-| Bajaj Finserv Mutual Fund | 2026-11 | 2 | 2 | site |  |  |
+| Bajaj Finserv Mutual Fund | 2026-11 | 2 | 2 | published |  | site did not answer: RuntimeError: downloads page has no bajajDownloads config (919 bytes, likely blocked) |
 | Bandhan Mutual Fund | 2026-11 | 17 | 17 | site |  |  |
 | Bank of India Mutual Fund | 2026-11 | 11 | 11 | site |  |  |
 | Baroda BNP Paribas Mutual Fund | 2026-11 | 18 | 18 | published |  | site did not answer: RuntimeError: downloads/monthly-portfolio-scheme has no CSRF token (23 bytes, likely blocked) |
@@ -38,14 +38,14 @@ Source: site = the fund house's own site; office = the office computer or a file
 | quant Mutual Fund | 2026-11 | 21 | 21 | site |  |  |
 | Quantum Mutual Fund | 2026-11 | 4 | 4 | site |  |  |
 | Samco Mutual Fund | 2026-11 | 3 | 3 | site |  |  |
-| SBI Mutual Fund | 2026-11 | 26 | 26 | site |  |  |
+| SBI Mutual Fund | 2026-11 | 26 | 26 | published |  | site did not answer: ReadTimeout: HTTPSConnectionPool(host='www.sbimf.com', port=443): Read timed out. (read timeout=60) |
 | Shriram Mutual Fund | 2026-11 | 5 | 5 | site |  |  |
 | Sundaram Mutual Fund | 2026-11 | 19 | 19 | site |  |  |
 | Tata Mutual Fund | 2026-11 | 23 | 23 | site |  |  |
 | Taurus Mutual Fund | 2026-11 | 7 | 7 | site |  |  |
 | Union Mutual Fund | 2026-11 | 14 | 14 | published |  | site did not answer: ConnectionError: HTTPSConnectionPool(host='www.unionmf.com', port=443): Max retries exceeded with url: /about-us/downloads/monthly-portfoli |
 | UTI Mutual Fund | 2026-11 | 23 | 23 | site |  |  |
-| WhiteOak Capital Mutual Fund | 2026-11 | 8 | 8 | site |  |  |
+| WhiteOak Capital Mutual Fund | 2026-11 | 8 | 8 | published |  | site did not answer: HTTPError: HTTP Error 403:  |
 
 Fund houses without a rated equity or hybrid fund (not waited for), and the portfolios that arrived:
 

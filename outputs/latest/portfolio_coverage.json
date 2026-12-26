@@ -16,16 +16,12 @@
   {
    "amc": "AlphaGrep Mutual Fund",
    "portfolios": 3,
-   "notes": [
-    "site did not answer: JSONDecodeError: Expecting value: line 1 column 1 (char 0)"
-   ]
+   "notes": []
   },
   {
    "amc": "Angel One Mutual Fund",
    "portfolios": 11,
-   "notes": [
-    "nothing for the month on its site yet"
-   ]
+   "notes": []
   },
   {
    "amc": "ASK MUTUAL FUND",
@@ -140,9 +136,11 @@
    "expected": 2,
    "received": 2,
    "in": true,
-   "source": "site",
+   "source": "published",
    "missing": [],
-   "notes": []
+   "notes": [
+    "site did not answer: RuntimeError: downloads page has no bajajDownloads config (919 bytes, likely blocked)"
+   ]
   },
   {
    "amc": "Bandhan Mutual Fund",
@@ -422,9 +420,11 @@
    "expected": 26,
    "received": 26,
    "in": true,
-   "source": "site",
+   "source": "published",
    "missing": [],
-   "notes": []
+   "notes": [
+    "site did not answer: ReadTimeout: HTTPSConnectionPool(host='www.sbimf.com', port=443): Read timed out. (read timeout=60)"
+   ]
   },
   {
    "amc": "Samco Mutual Fund",
@@ -504,9 +504,11 @@
    "expected": 8,
    "received": 8,
    "in": true,
-   "source": "site",
+   "source": "published",
    "missing": [],
-   "notes": []
+   "notes": [
+    "site did not answer: HTTPError: HTTP Error 403: "
+   ]
   },
   {
    "amc": "quant Mutual Fund",

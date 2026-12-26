@@ -103,11 +103,12 @@ def put(B, urls, path, title, desc, body, og="og-firm.png", **kw):
 
 # ---------------------------------------------------------------- /about/
 def people():
-    """the team, once the owner has given the facts: how many, what each does, what they did before. No names."""
+    """who runs the firm, then the team, as the owner gives the facts: how many, what each does, what they did before."""
+    run = OF.line("Aeterna Wealth is run by {}, {}.", *OF.RUN_BY)
     size = OF.line("There are {} of us.", OF.TEAM_SIZE)
-    text = " ".join(x for x in (size, OF.TEAM_EXPERIENCE or "", OF.WHO_REPLIES or "") if x)
+    text = " ".join(x for x in (run and f"{run} When you write or call, it is our own team that replies.", size, OF.TEAM_EXPERIENCE or "", OF.WHO_REPLIES or "") if x)
     work = '<ul class="kt-pts">' + "".join(f"<li>One of us {w}.</li>" for w in OF.TEAM_WORK) + "</ul>" if OF.TEAM_WORK else ""
-    return K.aside("Who does the work", (f"<p>{text}</p>" if text else "") + work) if text or work else ""
+    return K.aside("Who looks after it", (f"<p>{text}</p>" if text else "") + work) if text or work else ""
 
 
 def about(B, urls):
@@ -118,9 +119,9 @@ def about(B, urls):
                      facts=[("Where", "Safdarjung Enclave, New Delhi"), ("Registered", '<a class="fm-nb" href="#check">ARN-317889</a>, with AMFI'),
                             ("How we are paid", nav.link("/how-we-are-paid/", "By commission. No separate fee")), ("After you write", nav.link("/start/", "A reply within one working day"))])
     L = nav.link
+    body += people()
     body += family_page()
     body += K.section(register(B, f'<p class="fm-also">You can also read {L("/method/", "how we rate a fund")} and {L("/editorial-policy/", "where our numbers come from")}.</p>'), "Check us in half a minute.", "Do the same with anyone who offers to look after your money.", id="check")
-    body += people()
     body += K.section(dl([(L("/mutual-funds/", "Mutual funds"), "Every folio, in every name."), (f'{L("/invest/pms/", "PMS")} and {L("/invest/aifs/", "AIFs")}', "When they do something your funds do not."),
                           (f'{L("/invest/bonds/", "Bonds")} and deposits', "And what each is for once it comes back."), ("The cash", "That has been lying in savings by accident."), (L("/income-tax/", "The tax"), "On all of it."),
                           ("The paperwork", f'KYC, nominees, a changed bank account, {L("/when/someone-has-died/", "units to be claimed")}.'), ("The memory", "What you hold, and why, written so that anyone at home could pick it up tomorrow.")], "fm-dl two fm-all"), "Hand all of it to one office.")

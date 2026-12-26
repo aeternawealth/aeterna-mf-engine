@@ -88,6 +88,10 @@ def test_words_on_every_page():
         s = re.sub(r'<(table|ul) class="(lt|nl)[^"]*".*?</\1>', "", f.read_text(encoding="utf-8"), flags=re.S)      # lists of other people's names
         s = re.sub(r"<h1.*?</h1>", "", s, flags=re.S)
         t = text_of(s[s.find("<main"):s.rfind("</footer>")])
+        if u == "/about/":          # the one page that says who runs the firm, once
+            who = "Aeterna Wealth is run by {}, {}.".format(*OF.RUN_BY)
+            assert t.count(who) == 1
+            t = t.replace(who, "")
         m = re.search(BANNED, t) or re.search(r"\bnan\b|\bundefined\b|\[object|\bNone\b|—| · ", t)
         if not m:
             m = next((x for x in re.finditer(SALE, t, re.I) if not re.search(SALE_OF, t[max(0, x.start() - 90):x.end() + 90], re.I)), None)

@@ -101,7 +101,7 @@ def build(B, urls):
     fam = pairs([("The same kind", "A small cap fund is compared only with small cap funds, a liquid fund only with liquid funds. Regular and Direct plans are placed apart."),
                   ("The right yardstick", "Equity funds: the index for their kind, dividends counted. Hybrid funds: a mix of the Nifty 50 and bond funds in the proportion that kind holds. Arbitrage and debt funds: the middle fund of their kind."),
                   ("After expenses", "Every return comes from the fund’s own price, after its expenses are taken out."),
-                  ("A long enough record", "Three years. One year for overnight, liquid and money market funds. Until then a fund has no letter, and its page says so.")])
+                  ("A long enough record", "Three years. Until then a fund has an <a href=\"#early\">early letter</a> at most, marked as early.")])
     s_same = K.section(fam, "What every fund is measured on", "The same four rules, whichever fund house it comes from.", "same")
     reb = {k: (w, h) for k, (_, w, h) in D.C.v7_rebound("Flexi Cap").items()}
     t = sum(w for w, _ in reb.values())
@@ -163,7 +163,16 @@ def build(B, urls):
                                 ("Corrected in December 2026", f"Our test used to mix in Direct plans and average the ten kinds, which gave 68 for A+ in the later years and 62 in the earlier ones. It now counts every Regular plan rating once: {in100(post['A+'])} and {in100(pre['A+'])}.")]), "What we miss, and what we got wrong", 'Seen something else? <a href="/editorial-policy/">Tell us, and how we correct it</a>.', "wrong", "plain")
     src = K.sources([("Prices, fund size and expense ratios: AMFI", "https://www.amfiindia.com/", ""), ("Index returns, with dividends: NSE Indices", "https://www.niftyindices.com/", ""), ("PMS returns and assets: APMI", "https://www.apmiindia.org/", "")],
                     method="What each fund holds comes from the portfolio its fund house publishes every month. The same code works out every figure from these sources, so each can be repeated.")
-    body = top + s_same + s_eq + s_fi + s_let + s_res + s_cat + s_rule + s_lim + s_when + s_pms + s_wrong + src + K.nexts(
+    s_early = K.section(K.table(["How old the fund is", "What its page shows"],
+                                [("Under six months", "New, with the month its first letter is due"), ("Six months to three years, equity, debt and arbitrage", "An early letter, A to C, marked as early"),
+                                 ("Under three years, hybrid", "No view yet. Early figures told us nothing about these funds"), ("The full record", "A full letter, A+ to C")], cls="mt-l")
+                        + K.fold("How an early letter is worked out, and how it did in our test", '<div class="mt-n">'
+                        "<p><b>Equity.</b> The same inputs as a full letter, as far as the fund is old enough to have them. Their points are scaled up to 100. For most young funds that is mainly the lead over the index in the last 1, 3, 6 and 12 months.</p>"
+                        "<p><b>Debt and arbitrage.</b> The lead over the middle fund in the last 1, 3, 6 and 12 months.</p>"
+                        "<p><b>Its place.</b> It is set beside the funds with a full letter, and does not change theirs. It stops at A: young funds that scored high enough for an A+ did no better than those with an A.</p>"
+                        "<p><b>The test.</b> Month-ends from December 2011 to November 2025. Equity funds with an early A finished the next year about 10 places in 100 above those with an early C. Of every 100 early letters, 40 to 52 changed within a month, against 33 of the full ones. Only a third matched the letter the fund had at three years. Many young funds that closed are missing from the data, which makes the result look better than it was.</p></div>"),
+                        "Funds too young for a full letter", "An early letter is a first look, not a record.", "early")
+    body = top + s_same + s_eq + s_fi + s_let + s_early + s_res + s_cat + s_rule + s_lim + s_when + s_pms + s_wrong + src + K.nexts(
         ("/mutual-funds/", "Find your fund", "Its letter, the points behind it, and how it fell."), ("/editorial-policy/", "Where the numbers come from", "The sources, the checks, and how to tell us of a mistake."), ("/invest/portfolio-review/", "All your funds, read together", "What a letter cannot see: dates, tax and overlap."))
     urls[:] = [u for u in urls if u[0] != "/method/"]
     desc = f"What each letter is made of, for equity, hybrid, debt and PMS. {in100(post['A+'])} of 100 A+ equity ratings were ahead a year later. {len(bad)} poor years shown too."

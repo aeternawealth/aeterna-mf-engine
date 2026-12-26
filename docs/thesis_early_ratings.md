@@ -1,6 +1,7 @@
-# A mark for every fund, and the one-day fault (proposal, 26 December 2026)
+# A mark for every fund, and the one-day fault (26 December 2026)
 
-Status: **proposed**. Nothing here is live. No letter changes until the owner says yes.
+Status: the early marks are **approved** (owner, 26 Dec 2026) and built in `engine/early.py`, for the January 2027 ratings on. The one-day fault below is
+**still a proposal**: it moves letters of rated funds, so it waits for the owner's yes.
 
 ## Why funds are left out today
 Of 1,415 regular-plan funds in the latest file, 306 are unrated because the record is shorter than our rule asks (three years; one year for
@@ -38,6 +39,8 @@ An early letter always says "early" and the fund's age, and stops at A: young A+
 It is scored against the funds already rated, so **no rated fund's letter moves**. (Ranked inside the group instead, 35 of 854 would.)
 
 Effect on the December ratings: 177 more funds with a letter (equity 151: A 56, B 68, C 27; debt 15: A 1, B 9, C 5; arbitrage 11: A 3, B 4, C 4).
+Built, it is 186: nine liquid, overnight and money market funds between one and two years old (A 2, B 1, C 6) passed the one-year gate but
+had no letter, because their score needs nearly three years. No fund of those kinds under three years ever had one.
 The other 126 get a mark in words: 47 under six months, 29 hybrid, 50 index. No fund is left blank.
 
 ## What speaks against it
@@ -58,5 +61,5 @@ The repair: end the index on the fund's own last price date (`engine/metrics.py`
 moved 22 of the December letters (11 of the regular plans shown on the site), most of them not the late funds but neighbours that a corrected score pushed across a line.
 The largest: HDFC Technology, B to A+.
 
-Proposed: put both changes in at the January rating (16 to 19 January), with the list of every letter that moves in the ratings report.
+Proposed: put it in at the January rating (16 to 19 January), with the list of every letter that moves in the ratings report.
 December letters stay as published.

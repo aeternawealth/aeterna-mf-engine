@@ -80,7 +80,7 @@
     if(!t.length)g=START.map(function(u){return D.g.filter(function(r){return r[1]===u})[0]}).filter(Boolean);
     else{g=g.slice(0,f.length?5:8);f=f.slice(0,g.length?8:14);p=p.slice(0,f.length?3:8)}
     var G=g.length?'<div class="grp">'+(t.length?'Pages':'Often looked for')+'</div>'+g.map(function(r){return '<a href="'+r[1]+'"><span><b>'+esc(r[0])+'</b><small>'+esc(r[2])+'</small></span></a>'}).join(''):'',
-      F=f.length?'<div class="grp">'+(r.from?'We found no fund by that name. The largest from '+esc(r.from):'Mutual funds')+'</div>'+f.map(function(r){return '<a href="'+r[4]+'"><span><b>'+esc(r[0])+'</b><small>'+esc(r[1].charAt(0).toUpperCase()+r[1].slice(1)+(r.was?', formerly '+r.was:''))+'</small></span><span class="tier '+(TC[r[3]]||'t-u')+'">'+esc(TC[r[3]]?r[3]:'–')+'</span></a>'}).join(''):'',
+      F=f.length?'<div class="grp">'+(r.from?'We found no fund by that name. The largest from '+esc(r.from):'Mutual funds')+'</div>'+f.map(function(r){return '<a href="'+r[4]+'"><span><b>'+esc(r[0])+'</b><small>'+esc(r[1].charAt(0).toUpperCase()+r[1].slice(1)+(r.was?', formerly '+r.was:''))+'</small></span><span class="tier '+(TC[r[3]]||'t-u')+'">'+esc(TC[r[3]]||/^Early/.test(r[3])?r[3]:'–')+'</span></a>'}).join(''):'',
       P=p.length?'<div class="grp">PMS strategies</div>'+p.map(function(r){return '<a href="'+r[1]+'"><span><b>'+esc(r[0])+'</b><small>'+esc(r[2])+'</small></span></a>'}).join(''):'';
     res.innerHTML=(r.from?F+G:G+F)+P||'<p class="msg">Nothing here by that name. Try one plain word, like flat, retire or HDFC. Or <a href="https://wa.me/918595993600?text='+encodeURIComponent('Hello Aeterna, a question: '+v)+'" target="_blank" rel="noopener">ask us on WhatsApp</a>.</p>';
     res.scrollTop=0}

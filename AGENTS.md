@@ -31,6 +31,9 @@ Any code that collects, parses or publishes data: load the `data-pipeline` skill
   Multi Cap and Focused have their own models. After a market fall (index below its 200-day average) the after-a-fall inputs count too.
 - Letters: A+ at 75 or more, A at 65 or more, C the bottom 30% below that, B the rest. No limit on how many get A+.
 - Outside SEBI's limits in two monthly portfolios running: one letter lower, with the reason on the page. A manual flag brings "Watch".
+- Early letters (`engine/early.py`, from January 2027): equity, debt and arbitrage funds from six months to three years old get an early
+  letter, A at most, set beside the rated funds. It sits in `early_tier`; `tier` stays "Unrated", so no rated fund moves and reviews never
+  count it. Hybrids and funds under six months get words. Test and limits: `docs/thesis_early_ratings.md`.
 - No rule, weight or letter changes without a written thesis and the owner's yes. Earlier methods: `docs/history/`.
 
 ## Hybrid and debt ratings (live since November 2026)

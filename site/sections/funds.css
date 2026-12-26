@@ -3,6 +3,8 @@
 .fd-sub{margin-top:14px;color:var(--ink-2);max-width:46em}
 .fd-two{display:grid;grid-template-columns:var(--col);gap:20px var(--gap);align-items:start;margin:36px 0 0;padding-top:26px;border-top:1px solid var(--ink)}
 .fd-l{font:600 clamp(5.4rem,13vw,10rem)/.8 var(--sans);letter-spacing:-.06em;padding-top:4px}.fd-two:has(.fd-at){grid-template-rows:auto 1fr}.fd-at{grid-row:span 2}.fd-two .kt-fine{grid-column:2;margin:0}.fd-no{font:560 clamp(1.9rem,3.2vw,2.7rem)/1.05 var(--sans);letter-spacing:-.03em}
+.fd-early{font-weight:300}
+.g-e{white-space:nowrap;font-weight:400}
 .fd-pl{margin-top:30px;font:400 1.24rem/1.45 var(--serif);max-width:17em;text-wrap:balance}.fd-dt{margin-top:14px;color:var(--ink-3);font-size:.98rem;line-height:1.55}
 .fd-two dl{margin:0}.fd-two dl>div{display:grid;grid-template-columns:9.4rem minmax(0,1fr);gap:4px 24px;padding:0 0 18px}.fd-two dl>div + div{padding-top:18px;border-top:1px solid var(--rule)}.fd-two dt{color:var(--ink-3);padding-top:.28em}.fd-two dd{margin:0;font:400 clamp(1.16rem,1.7vw,1.4rem)/1.42 var(--serif);max-width:33em;text-wrap:pretty}
 .fd-led tbody th{font-weight:400}.fd-led .tot th{font-weight:640}

@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from . import config as C
+from . import early
 from .metrics import arbitrage_metrics, debt_clean, debt_metrics, lean_metrics, median_series, fund_metrics, horizon_metrics, index_metrics
 from .protocols import _pct, assign_tiers, assign_tiers_v7, score_group
 
@@ -316,7 +317,7 @@ def rank_universe(u, navs, tri, as_of=None, ter=None, aum=None, flags=None, hold
         out["manual_flags"] = out["code"].map(f)
         hit = out["manual_flags"].notna()
         out.loc[hit & out.tier.isin(["A+", "A"]), "tier"] = "Watch"
-    out = one_month_lead(out, navs, tri, as_of)
+    out = early.add(one_month_lead(out, navs, tri, as_of))
     out["as_of"] = as_of.date().isoformat()
     return out.sort_values(["category", "peer_group", "plan_type", "score"], ascending=[True, True, True, False])
 
@@ -347,7 +348,7 @@ def one_month_lead(out, navs, tri, as_of):
 
 
 DISPLAY_COLS = ["code", "name", "amc", "asset_class", "tax", "bench_label", "category", "peer_group", "plan_type", "benchmark", "bench_type",
-                "tier", "score", "peer_rank", "peer_count", "flags", "gate", "guard_capped", "market_mode", "behind_index_3y", "tier_before_cap", "one_month_lead", "one_month_gain", "nav_date", "nav_latest", "nav_prev", "nav_prev_date", "nav_chg_1d", "ter_date", "age_years",
+                "tier", "score", "early_tier", "early_score", "peer_rank", "peer_count", "flags", "gate", "guard_capped", "market_mode", "behind_index_3y", "tier_before_cap", "one_month_lead", "one_month_gain", "nav_date", "nav_latest", "nav_prev", "nav_prev_date", "nav_chg_1d", "ter_date", "age_years",
                 "cagr_1y", "cagr_3y", "cagr_5y", "excess_cagr_3y", "excess_cagr_5y",
                 "roll3y_excess_median", "roll3y_hit_rate", "roll3y_excess_p10", "roll1y_hit_rate",
                 "info_ratio_3y", "sortino_3y", "downside_capture_3y", "upside_capture_3y",

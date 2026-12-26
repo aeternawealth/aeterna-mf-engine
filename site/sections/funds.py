@@ -123,6 +123,40 @@ def tier_mark(t):
     return f'<span class="g g-{k}">{t if t in RATED else "Not rated"}</span>'
 
 
+WAIT = 3      # years of record for a full letter. The gate lets liquid, overnight and money market funds in at one, but their score needs nearly three
+
+
+def early_kind(c):
+    return c not in D.C.HYBRID_COMPOSITE
+
+
+def due(f, months):
+    """the first check of the letters (the 16th) on or after the day it is so many months old"""
+    a = f.get("age_years")
+    if not ok(a):
+        return ""
+    born = date.fromisoformat(str(f.get("nav_date") or B.DATA_AS_OF)[:10]) - timedelta(days=round(a * 365.25))
+    y, m = divmod(born.year * 12 + born.month - 1 + months, 12)
+    y, m = (y, m) if born.day <= 16 else divmod(y * 12 + m + 1, 12)
+    now = date.fromisoformat(str(B.DATA_AS_OF)[:10])
+    if (y, m + 1, 16) <= (now.year, now.month, now.day):      # it is old enough already: the next check
+        y, m = divmod(now.year * 12 + now.month - 1 + (now.day >= 16), 12)
+    return f"{date(y, m + 1, 1):%B %Y}"
+
+
+def mark(f):
+    """the short mark of a fund in a list: its letter, its early letter, or where it stands"""
+    t = f.get("early_tier")
+    if f.get("tier") in RATED:
+        return tier_mark(f["tier"])
+    if t:
+        return f'<span class="g g-{t.lower()} g-e">Early {t}</span>'
+    a = f.get("age_years")
+    if "stale" in str(f.get("gate") or "") or not ok(a) or a >= WAIT:
+        return tier_mark("")
+    return '<span class="g g-u">' + ("New" if a < .5 else "Early, no view yet" if not early_kind(f["category"]) else "Not rated") + "</span>"
+
+
 def put(path, title, desc, body, crumbs, pr, index):
     """writes a page. index=False keeps it out of search results and out of the sitemap; its links are still followed."""
     if not index:
@@ -295,6 +329,29 @@ def held_since(f):
     return (a if day and abs((first - day).days) < 200 else None), first.year
 
 
+def early_opening(f, x, top, ys):
+    """a fund of six months to three years: its early letter, what that rests on and how far it goes"""
+    c, t, s, n = f["category"], f["early_tier"], f["early_score"], len(x.peers)
+    fam, m = B.asset_class(c), int(f["age_years"] * 12)
+    spans = [w for k, w in (("1M", "one"), ("3M", "three"), ("6M", "six"), ("1Y", "twelve")) if ok(f.get("excess_" + k))]
+    past = f"{', '.join(spans[:-1])} and {spans[-1]}" if len(spans) > 1 else (spans or ["one"])[0]
+    main = f"how far it was ahead of {'the middle fund' if fam != 'Equity' else 'its index' if not f.get('bench_label') else 'its yardstick'}, or behind, over the last {past} months"
+    why = f"It rests on {'little more than ' if fam == 'Equity' else ''}{main}. That is set beside the {n} funds of its kind that have a full rating. It does not change their places."
+    if D.C.V8_APLUS <= s:
+        why += " It scored high enough for an A+, but an early letter stops at A."
+    if fam == "Equity":
+        far = "Not very far. In our test, funds with an early A finished the next year about 10 places in 100 above funds with an early C, on average. Many did not."
+    else:
+        far = "Further than for a fund of shares, in our test, because funds of this kind differ by steady small amounts. But a bad day may not have had time to happen."
+    far += " Early letters also change more often than full ones."
+    rows = f"<div id=\"why\"><dt>Why an early {t}</dt><dd>{why}</dd></div><div><dt>How far to trust it</dt><dd>{far}</dd></div>"
+    if ok(f.get("ret_1Y")):
+        rows += f"<div><dt>So far</dt><dd>{pc(f['ret_1Y'], 1 if fam == 'Equity' else 2)} over the last year" + (f", {against(f['excess_1Y'], ys, '', **({} if fam == 'Equity' else {'d': 2}))}" if ok(f.get("excess_1Y")) else "") + ".</dd></div>"
+    rows += "<div><dt>If you hold it</dt><dd>An early letter alone is no reason to change anything. Look first at what this money is for, and when you will need it.</dd></div>"
+    return (f'<div class="wrap kt-o fd-o">{top}<div class="fd-two"><div class="fd-at"><p class="fd-key"><a href="/method/#early">Our early rating, A to C</a></p><p class="fd-l fd-early g-{t.lower()}"><span class="vh">Early rating </span>{t}</p><p class="fd-pl">{K.hl("Early")}, from {m} months of record</p>'
+            f'<p class="fd-sc"><b>{s:.0f} points of 100.</b> An A starts at {D.C.V8_A}.</p><p class="fd-dt">Letters last checked {B.dmy(x.day)}<br>First full rating due {due(f, WAIT * 12)}</p></div><dl>{rows}</dl></div></div>')
+
+
 def fund_opening(f, x):
     c, tier, rated, n = f["category"], f.get("tier"), f.get("tier") in RATED, len(x.peers)
     nm, old = split_name(f["_name"])
@@ -309,13 +366,23 @@ def fund_opening(f, x):
         sub += f". Formerly {e(old)}"
     top = f'<nav class="cr" aria-label="You are here"><a href="/mutual-funds/">Fund ratings</a><a href="/mutual-funds/{B.slug(c)}/">{cap1(e(kind_word(c)))} funds</a></nav><h1>{e(nm)}</h1><p class="fd-sub">{sub}.</p>' + (f'<p class="fd-nav">NAV {B.inr2(f["nav_latest"])} on {B.dmy(f.get("nav_date"))}</p>' if ok(f.get("nav_latest")) else "")
     if not rated:
-        need = 1 if c in D.C.DEBT_MIN_HISTORY_YEARS else 3
-        words = "a year" if need == 1 else "three years"
+        if f.get("early_tier"):
+            return early_opening(f, x, top, ys)
+        need = WAIT
+        words = "three years"
         if "stale" in str(f.get("gate") or ""):
             why = "Its price has stopped updating, so the scheme may have merged or closed. We do not rate it."
         elif ok(a) and a < need:
             m = max(1, int(a * 12))
             why = f"No letter yet. {'It is' if age is not None else 'We hold its prices for only'} {f'{m} month' + ('' if m == 1 else 's') if a < 2 else 'two years'}{' old' if age is not None else ''}, and we wait for {words} of record before we rate a fund of this kind."
+            if a < .5 and early_kind(c):
+                why = f"It is new. From six months we can give an early letter, so the first one is due in {due(f, 6)}."
+            elif not early_kind(c):
+                why = f"It is too early for a view. In our own test, letters given this early to a fund of this kind said nothing about how it did next, so we wait for {words} of record. Its first letter is due in {due(f, need * 12)}."
+            elif ok(a) and a >= .5 and len(x.peers) >= 4 and a < need:
+                why = f"It joins at the next monthly check, on {next_check(x.day)}, with an early letter. A full one takes {words} of record."
+            elif len(x.peers) < 4:
+                why = f"Fewer than four funds of its kind are rated, so there is nothing to place it against. Its own letter can come in {due(f, need * 12)}, with {words} of record."
         elif ok(a) and a < need + .2:
             why = f"No letter yet. It had not completed {words} of record when we last checked the letters, on {B.dmy(x.day)}. It joins at the next monthly check."
         else:
@@ -327,7 +394,7 @@ def fund_opening(f, x):
         if not stale:
             rows += '<div><dt>If you hold it</dt><dd>No letter is not a mark against it. Look first at what this money is for, and when you will need it.</dd></div>'
         dates = "" if stale else f'<p class="fd-dt">Letters last checked {B.dmy(x.day)}<br>Next check {next_check(x.day)}</p>'
-        return f'<div class="wrap kt-o fd-o">{top}<div class="fd-two"><div><p class="fd-no">Not rated{"" if stale else " yet"}</p>{dates}</div><dl>{rows}</dl></div></div>'
+        return f'<div class="wrap kt-o fd-o">{top}<div class="fd-two"><div><p class="fd-no">{"New" if ok(a) and a < .5 and not stale else "Early. No view yet" if ok(a) and a < need and not early_kind(c) and not stale else "Not rated" if stale else "Not rated yet"}</p>{dates}</div><dl>{rows}</dl></div></div>'
     r3, e3, rk = f.get("ret_3Y"), f.get("excess_3Y"), int(f.get("peer_rank") or 1)
     place = f"{K.hl(f'{B._ord(rk)} of {n}')} rated {gw}" if n > 4 else f"{B._ord(rk)} of only {n} rated {gw}"
     long_, why, odd = "", "", ""
@@ -714,7 +781,7 @@ def fund_page(f, x):
     x.led = D.ledger(f, x.peers, x.P, x.Q) if rated else None
     p1, p2 = 100 - RESULT["windows"]["post"]["A+"] * 100, 100 - RESULT["windows"]["pre"]["A+"] * 100
     cannot = ["When you purchased it, what the tax would be, and what else you hold. Those decide more than the letter does.",
-              "Whether it is a good fund. It is too early to say, and a strong first year is not a record." if not rated else
+              "Whether it is a good fund. It is too early to say, and a strong first year is not a record. An early letter is only a first look." if f.get("early_tier") else "Whether it is a good fund. It is too early to say, and a strong first year is not a record." if not rated else
               "What it will do next. The letter describes the record up to the day it was checked." + (f" In our own test of the equity rules, {p1:.0f} of every 100 A+ ratings from 2020 to 2025 were behind their index a year later, and {p2:.0f} from 2018 to 2020." if fam == "Equity" else " The rules for this kind of fund have not been tested month by month on past years."),
               "Who runs it, and whether that has changed. We do not track fund managers. The fund house’s monthly factsheet names them."]
     if fam == "Equity" and not x.hold:
@@ -737,7 +804,7 @@ def fund_page(f, x):
     owns = fund_owns(f, x)
     body = fund_opening(f, x) + fund_returns(f, x) + before(f.get("tax"), c, f) + owns + fund_falls(f, x) + fund_history(f, x) + limits + also + K.nexts(WORK, METHOD, REVIEW)
     n3 = f" {pc(f['ret_3Y'])} a year over 3 years, {against(f['excess_3Y'], yard_short(f), '')}." if ok(f.get("ret_3Y"), f.get("excess_3Y")) else ""
-    desc = f"Rated {f['tier']}, {B._ord(f['peer_rank'])} of {n} {group_word(f)}.{n3} Why, how it fell, and what to check." if rated else f"{short} is not rated yet. Why, what it has done so far, and the facts."
+    desc = f"Rated {f['tier']}, {B._ord(f['peer_rank'])} of {n} {group_word(f)}.{n3} Why, how it fell, and what to check." if rated else f"{short} has an early {f['early_tier']}. What that rests on, how far to trust it, and the facts." if f.get("early_tier") else f"{short} is not rated yet. Why, what it has done so far, and the facts."
     row = (path, "Do you hold this fund?", "What this page means for you depends on when you purchased it, the tax, and what else you hold. Send us the statement and we read all of it together.", "Ask us about it",
            f"Hello Aeterna, we hold {short} and would like it looked at with our other funds.", ("/invest/portfolio-review/", "What the review covers"))
     closings.TABLE.append(row)            # the message names the fund, so each page has its own row while it is written
@@ -808,10 +875,11 @@ def cat_table(R, against_, debt):
 
 
 def unrated_fold(U, plain=False):
-    li = "".join(f'<li {finds(f)}><a href="{f["_url"]}">{e(split_name(f["_name"])[0])}</a>{tier_mark("") if plain else ""}</li>' for f in U)
+    li = "".join(f'<li {finds(f)}><a href="{f["_url"]}">{e(split_name(f["_name"])[0])}</a>{mark(f)}</li>' for f in U)
     if plain:
         return f'<ul class="nl two">{li}</ul>'
-    return K.more(f"{len(U)} not rated yet: the record is too short", f'<ul class="nl two">{li}</ul>') if U else ""
+    k = sum(bool(f.get("early_tier")) for f in U)
+    return K.more(f"{len(U)} newer funds" + (f", {k} with an early letter" if k else ": the record is too short"), f'<ul class="nl two">{li}</ul>') if U else ""
 
 
 def apart(R, c):

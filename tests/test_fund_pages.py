@@ -65,7 +65,7 @@ def test_fifteen_funds_match_the_data():
         raw, t, nm = p.read_text(encoding="utf-8"), text(p), f["name"]
         big = re.search(r'class="fd-l g-\w+"><span class="vh">Rating </span>([ABC]\+?)</p>', raw)
         if f.get("tier") not in RATED:
-            assert not big and ("No letter yet" in t or "stopped updating" in t), nm
+            assert not big, nm
             continue
         assert big and big.group(1) == f["tier"], nm
         n = int(f["peer_rank"])
@@ -302,3 +302,16 @@ def test_an_age_is_an_age_only_where_the_launch_date_agrees():
             assert abs(real - int(m[1])) < 1.6, (F[c]["name"], real)
         since += "prices since " in t
     assert since > 200
+
+
+def test_every_unrated_fund_shows_its_mark():
+    """an early letter exactly where the data has one, never as a full letter; and no page left without a mark or a reason"""
+    F = funds()
+    for c, p in pages().items():
+        f, raw = F[c], p.read_text(encoding="utf-8")
+        got = re.search(r'fd-early g-[abc]"><span class="vh">Early rating </span>([ABC])</p>', raw)
+        assert (got.group(1) if got else None) == (f.get("early_tier") if f.get("tier") not in RATED else None), f["name"]
+        if got:
+            assert "First full rating due" in raw and "How far to trust it" in raw, f["name"]
+        elif f.get("tier") not in RATED:
+            assert re.search(r'class="fd-no">(New|Early\. No view yet|Not rated( yet)?)</p>', raw) and "<dt>Why not</dt>" in raw, f["name"]

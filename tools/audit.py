@@ -24,6 +24,7 @@ Data completeness and sanity (added 23 Nov 2026, after 20 schemes were found mis
   C2  an impossible return (a liquid fund down, an equity fund down 50% in a year): FAIL
   C3  a fund with enough history (3 years; 1 for index funds) shown as not rated
   C4  a portfolio matched to a scheme of a different category (a Midcap sheet on a Flexi Cap fund): FAIL
+  C9  an early letter above A, beside a full letter, or on a fund too young or too old for one
   C5  one scheme split in two on the site (Direct and Regular under different names)
   C6  a fund page title in capitals or with stray characters
   C7  a large active fund (Rs 3,000 cr+) with no portfolio, or one two months old
@@ -147,6 +148,11 @@ def completeness_checks():
            and (f.get("age_years") or 0) >= (1 if f.get("category") == "Index Fund" else 3)]
     if unr:
         say("CHECK", "C3", f"{len(unr)} plans with enough history shown as not rated, e.g. " + "; ".join(f"{f['name']} ({f['plan_type']})" for f in unr[:6]))
+    # C9: an early letter is for a young fund only, never above A, and never beside a full one
+    for f in funds:
+        t = f.get("early_tier")
+        if t and (t not in ("A", "B", "C") or f.get("tier") in ("A+", "A", "B", "C") or not .5 <= (f.get("age_years") or 0) < 3.2):
+            say("FAIL", "C9", f"early letter where none belongs: {f['name']} ({f['plan_type']}) early {t}, {f.get('tier')}, {f.get('age_years')} years")
     # C4
     hm = sorted(p.name for p in (ROOT / "data" / "holdings").glob("20??-??") if (p / "_mapping_report.csv").exists())
     if hm:

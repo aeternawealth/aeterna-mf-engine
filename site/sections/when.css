@@ -42,7 +42,7 @@ main:has(.wh-quiet) + .ask-band .go a:first-child{background:#EEF4EF;color:#1022
 
 /* a property */
 .wh-find{margin-top:26px;padding-top:16px;border-top:1px solid var(--ink);font-size:.98rem;line-height:1.5}
-.wh-two.rev{margin-bottom:44px}.wh-ways th:first-child{width:25%}.wh-ways td:last-child{width:34%}
+.wh-two.rev{margin-bottom:44px}.wh-ways th:first-child{width:24%}.wh-ways td:last-child{width:30%}
 @media (max-width:819px){.wh-ways th:first-child,.wh-ways td:last-child{width:auto}}
 
 /* leaving a bank */
@@ -55,3 +55,11 @@ main:has(.wh-quiet) + .ask-band .go a:first-child{background:#EEF4EF;color:#1022
 @media (hover:hover){.wh-say a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.16em}}
 .wh-due tbody th{width:15rem}.wh-due td:last-child{width:12rem}
 @media (max-width:819px){.wh-say a{grid-template-columns:minmax(0,1fr);padding:17px 0 18px}.wh-due tbody th,.wh-due td:last-child{width:auto}}
+
+/* the less urgent sections: whole on a wide screen and on paper, one line on a phone. A browser too old for ::details-content shows the line everywhere */
+.wh-later>summary{cursor:pointer;list-style:none;position:relative;margin:0 var(--gut);padding:17px 34px 17px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--rule)}
+.wh-later>summary::-webkit-details-marker{display:none}.wh-later>summary b{display:block;font-size:1.22rem;font-weight:600;line-height:1.25;letter-spacing:-.01em}.wh-later>summary span{display:block;margin-top:5px;color:var(--ink-2);line-height:1.45}
+.wh-later>summary::after{content:"";position:absolute;right:6px;top:25px;width:9px;height:9px;border-right:2px solid var(--teal);border-bottom:2px solid var(--teal);transform:rotate(45deg)}.wh-later[open]>summary::after{transform:translateY(5px) rotate(225deg)}
+.kt-s + .wh-later,.kt-o + .wh-later{margin-top:44px}
+@supports selector(::details-content){@media print,(min-width:820px){.wh-later>summary{display:none}.wh-later::details-content{content-visibility:visible;display:block;height:auto}.wh-later{margin-top:0!important}}}
+@media screen and (max-width:819px){.wh-later>.kt-s{padding-top:14px}.wh-later>.kt-s h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}

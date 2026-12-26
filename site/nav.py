@@ -90,6 +90,7 @@ _p("/calculators/retirement/", "How much is enough to retire", "Retirement calcu
 _p("/calculators/monthly-income/", "How long the money will last", "Monthly income (SWP) calculator", "swp calculator monthly income withdrawal pension systematic withdrawal", was="/calculators/swp/")
 _p("/calculators/lump-sum/", "At once, or over months", "Lump sum calculator", "lump sum lumpsum calculator stp at once spread")
 _p("/calculators/fd-or-debt-fund/", "Fixed deposit or debt fund", "After tax, side by side", "fd fixed deposit debt fund calculator after tax compare")
+_p("/calculators/how-much-could-it-fall/", "How much could it fall", "Your own money, in the falls that happened", "market crash fall risk calculator drawdown 2008 2020 how much can i lose")
 _p("/calculators/bond-yield/", "What this bond really pays", "Bond yield calculator", "bond yield calculator ytm coupon price")
 _p("/calculators/redeem-or-wait/", "Redeem now, or wait", "What the date does to the tax", "redeem now wait long term short term one year calculator exit load")
 _p("/calculators/capital-gains-tax/", "Tax on a gain", "Capital gains calculator", "capital gains tax calculator ltcg stcg shares fund gain")
@@ -158,7 +159,7 @@ MENU = (
         ("Building towards something", 1, ("/calculators/sip/", "/calculators/goal/", "/calculators/child-education/", "/calculators/retirement/")),
         ("Living from it", 1, ("/calculators/monthly-income/", "/calculators/bond-yield/", "/calculators/fd-or-debt-fund/")),
         ("A large sum has arrived", 1, ("/calculators/lump-sum/", "/calculators/property-sale/", "/calculators/prepay-or-invest/", "/calculators/pms-fees/")),
-        ("Before you redeem", 1, ("/calculators/redeem-or-wait/", "/calculators/capital-gains-tax/", "/calculators/before-31-march/"))), None),
+        ("Before you redeem", 1, ("/calculators/redeem-or-wait/", "/calculators/capital-gains-tax/", "/calculators/before-31-march/", "/calculators/how-much-could-it-fall/"))), None),
     ("know", "Know-how", "/learn/", (
         ("Putting money in", 1, ("/learn/how-to-choose-a-mutual-fund/", "/learn/sip-vs-lump-sum/", "/learn/debt-funds-or-fixed-deposits/")),
         ("Looking after what you hold", 1, ("/learn/how-many-mutual-funds-should-i-own/", "/learn/when-to-sell-a-mutual-fund/", "/learn/when-the-market-falls/")),

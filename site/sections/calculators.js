@@ -17,9 +17,6 @@ const grp=n=>{const s=String(Math.round(Math.abs(n)));return s.length>3?s.slice(
  mon=i=>MN[i%12]+' '+(1995+Math.floor(i/12)),mons=i=>MN[i%12].slice(0,3)+' '+(1995+Math.floor(i/12)),
  dmy=(s,y=true)=>{const [a,b,c]=s.split('-');return +c+' '+MN[b-1]+(y?' '+a:'')},
  quant=(a,q)=>{const s=a.slice().sort((x,y)=>x-y),i=q*(s.length-1),f=Math.floor(i);return s[f]+(s[Math.min(f+1,s.length-1)]-s[f])*(i-f)};
-/* "25 lakh", "2.5 cr", "₹12,50,000", "40k". null: not a number */
-function parse(t){t=String(t==null?'':t).toLowerCase().replace(/rs\.?|inr|[₹,\s]|\/-/g,'').replace('−','-');if(t==='')return 0;
- const m=t.match(/^(-?(?:\d+\.?\d*|\.\d+))(crores?|cr|c|lakhs?|lacs?|l|k|thousand)?$/);if(!m)return null;const u=m[2]||'';return +m[1]*(u[0]==='c'?1e7:u[0]==='l'?1e5:u?1e3:1)}
 /* ---- pieces, in the kit's own HTML */
 function ledger(rows,head){return '<table class="kt-led">'+(head?'<thead><tr>'+head.map(h=>h?'<th scope="col">'+h+'</th>':'<td></td>').join('')+'</tr></thead>':'')+'<tbody>'+rows.filter(Boolean).map(r=>{const [l,a,k]=r,A=[].concat(a);
  return '<tr'+(k?' class="'+k+'"':'')+'><th scope="row">'+l+'</th>'+A.map(x=>'<td>'+(k==='less'&&x[0]==='₹'&&x!=='₹0'?'−':'')+x+'</td>').join('')+'</tr>'}).join('')+'</tbody></table>'}
@@ -49,48 +46,51 @@ V.sip=(v,c)=>{const m=clean(v.m),n=Math.round(v.y)*12,g=v.s||0,r=v.r==null?10:v.
  const H=CALC.sipPast(c.X,m,n,g),lo=Math.min(...H),hi=Math.max(...H),mid=quant(H,.5),il=H.indexOf(lo),ih=H.indexOf(hi),below=H.filter(x=>x<S.put).length,over=H.filter(x=>x>=S.bal).length,e=(k,x)=>[k,W(x),(x<S.bal?'−':'+')+W(Math.abs(x-S.bal))];
  const alt=[['As above',W(S.bal),'']];if(r>2)alt.push(e('Return '+P(Math.min(3,r-2))+' a year lower',CALC.sip(m,n,Math.max(2,r-3),g).bal));if(g<25)alt.push(e('Raise the amount '+P(g+5)+' each year',CALC.sip(m,n,r,g+5).bal));alt.push(e(late?'Begin '+pl(late,'year')+' later, same last day':'Begin a year later, same last day',CALC.sip(m,n-12*(late||1),r,g).bal));alt.push(e('One more year',CALC.sip(m,n+12,r,g).bal));
  return {sent:B(I(m))+' a month for '+B(pl(n/12,'year'))+(g?', raised '+B(P(g))+' each year,':'')+' is '+B(W(S.put))+' put in. If it earns '+B(P(r))+' a year, it becomes '+HL(W(S.bal))+'.',
-  draw:bars([['You put in',S.put,W(S.put)],['At '+P(r)+' a year',S.bal,W(S.bal)],['The past: poorest start',lo,W(lo)],['The past: middle',mid,W(mid)],['The past: best start',hi,W(hi)]],1)
+  draw:bars([['You put in',S.put,W(S.put)],['At '+P(r)+' a year',S.bal,W(S.bal)],['The past: lowest start',lo,W(lo)],['The past: middle',mid,W(mid)],['The past: highest start',hi,W(hi)]],1)
    +'<p class="cx-read">The past is this same plan in Indian shares, begun in each of '+H.length+' months since 1995. '+(below?below:'No plan')+' ended below the money put in.</p>',
   led:ledger([['You put in',I(S.put)],['Growth, at the return you chose',I(S.bal-S.put)],['In all',I(S.bal),'total'],['In today’s money, if prices rise '+P(inf)+' a year',I(real)]]),
   more:table(['If','It becomes','Difference'],alt,true),
-  past:'<p>Of '+H.length+' starting months, the poorest was '+mon(il)+': '+W(lo)+' on '+W(S.put)+' put in. The middle one ended at '+W(mid)+'. The best began in '+mon(ih)+': '+W(hi)+'. The return you chose, '+P(r)+', was matched or passed by '+over+' of them.</p>',
+  past:'<p>Of '+H.length+' starting months, the lowest was '+mon(il)+': '+W(lo)+' on '+W(S.put)+' put in. The middle one ended at '+W(mid)+'. The highest began in '+mon(ih)+': '+W(hi)+'. The return you chose, '+P(r)+', was matched or passed by '+over+' of them.</p>',
   short:W(S.bal)+' in '+pl(n/12,'year'),
   ask:'Hello Aeterna, we can put aside '+I(m)+' a month for '+pl(n/12,'year')+(g?', raising it '+P(g)+' a year':'')+'. Where should it go?'}};
 
 /* ================================================================ 2. a price on a date */
-V.goal=(v,c)=>{const N=c.now.split('-').map(Number),n=(v.gy-N[0])*12+(+v.gm-(N[1]-1)),price=clean(v.p),r=v.r,when=MN[v.gm]+' '+v.gy,have=clean(v.h),g=v.s||0;
+/* the return a date can bear, until the visitor types one: deposits and debt funds under five years, equity funds beyond */
+const goalRate=n=>n<36?6:n<60?7:10;
+V.goal=(v,c)=>{const N=c.now.split('-').map(Number),n=(v.gy-N[0])*12+(+v.gm-(N[1]-1)),price=clean(v.p),r=v.r==null?goalRate(n):v.r,when=MN[v.gm]+' '+v.gy,have=clean(v.h),g=v.s||0;
  const stop=(t,s)=>({sent:t,draw:'',led:'',short:s,more:'',note:'',past:'',ask:'Hello Aeterna, we need money for a date and would like help with it.'});
  if(!price)return stop('Put in what it would cost today.','Put in a price');if(n<1)return stop('That month has passed. Choose one ahead of us.','Choose a later month');
- const G=CALC.goal(price,n,v.i,r,have,g),short=n<12,A=short?CALC.goal(price,n,v.i,0,have,0):G,L=CALC.goal(price,n,v.i,Math.max(0,r-3),have,g),a=Math.ceil(A.sip);
+ const G=CALC.goal(price,n,v.i,r,have,g),short=n<12,A=short?CALC.goal(price,n,v.i,0,have,0):G,dr=Math.min(3,r-2),L=CALC.goal(price,n,v.i,r-dr,have,g),a=Math.ceil(A.sip);
  const sv=[],co=[];{let b=have;const rm=CALC.mrate(short?0:r);for(let k=0;k<=n;k++){sv.push(b);co.push(price*Math.pow(1+v.i/100,k/12));b=(b+A.sip*Math.pow(1+(short?0:g)/100,Math.floor(k/12)))*(1+rm)}}
  const enough=A.need<=0;
  const yr=n>=24,xs=yr?yearsAxis(Math.floor(n/12)).map(([y,t])=>[y*12,t]).filter(x=>n-x[0]>5||x[0]===n):[[0,'Today'],[n,when]];
  const pic=graph('The price rises to '+W(A.fv)+' by '+when+'; the savings grow to meet it',[[co,'The price',W(A.fv),'quiet'],[sv,'Your savings',W(sv[n])]],xs,enough?null:[1,n,'']);
- const alt=[];if(!enough&&!short){const e=(k,x)=>[k,I(Math.ceil(x)),(x<A.sip?'−':'+')+I(Math.abs(Math.ceil(x)-a))];alt.push(['As above',I(a),''],e('Return 3% a year lower',L.sip),e('Prices rise 2% a year faster',CALC.goal(price,n,v.i+2,r,have,g).sip),e('A year later',CALC.goal(price,n+12,v.i,r,have,g).sip),e('A tenth of today’s price already saved',CALC.goal(price,n,v.i,r,have+price*.1,g).sip))}
+ const alt=[];if(!enough&&!short){const e=(k,x)=>[k,I(Math.ceil(x)),(x<A.sip?'−':'+')+I(Math.abs(Math.ceil(x)-a))];alt.push(['As above',I(a),''],...(dr>0?[e('Return '+P(dr)+' a year lower',L.sip)]:[]),e('Prices rise 2% a year faster',CALC.goal(price,n,v.i+2,r,have,g).sip),e('A year later',CALC.goal(price,n+12,v.i,r,have,g).sip),e('A tenth of today’s price already saved',CALC.goal(price,n,v.i,r,have+price*.1,g).sip))}
  let past='';if(n>=84&&n<=300&&!enough){const H=CALC.sipPast(c.X,A.sip,n,g),ok=H.filter((x,t)=>x+have*c.X[t+n]/c.X[t]>=A.fv).length;past='<p>Had it all gone into Indian shares, '+I(a)+' a month would have reached the price in '+ok+' of '+H.length+' starting months since 1995. That counts what has happened. It is not a chance of success.</p>'}
  return {sent:enough?'It will cost about '+B(W(A.fv))+' in '+B(when)+'. What you have already saved '+HL('is enough')+' at that return, with '+W(A.hv-A.fv)+' over.':
    short?'That is '+B(pl(n,'month'))+' away. Keep it in the bank or a liquid fund, and put aside '+HL(I(a))+' a month.':
-   'It will cost about '+B(W(A.fv))+' in '+B(when)+'. Put aside '+HL(I(a))+' a month'+(g?', raised '+B(P(g))+' each year':'')+'.'+(r>2?' If returns are 3% a year lower, it takes '+B(I(Math.ceil(L.sip)))+'.':''),
+   'It will cost about '+B(W(A.fv))+' in '+B(when)+'. Put aside '+HL(I(a))+' a month'+(g?', raised '+B(P(g))+' each year':'')+'.'+(dr>0?' If returns are '+P(dr)+' a year lower, it takes '+B(I(Math.ceil(L.sip)))+'.':''),
   draw:pic,led:ledger([['Price today',I(price)],['Price in '+when+', rising '+P(v.i)+' a year',I(A.fv)],have?['What you have saved, grown to that day',I(A.hv),'less']:null,have?['To be met',I(A.need),'sum']:null,enough?null:['Each month, for '+span(n),I(a),'total']]),
   more:alt.length?table(['If','Each month','Difference'],alt,true):'',past,
-  note:short?'':n<60&&!enough?'<p>Under five years, do not count on shares. Of 323 five-year monthly plans begun since 1995 in Indian shares, 18 ended below the money put in. Try a return of 6% or 7% here.</p>':'',
+  note:short||enough||n>=60?'':(k=>'<p>'+(r<=k?'The return is '+P(r)+' because':P(r)+' is a lot to ask when')+' the date is less than '+(n<36?'three':'five')+' years away. Money needed that soon should wait mostly in deposits and debt funds, which pay about that. Shares can be down on the day: of 323 five-year monthly plans in Indian shares begun since 1995, 18 ended below the money put in.'+(r>k?' Try '+P(k)+'.':'')+'</p>')(goalRate(n)),
   short:enough?'Already enough':I(a)+' a month',ask:'Hello Aeterna, we need '+W(price)+' in today’s money by '+when+(have?' and have '+W(have)+' saved':'')+'. The page says '+I(a)+' a month. Can you look at it with us?'}};
 
 /* ================================================================ 3. living from it */
 V.income=(v,c)=>{const C=clean(v.c),w=clean(v.w),Y=Math.round(v.y),e=+v.e/100,rise=v.i,q='Hello Aeterna, we have about '+W(C)+' and need '+I(w)+' a month for '+pl(Y,'year')+'. Can you look at this with us?';
  if(!C||!w)return {sent:!C?'Put in the money you would live from.':'Put in what you would take each month.',draw:'',led:'',short:'Put in both sums',more:'',past:'',ask:q};
  if(C<w)return {sent:'That is less than one month’s withdrawal.',draw:'',led:'',short:'Less than one month',more:'',past:'',ask:q};
- const run=x=>{const H=CALC.lastPast(c.X,C,x,rise,e,v.q,v.k,Y),d=H.map((h,i)=>[h.dead,i]).filter(h=>h[0]!=null).sort((a,b)=>a[0]-b[0]);return {H,ok:H.length-d.length,n:H.length,first:d[0]}},R=run(w),yrs=12*w/C*100,end=t=>t+1+12*Y>c.X.length,fd=f=>f?span(f[0])+(e?', from '+mons(f[1]+1):''):'never';
+ const run=x=>{const H=CALC.lastPast(c.X,C,x,rise,e,v.q,v.k,Y),d=H.map((h,i)=>[h.dead,i]).filter(h=>h[0]!=null).sort((a,b)=>a[0]-b[0]);const own=H.slice(0,Math.max(0,H.length-12*Y+1));return {H,ok:H.length-d.length,n:H.length,first:d[0],real:own.length,held:own.filter(h=>h.dead==null).length}},R=run(w),yrs=12*w/C*100,end=t=>t+1+12*Y>c.X.length;
  const steady=!e,F=R.first,amt=[Math.round(w*.8/500)*500,w,Math.round(w*1.2/500)*500],T=[run(amt[0]),R,run(amt[2])],rank=R.H.map((h,i)=>[h.dead==null?1e9:h.dead,h.left,i]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]),path=i=>CALC.lastPath(c.X,C,w,rise,e,v.q,v.k,Y,i),bad=rank[0],mid=rank[rank.length>>1],pb=path(bad[2]),pm=path(mid[2]),left=pm[Y],gone=bad[0]<1e9,
-  pic=graph('The money left each year, in today’s money: from the poorest start and from the middle one',steady?[[pb,'Steady return',W(pb[Y])]]:[[pm,'Middle start',W(pm[Y])],[pb,gone?'':'Poorest start',gone?'':W(pb[Y]),'quiet']],yearsAxis(Y,'0'),gone?[steady?0:1,Math.ceil(bad[0]/12),'runs out']:null)
-   +'<p class="cx-read">What is left each year, in today’s money.'+(steady?'':' Green is the middle one of all the starts; grey is the poorest, '+mon(bad[2]+1)+(gone?', gone after '+span(bad[0]):'')+'.')+'</p>';
+  pic=graph('The money left each year, in today’s money: from the lowest start and from the middle one',steady?[[pb,'Steady return',W(pb[Y])]]:[[pm,'Middle start',W(pm[Y])],[pb,gone?'':'Lowest start',gone?'':W(pb[Y]),'quiet']],yearsAxis(Y,'0'),gone?[steady?0:1,Math.ceil(bad[0]/12),'runs out']:null)
+   +'<p class="cx-read">What is left each year, in today’s money.'+(steady?'':' Green is the middle one of all '+R.n+' starts; grey is the lowest, '+mon(bad[2]+1)+(gone?', gone after '+span(bad[0]):'')+'. Past '+mon(c.X.length-1)+', both repeat the years from 1995.')+'</p>';
  return {sent:steady?(F?'Taking '+B(I(w))+' a month'+(rise?', raised '+B(P(rise))+' a year':'')+', '+B(W(C))+' lasts '+HL(span(F[0]))+' at a steady '+P(v.q)+'.':'Taking '+B(I(w))+' a month'+(rise?', raised '+B(P(rise))+' a year':'')+', '+B(W(C))+' '+HL('lasts all '+Y+' years')+' at a steady '+P(v.q)+'.'):
-   'Taking '+B(I(w))+' a month'+(rise?', raised '+B(P(rise))+' a year':'')+', '+B(W(C))+' lasted '+B(Y+' years')+' in '+HL(R.ok+' of '+R.n)+' starting months since 1995.',
+   (R.real?'Taking '+B(I(w))+' a month'+(rise?', raised '+B(P(rise))+' a year':'')+', '+B(W(C))+' lasted in '+HL(R.held+' of '+R.real)+' starts since 1995 that have '+B(Y+' real years')+' behind them.':
+    'No start since 1995 has '+B(Y+' real years')+' behind it yet.')+' If the later starts met the years from 1995 over again, which is an assumption, it lasted in '+B(R.ok+' of '+R.n)+'.',
   draw:pic,
-  led:'<table class="kt-tb fit cx-three"><thead><tr><th scope="col">If you take</th><th scope="col" class="n">It lasted</th><th scope="col" class="n">Soonest it ran out</th></tr></thead><tbody>'+amt.map((x,i)=>'<tr'+(i===1?' class="me"':'')+'><th scope="row">'+I(x)+'</th><td class="n">'+(steady?(T[i].first?'no':'yes'):T[i].ok+'&nbsp;of&nbsp;'+T[i].n)+'</td><td class="n">'+fd(T[i].first)+'</td></tr>').join('')+'</tbody></table>',
-  more:'',past:'<p>In the first year you take '+P(yrs)+' of the money. '+(steady?'With nothing in shares there is one path, the same whenever you begin.':'In the middle case, '+(left>0?W(left)+' in today’s money was left after '+Y+' years.':'nothing was left after '+Y+' years.')
+  led:'<table class="kt-tb fit cx-three"><thead><tr><th scope="col">If you take</th>'+(steady?'<th scope="col" class="n">It lasted</th>':(R.real?'<th scope="col" class="n">Real years</th>':'')+'<th scope="col" class="n">Years repeated</th>')+'<th scope="col" class="n">Soonest it ran out</th></tr></thead><tbody>'+amt.map((x,i)=>'<tr'+(i===1?' class="me"':'')+'><th scope="row">'+I(x)+'</th>'+(steady?'<td class="n">'+(T[i].first?'no':'yes')+'</td>':(R.real?'<td class="n">'+T[i].held+'&nbsp;of&nbsp;'+T[i].real+'</td>':'')+'<td class="n">'+T[i].ok+'&nbsp;of&nbsp;'+T[i].n+'</td>')+'<td class="n">'+(T[i].first?span(T[i].first[0]):'never')+'</td></tr>').join('')+'</tbody></table>',
+  more:'',past:(steady?'':'<p>'+(R.real?'The '+pl(R.real,'start')+' with real years behind '+(R.real===1?'it':'them')+' began within '+span(R.real)+' of each other and share almost all the same years, so read them as one stretch of history and not as '+R.real+' separate tests. ':'')+'The other '+(R.n-R.real)+' starts have not had '+Y+' years yet. To test them too, this page sends them round again from January 1995 when the record ends. Nobody knows what those years will bring.</p>')+'<p>In the first year you take '+P(yrs)+' of the money. '+(steady?'With nothing in shares there is one path, the same whenever you begin.':'In the middle case, '+(left>0?W(left)+' in today’s money was left after '+Y+' years.':'nothing was left after '+Y+' years.')
     +(F?' The soonest it ran out was after '+span(F[0])+', beginning in '+mon(F[1]+1)+(end(F[1])?', carrying on from January 1995 once the record ended':'')+'.':''))+'</p>',
-  short:steady?(F?'Lasts '+span(F[0]):'Lasts all '+Y+' years'):'Lasted in '+R.ok+' of '+R.n,ask:q}};
+  short:steady?(F?'Lasts '+span(F[0]):'Lasts all '+Y+' years'):R.real?'Lasted in '+R.held+' of '+R.real+' real starts':'Lasted in '+R.ok+' of '+R.n+', years repeated',ask:q}};
 
 /* ================================================================ 4. tax on gains, with losses */
 const AS={eq:['Equity fund, listed share',12,'s20','lteq'],debt:['Debt fund',24,'slab','ltoth'],gold:['Gold or foreign-share fund, some hybrids',24,'slab','ltoth'],listed:['Listed bond, gold or silver ETF',12,'slab','ltoth'],ubond:['Unlisted or market-linked bond',null,'slab',null],unl:['Unlisted or foreign share',24,'slab','ltoth'],metal:['Gold, silver, jewellery',24,'slab','ltoth'],vda:['Crypto',null,'vda',null]};
@@ -99,18 +99,19 @@ function lot(a,p,d,cost,got,f){const A=AS[a]||AS.eq,ok=/^\d{4}-\d\d-\d\d$/;if(!o
  const never=A[1]==null||(a==='debt'&&p>='2023-04-01'),from=never?null:CALC.iso(CALC.day(CALC.addMonths(p,A[1]))+1),long=!never&&d>=from;let base=cost;
  if(a==='eq'&&p<'2018-02-01'&&f>0)base=Math.max(cost,Math.min(f,got));return {gain:got-base,long,kind:long?A[3]:A[2],from:long?null:from,never,name:A[0],base,out:d<'2026-04-01'||d>'2027-03-31'}}
 const RATE={s20:'20%',slab:'your slab rate',lteq:'12.5%',ltoth:'12.5%',vda:'30%'};
-function gainsTax(L,inc,reg,bs,bl){const g={s20:0,slab:0,lteq:0,ltoth:0};let vda=0,st=bs,lt=bl;L.forEach(x=>{if(x.kind==='vda')vda+=Math.max(0,x.gain);else if(x.gain>=0)g[x.kind]+=x.gain;else if(x.long)lt-=x.gain;else st-=x.gain});
- const base=txCompute({otherIncome:inc},reg).payable,tax=n=>txCompute({otherIncome:inc,stcg111A:n.s20,ltcg112A:n.lteq,ltcgOther:n.ltoth,stcgSlab:n.slab,vda},reg).payable-base,perm=a=>a.length<2?[a]:a.flatMap((x,i)=>perm(a.filter((_,j)=>j!==i)).map(r=>[x,...r]));
+function gainsTax(L,inc,reg,bs,bl,resident=true){const g={s20:0,slab:0,lteq:0,ltoth:0};let vda=0,st=bs,lt=bl;L.forEach(x=>{if(x.kind==='vda')vda+=Math.max(0,x.gain);else if(x.gain>=0)g[x.kind]+=x.gain;else if(x.long)lt-=x.gain;else st-=x.gain});
+ const base=txCompute({otherIncome:inc,resident},reg).payable,tax=n=>txCompute({otherIncome:inc,resident,stcg111A:n.s20,ltcg112A:n.lteq,ltcgOther:n.ltoth,stcgSlab:n.slab,vda},reg).payable-base,perm=a=>a.length<2?[a]:a.flatMap((x,i)=>perm(a.filter((_,j)=>j!==i)).map(r=>[x,...r]));
  let best=null;const O=st>0?perm(['slab','s20','ltoth','lteq']):[undefined],Q=lt>0?perm(['ltoth','lteq']):[undefined];for(const q of Q)for(const o of O){const n=CALC.setoff(g,st,lt,TAXRULES.ltcgEx,o,q),t=tax(n);if(!best||t<best.tax)best={tax:t,n}}
  return {g,st,lt,vda,tax:best.tax,n:best.n,plain:tax(g)}}
-V.gains=(v,c)=>{const L=[];for(let i=1;i<=+v.n;i++){const x=lot(v['a'+i],v['p'+i],v['d'+i],clean(v['c'+i]),clean(v['g'+i]),clean(v['f'+i]));x.i=i;L.push(x)}
+V.gains=(v,c)=>{const L=[];for(let i=1;i<=+v.n;i++){const x=lot(v['a'+i],v['p'+i],v['d'+i],clean(v['c'+i]),clean(v['g'+i]),clean(v['f'+i]));x.i=i;if(!x.err&&!clean(v['g'+i]))x.err='Put in what you received. This line is left out until then.';L.push(x)}
  const out={},say=x=>x.err?x.err:x.out?'Not in this tax year (1 April 2026 to 31 March 2027). Left out.':(x.gain<0?'Loss ':'Gain ')+B(I(Math.abs(x.gain)))+(x.kind==='vda'?', at 30%':(x.long?', long term':', short term')+(x.gain>0?', at '+RATE[x.kind]:''))+(x.from&&x.gain>0?'. Long term from '+dmy(x.from):'');
  for(let i=1;i<=8;i++)out['l'+i]=L[i-1]?say(L[i-1]):'';
- const K=L.filter(x=>!x.err&&!x.out),inc=clean(v.inc),reg=v.reg==='old'?'old':'new',bs=clean(v.bs),bl=clean(v.bl),R=gainsTax(K,inc,reg,bs,bl),n=R.n,made=R.g.s20+R.g.slab+R.g.lteq+R.g.ltoth+R.vda,lossUsed=R.st+R.lt-n.stl-n.ltl,free=Math.min(TAXRULES.ltcgEx,n.lteq),carry=n.stl+n.ltl;
+ const K=L.filter(x=>!x.err&&!x.out),inc=clean(v.inc),reg=v.reg==='old'?'old':'new',resident=v.res!=='0',bs=clean(v.bs),bl=clean(v.bl),R=gainsTax(K,inc,reg,bs,bl,resident),n=R.n,made=R.g.s20+R.g.slab+R.g.lteq+R.g.ltoth+R.vda,lossUsed=R.st+R.lt-n.stl-n.ltl,free=Math.min(TAXRULES.ltcgEx,n.lteq),carry=n.stl+n.ltl;
  // one later date that lowers it, inside the same tax year
- let tip='';{let b=null;K.forEach(x=>{if(!x.from||x.gain<=0||x.from>'2027-03-31')return;const k={eq:'lteq'}[v['a'+x.i]]||'ltoth',t=gainsTax(K.map(y=>y===x?{...x,long:true,kind:k}:y),inc,reg,bs,bl).tax;if(R.tax-t>100&&(!b||t<b.t))b={t,x}});
+ let tip='';{let b=null;K.forEach(x=>{if(!x.from||x.gain<=0||x.from>'2027-03-31')return;const k={eq:'lteq'}[v['a'+x.i]]||'ltoth',t=gainsTax(K.map(y=>y===x?{...x,long:true,kind:k}:y),inc,reg,bs,bl,resident).tax;if(R.tax-t>100&&(!b||t<b.t))b={t,x}});
   if(b)tip='<p>Redeem line '+b.x.i+' on or after '+B(dmy(b.x.from))+' in place of '+dmy(v['d'+b.x.i])+', at the same value, and the tax falls by '+B(I(R.tax-b.t))+'.</p>'}
- if(R.tax>0&&made>0&&txCompute({otherIncome:inc},reg).reb>0){const own=txCompute({otherIncome:inc+n.slab},reg).payable;if(!own&&txCompute({otherIncome:inc,stcg111A:n.s20,ltcg112A:n.lteq,ltcgOther:n.ltoth,stcgSlab:n.slab},reg).reb<1)tip+='<p>These gains take your total income past the rebate’s limit, so tax on your other income begins too. It is counted here, as the Act is worded. The tax department’s own return form for 2025-26 did not count gains, so your final tax can be lower.</p>'}
+ if(!resident&&made>0)tip+='<p>For an NRI there is no rebate and no unused exemption to set against a gain. Tax is taken off before you are paid, and counts towards this.</p>';
+ if(resident&&R.tax>0&&made>0&&txCompute({otherIncome:inc},reg).reb>0){const own=txCompute({otherIncome:inc+n.slab},reg).payable;if(!own&&txCompute({otherIncome:inc,stcg111A:n.s20,ltcg112A:n.lteq,ltcgOther:n.ltoth,stcgSlab:n.slab},reg).reb<1)tip+='<p>These gains take your total income past the rebate’s limit, so tax on your other income begins too. It is counted here, as the Act is worded. The tax department’s own return form for 2025-26 did not count gains, so your final tax can be lower.</p>'}
  if(carry>0)tip+='<p>'+B(I(carry))+' of loss is not used. It carries forward for eight tax years, if the return is filed on time.</p>';
  const saved=R.plain-R.tax;
  return {out,sent:!made&&!(R.st+R.lt)?'Put in a date, a cost and what you received.':'Tax on '+(K.length>1?'all of it':'this')+': '+HL(I(R.tax))+'.'+(saved>0?' Your '+(R.st+R.lt>=1e5?W(R.st+R.lt)+' ':'')+'loss saves '+B(I(saved))+'.':R.tax===0&&made?' '+(free&&!n.s20&&!n.slab&&!n.ltoth?'Up to ₹1,25,000 of long-term gain on equity is free each year.':''):''),
@@ -134,6 +135,7 @@ V.tax=(v,c)=>{const p=person(v),{N,O,best,saving}=txBoth(p),win=best==='new'?N:O
  const T=[];
  if(inc){const g=GAIN.slice(0,3).reduce((a,k)=>a+p[k],0);
   if(g&&N.total>TAXRULES.rebNew[0]&&p.resident){const w={...p};GAIN.slice(0,3).forEach(k=>w[k]=0);const w0=txCompute(w,'new'),own=N.payable-w0.payable-(N.t111+N.t112A+N.t112)*1.04;if(w0.reb>0&&own>1000)T.push('Your gains take total income past ₹12 lakh, so the new regime’s rebate is lost: '+B(I(own))+' more, beside the tax on the gains. The Act counts gains towards the ₹12 lakh; the tax department’s own return form for 2025-26 did not, so your final tax can be lower.')}
+  if(p.employerNPS&&p.salary&&!p.basic)T.push('Put in basic pay too. Employer’s NPS is free only up to 14% of basic pay (10% in the old regime); without it, this page counts the share of your whole salary, which can be too much.');
   if((p.hraRecd||p.rent)&&!p.basic)T.push('Put in basic pay too. The rent allowance cannot be worked out without it.');
   if(cross>0&&mine<cross&&best==='new')T.push('The old regime needs '+B(I(Math.ceil((cross-mine)/1000)*1000))+' more in deductions before it costs less.');else if(cross>0&&best==='old')T.push('The old regime stays lower while your deductions are above '+B(I(Math.ceil(cross/1000)*1000))+'.');else if(cross==null&&N.payable===0&&O.payable>0)T.push('The new regime already comes to nothing. No deduction can improve on it.');
   if(best==='old'){const k=150000-Math.min(p.c80,150000),s=k?O.payable-txCompute({...p,c80:150000},'old').payable:0;if(s>0)T.push('There is room for '+I(k)+' more under 80C (section 123). It would save '+B(I(s))+'.')}
@@ -173,26 +175,34 @@ V.advance=(v,c)=>{const p=person(v),{N,O}=txBoth(p),R=v.axRegime==='old'?O:v.axR
 V.retire=(v,c)=>{const n=Math.round(v.t)-Math.round(v.a),Y=Math.round(v.u)-Math.round(v.t),S=clean(v.m),O=clean(v.o||0),H=clean(v.h),q='Hello Aeterna, we spend about '+I(S)+' a month, want to stop work at '+v.t+' and have '+W(H)+' saved. Can you look at this with us?',
   stop=(t,s)=>({sent:t,draw:'',led:'',more:'',short:s,ask:q});if(n<0)return stop('The age you stop at is behind you. Put in your age today for both, if you have stopped already.','Check the ages');if(Y<1)return stop('Plan for at least a year after you stop.','Check the ages');
  if(O>=S)return stop('Your other income covers the spending. '+HL('Nothing more is needed')+' for daily life, if that income rises with prices.','Covered');
- const f=(d={})=>CALC.retire(S,n,Y,d.i==null?v.i:d.i,d.r==null?v.r:d.r,d.q==null?v.q:d.q,O,H,v.s||0),R=f(),done=R.gap<=0,rm=CALC.mrate(v.r),c2=CALC.mrate(v.q),bal=[H];let b=H,a=R.sip;for(let k=0;k<12*n;k++){if(k&&k%12===0)a*=1+(v.s||0)/100;b=(b+a)*(1+rm);if((k+1)%12===0)bal.push(b)}
+ const f=(d={})=>CALC.retire(S,n,Y,d.i==null?v.i:d.i,d.r==null?v.r:d.r,d.q==null?v.q:d.q,O,H,v.s||0),R=f(),done=R.gap<=0,grown=H*Math.pow(1+v.r/100,n),dr=Math.min(3,v.r-2),rm=CALC.mrate(v.r),c2=CALC.mrate(v.q),bal=[H];let b=H,a=R.sip;for(let k=0;k<12*n;k++){if(k&&k%12===0)a*=1+(v.s||0)/100;b=(b+a)*(1+rm);if((k+1)%12===0)bal.push(b)}
  b=Math.max(R.sum,bal[n]);if(!n)bal[0]=b;let w=R.w;for(let k=0;k<12*Y;k++){if(k&&k%12===0)w*=1+v.i/100;b=(b-w)*(1+c2);if((k+1)%12===0)bal.push(Math.max(0,b))}
  const e=(k,x)=>[k,W(x.sum),n?I(Math.ceil(x.sip)):W(x.gap)],xs=[[0,'Age '+v.a],[n,'Age '+v.t],[n+Y,'Age '+v.u]].filter((x,i)=>i!==1||(n>=(n+Y)*.2&&Y>=(n+Y)*.2));
- return {sent:(n?B(I(S-O))+' a month today will be '+B(I(R.w))+' when you are '+v.t+'. ':'')+'To draw that until '+v.u+', rising with prices, takes about '+HL(W(R.sum))+(done?'. What you have saved gets there.':n?': '+B(I(Math.ceil(R.sip)))+' a month from now.':'. You have '+B(W(H))+'.'),
+ return {sent:(n?B(I(S-O))+' a month today will be '+B(I(R.w))+' when you are '+v.t+'. ':'')+'To draw that until '+v.u+', rising with prices, takes about '+HL(W(R.sum))+(done?'. What you have saved '+HL('gets there')+(grown>R.sum?', with '+B(W(grown-R.sum))+' over':'')+'.':n?': '+B(I(Math.ceil(R.sip)))+' a month from now.':'. You have '+B(W(H))+'.'),
   draw:graph('Savings rise until you stop work at '+v.t+' and are drawn down to nothing by '+v.u,[[bal,done?'left at '+v.u:'at '+v.u,W(bal[n+Y])]],xs,[0,n,W(bal[n])+' at '+v.t,true]),
-  led:ledger([['Spending in the first month, prices up '+P(v.i)+' a year',I(R.w)],['Needed on the day you stop',I(R.sum),'sum'],H?['Your savings, grown to that day',I(R.sum-R.gap===R.sum?0:H*Math.pow(1+v.r/100,n)),'less']:null,['Still to be built',I(R.gap)],n&&!done?['Each month until then',I(Math.ceil(R.sip)),'total']:null]),
-  more:table(['If','You need',n?'A month from now':'Short today'],[e('As above',R),e('Prices rise 1% a year faster',f({i:v.i+1})),e('Return after you stop is 1% lower',f({q:v.q-1})),n?e('Return before is 3% lower',f({r:Math.max(0,v.r-3)})):null,n?(()=>{const x=CALC.retire(S,n+2,Math.max(1,Y-2),v.i,v.r,v.q,O,H,v.s||0);return e('Stop two years later',x)})():null].filter(Boolean),true),
+  led:ledger([['Spending in the first month, prices up '+P(v.i)+' a year',I(R.w)],['Needed on the day you stop',I(R.sum),'sum'],H?['Your savings, grown to that day',I(grown),'less']:null,done&&grown>R.sum?['Left over',I(grown-R.sum),'total']:['Still to be built',I(R.gap)],n&&!done?['Each month until then',I(Math.ceil(R.sip)),'total']:null]),
+  more:table(['If','You need',n?'A month from now':'Short today'],[e('As above',R),e('Prices rise 1% a year faster',f({i:v.i+1})),e('Return after you stop is 1% lower',f({q:v.q-1})),n&&dr>0?e('Return before is '+P(dr)+' lower',f({r:v.r-dr})):null,n?(()=>{const x=CALC.retire(S,n+2,Math.max(1,Y-2),v.i,v.r,v.q,O,H,v.s||0);return e('Stop two years later',x)})():null].filter(Boolean),true),
   short:W(R.sum)+(n&&!done?', '+I(Math.ceil(R.sip))+' a month':''),ask:q}};
 
 /* ================================================================ a property is sold */
-V.property=(v,c)=>{const price=clean(v.p),cost=clean(v.b),ex=clean(v.x),inc=clean(v.inc),bd=Math.min(5e6,clean(v.bd)),hm=Math.min(1e8,clean(v.hm)),yr=+v.y,home=v.k==='home',old=v.res!=='0'&&yr<2024,q='Hello Aeterna, a property may go for '+W(price)+'. ';
- if(!price)return {sent:'Put in the price.',draw:'',led:'',more:'',short:'Put in the price',ask:q+'Can you help us plan the tax and the money?'};
- const net=Math.max(1,price-ex),into=g=>home?Math.min(g,hm):g*Math.min(1,hm/net),base=txCompute({otherIncome:inc},'new').payable,at=(g,r)=>{const k=TAXRULES.r112;TAXRULES.r112=r;try{return txCompute({otherIncome:inc,ltcgOther:g},'new').payable-base}finally{TAXRULES.r112=k}};
- const go=b=>{const off=g=>Math.min(g,into(g)+b),z=CALC.property(price,cost,yr,ex,off),A=at(z.a,.125),B2=old?at(z.b,.2):null,idx=old&&B2<A;return {...z,A,B2,idx,tax:idx?B2:A,left:idx?z.b:z.a}},R=go(bd),N=go(0),F=go(5e6),loss=R.plain<=0;
- const rows=[['12.5%, on the gain as it is',R.A,I(R.A)]];if(old)rows.push(['20%, cost raised by the index',R.B2,I(R.B2)]);if(!bd&&F.tax<R.tax)rows.push(['The lower one, with ₹50 lakh in bonds',F.tax,I(F.tax)]);
- const g=R.idx?R.indexed:R.plain,h=Math.min(Math.max(0,g),into(Math.max(0,g)));
- return {sent:loss?'There is '+HL('no gain')+', so no tax.':'Tax on the gain: '+HL(I(R.tax))+(old?', by the '+(R.idx?'older method, with indexation':'newer method, at 12.5%'):'')+'.'+(!bd&&N.tax-F.tax>999?' ₹50 lakh in capital gain bonds within six months would bring it to '+B(I(F.tax))+'.':bd||hm?' What you put back saves '+B(I(at(Math.max(0,R.idx?R.indexed:R.plain),R.idx?.2:.125)-R.tax))+'.':''),
-  draw:loss||!rows.some(r=>r[1])?'':bars(rows,rows.length===3||(!bd&&!old&&rows.length===2)?rows.length-1:R.idx?1:0),
-  led:ledger([['Price',I(price)],['Costs of the sale',I(ex),'less'],[R.idx?'What you paid, raised '+dec(CALC.CII[2026]/CALC.CII[yr],2)+' times':'What you paid',I(R.idx?cost*CALC.CII[2026]/CALC.CII[yr]:cost),'less'],['Gain',I(Math.max(0,g)),'sum'],h?['Free: put into a home',I(h),'less']:null,bd?['Free: put into bonds',I(Math.min(bd,Math.max(0,g)-h)),'less']:null,['Taxed at '+(R.idx?'20%':'12.5%'),I(R.left)],['Tax, with cess'+(inc+R.left>5e6?' and surcharge':''),I(R.tax),'total']]),
-  short:'Tax '+I(R.tax),ask:q+'We paid '+W(cost)+' in '+yr+'-'+String(yr+1).slice(2)+'. The page says tax of '+I(R.tax)+'. Can you help us plan it, and where the money goes?'}};
+V.property=(v,c)=>{const price=clean(v.p),paid=clean(v.b),imp=clean(v.im),costs=clean(v.x),inc=clean(v.inc),typed=clean(v.bd),bd=Math.min(5e6,typed),hm=Math.min(1e8,clean(v.hm)),y=+String(v.y).slice(0,4),iy=Math.max(y,+v.iy),home=v.k==='home',resident=v.res!=='0',old=resident&&y<=2024&&!/b/.test(v.y),q='Hello Aeterna, a property may go for '+W(price)+'. ';
+ if(!price)return {sent:'Put in the price.',draw:'',led:'',tips:'',short:'Put in the price',ask:q+'Can you help us plan the tax and the money?'};
+ const net=Math.max(1,price-costs),into=(g,h)=>home?Math.min(g,h):g*Math.min(1,h/net),own=txCompute({otherIncome:inc,resident},'new');
+ // the whole gain is income; with indexation only the tax on it is held down (section 197(3)), and the engine keeps the lower
+ const go=(b,h)=>{const off=g=>Math.min(g,into(g,h)+b),z=CALC.property({price,paid,y,imp,iy,costs},off),at=ix=>{const p={otherIncome:inc,ltcgOther:z.a,resident};if(ix)p.ltcgIndexed=z.b;return txCompute(p,'new')},T=at(old);
+  return {...z,T,idx:T.indexed,tax:T.payable-own.payable,flat:at(false).payable-own.payable}};
+ const R=go(bd,hm),none=go(0,0),F=go(5e6,hm),idx=R.idx,up=k=>CALC.CII[2026]/CALC.CII[k],g=Math.max(0,idx?R.indexed:R.plain),h=Math.min(g,into(g,hm)),left=idx?R.b:R.a,loss=R.plain<=0,more=!bd&&R.tax-F.tax>999;
+ const rows=[];if(bd||hm)rows.push(['With nothing put back',none.tax]);rows.push([idx?'12.5%, on the gain as it is':'At 12.5%',R.flat]);if(idx)rows.push(['20%, cost raised by the index',R.tax]);if(more)rows.push([(idx?'The lower one, w':'W')+'ith ₹50 lakh in bonds',F.tax]);
+ const T=[],beside=R.tax-R.T.t112*1.04,reb=own.reb>0&&R.T.reb<own.reb-1;
+ if(typed>5e6)T.push('Only ₹50 lakh can go into these bonds. The rest is not counted.');
+ if(!loss&&beside>999&&(reb||R.T.sur>0))T.push('The whole gain counts in your income for the year'+(idx?', though the older method taxes only part of it':'')+', so '+[reb?'the rebate on your other income '+(R.T.reb?'shrinks':'goes'):'',R.T.sur>0?'a surcharge begins':''].filter(Boolean).join(' and ')+'. '+B(I(beside))+' of the tax comes from that.'+(reb?' The tax department’s own return form for 2025-26 did not count gains against the rebate, so your final tax can be lower.':''));
+ if(!resident&&!loss)T.push('For an NRI there is no indexation, no rebate and no unused exemption to set against the gain.');
+ const paidRow=(n,x,k)=>[n+(idx?', raised '+dec(up(k),2)+' times':''),I(idx?x*up(k):x),'less'];
+ return {sent:loss?'There is '+HL('no gain')+', so no tax.':'Tax on the gain: '+HL(I(R.tax))+(old?', by the '+(idx?'older method, with indexation':'newer method, at 12.5%'):'')+'.'+(more?' ₹50 lakh in capital gain bonds within six months would bring it to '+B(I(F.tax))+'.':(bd||hm)&&none.tax-R.tax>0?' What you put back saves '+B(I(none.tax-R.tax))+'.':''),
+  draw:loss||rows.length<2||!rows.some(r=>r[1])?'':bars(rows.map(r=>[r[0],r[1],I(r[1])]),rows.length-1),
+  led:ledger([['Price',I(price)],costs?['Costs of the sale',I(costs),'less']:null,paidRow('What you paid',paid,y),imp?paidRow('Improvements',imp,iy):null,['Gain',I(g),'sum'],h?['Free: put into a home',I(h),'less']:null,bd?['Free: put into bonds',I(Math.min(bd,g-h)),'less']:null,['Taxed at '+(idx?'20%':'12.5%'),I(left)],['Tax, with cess'+(R.T.sur>0?' and surcharge':''),I(R.tax),'total']]),
+  tips:T.length?'<ul class="cx-tips">'+T.map(t=>'<li>'+t+'</li>').join('')+'</ul>':'',
+  short:'Tax '+I(R.tax),ask:q+'We paid '+W(paid)+' in '+y+'-'+String(y+1).slice(2)+'. The page says tax of '+I(R.tax)+'. Can you help us plan it, and where the money goes?'}};
 
 /* ================================================================ how much could it fall */
 V.falls=(v,c)=>{const C=clean(v.c),e=+v.e/100,L=CALC.falls(c.X,.2).map(f=>({...f,loss:C*e*f.depth})).sort((a,b)=>b.depth-a.depth),w=L[0],yr=f=>String(1995+Math.floor(f.low/12)),q='Hello Aeterna, we have about '+W(C)+', '+v.e+'% of it in shares. Is that right for us?';
@@ -213,11 +223,11 @@ V.fd=(v,c)=>{const p=clean(v.p),Y=Math.round(v.y),s=+v.s/100,s2=+v.s2/100,F=CALC
 V.prepay=(v,c)=>{const o={P:clean(v.p),rate:v.l,years:Math.round(v.y),extra:clean(v.m),once:clean(v.o||0),r:v.r},n=o.years*12,q='Hello Aeterna, we owe '+W(o.P)+' on a home loan at '+P(v.l,2)+' and have '+[o.extra?I(o.extra)+' a month':'',o.once?W(o.once)+' now':''].filter(Boolean).join(' and ')+' to spare. Prepay, or invest?';
  if(!o.P)return {sent:'Put in what you still owe.',draw:'',led:'',past:'',short:'Put in the loan',ask:q};if(!o.extra&&!o.once)return {sent:'Put in what you could spare, each month or once.',draw:'',led:'',past:'',short:'Put in an amount',ask:'Hello Aeterna, should we prepay our home loan?'};
  const R=CALC.prepay(o),L=CALC.prepayLevel(o),bal=(e,once)=>{let b=Math.max(0,o.P-once);const a=[b];for(let k=1;k<=n;k++){b=Math.max(0,b*(1+o.rate/1200)-R.emi-e);if(b<1)b=0;if(k%12===0)a.push(b)}return a},A=bal(o.extra,o.once),Bn=bal(0,0),done=R.A.closed||0;
- let past='';if(L!=null&&n>=84&&n<=300){const goal=CALC.sip(1,n,L).bal,H=CALC.sipPast(c.X,1,n),k=H.filter(x=>x>goal).length;past='<p>Of the '+H.length+' monthly plans of '+pl(o.years,'year')+' begun in Indian shares since 1995, '+k+' earned more than '+P(L)+' a year before tax. Those years had good stretches that may not come again.</p>'}
- return {sent:'Prepaying ends the loan in '+HL(span(done))+' in place of '+B(pl(o.years,'year'))+' and saves '+B(W(R.B.interest-R.A.interest))+' of interest.'+(L!=null?' Investing comes out ahead only if it earns more than '+B(P(L))+' a year.':''),
-  draw:graph('What you still owe: prepaying clears the loan after '+span(done),[[Bn,'','','quiet'],[A.slice(0,Math.ceil(done/12)+1),'','']],yearsAxis(o.years),[1,Math.ceil(done/12),span(done)])+'<p class="cx-read">What you still owe. Grey is the loan as it runs now; green, with the extra paid in.</p>',
+ let past='';if(L!=null&&n>=84&&n<=300){const goal=o.extra*CALC.sip(1,n,L).bal+o.once*Math.pow(1+L/100,o.years),H=CALC.sipPast(c.X,o.extra,n).map((x,t)=>x+o.once*c.X[t+n]/c.X[t]),k=H.filter(x=>x>goal).length;past='<p>'+(o.extra?'Of the '+H.length+' plans like this one, '+(o.once?'a sum on the first day and an amount each month':'an amount each month')+' for '+pl(o.years,'year')+', begun':'A single sum has a different record from monthly amounts. Of the '+H.length+' stretches of '+pl(o.years,'year')+' begun')+' in Indian shares since 1995, '+k+' earned more than '+P(L)+' a year before tax. Those years had good stretches that may not come again.</p>'}
+ return {sent:'Prepaying ends the loan '+(done?'in '+HL(span(done)):HL('today'))+' in place of '+B(pl(o.years,'year'))+' and saves '+B(W(R.B.interest-R.A.interest))+' of interest.'+(L!=null?' Investing comes out ahead only if it earns more than '+B(P(L))+' a year.':''),
+  draw:graph('What you still owe: prepaying clears the loan '+(done?'after '+span(done):'today'),[[Bn,'','','quiet'],[A.slice(0,Math.ceil(done/12)+1),'','']],yearsAxis(o.years),[1,Math.ceil(done/12),done?span(done):'today'])+'<p class="cx-read">What you still owe. Grey is the loan as it runs now; green, with the extra paid in.</p>',
   led:ledger([['Your monthly payment (EMI)',I(R.emi)],['Interest from here, as it runs now',I(R.B.interest)],['Interest if you prepay',I(R.A.interest)],['After '+pl(o.years,'year')+': prepay, then invest',W(R.A.net)],['After '+pl(o.years,'year')+': invest from today at '+P(v.r),W(R.B.net)]]),past,
-  short:'Clear in '+span(done),ask:q}};
+  short:done?'Clear in '+span(done):'Clear today',ask:q}};
 
 /* ================================================================ what a bond pays */
 V.bond=(v,c)=>{const ok=/^\d{4}-\d\d-\d\d$/,cl=v.p,q='Hello Aeterna, we are looking at a bond: '+P(v.c,2)+' coupon, price '+dec(cl,2)+', maturing '+(ok.test(v.mt)?dmy(v.mt):'____')+'. What should we ask before we put money in?',stop=t=>({sent:t,draw:'',led:'',short:'Check the dates',ask:q});
@@ -225,12 +235,13 @@ V.bond=(v,c)=>{const ok=/^\d{4}-\d\d-\d\d$/,cl=v.p,q='Hello Aeterna, we are look
  const R=CALC.bond(cl,v.c,+v.f,v.pd,v.mt,+v.s/100),over=cl-100,face=clean(v.fc),k=face/100,tot=R.rows.reduce((a,x)=>a+x.in,0),tax=R.rows.reduce((a,x)=>a+x.tax,0);
  return {sent:'The coupon says '+B(P(v.c,2))+'. At this price it pays '+B(P(R.gross,2))+' a year until '+dmy(v.mt)+(+v.s?', and '+HL(P(R.net,2))+' after tax':'')+'.'+(over>.005?' '+B('₹'+dec(over,2))+' of every ₹'+dec(cl,2)+' never comes back.':''),
   draw:bars([['What the coupon says',v.c,P(v.c,2)],['What it pays at this price',R.gross,P(R.gross,2)],['After your tax',R.net,P(R.net,2)]],2),
-  led:!k?'':ledger([['For '+W(face)+' of the bond, you pay',I(R.cost*k)],['of which, interest the seller has already earned',I(R.acc*k)],['You receive, in '+pl(R.rows.length,'payment'),I(tot*k)],['Tax along the way',I(tax*k),'less'],['Left to you, above what you paid',I((tot-tax-R.cost)*k),'total']]),
+  led:!k?'':ledger([['For '+W(face)+' of the bond, you pay',I(R.cost*k)],['of which, interest earned before you came',I(R.acc*k)],['You receive, in '+pl(R.rows.filter(x=>x.in>0).length,'payment'),I(tot*k)],['Tax along the way',I(tax*k),'less'],['Left to you, above what you paid',I((tot-tax-R.cost)*k),'total']]),
   short:P(R.net,2)+' a year after tax',ask:q}};
 
 /* ================================================================ redeem now, or wait */
 V.wait=(v,c)=>{const eq=v.k==='eq',val=clean(v.v),cost=clean(v.b),G=val-cost,m=Math.round(v.m),s=eq?.208:+v.s/100,R=CALC.wait(val,G,v.l,m,eq?clean(v.ex):0,s,.13,eq?c.X:null),out=val*v.l/100,t1=val-out-R.now,t2=val-R.later,q='Hello Aeterna, we hold something worth '+W(val)+', purchased for '+W(cost)+', that turns long term in '+pl(m,'month')+'. Redeem now, or wait?';
  if(!val)return {sent:'Put in what it is worth now.',draw:'',led:'',past:'',short:'Put in its value',ask:q};
+ if(eq&&m>12)return {sent:'An equity fund or listed share turns long term after '+HL('twelve months')+', so the wait is never longer. Put in 12 or fewer.',draw:'',led:'',past:'',short:'Twelve months at most',ask:'Hello Aeterna, should we redeem something now, or wait until it is long term?'};
  const loss=G<=0,pay=R.saved>0,room=R.room*100;
  return {sent:loss?'It stands at a loss, so waiting saves '+(out?'only the exit load of '+HL(I(out)):HL('no tax'))+'. A short-term loss is worth more than a long-term one: it can be set against any gain.':!pay?'Waiting saves '+HL('nothing')+': at your rate, the tax now is no higher than the tax later.':
    'Waiting '+B(pl(m,'month'))+' saves '+HL(I(R.saved))+'. If the value falls more than '+B(P(room))+' in that time, the saving is gone.',
@@ -238,7 +249,7 @@ V.wait=(v,c)=>{const eq=v.k==='eq',val=clean(v.v),cost=clean(v.b),G=val-cost,m=M
   led:ledger([['Its value now',I(val)],['Gain',I(G)],['You keep, redeeming now',I(R.now)],['You keep, waiting, at the same value',I(R.later)],['Difference',I(R.saved),'total']]),
   past:eq&&!loss&&pay?'<p>Indian shares fell by more than '+P(room)+' in '+R.hit+' of '+R.of+' spells of '+pl(m,'month')+' since 1995. A single fund can fall further than the whole market.</p>':'<p>There is no record here of how often this kind of holding falls. Ask what could move its price before the date.</p>',
   short:loss?'At a loss':pay?'Waiting saves '+I(R.saved):'No gain in waiting',ask:q}};
-return {V,parse,W,I,grp,lot,gainsTax,MN};
+return {V,goalRate,W,I,grp,lot,gainsTax,MN};
 })();
 if(typeof module!=='undefined')module.exports=CX;
 
@@ -248,32 +259,40 @@ if(typeof document!=='undefined')(function(){
 var el=document.querySelector('[data-calc]'),name=el&&el.dataset.calc;if(!el||!CX.V[name]||!window.KT)return;
 var all=function(s,r){return [].slice.call((r||document).querySelectorAll(s))},form=el.querySelector('.kt-in'),src=document.getElementById('n500'),t=new Date(),pad=function(x){return('0'+x).slice(-2)},
  ctx={X:src?JSON.parse(src.textContent):null,now:t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())},touched=false;
+var num=function(t){return String(t==null?'':t).trim()===''?0:KT.parse(t)};   // one reader of amounts, the kit's; an empty box means nothing
 /* our own small boxes ([data-x]): commas, "25 lakh", empty means nothing */
 var small=all('[data-x]',el),named=function(){return all('input[id],select[id]',el).concat(all('.kt-ch input[type=radio]',el))};
-function val(i){return i.dataset.x==='money'?Math.max(0,CX.parse(i.value)||0):i.value}
+function val(i){return i.dataset.x==='money'?Math.max(0,num(i.value)||0):i.value}
 /* the address: only what differs from the page as it opens. It stays after the #, so it is never sent to us */
 var first={};named().forEach(function(i){var k=i.type==='radio'?i.name:i.id;if(i.type!=='radio'||i.checked)first[k]=i.value});
-var raw=function(i){return i.dataset.x==='money'||(i.closest('.kt-i'))?String(Math.round((CX.parse(i.value)||0)*100)/100):i.value},h=location.hash.slice(1),given=h.indexOf('=')>0?new URLSearchParams(h):null;
+var raw=function(i){return i.dataset.x==='money'||(i.closest('.kt-i'))?String(Math.round((num(i.value)||0)*100)/100):i.value},h=location.hash.slice(1),given=h.indexOf('=')>0?new URLSearchParams(h):null;
 if(given){named().forEach(function(i){var k=i.type==='radio'?i.name:i.id;if(!given.has(k))return;var x=given.get(k);if(i.type==='radio')i.checked=i.value===x;else if(i.tagName==='SELECT'){if(all('option',i).some(function(o){return o.value===x}))i.value=x}
-  else if(i.type==='date'){if(/^\d{4}-\d\d-\d\d$/.test(x))i.value=x}else if(CX.parse(x)!=null)i.value=i.dataset.x==='money'?CX.grp(Math.max(0,CX.parse(x))):x})}
-function address(){var q=new URLSearchParams();named().forEach(function(i){var k=i.type==='radio'?i.name:i.id;if(i.type==='radio'&&!i.checked)return;var a=raw(i),b=first[k];if(i.type!=='date'&&i.tagName!=='SELECT'&&i.type!=='radio')b=String(CX.parse(b)||0);if(a!==b)q.set(k,a)});var s=q.toString();return location.pathname+location.search+(s?'#'+s:'')}
+  else if(i.type==='date'){if(/^\d{4}-\d\d-\d\d$/.test(x))i.value=x}else if(num(x)!=null)i.value=i.dataset.x==='money'?CX.grp(Math.max(0,num(x))):x})}
+function address(){var q=new URLSearchParams();named().forEach(function(i){var k=i.type==='radio'?i.name:i.id;if(i.type==='radio'&&!i.checked)return;var a=raw(i),b=first[k];if(i.type!=='date'&&i.tagName!=='SELECT'&&i.type!=='radio')b=String(num(b)||0);if(a!==b)q.set(k,a)});var s=q.toString();return location.pathname+location.search+(s?'#'+s:'')}
 /* lines that can be added and removed (capital gains) */
 var LN=all('[data-line]',el),cnt=el.querySelector('#n'),add=el.querySelector('[data-add]');
 function lines(){if(!cnt)return;var n=Math.max(1,Math.min(LN.length,+cnt.value||1));LN.forEach(function(l,i){l.hidden=i>=n;var f=l.querySelector('[data-old]');if(f)f.hidden=!(l.querySelector('[data-k=a]').value==='eq'&&l.querySelector('[data-k=p]').value&&l.querySelector('[data-k=p]').value<'2018-02-01');l.querySelector('[data-del]').hidden=n<2});add.hidden=n>=LN.length}
 if(cnt){add.addEventListener('click',function(){cnt.value=+cnt.value+1;lines();var l=LN[cnt.value-1],p=LN[cnt.value-2];['a','p','d'].forEach(function(k){l.querySelector('[data-k='+k+']').value=p.querySelector('[data-k='+k+']').value});changed();l.querySelector('select').focus()});
  LN.forEach(function(l,i){l.querySelector('[data-del]').addEventListener('click',function(){for(var j=i;j<LN.length-1;j++)all('[data-k]',LN[j]).forEach(function(f){f.value=LN[j+1].querySelector('[data-k='+f.dataset.k+']').value});all('[data-k]',LN[LN.length-1]).forEach(function(f){if(f.type!=='date'&&f.tagName!=='SELECT')f.value='0'});cnt.value=+cnt.value-1;lines();changed();add.focus()})})}
-function run(kv){lines();var v={};for(var k in kv)v[k]=kv[k];
+function run(kv){lines();var v={},bad=kv.unread;for(var k in kv)v[k]=kv[k];
  all('.kt-f[data-kind]',form).forEach(function(f){var id=f.querySelector('.kt-i input').id,k=f.dataset.kind;if(k!=='money'){v[id]=Math.max(+f.dataset.lo,Math.min(+f.dataset.hi,v[id]));if(k!=='pct')v[id]=Math.round(v[id])}else v[id]=Math.max(0,v[id])});
- all('[data-x],[type=hidden]',el).forEach(function(i){if(i.id)v[i.id]=val(i);if(i.dataset.x==='money'){var bad=CX.parse(i.value)==null;i.toggleAttribute('aria-invalid',bad)}});
- var r=CX.V[name](v,ctx);['sent','draw','led','tips','more','past','note'].forEach(function(k){if(r[k]!=null)all('[data-slot="'+k+'"]').forEach(function(x){x.innerHTML=r[k]})});for(var o in r.out||{})all('[data-slot="'+o+'"]').forEach(function(x){x.innerHTML=r.out[o]});
+ all('[data-x],[type=hidden]',el).forEach(function(i){if(i.id)v[i.id]=val(i);if(i.dataset.x==='money'&&!i.closest('[hidden]')){var no=num(i.value)==null;KT.unread(i,no);if(no&&bad==null)bad=i.value}});
+ var KEYS=['draw','led','tips','more','past','note'],slot=function(k,h){all('[data-slot="'+k+'"]').forEach(function(x){x.innerHTML=h})};
+ if(bad!=null){KEYS.forEach(function(k){slot(k,'')});el.querySelector('.kt-sent').innerHTML='We could not read “'+KT.esc(bad)+'”. Type it like 25 lakh or 25,00,000, and the answer comes back.';return {short:'Check one amount',ask:'Hello Aeterna, could you work something out with us?'}}
+ var r=CX.V[name](v,ctx);KEYS.forEach(function(k){if(r[k]!=null)slot(k,r[k])});for(var o in r.out||{})all('[data-slot="'+o+'"]').forEach(function(x){x.innerHTML=r.out[o]});
  el.querySelector('.kt-sent').innerHTML=r.sent;if(touched)history.replaceState(null,'',address());return {short:r.short,ask:r.ask}}
 KT.calc(name,run);
 if(given)all('.kt-i input',form).forEach(function(i){i.dispatchEvent(new Event('blur'))});
 function changed(){touched=true;form.dispatchEvent(new Event('change'))}
-small.forEach(function(i){i.addEventListener('input',changed);if(i.dataset.x==='money'){i.addEventListener('focus',function(){if(val(i)===0&&i.value==='0')i.select()});i.addEventListener('blur',function(){if(CX.parse(i.value)!=null)i.value=CX.grp(val(i))})}});
+small.forEach(function(i){var wait;i.addEventListener('input',function(){clearTimeout(wait);if(i.dataset.x==='money'&&num(i.value)==null)wait=setTimeout(changed,900);else changed()});
+ if(i.dataset.x==='money'){i.addEventListener('focus',function(){if(val(i)===0&&i.value==='0')i.select()});i.addEventListener('blur',function(){clearTimeout(wait);if(num(i.value)!=null)i.value=CX.grp(val(i));else changed()})}});
 form.addEventListener('input',function(){touched=true},true);form.addEventListener('change',function(){touched=true},true);
 /* an emptied box that may be nothing means nothing */
 all('.kt-f[data-kind=money][data-lo="0"] .kt-i input',form).forEach(function(i){i.addEventListener('blur',function(){if(i.value.trim()===''){i.value='0';i.dispatchEvent(new Event('input',{bubbles:true}))}},true)});
+/* the goal's date sets the return, until the visitor sets it */
+var ret=el.querySelector('#r'),own=given&&given.has('r'),auto=false;if(name==='goal'&&ret){all('input',ret.closest('.kt-f')).forEach(function(i){i.addEventListener('input',function(){if(!auto)own=true})});
+ var fit=function(){if(own)return;var n=(el.querySelector('#gy').value-t.getFullYear())*12+(+el.querySelector('#gm').value-t.getMonth());auto=true;ret.value=CX.goalRate(n);ret.dispatchEvent(new Event('input',{bubbles:true}));auto=false};
+ ['#gm','#gy'].forEach(function(s){el.querySelector(s).addEventListener('change',fit)});if(given)fit()}
 /* the goal's kind sets its price rise */
 var kind=el.querySelector('#k'),rise=el.querySelector('#i');if(name==='goal'&&kind)kind.addEventListener('change',function(){rise.value=kind.value.split('-')[1];rise.dispatchEvent(new Event('input',{bubbles:true}));rise.dispatchEvent(new Event('blur'))});
 /* a link that opens the page with these figures */

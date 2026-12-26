@@ -6,8 +6,15 @@ var d=document,all=function(s,r){return [].slice.call((r||d).querySelectorAll(s)
 function group(n){var s=String(Math.round(Math.abs(n)));return s.length>3?s.slice(0,-3).replace(/(\d)(?=(\d\d)+$)/g,'$1,')+','+s.slice(-3):s}
 function inr(n){return(n<0?'−':'')+'₹'+group(n)}
 function words(n){var a=Math.abs(n),t=a>=1e7?(a/1e7).toFixed(2)+' crore':a>=1e5?(a/1e5).toFixed(2)+' lakh':group(a);return(n<0?'−':'')+'₹'+t.replace('.00','')}
-function parse(t){t=String(t).toLowerCase().replace(/[₹,\s]/g,'');var m=t.match(/^(-?[\d.]+)(crores?|cr|c|lakhs?|lacs?|lac|l|k|thousand)?/);if(!m||isNaN(+m[1]))return null;
- return +m[1]*(/^c/.test(m[2]||'')?1e7:/^l/.test(m[2]||'')?1e5:m[2]?1e3:1)}
+/* what people type or paste: "25 lakh", "Rs. 12,50,000/-", "₹2.5 cr", "2 crore 50 lakh", "40k". Empty or unreadable: null */
+function parse(t){t=String(t==null?'':t).toLowerCase().replace(/−/g,'-').replace(/rupees?|\brs\.?|rs\.|^\s*(rs?|inr)|inr\b|only|\band\b|\/-|years?|yrs?|months?|[₹,\s%]/g,'').replace(/\.$/,'');
+ var U='c(?:r|ro|ror|rore)?s?|l(?:a|ak|akh|ac)?s?|k|th(?:ousand)?',neg=t[0]==='-',b=neg?t.slice(1):t,n='(?:\\d+\\.?\\d*|\\.\\d+)';
+ if(new RegExp('^'+n+'$').test(b))return neg?-b:+b;if(!new RegExp('^(?:'+n+'(?:'+U+'))+$').test(b))return null;
+ var s=0,last=Infinity;(b.match(new RegExp(n+'(?:'+U+')','g'))).forEach(function(p){var v=parseFloat(p),w=p.replace(/[\d.]/g,'')[0],u=w==='c'?1e7:w==='l'?1e5:1e3;if(u>=last)s=NaN;last=u;s+=v*u});return isNaN(s)?null:Math.round((neg?-s:s)*100)/100}
+/* says beside a box that it could not be read. The answer waits until it can be: never the old one */
+function unread(i,bad){var f=i.closest('.kt-f')||i.closest('label')||i.parentNode,m=f.querySelector('.kt-unread');if(!bad){i.removeAttribute('aria-invalid');if(m)m.remove();return}
+ i.setAttribute('aria-invalid','true');if(!m){m=d.createElement('small');m.className='kt-unread';m.style.cssText='grid-column:1/-1;color:var(--bad)';f.appendChild(m)}
+ m.textContent='We could not read this. Type it like 25 lakh or 25,00,000.'}
 /* ---- calculators: KT.calc("sip", function (v, el) { return {out:{key:"text"}, short:"", ask:"", then:fn} }) */
 var calcs={};
 function start(el,fn){
@@ -18,12 +25,12 @@ function start(el,fn){
    nice=function(v){if(!lg)return Math.round(v/st)*st;var p=Math.pow(10,Math.floor(Math.log10(v))-1);return Math.round(v/(p*(v/p<20?1:5)))*(p*(v/p<20?1:5))},
    slide=function(){var p=toPos(o.v);r.value=p;r.style.setProperty('--p',p/10+'%')},show=function(){i.value=k==='money'?group(o.v):+o.v.toFixed(2)};
   if(q.has(i.id)){var x=parse(q.get(i.id));if(x!=null){o.v=x;show();slide()}}
-  i.addEventListener('input',function(){var x=parse(i.value);if(x!=null){o.v=k==='money'?x:Math.max(0,Math.min(x,k==='pct'?100:hi));slide();run()}});
-  i.addEventListener('blur',function(){o.v=k==='money'?Math.max(0,o.v):Math.max(lo,Math.min(hi,o.v));show();slide();run()});
-  r.addEventListener('input',function(){var p=r.value/1000;o.v=nice(lg?lo*Math.pow(hi/lo,p):lo+(hi-lo)*p);o.v=Math.max(lo,Math.min(hi,o.v));show();r.style.setProperty('--p',p*100+'%');run()});return o});
+  var wait;i.addEventListener('input',function(){var x=parse(i.value);clearTimeout(wait);if(x==null&&i.value.trim())wait=setTimeout(function(){o.bad=i.value;unread(i,true);run()},900);if(x!=null){if(o.bad){o.bad='';unread(i,false)}o.v=k==='money'?x:Math.max(0,Math.min(x,k==='pct'?100:hi));slide();run()}});
+  i.addEventListener('blur',function(){clearTimeout(wait);if(parse(i.value)==null&&i.value.trim()){o.bad=i.value;unread(i,true);run();return}if(o.bad){o.bad='';unread(i,false)}o.v=k==='money'?Math.max(0,o.v):Math.max(lo,Math.min(hi,o.v));show();slide();run()});
+  r.addEventListener('input',function(){var p=r.value/1000;o.v=nice(lg?lo*Math.pow(hi/lo,p):lo+(hi-lo)*p);o.v=Math.max(lo,Math.min(hi,o.v));if(o.bad){o.bad='';unread(i,false)}show();r.style.setProperty('--p',p*100+'%');run()});return o});
  var others=function(v){all('.kt-ch',form).forEach(function(f){var c=f.querySelector(':checked');v[f.dataset.id]=c&&c.value});all('.kt-sl select,.kt-sl input,.kt-in input[type=checkbox]',form).forEach(function(x){v[x.id]=x.type==='checkbox'?x.checked:x.value})};
  form.addEventListener('change',function(e){if(!e.target.closest('.kt-f[data-kind]'))run()});
- function run(){var v={};F.forEach(function(o){v[o.id]=o.v});others(v);var r=fn(v,el)||{};
+ function run(){var v={},bad=F.filter(function(o){return o.bad});F.forEach(function(o){v[o.id]=o.v});others(v);if(bad.length)v.unread=bad[0].bad;var r=fn(v,el)||{};   // v.unread: what was typed and could not be read
   for(var k in r.out||{})all('[data-o="'+k+'"]',el).forEach(function(x){x.textContent=r.out[k]});
   if(r.short!=null)all('[data-short]',el).forEach(function(x){x.textContent=r.short});
   if(r.ask){all('[data-asktext]',el).forEach(function(x){x.textContent=r.ask});all('[data-asklink]',el).forEach(function(x){x.href=x.href.split('?')[0]+'?text='+encodeURIComponent(r.ask)})}
@@ -31,7 +38,7 @@ function start(el,fn){
  run();clearTimeout(tm);
  if(stick&&window.IntersectionObserver){var on={a:true,c:false},f=function(){stick.hidden=on.a||!on.c};
   new IntersectionObserver(function(e){on.a=e[e.length-1].isIntersecting;f()},{rootMargin:'-70px 0px 0px'}).observe(sent);new IntersectionObserver(function(e){on.c=e[e.length-1].isIntersecting;f()}).observe(form)}}
-window.KT={inr:inr,words:words,group:group,parse:parse,esc:esc,calc:function(n,fn){calcs[n]=fn;all('[data-calc="'+n+'"]').forEach(function(el){start(el,fn)})}};
+window.KT={inr:inr,words:words,group:group,parse:parse,unread:unread,esc:esc,calc:function(n,fn){calcs[n]=fn;all('[data-calc="'+n+'"]').forEach(function(el){start(el,fn)})}};
 /* ---- "Part of: A property is being sold, step 2", when the reader came from an event page */
 var EV=__EVENTS__,pm=(new URLSearchParams(location.search).get('path')||'').match(/^([a-z-]+)\.(\d)$/);
 if(pm&&EV[pm[1]])all('[data-part]').slice(0,1).forEach(function(p){p.innerHTML='Part of: <a href="/when/'+pm[1]+'/#step-'+pm[2]+'">'+esc(EV[pm[1]])+'</a>, step '+pm[2];p.hidden=false});

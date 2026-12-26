@@ -106,13 +106,14 @@ def cg(st20=0, sslab=0, lteq=0, ltoth=0, stl=0, ltl=0, slab=.312, ex=125000):
     tax = st20 * .208 + sslab * slab + ltoth * .13 + max(0, lteq - ex) * .13
     return tax, stl, ltl, max(0, ex - lteq)
 
-# 12 property; tax engine for slab, rebate, surcharge
-def engine(p_, r112=.125):
-    js = "const e=require('%s/site/tax_engine.js');e.TAXRULES.r112=%s;console.log(e.txCompute(%s,'new').payable)" % (ROOT, r112, json.dumps(p_))
-    return int(subprocess.check_output(['node', '-e', js]))
+# 12 property
 CII = {2001:100,2002:105,2003:109,2004:113,2005:117,2006:122,2007:129,2008:137,2009:148,2010:167,2011:184,2012:200,2013:220,2014:240,2015:254,2016:264,2017:272,2018:280,2019:289,2020:301,2021:317,2022:331,2023:348,2024:363,2025:376,2026:384}
-def prop(sale, cost, fy, exp=0, income=0, bonds=0, old=True):
-    g = sale - exp - cost; gi = sale - exp - cost * CII[2026] / CII[fy]; b = min(bonds, 5e6)
-    base = engine({'otherIncome': income}); a = engine({'otherIncome': income, 'ltcgOther': max(0, g - b)}) - base
-    i = engine({'otherIncome': income, 'ltcgOther': max(0, gi - b)}, .20) - base if old else None
-    return g, gi, a, i
+def prop(price, paid, y, costs=0, income=0, bonds=0, home=0, old=True, resident=True, imp=0, iy=2026):
+    """tax on a home let go in 2026-27, from the Act (tests/test_tax_reference.py), never from the site's engine: the whole gain is
+    income; for a resident who acquired it before 23 July 2024 the tax on it is no more than 20% of the gain with indexed costs"""
+    from test_tax_reference import payable
+    up = lambda k: CII[2026] / CII[k]
+    free = lambda g: max(0, g - min(g, home) - min(bonds, 5e6))
+    a, b = (free(max(0, price - costs - p - m)) for p, m in ((paid, imp), (paid * up(y), imp * up(iy))))
+    me = dict(otherIncome=income, resident=resident)
+    return float(payable({**me, "ltcgOther": a, **({"ltcgIndexed": b} if old and resident else {})}, "new") - payable(me, "new"))

@@ -72,6 +72,51 @@ def test_how_long_it_lasts():
         near(path[-1], end["left"] / 1.06 ** 30, 1)
 
 
+def test_monthly_income_puts_the_real_record_first():
+    v = opening()["income"]
+    a, late, none = views([("income", v), ("income", {**v, "w": 150000}), ("income", {**v, "y": 40})])
+    want = R.last_hist(3e7, 125000, 6, .5, 7, 2, 30)[:len(R.X) - 1 - 360 + 1]
+    assert len(want) == 23 and sum(w[0] is None for w in want) == 20
+    s = text(a["sent"])
+    assert s.index("20 of 23") < s.index("assumption") < s.index("195 of 382") and a["short"] == "Lasted in 20 of 23 real starts"
+    assert "No start since 1995 has" in text(none["sent"]) and "Real years" not in none["led"] and "Real years" in late["led"]
+
+
+def test_retirement_when_savings_are_enough():
+    v = opening()["retire"]
+    for h, grown in ((50000000, "₹20,88,62,408"), (20000000, "₹8,35,44,963")):
+        g = views([("retire", {**v, "h": h})])[0]
+        assert grown in g["led"] and "Left over" in g["led"] and "gets there" in g["sent"], h
+
+
+def test_goal_opens_at_a_return_that_fits_the_date():
+    v = {k: x for k, x in opening()["goal"].items() if k != "r"}
+    near_, five, far, own = views([("goal", {**v, "gy": 2029, "gm": 10}), ("goal", {**v, "gy": 2030, "gm": 11}), ("goal", {**v, "gy": 2038}), ("goal", {**v, "gy": 2029, "gm": 10, "r": 10})])
+    assert "return is 6%" in text(near_["note"]) and "because" in near_["note"] and "return is 7%" in text(five["note"]) and not far["note"]
+    assert "Try 6%" in text(own["note"])
+    assert node("[1,12,35,36,59,60,144].map(CX.goalRate)") == [6, 6, 6, 7, 7, 10, 10]
+    low = views([("goal", {**v, "gy": 2038, "r": 3})])[0]
+    assert "Return 1% a year lower" in low["more"]          # it never drops under 2%, so it says by how much it did
+
+
+def test_prepaying_one_sum_is_set_against_one_sum():
+    v = {**opening()["prepay"], "m": 0, "o": 1000000}
+    g = views([("prepay", v)])[0]
+    L = node("C.prepayLevel({P:5e6,rate:8,years:15,extra:0,once:1e6,r:10})")
+    H = [R.X[t + 180] / R.X[t] for t in range(len(R.X) - 180)]
+    assert f"Of the {len(H)} stretches of 15 years" in g["past"] and f"since 1995, {sum(h > (1 + L / 100) ** 15 for h in H)} earned" in g["past"]
+    assert "today" in text(views([("prepay", {**v, "o": 5000000})])[0]["sent"])
+
+
+def test_small_things_said_plainly():
+    o = opening()
+    b, w, t, s = views([("bond", {**o["bond"], "c": 0}), ("wait", {**o["wait"], "m": 18}), ("tax", {**o["tax"], "employerNPS": 200000}), ("sip", o["sip"])])
+    assert "in 1 payment<" in b["led"] and "twelve months" in w["sent"] and "basic pay too" in t["tips"] and "highest start" in s["draw"]
+    from sections import calculators as P
+    src = Path(P.__file__).read_text(encoding="utf-8") + json.dumps([b, w, t, s])
+    assert not re.search(r"\b[Bb]est\b", src)
+
+
 def test_deposit_or_fund():
     for c in ((1e6, 5, 6.75, 7, .312, .312), (1e6, 5, 6.75, 6.75, .312, 0), (5e6, 3, 7.25, 7, .312, .208), (5e6, 10, 6.75, 7, .39, .312)):
         g = node(f"C.fd(...{json.dumps(c)})")
@@ -140,18 +185,48 @@ def test_holding_periods():
     assert "err" in lot("eq", "", "2026-12-11", 1, 2, 0) and "err" in lot("eq", "2026-12-12", "2026-12-11", 1, 2, 0) and lot("eq", "2020-01-01", "2027-04-01", 1, 2, 0)["out"]
 
 
+PROP = [  # what is typed over price, paid, year, and the tax (worked outside this repository, 26 December 2026)
+    (dict(p=25000000, b=8000000, y="2012", x=250000, inc=2000000), 2277288),
+    (dict(p=6000000, b=5000000, y="2020", inc=0, res="0"), 130000),                     # an NRI has no rebate and no unused exemption
+    (dict(p=6000000, b=5000000, y="2020", inc=0), 0),
+    (dict(p=25000000, b=8000000, y="2012", x=250000, inc=2000000, bd=5000000), 1081288),  # surcharge follows the whole gain, s.197(3)
+    (dict(p=14000000, b=4000000, y="2012", inc=1500000), 1511380),
+    (dict(p=10000000, b=3000000, y="2012", inc=0), 878592),
+    (dict(p=10000000, b=6000000, y="2012", inc=1100000), 57200),                        # nothing on the gain, but the rebate goes
+    (dict(p=10500000, b=10000000, y="2024", inc=2000000), 0),                           # April to 22 July 2024 keeps the older way
+    (dict(p=10500000, b=10000000, y="2024b", inc=2000000), 65000),
+    (dict(p=20000000, b=4000000, y="2005", im=2000000, iy="2015", inc=2000000), None),   # improvements are indexed from their own year
+    (dict(p=20000000, b=4000000, y="2005", im=2000000, iy="2015", inc=2000000, hm=3000000), None),
+]
+
+
+def test_gains_residence_and_missing_amounts():
+    v = {**opening()["gains"], "inc": 0}
+    here, nri, blank = views([("gains", v), ("gains", {**v, "res": "0"}), ("gains", {**v, "g1": 0})])
+    assert here["short"] == "Tax ₹0" and nri["short"] == "Tax ₹29,250"
+    assert "Put in what you received" in blank["out"]["l1"] and "Loss" not in blank["out"]["l1"] and "₹6,00,000" not in blank["led"]
+
+
 def test_property():
-    for price, cost, y, ex, inc, bonds in ((25000000, 8000000, 2012, 250000, 2000000, 0), (25000000, 8000000, 2012, 250000, 2000000, 5000000), (9000000, 7000000, 2016, 0, 0, 0), (9000000, 3000000, 2005, 0, 1000000, 0)):
-        g = node(f"CX.V.property({{k:'home',p:{price},b:{cost},y:'{y}',x:{ex},inc:{inc},bd:{bonds},hm:0,res:'1'}},{{X}})")
-        _, _, a, b = R.prop(price, cost, y, ex, inc, bonds)
-        assert node(f"CX.I({min(a, b)})") in text(g["sent"]) or min(a, b) == 0
-    assert node("TAXRULES.r112") == .125                    # the 20% route leaves the engine as it was
+    base = dict(k="home", x=0, im=0, iy="2015", bd=0, hm=0, res="1")
+    got = views([("property", {**base, **c}) for c, _ in PROP])
+    for (c, want), g in zip(PROP, got):
+        r = R.prop(c["p"], c["b"], int(c["y"][:4]), c.get("x", 0), c["inc"], c.get("bd", 0), c.get("hm", 0), c["y"] != "2024b", c.get("res") != "0", c.get("im", 0), int(c.get("iy", 2026)))
+        shown = int(re.sub(r"\D", "", re.search(r"Tax ₹([\d,]+)", g["short"]).group(1)))
+        assert abs(shown - r) <= 1 and (want is None or abs(shown - want) <= 1), (c, shown, r, want)
+    assert "₹38,48,173" in got[9]["led"] and "rebate on your other income goes" in text(got[6]["tips"])
+    assert "Only ₹50 lakh" in views([("property", {**base, **PROP[0][0], "bd": 9000000})])[0]["tips"]
 
 
 # ---------------------------------------------------------------- what people type
 def test_typed_amounts():
-    want = {"25 lakh": 2500000, "25,00,000": 2500000, "₹ 2.5 cr": 25000000, "40k": 40000, "Rs. 12,50,000/-": 1250000, "": 0, "0": 0, ".5 lac": 50000, "-5000": -5000, "1.2 crores": 12000000, "abc": None, "12..5": None, "5 lakh 3": None}
-    assert node(f"{json.dumps(list(want))}.map(CX.parse)") == list(want.values())
+    want = {"25 lakh": 2500000, "25,00,000": 2500000, "₹ 2.5 cr": 25000000, "40k": 40000, "Rs. 12,50,000/-": 1250000, "": 0, "0": 0, ".5 lac": 50000, "-5000": -5000, "1.2 crores": 12000000, "abc": None, "12..5": None, "5 lakh 3": None,
+            "Rs. 3,00,00,000": 30000000, "Rs 40,000": 40000, "INR 5 lakh": 500000, "2 crore 50 lakh": 25000000, "1 crore and 20 lakhs": 12000000, "10 lak": 1000000, "₹ 1,25,000 only": 125000, "50 lakh 2 crore": None, "8.5 %": 8.5, "12 years": 12, "25 lakhs.": 2500000, "10 apples": None, "5 lakh?": None}
+    kit = (ROOT / "site" / "kit.js").read_text(encoding="utf-8")
+    parse = kit[kit.index("function parse(t)"):kit.index("/* says beside a box")]
+    want[""] = None                                         # the pages read an empty box as nothing
+    assert node(f"(()=>{{{parse};return {json.dumps(list(want))}.map(parse)}})()") == list(want.values())
+    assert "function parse" not in (ROOT / "site" / "sections" / "calculators.js").read_text(encoding="utf-8")   # one reader, not two
 
 
 def opening():

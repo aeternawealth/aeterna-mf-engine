@@ -27,6 +27,7 @@ Data completeness and sanity (added 23 Nov 2026, after 20 schemes were found mis
   C5  one scheme split in two on the site (Direct and Regular under different names)
   C6  a fund page title in capitals or with stray characters
   C7  a large active fund (Rs 3,000 cr+) with no portfolio, or one two months old
+  T1  a tax fact past the day by which somebody had to open the source again (site/tax_facts.py): FAIL
 """
 from __future__ import annotations
 
@@ -230,7 +231,8 @@ PAGE_JS = r"""async () => {
 
 def pick_pages():
     pages = ["/", "/mutual-funds/", "/mutual-funds/mid-cap/", "/mutual-funds/liquid/", "/mutual-funds/sectoral-thematic/", "/pms/", "/pms/stallion-asset/stallion-asset-core-fund/", "/aif/", "/invest/",
-             "/invest/portfolio-review/", "/invest/bonds/", "/income-tax/", "/income-tax/calculator/", "/income-tax/advance-tax-calculator/", "/income-tax/deductions/section-80c/", "/calculators/", "/calculators/sip/",
+             "/invest/portfolio-review/", "/invest/bonds/", "/income-tax/", "/income-tax/calculator/", "/income-tax/advance-tax-calculator/", "/income-tax/capital-gains/", "/income-tax/property/", "/income-tax/slabs-fy-2026-27/", "/income-tax/interest-dividends-tds/", "/income-tax/dates-and-returns/",
+             "/income-tax/gifts-and-inheritance/", "/income-tax/nri/", "/income-tax/deductions/", "/income-tax/deductions/section-80c/", "/calculators/", "/calculators/sip/",
              "/calculators/goal/", "/calculators/monthly-income/", "/learn/", "/learn/capital-gains-tax-on-mutual-funds/", "/about/", "/contact/", "/method/", "/disclosures/"]
     f = json.loads((ROOT / "site" / "data" / "funds.json").read_text()) if (ROOT / "site" / "data" / "funds.json").exists() else []
     urls = json.loads((DIST / "data" / "fund-urls.json").read_text()) if (DIST / "data" / "fund-urls.json").exists() else {}
@@ -308,8 +310,21 @@ def history_checks():
             say("FAIL", "H2", f"{top:.0%} of reasons say 'top 10% of the group': the percentile scale is probably wrong")
 
 
+def tax_checks():
+    """T1: the tax pages stand on facts with a date by which they must be read again"""
+    sys.path.insert(0, str(ROOT / "site"))
+    import tax_facts as T
+    from datetime import date, timedelta
+    for what, where, by in T.stale():
+        say("FAIL", "T1", f"{what}: due to be read again by {by:%d %B %Y} ({where}). Open the source, correct site/tax_facts.py, move the day")
+    for what, where, by in T.stale(date.today() + timedelta(days=21)):
+        if by >= date.today():
+            say("CHECK", "T1", f"{what}: read again by {by:%d %B %Y} ({where})")
+
+
 def main():
     data_checks()
+    tax_checks()
     completeness_checks()
     history_checks()
     if "--no-browser" not in sys.argv and DIST.exists():

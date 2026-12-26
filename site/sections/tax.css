@@ -1,0 +1,23 @@
+/* The tax pages (site/sections/tax.py). Prefix: tx- */
+.kt-o .kt-yl{margin-top:52px}
+.tx-new thead th:first-child,.tx-new tbody th{width:32%}.tx-new td{width:34%}.tx-new td:last-child{font-weight:540}
+.tx-find label{display:block;font-weight:600;margin-bottom:8px}
+.tx-find input{width:100%;max-width:22rem;min-height:52px;padding:0 14px;border:1px solid var(--ink);border-radius:0;background:#fff;font:inherit;font-size:1.15rem}
+.tx-find [data-hit]{margin:18px 0 6px;min-height:3.4em}.tx-find [data-hit] p{margin:0;padding:9px 0;border-bottom:1px solid var(--rule)}
+.tx-old td:nth-child(2),.tx-old th{white-space:nowrap}
+.tx-rates tbody th{width:27%}.tx-rates td:nth-child(2){width:15%}.tx-rates td:nth-child(3){width:13%}.tx-rates td:last-child{width:18%;color:var(--ink-2)}
+.tx-both tbody th{width:28%}
+.kt-ab p + .kt-led{margin-top:26px}
+.tx-two{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px 72px;align-items:start}
+.tx-ways tbody th{width:19%}.tx-ways td{width:27%}.tx-ways .tot td{font-weight:540}
+.tx-even .tx-two{grid-template-columns:repeat(2,minmax(0,1fr))}.tx-two .kt-tb{margin-top:0}.tx-two h3{margin:0 0 8px}.tx-two p + .kt-tb{margin-top:22px}
+#which .kt-dr + .kt-tb{margin-top:44px}.kt-ab .kt-tb + p{margin-top:20px}
+.tx-tds tbody th{width:40%}.tx-tds td:nth-child(2){width:16%}.tx-dates tbody th{width:13rem}.tx-dates td b{font-weight:600}
+@media (max-width:819px){.tx-tds tbody th,.tx-tds td:nth-child(n),.tx-dates tbody th{width:auto}}
+@media (max-width:819px){.tx-even .tx-two{grid-template-columns:minmax(0,1fr)}
+.tx-two{grid-template-columns:minmax(0,1fr)}.tx-ways tbody th,.tx-ways td{width:auto}
+.tx-rates tbody th,.tx-rates td:nth-child(n),.tx-both tbody th{width:auto}
+.tx-new thead th:first-child,.tx-new tbody th,.tx-new td{width:auto}.tx-old td:nth-child(2),.tx-old th{white-space:normal}.kt-o .kt-yl{margin-top:34px}}
+.tx-who tbody th{width:44%}.tx-who td{width:28%}
+@media (max-width:819px){.tx-who tbody th,.tx-who td{width:auto}}
+.kt-ab ol{margin:0 0 18px;padding-left:22px}.kt-ab ol li{padding:3px 0}.tx-inst tbody th,#which .kt-tb tbody th{white-space:nowrap}

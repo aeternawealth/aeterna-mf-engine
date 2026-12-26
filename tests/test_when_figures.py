@@ -143,4 +143,4 @@ def test_what_must_be_said():
     assert "too much for two long lives" in retiring and "up to 80%" in retiring and "Only 60% is free of tax" in retiring
     assert "If part of it is for a house" in money and "beat their index" not in money
     pm = __import__("sections.products", fromlist=["pms_spread"]).pms_spread()                  # the same figures as /invest/pms/
-    assert 5e6 < pm["low"] < pm["mid"] < pm["top"] and W.K.words(pm["top"]) in money and W.K.words(pm["low"]) in money
+    assert 5e6 < pm["low"] < pm["mid"] < pm["top"] and all(f"₹{pm[k] / 1e5:.1f} lakh" in money for k in ("top", "low"))

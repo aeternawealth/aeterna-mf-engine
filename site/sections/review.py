@@ -161,7 +161,7 @@ def p2(f):
     ex = {"Savings account": f"{inr(EMERGENCY)} for emergencies, {inr(CALL)} for the AIF, {inr(f['invest'])} to invest", "Fixed deposit": f"Matures {day(FD_DAY)}", "Government company bond 1": f"Returns the money {day(BOND_DAY)}",
           "Equity PMS 1": "Ahead of its index over three years, after fees, as its manager reports" + K.ref(2), "Private credit AIF 1": "₹1,00,00,000 promised, ₹80,00,000 paid in, ₹45,00,000 already returned", "Provident fund (PPF)": "Opened in 2014-15",
           "Tax Saver Fund 1": "Locked in until February 2028"}
-    b = K.table(("", "Held by", "Value"), group("Kept ready", HP.KEPT, ex, K.ref(1)) + group("For college, June 2030", HP.DATED, ex) + group("For the years ahead", HP.YEARS, ex) + [(("Everything" + K.ref(3), "", inr(f["total"])), "tot")], num=(2,), fit=True, cls="rv-all")
+    b = K.table(("", "Held by", "Value"), group("Kept ready", HP.KEPT, ex, K.ref(1)) + group("For college, June 2030", HP.DATED, ex) + group("For the years ahead", HP.YEARS, ex) + [(("Everything" + K.ref(3), "", inr(f["total"])), "tot")], num=(2,), fit=True, cls="rv-all")
     pool = f"More than half of the page, {round((HP.YEARS['Equity PMS 1'] + HP.YEARS['Private credit AIF 1']) / f['total'] * 100)}%, is with two managers: one PMS and one AIF."
     return sheet(2, PAGES[1], b, ("Every rupee has a job before we discuss any fund. The job decides where money may sit. A fund’s rating comes after that.",
                                   f"{pool} We state it and keep both on your page. Marks such as Keep and Review are for mutual funds only.",

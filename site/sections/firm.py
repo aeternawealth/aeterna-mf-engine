@@ -116,7 +116,7 @@ def about(B, urls):
                             ("How we are paid", nav.link("/how-we-are-paid/", "By commission. No separate fee")), ("After you write", nav.link("/start/", "A reply within one working day"))])
     L = nav.link
     body += family_page()
-    body += K.section(register(B) + f'<p class="fm-also">You can also read {L("/method/", "how we rate a fund")} and {L("/editorial-policy/", "where our numbers come from")}.</p>', "Check us in half a minute.", id="check")
+    body += K.section(register(B) + f'<p class="fm-also">You can also read {L("/method/", "how we rate a fund")} and {L("/editorial-policy/", "where our numbers come from")}.</p>', "Check us in half a minute.", "Do the same with anyone who offers to look after your money.", id="check")
     body += people()
     body += K.section(f"""<p class="fm-all"><b>{L("/mutual-funds/", "Mutual funds")}</b>, every folio in every name. <b>{L("/invest/pms/", "PMS")} and {L("/invest/aifs/", "AIFs")}</b>, when they do something your funds do not.
         <b>{L("/invest/bonds/", "Bonds")} and deposits</b>, and what each is for once it comes back. <b>The cash</b> that has been lying in savings by accident. <b>{L("/income-tax/", "The tax")}</b> on all of it.
@@ -159,7 +159,7 @@ def start(B, urls):
     body = ('<div class="wrap kt-o kt-o-said fm-st"><div class="kt-ol">' + K.crumbs("/start/") + "<h1>You message us. Then what?</h1>"
             '<p class="kt-say">We are Aeterna Wealth, an office in New Delhi that looks after families’ investments and the tax on them. Here is what happens, before you send a word.</p>'
             f'<div class="kt-go">{K.say(hello, "Message us on WhatsApp")}<a href="tel:{R["tel"]}">Call {R["phone"]}</a></div>'
-            + dl([("Who replies", OF.WHO_REPLIES or "Our own team, within one working day"), ("Registered", '<a class="fm-nb" href="#check">ARN-317889</a>, with AMFI'), ("What you pay us", f"Nothing for the call or the review. {L('/how-we-are-paid/', 'How we are paid')}"),
+            + dl([("Who replies", OF.WHO_REPLIES or "Our own team, within one working day"), ("Registered", f"<span class=fm-nb>ARN-317889</span>, with AMFI. {L('/about/#check', 'Check us in half a minute')}"), ("What you pay us", f"Nothing for the call or the review. {L('/how-we-are-paid/', 'How we are paid')}"),
                   ("Where we are", "Safdarjung Enclave, New Delhi")], "fm-four")
             + f'</div><figure class="fm-chat"><div>{chat}</div><figcaption>An example. The family is made up.</figcaption></figure></div>')
     body += K.spine([
@@ -172,10 +172,9 @@ def start(B, urls):
             ("We look after it from here", "<p>You approve every order yourself, on your own phone. Each month we check your funds. Each June we write the review again, and in December we do a shorter check.</p>"),
             ("You keep the review", "<p>Act on it yourself, or on part of it, or put it in a drawer. It is yours, and we send no bill.</p>")])],
         "Five steps, and you can stop at any of them.", rail='<div><h4>What we never ask for</h4><ul><li>An OTP</li><li>A bank password or a card number</li><li>Money in our own account</li><li>A decision the same day</li></ul></div>', name="The five steps", id="steps")
-    body += K.section(register(B), "Check us first.", "It takes half a minute, and you should do it with anyone who offers to look after your money.", id="check")
     body += K.section(K.qa([
         ("Is it too little, or too untidy?", "Untidy is normal, and sorting it is our part. Tell us the rough sum in your first message, and we will tell you what we would do first."),
-        ("Do I have to move everything to you?", "No. " + DIRECT),
+        ("Do I have to move everything to you?", f"No. It can stay where it is, Direct plans too. {L('/how-we-are-paid/#direct', 'What we do with them')}"),
         ("Will you keep calling?", "Tell us how you like to be reached: WhatsApp, phone or email. If you would rather not hear from us, say so."),
         ("Who sees my papers?", f"Only the people here who are working on them. We do not discuss one family with another. {L('/privacy/', 'What we keep, and for how long')}"),
         ("Can my wife, husband or father join the talk?", "Please ask them to. The page is written for the person who does not handle the money."),

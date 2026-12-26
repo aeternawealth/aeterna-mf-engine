@@ -48,3 +48,7 @@
  .rv-fold>summary::after{content:"";flex:none;width:9px;height:9px;margin:7px 4px 0 0;border:solid var(--teal);border-width:0 2px 2px 0;transform:rotate(45deg)}.rv-fold[open]>summary::after{transform:rotate(-135deg);margin-top:12px}.rv-fold[open]>summary{margin-bottom:20px}
  .rv-fold>summary:focus-visible{outline:3px solid var(--mark);outline-offset:4px}.kt-paper:has(.rv-fold:not([open])) .kt-mar,.kt-sheet:has(.rv-fold:not([open]))>footer{display:none}}
 @media print{.rv-fold>summary{display:none!important}.kt-s-sheet{break-before:page;padding-top:0!important}.kt-s-sheet[id=p1]{break-before:auto}.kt-sheet{box-shadow:none;border:0;padding:0}.rv-toc,.kt-s-nx,.ask-band,.hdr,footer.ft{display:none!important}.rv-do,.rv-year li::before,.kt-bars i{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+/* a tablet: the label takes the line, the bar runs under it */
+@media (max-width:60rem){.kt-sheet .kt-bars li{grid-template-columns:minmax(0,1fr) auto;gap:8px 16px}.kt-sheet .kt-bars i{grid-column:1/-1;grid-row:2;height:14px}}
+.rv-after{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px 64px}.rv-after p + p{margin-top:14px}.rv-after p{line-height:1.6}
+@media (max-width:60rem){.rv-after{grid-template-columns:minmax(0,1fr)}}

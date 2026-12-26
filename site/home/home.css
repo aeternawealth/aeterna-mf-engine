@@ -143,19 +143,7 @@ html:not(.js) .paper + .paper{margin-top:32px}
 .kindst small{display:block;font:400 .875rem/1.4 var(--sans);letter-spacing:0;color:var(--ink2);margin-top:6px;max-width:19em}
 .kindst td:last-child{padding-right:0;width:46%}
 .safe{margin:52px 0 0 300px}
-.dia{display:block;width:100%;height:auto;overflow:visible}
-.d-box{fill:var(--sheet);stroke:var(--ink);stroke-width:1.5}
-.d-thin{fill:none;stroke:var(--ink2);stroke-width:1.5}
-.d-dash{stroke-dasharray:5 5}
-.d-main{stroke:var(--link);stroke-width:5;fill:none}
-.d-head{fill:var(--ink2)}
-#ah2 .d-head{fill:var(--link)}
-.dia text{font-family:var(--sans);fill:var(--ink2);font-size:15px}
 
-.dia .d-n{font-size:20px;font-weight:600;fill:var(--ink)}
-.dia .d-strong{font-weight:600;font-size:16px;fill:var(--ink)}
-@media (max-width:1023px){.dia text, .dia .d-strong{font-size:18px}}
-.flows{display:none}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:56px;margin-top:52px}
 .pair > div{border-top:1px solid var(--ink);padding-top:16px}
 .pair p{margin-top:8px;font:400 1rem/1.5 var(--sans);color:var(--ink2)}
@@ -201,11 +189,6 @@ html:not(.js) .paper + .paper{margin-top:32px}
  .kindst tr > *{display:block;width:auto!important;padding:0!important;border:0}
  .kindst td{margin-top:8px}
  .kindst td + td{color:var(--ink2)}
- .dia{display:none}
- .flows{display:block;border-top:1px solid var(--ink)}
- .flows li{padding:14px 0;border-bottom:1px solid var(--line);font:400 1rem/1.45 var(--sans)}
- .flows b{display:block;font-weight:600}
- .flows span{color:var(--ink2)}
  .pair{grid-template-columns:minmax(0,1fr);gap:36px}
 }
 .paper .do{margin-right:.35em}
@@ -271,7 +254,7 @@ html:not(.js) .slips, html:not(.js) .onepage{display:none}
 .one b{font-weight:500}
 .one strong, .three strong{font:500 2.1rem/1.1 var(--serif);letter-spacing:-.02em;font-variant-numeric:lining-nums tabular-nums}
 .three{display:grid;grid-template-columns:20fr 35fr 45fr;gap:12px;margin-top:12px}
-.three > div{border-top:14px solid var(--m1);padding:18px 20px 0 0}
+.three > div{border-top:28px solid var(--m1);padding:18px 20px 0 0}
 .three > div:nth-child(2){border-color:var(--m2)}
 .three > div:nth-child(3){border-color:var(--m3)}
 .three strong{display:block;font-size:clamp(1.5rem,2.4vw,2.1rem)}
@@ -322,7 +305,7 @@ html:not(.js) .slips, html:not(.js) .onepage{display:none}
  .hd{grid-template-columns:minmax(0,1fr);row-gap:16px}
  .three{grid-template-columns:minmax(0,1fr);gap:26px}
  .three > div{border-top-width:0;padding-top:0}
- .three > div::before{content:"";display:block;width:calc(var(--f)*2.22%);height:12px;background:var(--m1);margin-bottom:14px}
+ .three > div::before{content:"";display:block;width:calc(var(--f)*1%);height:20px;background:var(--m1);margin-bottom:14px}
  .one{flex-direction:column;gap:4px;padding:14px 16px}
  .paper.pg{margin:36px -8px 0;padding:16px}
  .bars > div{grid-template-columns:minmax(0,1fr) auto;gap:10px 16px}
@@ -435,15 +418,10 @@ html:not(.js) .labels li{padding:8px 0;border-bottom:1px solid var(--onl);font:4
 .three strong{font-size:clamp(1.5rem,2.2vw,1.9rem)}
 .bars strong{font-size:3rem;font-weight:500}
 .cal b, .cal.fam b{font:500 1.1rem/1 var(--sans);font-variant-numeric:tabular-nums}
-.start .one{display:block;width:min(340px,86%);background:#CFE6DA;border:0;color:#10221C;border-radius:14px 14px 14px 2px;transform:rotate(-2.2deg);box-shadow:0 12px 26px -10px rgb(6 26 20/.4);padding:20px 24px 22px;margin:0 0 -8px 4px;position:relative;z-index:1}
-.start .one strong{display:block;font-size:2.3rem;margin-top:6px}
-.start .three{margin-top:0}
 @media (max-width:819px){
- .start .three{margin-top:26px}
  .bars strong{font-size:2.1rem}
  .cal b, .cal.fam b{font-size:1rem}
 }
-.start .one{margin-bottom:20px}
 .hd .lead, .beat .lead{text-wrap:balance}
 @media (min-width:820px){
  .hd, .rev .hd{grid-template-columns:minmax(0,7fr) minmax(0,4fr)}
@@ -475,7 +453,6 @@ html:not(.js) .labels li{padding:8px 0;border-bottom:1px solid var(--onl);font:4
 }
 @media (min-width:820px) and (max-width:1023px){
  .hd, .sec.rev .hd{grid-template-columns:minmax(0,6fr) minmax(0,5fr)!important;column-gap:40px}
- .three{grid-template-columns:27fr 34fr 39fr}
  .bars > div{grid-template-columns:230px minmax(0,1fr) 170px}
 }
 .onepage .mk{left:28px;top:17px;width:28px;height:28px}
@@ -487,3 +464,30 @@ html:not(.js) .labels li{padding:8px 0;border-bottom:1px solid var(--onl);font:4
 .js .cap, .js .job, .js .made, .js .onepage span, .js .onepage i{will-change:opacity}
 /* a leaning last letter reaches past its box, and a phone cuts a moving layer at its box: give it room */
 .onepage .tint + .mk ~ i{padding:.25em .3em;margin:-.25em -.3em}
+
+/* one bar, then the same bar cut into its three jobs: both are drawn to one scale */
+.start .one{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 24px;background:#CFE6DA;color:#10221C;padding:16px 22px;margin:0}
+.start .one b{font:500 1.0625rem/1.3 var(--sans)}
+.start .one strong{font-size:clamp(1.5rem,2.2vw,1.9rem)}
+/* the money goes there and comes back; nobody else is on the way */
+.way{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr);align-items:stretch}
+.way .end{background:var(--sheet);border:1.5px solid var(--ink);border-radius:6px;padding:40px 24px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.way .end b{font:600 1.375rem/1.2 var(--sans);letter-spacing:-.015em}
+.way .end span{font:400 1rem/1.4 var(--sans);color:var(--ink2)}
+.legs{display:flex;flex-direction:column;justify-content:center;gap:26px;padding:0 14px}
+.leg{position:relative;margin:0;padding-bottom:16px;text-align:center;font:500 1.0625rem/1.3 var(--sans)}
+.leg::before{content:"";position:absolute;left:0;right:12px;bottom:4px;height:4px;background:var(--link)}
+.leg::after{content:"";position:absolute;right:0;bottom:-3px;width:16px;height:18px;background:var(--link);clip-path:polygon(0 0,100% 50%,0 100%)}
+.leg.back::before{left:12px;right:0}
+.leg.back::after{right:auto;left:0;clip-path:polygon(100% 0,0 50%,100% 100%)}
+@media (max-width:819px){
+ .start .three{margin-top:22px}
+ .way{grid-template-columns:minmax(0,1fr)}
+ .way .end{padding:24px 18px}
+ .legs{flex-direction:row;justify-content:space-around;gap:12px;padding:10px 0}
+ .leg{display:flex;align-items:center;height:92px;padding:0 0 0 26px;text-align:left}
+ .leg::before, .leg.back::before{left:6px;right:auto;width:4px;height:auto;top:0;bottom:12px}
+ .leg::after, .leg.back::after{left:-1px;right:auto;bottom:0;top:auto;width:18px;height:16px;clip-path:polygon(0 0,100% 0,50% 100%)}
+ .leg.back::before{top:12px;bottom:0}
+ .leg.back::after{top:0;bottom:auto;clip-path:polygon(50% 0,100% 100%,0 100%)}
+}

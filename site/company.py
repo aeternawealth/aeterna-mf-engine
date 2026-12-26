@@ -1,5 +1,5 @@
 """The firm's own pages (Jan 2027): what we do, your review, bonds, AIFs, about, contact, how we rate, disclosures, the
-policies; and the reading pages: guides and calculators. All in the pattern of site/records.py: the answer first, then a
+policies; and the guides. All in the pattern of site/records.py: the answer first, then a
 question on the left and its answer on the right. The firm speaks as "we"; no one is named or pictured."""
 import json
 
@@ -176,29 +176,6 @@ def policies(B, urls, legal):
         put(B, urls, f"/{sl}/", h1, f"{h1} of {O['name']}, AMFI-registered mutual fund distributor ({O['arn']}).", b, h1, "0.3")
 
 
-# ------------------------------------------------------------------ calculators
-CALC_KEEP = {"sip": ("What could a monthly amount grow to?", "SIP calculator"), "goal": ("How much a month for a date you have in mind?", "Goal calculator"), "swp": ("How long will the money last?", "Monthly income (SWP) calculator"),
-             "capital-gains-tax": ("What is the tax on this gain?", "Capital gains tax calculator")}
-
-
-def calculators(B, urls, calcs, js, calc_js):
-    e, by = B.e, {c["id"]: c for c in calcs}
-    for i, (q, name) in CALC_KEEP.items():
-        c, path = by[i], f"/calculators/{i}/"
-        body = (f'<div class="wrap ro">{crumbs([("Calculators", "/calculators/")])}<h1>{q}</h1><p class="ro-a">{name}. {c["intro"]}</p></div>'
-                f'<div class="wrap"><div class="tool" id="calc"><div class="stack">{c["inputs"]()}</div><div class="stack stay"><div class="out" id="cOut"></div><p id="cTxt"></p><div class="cc" id="cChart"></div></div></div>'
-                '<div class="tablewrap" id="cTbl" tabindex="0"></div><noscript><p class="note">This calculator needs JavaScript; the example below shows the method.</p></noscript></div>'
-                + sect("How it is worked out", f'<div class="tx"><p>{c["how"]}</p></div>') + sect("An example", f'<div class="tx">{c["example"]()}</div>')
-                + sect("Questions people ask", '<div class="qa">' + "".join(f"<h3>{e(a)}</h3><p>{e(b)}</p>" for a, b in c["faq"]) + "</div>", note="" if i == "capital-gains-tax" else "The return is an assumption you choose. Funds do not promise one, and it can be negative.")
-                + f"<script>{calc_js}{js}{c['js']};run();</script>")
-        ld = {"@context": "https://schema.org", "@type": "WebApplication", "name": f"{name} by Aeterna Wealth", "url": B.SITE + path, "applicationCategory": "FinanceApplication", "operatingSystem": "Any",
-              "isAccessibleForFree": True, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"}, "publisher": {"@id": B.SITE + "/#org"}, "description": c["desc"]}
-        put(B, urls, path, c["title"].split(" | ")[0].replace(" (2025-26 rules)", ""), c["desc"], body.replace("bought", "purchased"), name, "0.8", (("Calculators", "/calculators/"),), (ld,))
-    li = [(f"/calculators/{i}/", q, n) for i, (q, n) in CALC_KEEP.items()] + [("/income-tax/calculator/", "Which tax regime is lower for me?", "Income tax calculator"), ("/income-tax/advance-tax-calculator/", "How much advance tax, and by when?", "Advance tax calculator")]
-    body = opening("Work it out yourself.", "Six questions families ask us, with the working shown. Nothing you type leaves your browser.") + '<div class="wrap">' + links(li) + "</div>"
-    put(B, urls, "/calculators/", "Calculators: SIP, goal, monthly income, capital gains and income tax", "Free calculators for India with the working shown: SIP growth, a goal's monthly amount, monthly income, capital gains tax, income tax and advance tax.", body, "Calculators", "0.8")
-
-
 def links(items):
     """[(address, title, line)] as a list of rows"""
     return '<ul class="lk">' + "".join(f'<li><a href="{u}"><b>{t}</b><span>{d}</span></a></li>' for u, t, d in items) + "</ul>"
@@ -252,7 +229,7 @@ def guides():
           ("How do you avoid it?", para("Take out only the units that have finished the period. Your statement shows the date of each purchase, and we list it in your review."))]),
         ("stp-and-swp", "How do you turn investments into a monthly income?", "Keep two or three years of spending in steady funds and take a fixed sum from it each month. Refill it from equity in the years that go well.",
          "SWP and STP: a monthly income from mutual funds", "How a systematic withdrawal plan pays a monthly income, how much can be taken safely, how it is taxed, and how a transfer plan moves money between funds.",
-         [("How much can you take?", para("There is no rate that is safe for everyone. With prices rising 5% to 7% a year, taking more than about 4% to 5% of the money in the first year, and raising it each year, risks running out within 25 to 30 years.", '<p><a href="/calculators/swp/">Try your own figures</a></p>')),
+         [("How much can you take?", para("There is no rate that is safe for everyone. With prices rising 5% to 7% a year, taking more than about 4% to 5% of the money in the first year, and raising it each year, risks running out within 25 to 30 years.", '<p><a href="/calculators/monthly-income/">Try your own figures</a></p>')),
           ("How is it taxed?", para("Each payment is a small redemption. Only the gain inside it is taxed, not the whole payment. Interest from a deposit is taxed in full.")),
           ("And a transfer plan?", para("The same idea between two funds: a fixed part moves on a fixed day. It is how a large sum goes into equity slowly, and how money for a date comes out of equity in time."))]),
     ]
@@ -272,10 +249,9 @@ def learn(B, urls, as_of):
     put(B, urls, "/learn/", "Guides: mutual funds, tax, PMS and monthly income", "Short, plain answers for Indian families: choosing a fund, how many to own, when to redeem, tax on funds, SIP or lump sum, ELSS, PMS and monthly income.", body, "Guides", "0.8")
 
 
-def build(B, urls, as_of, legal, calcs, js, calc_js):
-    """legal: {address: (title, html)}; calcs, js, calc_js: site/calcs.py and site/calc.js"""
+def build(B, urls, as_of, legal):
+    """legal: {address: (title, html)}"""
     for f in (what_we_do, review, bonds, aif, about, contact, method):
         f(B, urls)
     policies(B, urls, legal)
-    calculators(B, urls, calcs, js, calc_js)
     learn(B, urls, as_of)

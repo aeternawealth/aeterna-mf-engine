@@ -2,7 +2,7 @@
 name: Tests
 on:
   push:
-    paths: ["rebalance/**", "run_rebalance.py", "family/**", "run_family.py", "engine/holdings.py", "engine/ingest.py", "site/**.py", "site/calc.js", "site/tax_engine.js", "site/home/**", "tests/**", ".github/workflows/tests.yml"]
+    paths: ["rebalance/**", "run_rebalance.py", "family/**", "run_family.py", "engine/holdings.py", "engine/ingest.py", "site/**.py", "site/**.js", "data/manual/n500_tri_1995_2012.json", "site/home/**", "tests/**", ".github/workflows/tests.yml"]
   workflow_dispatch: {}
 jobs:
   calculators:
@@ -12,7 +12,10 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: "20" }
-      - run: node tests/calculators.test.mjs
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests/test_calculators.py tests/test_tax_engine.py tests/test_tax_reference.py
   rebalance:
     runs-on: ubuntu-latest
     timeout-minutes: 10

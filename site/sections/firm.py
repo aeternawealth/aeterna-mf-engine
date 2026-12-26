@@ -17,6 +17,7 @@ import kit as K
 import nav
 import owner_facts as OF
 import shell as SH
+from sections import review as RV
 
 ARN_FROM, ARN_TO, REG_READ = date(2025, 1, 6), date(2028, 1, 5), "25 December 2026"
 AMFI = "https://www.amfiindia.com/locate-distributor"
@@ -38,7 +39,9 @@ CLOSING = (
 FIRST = (
     ("It is all in a savings account.", "Hello Aeterna, almost everything we have is in a savings account. Where do we start?"),
     ("We have too many funds.", "Hello Aeterna, we have a lot of mutual funds and do not know which ones matter. Can you look at them?"),
+    ("I have a few SIPs I have not looked at in years.", "Hello Aeterna, I have a few SIPs I have not looked at in years. Are they still right for us, and what should I send you?"),
     ("A large sum has come in.", "Hello Aeterna, a large sum has come into our account and we do not want to hurry. What comes first?"),
+    ("We are selling a property.", "Hello Aeterna, we are selling a property. What will the tax be, and which dates are ours?"),
     ("We are about to redeem something.", "Hello Aeterna, before we redeem an investment, what will the tax be, and does the date matter?"),
     ("My father has always handled this.", "Hello Aeterna, my father has always looked after the family’s investments. We need help to understand what there is."),
     ("Someone in the family has died.", "Hello Aeterna, someone in our family has died and we do not know what investments there are. What should we do first?"),
@@ -78,7 +81,7 @@ def family_page():
     funds = [k for k in H if "Fund" in k and "fund (PPF)" not in k]
     review = "Large Cap Fund 2"
     rest = sum(H[k] for k in funds if k != review)
-    rows = [("Savings account", H["Savings account"], "₹8,00,000 of it goes into funds, a little each week", ""), (review, H[review], K.hl("Redeem in two parts, 19 March and 5 April. Tax: ₹0") + K.ref(2), "In one go today, the tax would be " + K.inr(HP.tax_example()["now"])),
+    rows = [("Savings account", H["Savings account"], "₹8,00,000 of it goes into funds, a little each week", ""), (review, H[review], K.hl("Redeem in two parts, 19 March and 5 April. Tax: ₹0") + K.ref(2), "In one go today, the tax would be " + K.inr(RV.tax_now()["now"])),
             ("Six other funds", rest, "Keep. One nominee was left blank: add it" + K.ref(3), ""), ("Equity PMS 1", H["Equity PMS 1"], "Nothing needed", ""), ("Private credit AIF 1", H["Private credit AIF 1"], "₹20,00,000 to pay in May. Kept ready", ""),
             ("Provident fund (PPF)", H["Provident fund (PPF)"], "Nothing needed", ""), ("Fixed deposit", H["Fixed deposit"], "Matures in August. We ask in July what it is for next", ""), ("Government company bond 1", H["Government company bond 1"], "Comes back in September", "")]
     total = sum(v for _, v, _, _ in rows)
@@ -109,8 +112,8 @@ def people():
 
 def about(B, urls):
     R, pms = reach(B), json.loads((B.S / "data" / "pms.json").read_text(encoding="utf-8"))["n_all"]
-    body = K.opening("We are the first call a family makes about its money.",
-                     "Investments, wealth and the tax on them, looked after by one team in New Delhi. We put everything a family owns on one page, say what needs doing and by when, and then see that it is done.",
+    body = K.opening("We look after what a family owns, and the tax on it.",
+                     "We are one team, in New Delhi. We put all of it on one page, say what needs doing and by when, and then see that it is done.",
                      "question", "/about/", actions=K.say(CLOSING[0][4], "Talk to us") + f'<a href="tel:{R["tel"]}">Call {R["phone"]}</a>',
                      facts=[("Where", "Safdarjung Enclave, New Delhi"), ("Registered", '<a class="fm-nb" href="#check">ARN-317889</a>, with AMFI'),
                             ("How we are paid", nav.link("/how-we-are-paid/", "By commission. No separate fee")), ("After you write", nav.link("/start/", "A reply within one working day"))])

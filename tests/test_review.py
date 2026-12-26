@@ -21,6 +21,7 @@ def words(p):
 
 def test_sums_and_tax():
     f = R.check(R.figures())
+    assert f["tax"]["now"] == (70_000 * .20 + 15_000 * .125) * 1.04 == 16_510 and f["tax"]["year_old"] == 85_000 * .125 * 1.04 == 11_050 and f["tax"]["two_parts"] == 0
     assert f["total"] == 18_750_000
     assert round(f["part1"] + f["part2"]) == HP.YEARS[R.FUND]
     assert f["gain2"] <= HP.TAX["equity"]["ltcg_exempt"]                # so the second part is free too
@@ -34,9 +35,15 @@ def test_sample_agrees_with_home():
     t = words(R.SAMPLE)
     for rank in re.findall(r"\d+(?:st|nd|rd|th) of \d+", home[home.index("You get it in writing"):home.index("You always know when")])[:5]:
         assert rank in t, rank
-    for x in ("₹1,87,50,000", "₹15,875", "A made-up family", "New money goes only to funds rated A+ and A"):
+    for x in ("₹1,87,50,000", "₹16,510", "₹11,050", "A made-up family", "New money goes only to funds rated A+ and A"):
         assert x in t, x
-    assert "₹15,875" in home
+    assert "15,875" not in t and "10,625" not in t                       # the tax is always given with the 4% cess
+
+
+@built
+def test_every_page_but_the_first_folds_on_a_phone():
+    t = PAGES[R.SAMPLE].read_text(encoding="utf-8")
+    assert t.count('<details class="rv-fold" open>') == 9 and "rv-fold" not in t[t.index('id="p1"'):t.index('id="p2"')]      # open in the HTML; review.js closes them
 
 
 @built

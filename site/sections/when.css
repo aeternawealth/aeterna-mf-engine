@@ -7,6 +7,8 @@ main:has(.wh-quiet) + .ask-band .go a:first-child{background:#EEF4EF;color:#1022
 .wh-dates tbody th{width:13rem;white-space:nowrap}.wh-dates td{max-width:44em}
 .wh-who td{width:39%}.wh-who th{width:22%}
 @media (max-width:819px){.wh-who td,.wh-who th,.wh-dates tbody th{width:auto}}
+.wh-no{align-self:center;font-weight:560}.wh-quiet .kt-meta{font-size:1.02rem;color:var(--ink-2)}
+.wh-quiet .kt-mar li{font-size:1.06rem;line-height:1.52;color:var(--ink)}.wh-quiet .kt-fine,.wh-quiet .kt-sheet footer{font-size:1rem;color:var(--ink-2)}
 .wh-paper{display:none}.wh-quiet .kt-sheet tbody th{white-space:nowrap}
 .kt-s-nx:not(:has(li)){display:none}
 @page{size:A4;margin:9mm 11mm}
@@ -51,7 +53,10 @@ main:has(.wh-quiet) + .ask-band .go a:first-child{background:#EEF4EF;color:#1022
 @media (max-width:819px){.wh-kind tbody th{width:auto}.wh-two{grid-template-columns:minmax(0,1fr)}}
 @media (min-width:820px){.wh-two.flip>:first-child{order:2}}
 
-/* a property */
+/* a property. On a phone: the four choices and their tax, then the working behind a fold */
+.wh-was{margin-top:26px;font-size:1.06rem;line-height:1.5}.wh-four{display:none}.wh-heirs{margin-top:30px}
+@media (max-width:639px){.wh-four{display:block;margin-bottom:22px}.wh-four ul{list-style:none;padding:0;margin:18px 0 0;border-top:1px solid var(--ink)}.wh-four li{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--rule)}.wh-four b{white-space:nowrap;font-weight:600}
+ .wh-ways.kt-tb.long td:not(:last-child){padding:2px 0 2px 41%}.wh-ways.kt-tb.long td:not(:last-child)::before{float:left;width:92%;max-width:8.4rem;margin-left:-69.5%}.wh-ways.kt-tb.long td:last-child::before{content:none}}
 .wh-find{margin-top:26px;padding-top:16px;border-top:1px solid var(--ink);font-size:.98rem;line-height:1.5}
 .wh-two.rev{margin-bottom:44px}.wh-ways th:first-child{width:24%}.wh-ways td:last-child{width:30%}
 @media (max-width:819px){.wh-ways th:first-child,.wh-ways td:last-child{width:auto}}
@@ -67,7 +72,11 @@ main:has(.wh-quiet) + .ask-band .go a:first-child{background:#EEF4EF;color:#1022
 .wh-say a{display:grid;grid-template-columns:var(--half);gap:4px var(--gap);align-items:baseline;padding:21px 0 22px;border-bottom:1px solid var(--rule);color:inherit;text-decoration:none}
 .wh-say b{font:400 clamp(1.4rem,2.5vw,2rem)/1.22 var(--serif);letter-spacing:-.012em}.wh-say span{color:var(--ink-2);line-height:1.45}
 @media (hover:hover){.wh-say a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.16em}}
-.wh-due a{display:inline-block;padding:11px 0;margin:-11px 0}.wh-due tbody th{width:15rem}.wh-due td:last-child{width:12rem}
+/* the whole row is the link */
+.wh-due tbody tr{position:relative}.wh-due a::after{content:"";position:absolute;inset:0}.wh-due tbody tr:active{background:#DCE8E1}
+@media (hover:hover){.wh-due tbody tr:hover a{text-decoration-thickness:2px}}
+.wh-due tbody th{width:15rem}.wh-due td:last-child{width:12rem}
+@media (max-width:639px){.wh-due.kt-tb td::before{content:none}.wh-due.kt-tb td{padding-left:0}}
 @media (max-width:819px){.wh-say a{grid-template-columns:minmax(0,1fr);padding:17px 0 18px}.wh-due tbody th,.wh-due td:last-child{width:auto}}
 
 /* the less urgent sections: whole on a wide screen and on paper, one line on a phone. A browser too old for ::details-content shows the line everywhere */
@@ -76,7 +85,7 @@ main:has(.wh-quiet) + .ask-band .go a:first-child{background:#EEF4EF;color:#1022
 .wh-later>summary::after{content:"";position:absolute;right:6px;top:25px;width:9px;height:9px;border-right:2px solid var(--teal);border-bottom:2px solid var(--teal);transform:rotate(45deg)}.wh-later[open]>summary::after{transform:translateY(5px) rotate(225deg)}
 .kt-s + .wh-later,.kt-o + .wh-later,.kt-dark + .wh-later{margin-top:44px}
 @supports selector(::details-content){@media print,(min-width:820px){.wh-later>summary{display:none}.wh-later::details-content{content-visibility:visible;display:block;height:auto}.wh-later{margin-top:0!important}}}
-@media screen and (max-width:819px){.wh-later>.kt-s{padding-top:14px}.wh-later>.kt-s h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media screen and (max-width:819px){.wh-later>.kt-s{padding-top:14px}.wh-later>.kt-s h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.wh-later>.kt-s-src h2{position:static;width:auto;height:auto;clip-path:none}}
 /* a property: on a phone and a tablet the dates come before the papers to find */
 @media (max-width:72rem){.kt-spine:has(.wh-find) .kt-rail{order:1;margin:28px 0 0}.kt-spine:has(.wh-find) .kt-rail details{display:none}}
 /* sources and method end together: the longer list takes the wide column, in two */

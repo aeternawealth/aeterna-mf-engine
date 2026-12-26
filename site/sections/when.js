@@ -12,3 +12,9 @@
     setTimeout(function () { b.textContent = label; }, 2500);
   });
 })();
+/* a link to a section that a phone keeps folded opens it first */
+(function () {
+  function to(id) { var s = id && document.getElementById(id), x = s && s.closest('.wh-later'); if (x) x.open = true; }
+  to(location.hash.slice(1));
+  document.addEventListener('click', function (e) { var a = e.target.closest('a[href^="#"]'); if (a) to(a.getAttribute('href').slice(1)); });
+})();

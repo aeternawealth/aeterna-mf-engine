@@ -23,9 +23,11 @@ DIST = ROOT / "site" / "dist"
 # "sold", "sale", "selling": only of a property, a business, an employer's shares, or what a fund manager or a seller of policies did.
 # Investors purchase and redeem. The word must stand within 90 characters of one of these.
 SALE = r"\b(sold|sales?|selling)\b"
+SELLING = r"\bsell(s|ing)?\b"          # our own word only for a property, a business or an employer's shares, close by. Never for funds
+SELLING_OF = r"\b(flats?|house|home|property|land|plots?|deed|business|employer|vesting|private company|which shares|the rest)\b"
 SALE_OF = (r"\b(flats?|house|home|property|properties|land|plots?|building|deed|business|company.s shares|employer|RSUs?|ESOPs?|gold|jewell?ery|agreement|insurance|polic(y|ies)|"
            r"personal data|data is never|managers?|fund houses?|funds|stocks?|shares|bonds?|sale value|sale price)\b")
-BANNED = (r"\bbuy(s|ing)?\b|\bbought\b|No\. ?1\b|top-rated|\bsell(s|ing)?\b|consultant|\bindependent\b|\bIFA\b|wealth manage(r|ment) firm|family office|"
+BANNED = (r"\bbuy(s|ing)?\b|\bbought\b|No\. ?1\b|top-rated|consultant|\bindependent\b|\bIFA\b|wealth manage(r|ment) firm|family office|"
           r"chartered|accountant|cheaper|\bsigned\b|\bsignature\b|index funds?\b|Harshit|Shantnu|Sangwan|co-founder|Centricity" + ("" if OF.APRN else "|APRN"))
 
 
@@ -89,6 +91,8 @@ def test_words_on_every_page():
         m = re.search(BANNED, t) or re.search(r"\bnan\b|\bundefined\b|\[object|\bNone\b|—| · ", t)
         if not m:
             m = next((x for x in re.finditer(SALE, t, re.I) if not re.search(SALE_OF, t[max(0, x.start() - 90):x.end() + 90], re.I)), None)
+        if not m:
+            m = next((x for x in re.finditer(SELLING, t, re.I) if not re.search(SELLING_OF, t[max(0, x.start() - 90):x.end() + 90], re.I)), None)
         if m:
             bad[u] = t[max(0, m.start() - 40):m.end() + 40]
     assert not bad, (len(bad), json.dumps(dict(list(bad.items())[:12]), ensure_ascii=False, indent=1))

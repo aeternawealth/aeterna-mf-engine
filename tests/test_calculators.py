@@ -72,14 +72,17 @@ def test_how_long_it_lasts():
         near(path[-1], end["left"] / 1.06 ** 30, 1)
 
 
-def test_monthly_income_puts_the_real_record_first():
+def test_monthly_income_leads_with_the_wider_count():
+    """the 23 starts with thirty real years behind them share almost the same years: 20 of 23 flatters the plan, so every start comes first"""
     v = opening()["income"]
-    a, late, none = views([("income", v), ("income", {**v, "w": 150000}), ("income", {**v, "y": 40})])
-    want = R.last_hist(3e7, 125000, 6, .5, 7, 2, 30)[:len(R.X) - 1 - 360 + 1]
-    assert len(want) == 23 and sum(w[0] is None for w in want) == 20
+    a, all_, none = views([("income", v), ("income", {**v, "w": 25000, "e": "100"}), ("income", {**v, "y": 40})])
+    every = R.last_hist(3e7, 125000, 6, .5, 7, 2, 30)
+    own = every[:len(R.X) - 1 - 360 + 1]
+    assert len(own) == 23 and sum(w[0] is None for w in own) == 20 and len(every) == 382 and sum(w[0] is None for w in every) == 195
     s = text(a["sent"])
-    assert s.index("20 of 23") < s.index("assumption") < s.index("195 of 382") and a["short"] == "Lasted in 20 of 23 real starts"
-    assert "No start since 1995 has" in text(none["sent"]) and "Real years" not in none["led"] and "Real years" in late["led"]
+    assert "half in shares" in s and "195 of 382" in s and "about half" in s and "At worst it ran out after" in s and "20 of 23" not in s and a["short"] == "Lasted in 195 of 382, half in shares"
+    assert "assumption" in a["draw"] and a["led"].index("Every start") < a["led"].index("Real years only") and "flatters" in a["past"]
+    assert "all in shares" in all_["short"] and "No start since 1995 has" in none["past"] and "Real years" not in none["led"]
 
 
 def test_retirement_when_savings_are_enough():
@@ -89,14 +92,45 @@ def test_retirement_when_savings_are_enough():
         assert grown in g["led"] and "Left over" in g["led"] and "gets there" in g["sent"], h
 
 
+def test_retirement_already_begun():
+    s = text(views([("retire", {**opening()["retire"], "a": 60, "m": 60000})])[0]["sent"])
+    assert re.sub(r"\s+", " ", s).strip().startswith("To draw ₹60,000 a month until 90, rising with prices")
+
+
 def test_goal_opens_at_a_return_that_fits_the_date():
     v = {k: x for k, x in opening()["goal"].items() if k != "r"}
     near_, five, far, own = views([("goal", {**v, "gy": 2029, "gm": 10}), ("goal", {**v, "gy": 2030, "gm": 11}), ("goal", {**v, "gy": 2038}), ("goal", {**v, "gy": 2029, "gm": 10, "r": 10})])
     assert "return is 6%" in text(near_["note"]) and "because" in near_["note"] and "return is 7%" in text(five["note"]) and not far["note"]
     assert "Try 6%" in text(own["note"])
-    assert node("[1,12,35,36,59,60,144].map(CX.goalRate)") == [6, 6, 6, 7, 7, 10, 10]
+    assert node("[1,12,35,36,59,60,144].map(CX.goalRate)") == [6, 6, 6, 7, 7, 7, 10] and node("[84,85].map(CX.goalRate)") == [7, 10]
     low = views([("goal", {**v, "gy": 2038, "r": 3})])[0]
     assert "Return 1% a year lower" in low["more"]          # it never drops under 2%, so it says by how much it did
+
+
+def test_a_home_asks_for_your_share():
+    v = {k: x for k, x in opening()["goal"].items() if k not in "r"}
+    home, whole, course = views([("goal", {**v, "k": "ho-6", "p": 10000000, "i": 6, "gy": 2033}), ("goal", {**v, "k": "ho-6", "p": 10000000, "i": 6, "gy": 2033, "dp": 100}), ("goal", {**v, "gy": 2033})])
+    assert "Your 25% will be about" in text(home["sent"]).replace("  ", " ") and "₹25,00,000" in home["led"] and "It will cost" in whole["sent"] and "Your share" not in course["led"]
+    assert "about 7%" in home["out"]["why"] and "seven years" in home["note"]
+    for y in range(2028, 2060):                             # the last date on the drawing always has its name
+        assert f">Dec {y}<" in views([("goal", {**v, "gy": y})])[0]["draw"], y
+
+
+def test_rent_says_what_it_needs():
+    o = opening()["tax"]
+    a, b, c = views([("tax", {**o, "rent": 360000}), ("tax", {**o, "rent": 360000, "basic": 1000000}), ("tax", {**o, "rent": 360000, "basic": 1000000, "hraRecd": 400000})])
+    assert "Add basic pay and HRA to count your rent" in a["out"]["rentneed"] and "(HRA) you receive" in b["out"]["rentneed"] and c["out"]["rentneed"] == ""
+    assert "On a salary of" in text(views([("tax", o)])[0]["sent"])
+
+
+def test_property_left_by_family():
+    """cost and years follow the earlier owner; inflation is counted from the year it came, and the courts' way is told beside it"""
+    v = {**opening()["property"], "p": 8000000, "b": 2000000, "y": "2005", "inc": 2000000}
+    own, fam, late = views([("property", v), ("property", {**v, "got": "fam", "yc": "2019"}), ("property", {**v, "got": "fam", "yc": "2025"})])
+    way = lambda y, ix: R.prop(8000000, 2000000, y, 0, 2000000, 0, 0, ix, True, 0, 2026)
+    n = lambda g: int(re.sub(r"\D", "", g["short"]))
+    assert abs(n(own) - way(2005, True)) <= 1 and abs(n(fam) - way(2019, True)) <= 1 and abs(n(late) - way(2025, False)) <= 1
+    assert "earlier owner paid" in fam["out"]["lb"] and "What the earlier owner paid" in fam["led"] and "Courts" in fam["tips"] and own["short"].replace("Tax ", "") in fam["tips"] and "Courts" not in own["tips"]
 
 
 def test_prepaying_one_sum_is_set_against_one_sum():
@@ -106,6 +140,14 @@ def test_prepaying_one_sum_is_set_against_one_sum():
     H = [R.X[t + 180] / R.X[t] for t in range(len(R.X) - 180)]
     assert f"Of the {len(H)} stretches of 15 years" in g["past"] and f"since 1995, {sum(h > (1 + L / 100) ** 15 for h in H)} earned" in g["past"]
     assert "today" in text(views([("prepay", {**v, "o": 5000000})])[0]["sent"])
+
+
+def test_prepaying_too_little_to_matter():
+    """never "1 year in place of 1 year" """
+    for y in (1, 3, 15):
+        t = text(views([("prepay", {**opening()["prepay"], "y": y, "m": 100})])[0]["sent"])
+        assert not re.search(r"in\s+(\d+ years?)\s+in place of\s+\1 ", t), t
+    assert "last month" in text(views([("prepay", {**opening()["prepay"], "y": 1, "m": 100})])[0]["sent"])
 
 
 def test_small_things_said_plainly():
@@ -207,6 +249,18 @@ def test_gains_residence_and_missing_amounts():
     assert "Put in what you received" in blank["out"]["l1"] and "Loss" not in blank["out"]["l1"] and "₹6,00,000" not in blank["led"]
 
 
+def test_an_unused_exemption_has_its_row():
+    """a gain with ₹0 of tax says why, and the rows add up to the tax"""
+    one = {**opening()["gains"], "n": 1, "inc": 0}
+    a, slab, b = views([("gains", {**one, "a1": "gold", "p1": "2022-01-10", "g1": 900000}), ("gains", {**one, "a1": "debt", "p1": "2025-01-10", "g1": 1400000}), ("gains", {**one, "a1": "gold", "p1": "2022-01-10", "g1": 1400000})])
+    assert a["short"] == "Tax ₹0" and "not used by other income" in a["led"] and "−₹3,00,000" in a["led"] and "exemption unused" in text(a["sent"])
+    assert slab["short"] == "Tax ₹0" and "−₹4,00,000" in slab["led"] and "rebate" in slab["led"]
+    assert "₹4,00,000 at 12.5%" in b["led"] and "₹50,000" in b["led"] and b["short"] == "Tax ₹52,000"
+    assert "not used by other income" not in views([("gains", opening()["gains"])])[0]["led"]
+    home = views([("property", {**opening()["property"], "p": 6000000, "b": 5700000, "y": "2024b", "inc": 0})])[0]
+    assert home["short"] == "Tax ₹0" and "not used by other income" in home["led"]
+
+
 def test_property():
     base = dict(k="home", x=0, im=0, iy="2015", bd=0, hm=0, res="1")
     got = views([("property", {**base, **c}) for c, _ in PROP])
@@ -267,6 +321,15 @@ def test_advance_tax_page():
     assert "have passed" in views([("advance", v)], "2027-03-20")[0]["sent"] and "15 June 2026" in views([("advance", v)], "2026-05-02")[0]["sent"]
 
 
+def test_advance_tax_more_deducted_than_owed():
+    """the figure typed is shown as typed, and the difference comes back"""
+    v = {**opening()["advance"], "interestFD": 100000}
+    owed = 31200
+    a, paid, biz = views([("advance", {**v, "axTDS": owed + 40800}), ("advance", {**v, "axTDS": 0, "axP2": owed + 5000}), ("advance", {**v, "axTDS": owed + 40800, "business": 1})])
+    assert "₹40,800" in a["sent"] and "claim back" in a["sent"] and "31 July 2027" in a["sent"] and "₹72,000" in a["led"] and a["short"] == "₹40,800 to claim back"
+    assert "₹5,000" in paid["sent"] and "₹36,200" in paid["led"] and "31 August 2027" in biz["sent"]
+
+
 def test_income_tax_page():
     v = opening()["tax"]
     new, gain = views([("tax", v), ("tax", {**v, "salary": 1100000, "ltcg112A": 300000})])
@@ -275,6 +338,21 @@ def test_income_tax_page():
 
 
 # ---------------------------------------------------------------- the pages as printed
+def test_folds_say_what_they_are_set_at():
+    o = opening()
+    f = node("D.map(([n,v])=>CX.FOLD[n](v))", [(n, o[n]) for n in ("retire", "property", "income", "wait")])
+    assert "10% until you stop, 8% after" in f[0] and "Costs ₹0" in f[1] and "₹20 lakh" in f[1] and "2% a year worse" in f[2] and "₹1,25,000" in f[3]
+    if (DIST / "calculators/retirement/index.html").exists():
+        for p in ("retirement", "property-sale", "monthly-income", "sip", "fd-or-debt-fund", "prepay-or-invest", "redeem-or-wait", "bond-yield", "goal"):
+            assert re.search(r'<summary><span>[^<]+<small data-slot="fold">[^<]{12,}</small>', (DIST / "calculators" / p / "index.html").read_text(encoding="utf-8")), p
+
+
+def test_sliders_that_begin_at_zero_can_be_used():
+    import kit as K
+    at = lambda v, hi=1000000000: int(re.search(r'max="1000" value="(\d+)"', K.field("h", "Saved", v, 0, hi))[1])
+    assert at(0) == 0 and at(1000000000) == 1000 and 300 < at(100000) < 400 and 550 < at(2500000) < 620   # ₹1 lakh is not crushed at the left end
+
+
 PAGES = {"tax": "income-tax/calculator", "advance": "income-tax/advance-tax-calculator", "sip": "calculators/sip", "goal": "calculators/goal", "income": "calculators/monthly-income", "gains": "calculators/capital-gains-tax", "retire": "calculators/retirement",
          "property": "calculators/property-sale", "falls": "calculators/how-much-could-it-fall", "fd": "calculators/fd-or-debt-fund", "prepay": "calculators/prepay-or-invest", "bond": "calculators/bond-yield", "wait": "calculators/redeem-or-wait"}
 DIST = ROOT / "site" / "dist"
@@ -291,10 +369,44 @@ def test_pages():
         ids = re.findall(r'<(?:input|select)[^>]* id="([^"]+)"', h)
         assert len(ids) == len(set(ids)), path
         for i in re.findall(r'data-slot="([^"]+)"></', h):
-            assert re.fullmatch(r"l[4-8]|s\d|note|tips|draw|more|past", i), (path, i)
+            assert re.fullmatch(r"l[4-8]|s\d|note|tips|draw|more|past|rentneed", i), (path, i)
     from sections import calculators as P
     for p, own in (("tax", {"salary"}), ("advance", {"salary", "axTDS", "interestFD"})):
         h = (DIST / PAGES[p] / "index.html").read_text(encoding="utf-8")
         filled = {i for i, v in re.findall(r'<input id="([^"]+)" data-x="money"[^>]* value="([^"]*)"', h) if v != "0"}
         assert filled == own, p                            # nothing is deducted that nobody entered
         assert all(f'id="{f[0]}"' in h for g in P.GROUPS for f in g[2])
+
+
+HUB = """
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage(),bad=[];p.on('pageerror',e=>bad.push(''+e));
+await p.goto(process.argv[2]+'/calculators/');const s=()=>p.textContent('.kt-sent');await p.click('#m');await p.keyboard.type('40000');await p.waitForTimeout(200);
+console.log(JSON.stringify({bad,said:await s(),box:await p.inputValue('#m')}));await b.close()})().catch(e=>{console.error(e);process.exit(1)})
+"""
+
+
+@pytest.mark.skipif(not (DIST / "calculators/index.html").exists(), reason="the site has not been built")
+def test_the_short_calculator_on_the_hub_answers(tmp_path):
+    """It has no fold and no box for prices; the words on the fold once stopped the whole script here."""
+    root = subprocess.run(["npm", "root", "-g"], capture_output=True, text=True).stdout.strip()
+    if not (Path(root) / "playwright").exists():
+        pytest.skip("playwright for node is not here")
+    import functools
+    import http.server
+    import os
+    import threading
+
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(DIST)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        (tmp_path / "t.js").write_text(HUB)
+        r = subprocess.run(["node", str(tmp_path / "t.js"), f"http://127.0.0.1:{srv.server_port}"], capture_output=True, text=True,
+                           env={**os.environ, "NODE_PATH": root}, timeout=120)
+    finally:
+        srv.shutdown()
+    assert r.returncode == 0, r.stderr
+    d = json.loads(r.stdout)
+    assert d["bad"] == [] and d["box"] == "40000" and "₹40,000 a month" in d["said"], d   # a click takes the sample number whole

@@ -6,7 +6,7 @@ than 12 months old.
 from datetime import date
 
 # ------------------------------------------------------------------ tax (Finance (No. 2) Act 2024, rates from 23 Jul 2024)
-TAX_CHECKED = date(2026, 11, 12)
+TAX_CHECKED = date(2026, 12, 25)
 TAX = {
     "cess": 0.04,                         # health and education cess on the tax
     "equity": {                           # equity-oriented funds (65%+ Indian equity), incl. arbitrage and ELSS

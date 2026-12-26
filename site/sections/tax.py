@@ -62,6 +62,17 @@ def put(urls, path, title, desc, body, pr="0.8"):
     K.put(B, urls, path, title, desc, body, pr, (ld,))
 
 
+# each deduction is found in the search box by its number and by the words people use for it
+FIND = {"section-80c": "epf ppf elss lic life insurance tuition fees principal sukanya nsc tax saver investment proof section 123", "section-80ccd-1b": "80ccd nps own 50000 pension national pension system", "section-80ccd-2": "80ccd nps employer corporate pension 14%",
+        "section-80d": "mediclaim health insurance premium parents senior citizen checkup", "section-80ddb": "cancer dialysis illness treatment medical", "section-80u": "disability disabled divyang", "section-80dd": "disabled dependent child parent disability",
+        "section-80e": "education loan student loan interest", "section-80g": "donation charity ngo pm cares receipt 10be", "hra-exemption": "hra house rent allowance rent receipt landlord pan metro 50%", "section-80gg": "rent without hra self employed form 10ba",
+        "section-24b-home-loan-interest": "24 24b home loan housing loan interest emi 80ee 80eea let out", "section-80tta": "80tta savings account bank interest 10000", "section-80ttb": "80ttb senior citizen fd interest 50000",
+        "standard-deduction": "form 16 salary pension 75000 50000", "section-87a-rebate": "87a rebate 12 lakh 12.75 zero tax"}
+for _d in RU.RULES:
+    if DE + _d["slug"] + "/" not in nav.PAGES:
+        nav._p(DE + _d["slug"] + "/", _d["name"] + ("" if _d["slug"] in ("standard-deduction", "section-87a-rebate") else ", the deduction"), _d["h1"], _d["old"].lower().replace("(", " ").replace(")", " ") + " deduction " + FIND[_d["slug"]])
+
+
 # ================================================================ the front page
 # Who opens it: somebody with a tax worry and no idea how urgent it is. After a minute they know the next date, and which page is
 # about their family. The drawing says why the page exists: the same rupee owes very different tax.
@@ -73,6 +84,16 @@ def dates_ahead(n):
             f'<p>{L(DR, "Every date, and what being late costs")}</p></div></div>')
 
 
+# the words people type for a section, beside its number and its name in tax_facts.SECTIONS
+ALSO = {"10(13A)": "hra rent allowance", "16": "salary pension", "17": "perquisites perks car esop", "24": "24b emi housing loan interest", "45": "capital gains", "46A": "buyback", "48": "indexation capital gains", "49": "inherited gift cost", "50AA": "debt mutual fund mld",
+        "50C": "stamp duty circle rate", "54": "property flat reinvest", "54EC": "capital gain bonds rec nhai", "54F": "shares to house reinvest", "55": "grandfathering", "56(2)(x)": "gift marriage relatives", "57": "family pension", "60 to 64": "clubbing wife minor child", "70": "set off", "71": "set off",
+        "74": "carry forward", "80C": "epf lic tuition fees home loan principal sukanya nsc tax saver", "80CCD(1B)": "nps pension 50000", "80CCD(2)": "nps employer pension", "80D": "mediclaim health insurance parents premium", "80DD": "disabled dependent", "80DDB": "cancer dialysis illness", "80E": "student loan",
+        "80EE": "housing loan", "80EEA": "affordable housing loan", "80EEB": "electric car ev", "80G": "donation charity pm cares", "80GG": "rent no hra", "80TTA": "savings account bank interest", "80TTB": "senior citizen fd interest", "80U": "disability", "87A": "rebate 12 lakh", "90": "dtaa", "111A": "stcg shares",
+        "112": "ltcg property gold", "112A": "ltcg shares equity mutual fund", "115BAC": "new regime slab", "115BBH": "bitcoin vda", "139": "itr filing return belated revised", "139(8A)": "itr-u updated", "148": "notice reassessment", "148A": "notice", "143": "intimation scrutiny notice", "142(1)": "notice", "154": "rectification",
+        "156": "notice demand", "192": "form 16 salary tds", "194A": "fd bank interest tds", "194": "dividend tds", "194-IA": "property tds 1% flat", "194-IB": "rent tds", "195": "nri tds", "197": "nri lower deduction form 13", "197A": "15g 15h", "206C": "tcs lrs foreign remittance abroad", "208": "advance tax", "211": "advance tax due dates",
+        "234F": "late fee itr", "285BB": "ais 26as"}
+
+
 def hub(urls):
     d0, what = nav.next_dates(1)[0]
     c = T.CESS
@@ -81,20 +102,20 @@ def hub(urls):
             (f"The same gain, inside the year’s first {R(T.EXEMPT)}", 0), ("Interest on a PPF account", 0), ("Money left in a will, or given by a parent", 0)]
     groups = [
         ("Something is changing hands", [
-            (CG, "We are redeeming shares, funds, gold or bonds", "12.5%, 20% or your slab, by how long you held it"),
-            (PR, "A flat or a plot is being sold", "12.5%, or 20% after inflation. You pay the lower"),
-            (GI, "Family is giving us money, or has left it to us", "Nothing on receiving it. The later gain is taxed")]),
+            (CG, "We are redeeming shares, funds, gold or bonds<small>Capital gains tax: LTCG, STCG, 112A</small>", "12.5%, 20% or your slab, by how long you held it"),
+            (PR, "A flat or a plot is being sold<small>Property sale tax: 54, 54EC, 54F, indexation</small>", "12.5%, or 20% after inflation. You pay the lower"),
+            (GI, "Family is giving us money, or has left it to us<small>Gift and inheritance tax</small>", "Nothing on receiving it. The later gain is taxed")]),
         ("Money that comes every year", [
-            (SL, "What do we pay on our income?", "Nothing up to ₹12 lakh, for a resident"),
-            (ID, "The bank has already deducted tax", "10%, which is seldom all of it"),
-            (DE, "What can we deduct?", "Three things in the new regime, sixteen in the old"),
-            (NR, "We live abroad, or are moving back", "Too much is often deducted. A return brings it back")]),
+            (SL, "What do we pay on our income?<small>Income tax slabs, 87A rebate</small>", "Nothing up to ₹12 lakh, for a resident"),
+            (ID, "The bank has already deducted tax<small>TDS on FD interest and dividends, 15G, 15H</small>", "10%, which is seldom all of it"),
+            (DE, "What can we deduct?<small>80C, 80D, HRA, NPS, home loan</small>", "Three things in the new regime, sixteen in the old"),
+            (NR, "We live abroad, or are moving back<small>NRI tax, TDS refund</small>", "Too much is often deducted. A return brings it back")]),
         ("Work it out", [
-            (CALC, "Old regime or new?", "Both, side by side"),
-            (ADV, "How much advance tax, and by when?", "Four dates, and the interest if one is missed"),
-            ("/calculators/capital-gains-tax/", "What is the tax on this gain?", "By what it is, and when you purchased it"),
-            ("/calculators/property-sale/", "What is the tax on this property?", "Both ways, and what a house or bonds would save"),
-            (DR, "We have missed a date", "What it costs, and what can still be filed")])]
+            (CALC, "Old regime or new?<small>Income tax calculator</small>", "Both, side by side"),
+            (ADV, "How much advance tax, and by when?<small>Advance tax calculator</small>", "Four dates, and the interest if one is missed"),
+            ("/calculators/capital-gains-tax/", "What is the tax on this gain?<small>Capital gains calculator</small>", "By what it is, and when you purchased it"),
+            ("/calculators/property-sale/", "What is the tax when a property is sold?<small>Property sale tax calculator</small>", "Both ways, and what a house or bonds would save"),
+            (DR, "We have missed a date<small>ITR filing, belated and updated returns, 234F</small>", "What it costs, and what can still be filed")])]
     new = K.table(["", "Until March 2026", "Now"], [
         ("Gold bonds purchased on the exchange", "Nothing to pay at maturity", "The gain is taxed. Only those who subscribed at issue, and hold to maturity, still pay nothing"),
         ("Shares a company takes back", "The whole sum taxed as a dividend", "Taxed as a gain, after your cost"),
@@ -106,7 +127,7 @@ def hub(urls):
         ("Purchasing property from somebody abroad", "The purchaser needed a tax deduction number", "A PAN is enough for a resident family, from 1 October 2026"),
         ("House rent allowance at half of basic pay", "Four cities", "Eight: Bengaluru, Hyderabad, Pune and Ahmedabad were added")], cls="tx-new")
     tb = K.table(["1961 Act", "2025 Act", "What it is"], [(a, b, L(u, t) if u else t) for a, b, t, u in T.SECTIONS], fit=True, cls="tx-old")
-    find = ('<div class="tx-find" data-old><label for="old">Type the number you know</label><input id="old" type="search" autocomplete="off" placeholder="80C, 54EC, 112A"><div aria-live="polite" data-hit>'
+    find = ('<div class="tx-find" data-old data-also="' + K.esc(json.dumps(ALSO)) + '"><label for="old">Type the number, or a word</label><input id="old" type="search" autocomplete="off" placeholder="80C, HRA, rent, NPS"><div aria-live="polite" data-hit>'
             f'<p><b>80C</b> is now <b>section 123</b>. {L(DE + "section-80c/", "PF, PPF, ELSS, insurance")}</p></div>' + K.more(f"All {len(T.SECTIONS)} numbers", tb) + "</div>")
     body = (
         K.opening("Tax is mostly a matter of dates.", f"The next one is {day(d0)}, {'the last day to claim a refund if you have not filed' if refund_day(d0) else what}. These pages are for tax year {T.YEAR}, the first under the Income-tax Act, 2025.", "question", HOME,
@@ -582,9 +603,9 @@ def rules(urls):
                       actions=f'<a class="act" href="{CALC}">Try it with your figures</a>', meta=f"Tax year {T.YEAR}. Checked {T.CHECKED}.")
             + K.section(K.answers([
                 ("In both regimes", [row("standard-deduction", "The standard deduction", "₹75,000 new, ₹50,000 old"), row("section-80ccd-2", "Your employer’s NPS, 80CCD(2)", "14% of basic pay in the new"), row("section-87a-rebate", "The rebate, 87A", "No tax up to ₹12 lakh")]),
-                ("Old regime: what you put away", [row("section-80c", "80C", "₹1.5 lakh"), row("section-80ccd-1b", "Your own NPS, 80CCD(1B)", "₹50,000 more"), row("section-80tta", "Savings interest, 80TTA", "₹10,000"), row("section-80ttb", "Deposit interest from 60, 80TTB", "₹50,000")]),
+                ("Old regime: what you put away", [row("section-80c", "PF, PPF, ELSS and insurance, 80C", "₹1.5 lakh"), row("section-80ccd-1b", "Your own NPS, 80CCD(1B)", "₹50,000 more"), row("section-80tta", "Savings interest, 80TTA", "₹10,000"), row("section-80ttb", "Deposit interest from 60, 80TTB", "₹50,000")]),
                 ("Old regime: your home", [row("hra-exemption", "Rent, with HRA", "The smallest of three sums"), row("section-80gg", "Rent, without HRA, 80GG", "Up to ₹60,000"), row("section-24b-home-loan-interest", "Home-loan interest, 24(b)", "₹2 lakh. A let home, in both")]),
-                ("Old regime: health and family", [row("section-80d", "Health cover, 80D", "₹25,000 to ₹1 lakh"), row("section-80ddb", "A serious illness, 80DDB", "₹40,000, or ₹1 lakh from 60"), row("section-80u", "Your own disability, 80U", "₹75,000 or ₹1.25 lakh"), row("section-80dd", "A dependant’s, 80DD", "₹75,000 or ₹1.25 lakh"), row("section-80e", "Education-loan interest, 80E", "No limit, for 8 years"), row("section-80g", "Donations, 80G", "Half, or all")])]), "Sixteen, by regime", "The limit is at the right. The page has the sum.", "all")
+                ("Old regime: health and family", [row("section-80d", "Health cover, 80D", "₹25,000 to ₹1 lakh"), row("section-80ddb", "A serious illness, 80DDB", "₹40,000, or ₹1 lakh from 60"), row("section-80u", "Your own disability, 80U", "₹75,000 or ₹1.25 lakh"), row("section-80dd", "A dependant’s, 80DD", "₹75,000 or ₹1.25 lakh"), row("section-80e", "Education-loan interest, 80E", "No limit, for 8 years"), row("section-80g", "Donations, 80G", "Half, or all")])]), "Sixteen, by regime", "The limit comes with each. The page has the sum.", "all", "contents")
             + K.consequence("The usual three are not enough.", "A salary of ₹15 lakh, with 80C, NPS and health cover all filled to the limit.", led, f"Below 60, with cess. At this salary the old regime wins only when such deductions pass ₹5.45 lakh. Rent or a home loan usually has to be among them.", "enough")
             + K.aside("Before you save only for tax", "<p>Something locked for years to save tax once is a poor bargain if the regime you are in does not count it. Check the regime first. Then ask whether you would hold it without the deduction.</p>"
                       f"<p>The regime is chosen each year, in a return filed on time, if you have no business income. {L(SL + '#which', 'What the old regime needs at your salary')}.</p>", "January is when most of these are purchased in a hurry.")

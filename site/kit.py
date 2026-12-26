@@ -618,14 +618,16 @@ def scatter(rows, x, ys, y_zero="its index", groups=True, open_group=None, note=
 
 
 # ================================================================ calculators
-def field(id, label, value, lo, hi, kind="money", step=None, hint=""):
+def field(id, label, value, lo, hi, kind="money", step=None, hint="", why=""):
     """One input: type it ("25 lakh" and "2.5 cr" are understood) or slide it. kind: money, pct, years, num.
-    Money slides on a curve, so small sums are not crushed at the left end."""
+    Money slides on a curve, so small sums are not crushed at the left end; one that may be nothing has 0 at the very end.
+    why: "reason for the lowest|reason for the highest", said under the box when a number outside them is typed."""
     pre, post = ("₹", "") if kind == "money" else ("", {"pct": "%", "years": "years"}.get(kind, ""))
     shown = _group(value) if kind == "money" else f"{value:g}"
     st = step or (1 if kind != "pct" else .5)
-    pos = round(1000 * (math.log(value / lo) / math.log(hi / lo) if kind == "money" and lo > 0 else (value - lo) / (hi - lo))) if value >= lo else 0
-    return (f'<div class="kt-f" data-kind="{kind}" data-lo="{lo}" data-hi="{hi}" data-step="{st}"><label for="{id}">{label}</label>'
+    low = lo or 1000                                        # the curve begins here; the same in kit.js
+    pos = round(1000 * (math.log(value / low) / math.log(hi / low) if kind == "money" else (value - lo) / (hi - lo))) if value >= (low if kind == "money" else lo) else 0
+    return (f'<div class="kt-f" data-kind="{kind}" data-lo="{lo}" data-hi="{hi}" data-step="{st}"{f" data-why={chr(34)}{esc(why)}{chr(34)}" if why else ""}><label for="{id}">{label}</label>'
             f'<span class="kt-i">{f"<i>{pre}</i>" if pre else ""}<input id="{id}" type="text" inputmode="decimal" autocomplete="off" value="{shown}">{f"<i>{post}</i>" if post else ""}</span>'
             f'<input type="range" min="0" max="1000" value="{pos}" style="--p:{pos / 10}%" aria-label="{esc(label)}, slider" tabindex="-1">{f"<small>{hint}</small>" if hint else ""}</div>')
 
@@ -661,7 +663,7 @@ def calc(name, inputs, sentence, short, working="", drawing="", leaves_out="", d
     if ask:
         a = f'<div class="kt-ask"><p data-asktext>{esc(ask[1])}</p><a href="{esc(B.wa_link(ask[1]))}" data-asklink target="_blank" rel="noopener">{ask[0]}</a></div>'
     return (f'<div class="wrap"><div class="kt-calc" data-calc="{name}"><div class="kt-left"><form class="kt-in" onsubmit="return false">{"".join(inputs)}{more("More detail", detail) if detail else ""}{f"<p class=kt-fine>Leaves out {leaves_out}.</p>" if leaves_out else ""}</form>{a if ask_under == "inputs" else ""}</div>'
-            f'<div class="kt-out"><div class="kt-ans1" id="answer"><p class="kt-sent">{sentence}</p></div><div class="kt-res">{drawing}{working}</div>{a if ask_under != "inputs" else ""}</div>'
+            f'<div class="kt-out"><div class="kt-ans1" id="answer"><p class="kt-eg" data-eg>An example, until you put in your own figures</p><p class="kt-sent">{sentence}</p></div><div class="kt-res">{drawing}{working}</div>{a if ask_under != "inputs" else ""}</div>'
             f'<p class="vh" aria-live="polite" data-live></p><div class="kt-stick" data-stick hidden><span data-short>{short}</span><a href="#answer">See the answer</a></div></div></div>')
 
 

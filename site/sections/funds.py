@@ -359,7 +359,7 @@ def fund_returns(f, x):
         if len(ms) >= 13:
             a, b = [10 * z / v[i0] for z in v[i0:]], [10 * z / y[i0] for z in y[i0:]]
             nm2 = "Middle fund" if mid or arb_ else "Yardstick" if f.get("bench_label") else B.iname(f["benchmark"]) if len(B.iname(f["benchmark"])) < 17 else "Its index"
-            fig = K.figure(K.lines([("This fund", a, "main"), (nm2, b, "quiet")], axis(ms), lambda z: f"{z:.{d2}f}"),
+            fig = K.figure(room(K.lines([("This fund", a, "main"), (nm2, b, "quiet")], axis(ms), lambda z: f"{z:.{d2}f}")),
                            f"₹10 lakh put in at the end of {D.mname(ms[0], True)}, in lakh of rupees: {lakh(a[-1], d2)} in this fund, {lakh(b[-1], d2)} in {'the middle fund of its kind' if arb_ else e(yard(f))}.")
     fy, by = yearly(v, x.months) if v else {}, yearly(x.yard, x.months) if x.yard else {}
     ys, yy = [k for k in sorted(fy) if k in by][-6:], not mid and not arb_
@@ -375,6 +375,11 @@ def fund_returns(f, x):
                f'After tax, for someone in the 30% slab who held for over a year, this fund kept {pts(z)} a year {"more" if z > 0 else "less"}.</p>')
     q = "Has it done better than others of its kind?" if mid else f"Has it beaten {yard_short(f)}?"
     return K.wide(q, fig + tb + arb + burst + yr, "There is no single index for these funds, so each is measured against the middle one." if mid else f"Measured against {e(yard(f))}.", "returns")
+
+
+def room(svg):
+    """more paper above the drawing: when two lines end close together near the top, the upper name is pushed over the edge"""
+    return re.sub(r'viewBox="0 0 (\d+) (\d+)"', lambda m: f'viewBox="0 -24 {m[1]} {int(m[2]) + 24}"', svg)
 
 
 def fall_line(v, months, least, name, unit=1.0):
@@ -459,7 +464,7 @@ def fund_owns(f, x):
     big = max(t[2] for t in hold[:10]) or 1
     li = "".join(f'<li><span>{e(names.clean_name(re.sub(r"(?i)^ *(eq|equity) *[-:] *", "", str(t[1]))))}</span><i style="--w:{t[2] / big:.3f}"></i><b>{t[2]:.1f}%</b></li>' for t in hold[:10])
     mo = str(f.get("holdings_month") or "")[:7]
-    return K.aside("What does it own?", f'<p class="fd-lead">{" ".join(bits)}</p><h3 class="fd-h">The ten largest</h3><ol class="fd-ho">{li}</ol>', f"Its portfolio at the end of {D.mname(mo, True)}." if mo else "", "owns")
+    return K.section(f'<div class="fd-own"><p class="fd-lead">{" ".join(bits)}</p><div><h3 class="fd-h">The ten largest</h3><ol class="fd-ho">{li}</ol></div></div>', "What does it own?", f"Its portfolio at the end of {D.mname(mo, True)}." if mo else "", "owns")
 
 
 def fund_history(f, x):
@@ -533,7 +538,7 @@ def fund_page(f, x):
     dl = '<dl class="fd-fx">' + "".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a, b in fx if b) + "</dl>"
     i = next((k for k, p in enumerate(x.peers) if p is f), None)
     near = x.peers[max(0, min(i - 3, n - 7)):][:7] if i is not None else x.peers[:6]
-    nb = '<ul class="nl fd-nl">' + "".join(f'<li{" class=me" if p is f else ""}>' + (f"<b>{e(split_name(p['_name'])[0])}</b>" if p is f else f'<a href="{p["_url"]}">{e(split_name(p["_name"])[0])}</a>') + tier_mark(p["tier"]) + "</li>" for p in near) + f'</ul><p class="fd-all"><a href="/mutual-funds/{B.slug(c)}/">All {e(kind_word(c))} funds</a></p>'
+    nb = '<ul class="nl fd-nl">' + "".join(f'<li{" class=me" if p is f else ""}>' + (f"<b>{e(split_name(p['_name'])[0])}</b>" if p is f else f'<a href="{p["_url"]}">{e(split_name(p["_name"])[0])}</a>') + tier_mark(p["tier"]) + "</li>" for p in near) + f'</ul><p class="fd-all"><a href="/mutual-funds/{B.slug(c)}/" class="fd-all">All {e(kind_word(c))} funds</a></p>'
     head = "The funds on either side of it" if i is not None and n > 7 else "Its group, by score"
     also = K.section(f'<div class="fd-end"><div><h3>{head}</h3>{nb}</div><div><h3>The plain facts</h3>{dl}</div></div>' if near else dl, "Its neighbours, and the facts" if near else "The plain facts", "", "facts")
     owns = fund_owns(f, x)

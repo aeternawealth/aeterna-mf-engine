@@ -27,6 +27,10 @@ Data completeness and sanity (added 23 Nov 2026, after 20 schemes were found mis
   C5  one scheme split in two on the site (Direct and Regular under different names)
   C6  a fund page title in capitals or with stray characters
   C7  a large active fund (Rs 3,000 cr+) with no portfolio, or one two months old
+Against AMFI's own fund performance page (added Dec 2026, after 24 plans were found following a closed option; needs the
+NAV histories of a rating run on disk, and compares on the date of the newest copy in data/fund_facts):
+  N1  our NAV differs from AMFI's by more than 0.01%: usually the wrong scheme code
+  N2  a 1, 3 or 5-year return more than 0.5 point a year from AMFI's: a question, not proof that ours is wrong
 """
 from __future__ import annotations
 
@@ -194,6 +198,56 @@ def completeness_checks():
         say("CHECK", "C7", f"{len(old)} large active funds show a portfolio two or more months old, e.g. {'; '.join(old[:4])}")
 
 
+def performance_checks():
+    sys.path.insert(0, str(ROOT))
+    from engine import fund_facts as F, ingest
+    from engine.extras import _aum_key
+    from engine.metrics import _cagr, debt_clean
+    day, feed = F.load_performance()
+    if not day:
+        say("CHECK", "N1", "no copy of AMFI's performance page is stored: NAVs and returns not compared")
+        return
+    r = pd.read_csv(OUT / "rankings.csv", low_memory=False)
+    r = r[r.category != "Index Fund"]
+    navs = ingest.load_cached_navs(r.code)
+    if not navs:
+        say("INFO", "N1", "no NAV histories on disk: comparison with AMFI's performance page skipped")
+        return
+    if (pd.Timestamp.today() - pd.Timestamp(day)).days > 50:
+        say("CHECK", "N1", f"AMFI's performance page: the newest stored copy is dated {day}")
+    n = {"nav": 0, 1: 0, 3: 0, 5: 0}
+    nav_off, ret_off, missing = [], [], 0
+    for f in r.itertuples():
+        x, d = feed.get(_aum_key(f.name)), navs.get(int(f.code))
+        nav = pd.to_numeric(x.get("nav" + f.plan_type), errors="coerce") if x else None
+        if d is None or nav is None or pd.isna(nav):
+            missing += 1
+            continue
+        at = pd.to_datetime(x["navDate"], format="%d-%b-%Y")
+        s = d.set_index("date")["nav"][:at]
+        who = f"{f.name} ({f.plan_type}, {f.code})"
+        if s.empty or s.index[-1] != at:
+            missing += 1
+            continue
+        n["nav"] += 1
+        if abs(s.iloc[-1] / nav - 1) > 1e-4:
+            nav_off.append((abs(s.iloc[-1] / nav - 1), f"{who} ours {s.iloc[-1]:,.4f}, AMFI {nav:,.4f}"))
+        if f.asset_class == "Debt":
+            s = debt_clean(s)
+        for y in (1, 3, 5):
+            theirs, ours = pd.to_numeric(x.get(f"return{y}Year{f.plan_type}"), errors="coerce"), _cagr(s, y) * 100
+            if pd.isna(theirs) or pd.isna(ours):
+                continue
+            n[y] += 1
+            if abs(ours - theirs) > 0.5:
+                ret_off.append((abs(ours - theirs), f"{who} {y}-year ours {ours:.2f}%, AMFI {theirs:.2f}%"))
+    say("INFO", "N1", f"AMFI's performance page of {day}: {n['nav']} plans compared, {missing} could not be; "
+                      f"returns compared: {n[1]} over 1 year, {n[3]} over 3, {n[5]} over 5")
+    for code, what, off in (("N1", "NAVs differ from AMFI's", nav_off), ("N2", "returns are over 0.5 point from AMFI's", ret_off)):
+        if off:
+            say("CHECK", code, f"{len(off)} {what}, largest first: " + "; ".join(t for _, t in sorted(off, reverse=True)[:12]))
+
+
 PAGE_JS = r"""async () => {
   for (let y = 0; y < document.body.scrollHeight; y += 300) { scrollTo(0, y); await new Promise(r => setTimeout(r, 60)); }
   scrollTo(0, 0); await new Promise(r => setTimeout(r, 1200));
@@ -307,6 +361,7 @@ def history_checks():
 def main():
     data_checks()
     completeness_checks()
+    performance_checks()
     history_checks()
     if "--no-browser" not in sys.argv and DIST.exists():
         page_checks()

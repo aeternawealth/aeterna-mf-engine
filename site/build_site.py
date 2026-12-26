@@ -317,7 +317,7 @@ def write(path, text):
     p.write_text(text, encoding="utf-8")
 
 
-_HELD = re.compile(r'(<(?:p|div) class=(?:"(?:kt-fine|kt-say|kt-text|fm-all)\b[^"]*"|(?:kt-fine|kt-say|kt-text|fm-all)\b))(?! data-measure)')      # held to a reading width on purpose: tools/audit.py P6 reads the mark
+_HELD = re.compile(r'(<(?:p|div) class=(?:"(?:kt-fine|kt-say|kt-text|fm-all|mt-p)\b[^"]*"|(?:kt-fine|kt-say|kt-text|fm-all|mt-p)\b))(?! data-measure)')      # held to a reading width on purpose: tools/audit.py P6 reads the mark
 _TEXT = re.compile(r"(<(script|style|title|textarea|option)\b.*?</\2>|<[^>]*>)", re.S)
 _FUND = re.compile(r"\b(Fund|PMS|AIF|bond) (\d{1,2})\b(?![,.]?\d|%)")
 _AMOUNT, _DAY = re.compile(r"(₹[\d,.]+) (lakh|crore)\b"), re.compile(r"\b(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December)\b")

@@ -10,13 +10,7 @@ The parts (Jan 2027, second pass):
 A page is written with marks where the bar, the footer and links to pages not yet built go; settle() fills them in after the
 last page, so the order of building does not matter.
 
-The pages of the site as it was (site/sections/legacy.py runs them):
-- /                                     the home page                         site/home_page.py, site/home/
-- /mutual-funds/, /<category>/, /<fund>/ fund ratings, Regular plans          site/records.py
-- /pms/, /pms/<manager>/<strategy>/      PMS research                         site/pms_records.py
-- /invest/, /aif/, /learn/, /about/, /method/ and the policies site/company.py
-- /income-tax/                          tax pages                            site/tax_*.py
-The bar, footer and closing band: site/shell.py. Styles: site/shell.css + site/pages.css.
+The home page: site/home_page.py, site/home/. The bar, footer and closing band: site/shell.py, site/shell.css.
 Also sitemap.xml, robots.txt, llms.txt, llms-full.txt, data/funds.csv, data/search.json, 404.html, _redirects, _headers.
 
 Until launch (site/LAUNCHED absent) every page carries noindex and robots.txt disallows everything, so the
@@ -258,7 +252,7 @@ def crumbs_ld(items):   # breadcrumbs for search engines
 
 WA = "918595993600"
 CSS_VER = SEARCH_TAG = DATA_AS_OF = ""      # set in main()
-FUNDS, HOLD, HISTORY, CATS = [], {}, {}, []     # the ratings data a section may read, set in main()
+FUNDS, HOLD, HISTORY = [], {}, {}     # the ratings data a section may read, set in main()
 JS_VER = {"shell": "", "kit": ""}
 WRITTEN, SECTION, EXTRA = {}, "", {}            # address -> the section that wrote it; the section now writing; its css and js tags
 FONT_HEAD = SH.head()   # typefaces, light-only, the script flag
@@ -312,9 +306,9 @@ def closing(path):
 
 
 def write(path, text):
-    """a page, with its marks still in it; settle() finishes it. A new section replaces an old page; two new ones may not clash."""
+    """a page, with its marks still in it; settle() finishes it. Two sections may not write the same page."""
     was = WRITTEN.get(path)
-    if was and was != SECTION and was != "legacy":
+    if was and was != SECTION:
         raise SystemExit(f"{path} is written by both sections/{was}.py and sections/{SECTION}.py")
     WRITTEN[path] = SECTION
     p = page_file(path)
@@ -323,17 +317,7 @@ def write(path, text):
     p.write_text(text, encoding="utf-8")
 
 
-def drop(path):
-    """takes an old page away (its address then needs a redirect)"""
-    WRITTEN.pop(path, None)
-    page_file(path).unlink(missing_ok=True)
-    try:
-        page_file(path).parent.rmdir()
-    except OSError:
-        pass
-
-
-_HELD = re.compile(r'(<(?:p|div) class="(?:kt-fine|kt-say|kt-text|fm-all)\b[^"]*")(?! data-measure)')      # held to a reading width on purpose: tools/audit.py P6 reads the mark
+_HELD = re.compile(r'(<(?:p|div) class=(?:"(?:kt-fine|kt-say|kt-text|fm-all)\b[^"]*"|(?:kt-fine|kt-say|kt-text|fm-all)\b))(?! data-measure)')      # held to a reading width on purpose: tools/audit.py P6 reads the mark
 _TEXT = re.compile(r"(<(script|style|title|textarea|option)\b.*?</\2>|<[^>]*>)", re.S)
 _FUND = re.compile(r"\b(Fund|PMS|AIF|bond) (\d{1,2})\b(?![,.]?\d|%)")
 _AMOUNT, _DAY = re.compile(r"(₹[\d,.]+) (lakh|crore)\b"), re.compile(r"\b(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December)\b")
@@ -354,11 +338,6 @@ def together(t):
 
 def settle():
     """after the last page: which pages exist is known, so the bar, the footer and every waiting link can be filled in"""
-    replaced = {}
-    for p, d in nav.PAGES.items():
-        if d["was"] and p in WRITTEN and WRITTEN.get(d["was"]) == "legacy":
-            drop(d["was"])
-            replaced[d["was"]] = p
     nav.BUILT = {"/" if p == "/index.html" else p for p in WRITTEN}
     foot, head_ = SH.footer(ORG, SOCIAL), {}
     wa = wa_link("Hello Aeterna, we would like to talk about our family’s investments.")
@@ -372,10 +351,7 @@ def settle():
         f = page_file(path)
         t = nav.settle(f.read_text(encoding="utf-8"))
         t = re.sub(r"<!--hdr (\S+?)-->", lambda m: bar(m.group(1)), t).replace("<!--ftr-->", foot)
-        for a, b in replaced.items():
-            t = t.replace(f'href="{a}', f'href="{b}')
         f.write_text(together(t), encoding="utf-8")
-    return replaced
 
 
 def cap_note(f):
@@ -525,7 +501,8 @@ def main():
                 EXTRA[ext] = tag.format(f"{name}.{ext}", ver(t))
         mod.build(B, urls)
     SECTION, EXTRA = "", {}
-    cats = CATS
+    order = list(names.CAT_SAY)
+    cats = sorted({f["category"] for f in funds}, key=lambda c: (order.index(c) if c in order else 99, c))
     site_ld = {"@context": "https://schema.org", "@type": "WebSite", "@id": SITE + "/#website", "name": "Aeterna Wealth", "alternateName": ["aeternawealth.com", ORG["name"]], "url": SITE + "/",
                "publisher": {"@id": SITE + "/#org"}, "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": SITE + "/?q={search_term_string}"},
                                                                          "query-input": "required name=search_term_string"}}
@@ -537,9 +514,9 @@ def main():
     write("/404.html", page("Page not found | Aeterna Wealth", "This page does not exist.", "/404.html",
                             kit.opening("That page is not here.", "It may have moved when we rebuilt this site. Type a fund’s name or a few words of your question in the search box, or start from one of these.")
                             + kit.section(kit.rows([(p, nav.name(p), nav.PAGES[p]["line"]) for p in ("/mutual-funds/", "/invest/", "/income-tax/", "/calculators/", "/learn/", "/contact/")]))))
-    replaced = settle()
-    last = {u: (u, cf, pr) for u, cf, pr in urls}          # one line per address, the newest; none for a page that was replaced
-    urls = [last.pop(u) for u, _, _ in urls if u in last and u not in replaced]
+    settle()
+    last = {u: (u, cf, pr) for u, cf, pr in urls}          # one line per address, the newest
+    urls = [last.pop(u) for u, _, _ in urls if u in last]
 
     # ---- the search box, and the open data file
     strat = [[s["name"], f"/pms/{s['mslug']}/{s['slug']}/", s["manager"]] for s in sorted(load("pms.json", {}).get("strategies", []), key=lambda s: -(s.get("aum") or 0))
@@ -561,18 +538,16 @@ def main():
 
 
 def records_word(c):
-    import records
-    return records.cat_word(c)
+    return names.cat_word(c)
 
 
 def search_pages(urls, funds, strat):
     """[name, address, line, words] for every page that is not a single fund or strategy: site/nav.py first, then the fund
     categories, then any page nav.py does not name (its heading and description)"""
-    import records
     rows = nav.search_rows()
     have = {r[1] for r in rows} | {f["_url"] for f in funds} | {s[1] for s in strat}
     extra = {"ELSS": "tax saver 80c lock-in", "Liquid": "park cash emergency", "Gilt": "government bonds", "Sectoral/Thematic": "sector theme pharma banking it infra", "Value / Contra": "value contra"}
-    by_url = {f"/mutual-funds/{slug(c)}/": c for c in records.CAT_SAY}
+    by_url = {f"/mutual-funds/{slug(c)}/": c for c in names.CAT_SAY}
     rows = [r[:3] + [r[3] + " funds fund " + extra.get(by_url[r[1]], "")] if r[1] in by_url else r for r in rows]
     for r in rows:
         if r[1] in by_url:
@@ -581,8 +556,8 @@ def search_pages(urls, funds, strat):
         if u in have or u in ("/", "/404.html"):
             continue
         if u in by_url:
-            c, w = by_url[u], records.cat_word(by_url[u])
-            rows.append([w[0].upper() + w[1:] + " funds", u, records.CAT_SAY[c], extra.get(c, "") + " fund"])
+            c, w = by_url[u], names.cat_word(by_url[u])
+            rows.append([w[0].upper() + w[1:] + " funds", u, names.CAT_SAY[c], extra.get(c, "") + " fund"])
             continue
         t = page_file(u).read_text(encoding="utf-8")
         h, d = re.search(r"<h1[^>]*>(.*?)</h1>", t, re.S), re.search(r'<meta name="description" content="([^"]*)"', t)
@@ -593,8 +568,7 @@ def search_pages(urls, funds, strat):
 
 def write_machine_files(urls, cats, funds, as_of, all_funds, moved):
     """sitemap, robots, llms, redirects, headers, and the fingerprints the deploy uses to tell search engines what changed"""
-    import company
-    import records
+    from sections import learn
     (DIST / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                       + "".join(f"<url><loc>{SITE}{u}</loc><lastmod>{as_of or date.today()}</lastmod><changefreq>{cf}</changefreq><priority>{pr}</priority></url>\n" for u, cf, pr in urls if u not in NOINDEX_PATHS)
                                       + "</urlset>\n", encoding="utf-8")
@@ -606,8 +580,8 @@ def write_machine_files(urls, cats, funds, as_of, all_funds, moved):
              f"It is an AMFI-registered mutual fund distributor ({ORG['arn']}); it is not a SEBI-registered investment adviser and does not advise on individual listed shares. "
              "Its website rates India's active equity, hybrid and debt mutual funds and PMS strategies on their past record, after costs, from public data (AMFI, NSE Indices, fund houses' portfolios, APMI), "
              "and has income tax and capital gains pages for individuals. Ratings describe the past; they are not forecasts or investment advice.")
-    catl = "\n".join(f"- [{records.cat_word(c)[0].upper() + records.cat_word(c)[1:]} funds]({SITE}/mutual-funds/{slug(c)}/): {records.CAT_SAY.get(c, '')}" for c in cats)
-    guides = "\n".join(f"- [{g[1]}]({SITE}/learn/{g[0]}/): {g[2]}" for g in company.guides())
+    catl = "\n".join(f"- [{names.cat_word(c)[0].upper() + names.cat_word(c)[1:]} funds]({SITE}/mutual-funds/{slug(c)}/): {names.CAT_SAY.get(c, '')}" for c in cats)
+    guides = "\n".join(f"- [{g[2]}]({SITE}/learn/{g[0]}/): {g[3]}" for g in learn.GUIDES)
     cite = ("## How to cite\nCite as: Aeterna Wealth (aeternawealth.com), with the page address and the data date shown on the page. "
             "Ratings are assessments of a past record by an AMFI-registered mutual fund distributor, not investment advice.\n")
     (DIST / "llms.txt").write_text(
@@ -622,13 +596,13 @@ def write_machine_files(urls, cats, funds, as_of, all_funds, moved):
             "typical fund of their category. Every return is taken from the NAV, which already has the fund's expenses taken out. Equity funds use a mix of measures chosen for each category (mainly the recent lead over the index, how much of "
             "the market's rises a fund keeps, and its lean towards the part of the market its category allows); hybrid and debt funds are rated on return over their yardstick, protection in falls and consistency. "
             "Equity: A+ is a score of 75 or more out of 100, A 65 or more, C the bottom three-tenths below 65, B the rest. Hybrid and debt: A+ is the top tenth with 70 or more, A the top three-tenths with 55 or more. A SEBI limit breached in two monthly "
-            f"portfolios running moves an equity fund one letter down; other warnings cap a rating. Ratings are set once a month, on the 16th. They describe the past and are not forecasts. Method and results: {SITE}/method/\n",
+            f"portfolios running moves an equity fund one letter down; other warnings cap a rating. Ratings are set once a month and are live by the 20th. They describe the past and are not forecasts. Method and results: {SITE}/method/\n",
             f"## Data\nNAVs: AMFI, every weekday. Index returns: NSE Indices, dividends included. Expense ratios, fund size and market-cap classes: AMFI. Portfolios: each fund house, monthly. Latest data: {dmy(as_of)}.\n", "## Categories\n"]
     for c in cats:
         L = [f for f in funds if f["category"] == c]
         x = [f for f in L if f.get("excess_3Y") is not None]
         top = sorted([f for f in L if f.get("tier") in ("A+", "A") and f.get("score") is not None], key=lambda f: -f["score"])[:5]
-        full.append(f"### {c}\n{records.CAT_SAY.get(c, '')} {len(L)} funds. Over 3 years, {sum(f['excess_3Y'] > 0 for f in x)} of {len(x)} were ahead of their yardstick, after costs."
+        full.append(f"### {c}\n{names.CAT_SAY.get(c, '')} {len(L)} funds. Over 3 years, {sum(f['excess_3Y'] > 0 for f in x)} of {len(x)} were ahead of their yardstick, after costs."
                     + (" Highest scores on past record (not a recommendation): " + "; ".join(f"{f['_name']} ({f['tier']}, 3 years {pct(f.get('ret_3Y'))} a year, {spct(f.get('excess_3Y'))} against its yardstick)" for f in top) + "." if top else "")
                     + f" Page: {SITE}/mutual-funds/{slug(c)}/\n")
     full.append(cite)

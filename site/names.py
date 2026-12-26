@@ -62,3 +62,21 @@ def clean_name(n):
     for a in ACRONYMS:                    # then put the known acronyms back
         n = re.sub(r"(?<![A-Za-z])" + re.escape(a) + r"(?![A-Za-z])", a, n, flags=re.I)
     return n
+
+
+# one line on each kind of fund, from SEBI's rules; the order is the order of the lists
+CAT_SAY = {"Large Cap": "At least 80% in India’s 100 largest companies.", "Mid Cap": "At least 65% in the 101st to 250th largest companies.", "Small Cap": "At least 65% in companies below the 250 largest.",
+           "Large & Mid Cap": "At least 35% in large companies and 35% in mid-sized ones.", "Multi Cap": "At least a quarter each in large, mid-sized and small companies.",
+           "Flexi Cap": "Large, mid-sized or small: the manager decides.", "Focused": "No more than 30 shares, so each one matters.", "Value / Contra": "Shares the manager thinks are priced too low.",
+           "Dividend Yield": "Companies that pay out more of their profit.", "ELSS": "Shares, with a three-year lock-in and the old regime’s deduction.", "Sectoral/Thematic": "One industry or one idea. The widest gap between the best and the worst.",
+           "Aggressive Hybrid": "About two-thirds shares, one-third bonds.", "Balanced Advantage": "Moves between shares and bonds as prices change.", "Multi Asset Allocation": "Shares, bonds and gold in one fund.",
+           "Balanced Hybrid": "Shares and bonds, near half each.", "Equity Savings": "A third in shares; the rest hedged or in bonds.", "Conservative Hybrid": "Mostly bonds, up to a quarter in shares.", "Arbitrage": "Shares held against futures: steady like a deposit, taxed like shares."}
+CAT_SAY.update({"Overnight": "Money lent for one day at a time.", "Liquid": "Loans of up to 91 days. For cash you may need this month.", "Money Market": "Loans of up to a year.", "Ultra Short Term": "Loans of three to six months, on average.",
+                "Ultra Short to Short Term": "Loans of six months to a year, on average.", "Short Term": "Loans of one to three years, on average.", "Medium Term": "Loans of three to four years, on average.",
+                "Medium to Long Term": "Loans of four to seven years, on average.", "Long Term": "Loans of more than seven years, on average.", "Dynamic Term": "The manager lengthens or shortens the loans as rates change.",
+                "Corporate Bond": "At least 80% lent to the highest-rated companies.", "Credit Risk": "Lends to weaker companies for more interest. The risk is a borrower who cannot pay.", "Banking & PSU": "At least 80% lent to banks and public companies.",
+                "Gilt": "Lent to the government. No default risk; the price still moves with rates.", "Gilt 10-Year Constant Maturity": "Government bonds of ten years, always.", "Floating Rate": "Loans whose interest moves with the market.", "Debt Sectoral": "Lends within one sector."})
+
+
+def cat_word(c):
+    return {"ELSS": "tax-saving (ELSS)", "Banking & PSU": "banking and PSU"}.get(c, c.replace("/", " and ").replace(" & ", " and ").lower())

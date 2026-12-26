@@ -215,7 +215,7 @@ PAGE_JS = r"""async () => {
   out.short = [];
   for (const e of document.querySelectorAll('main p, main .card, main .note, main .lede, main .tablewrap, main figure, main .ss')) {
     const par = e.parentElement; if (!par || e.closest('header,footer,nav,[hidden],.hero-top,.prose,details,[data-measure],.tx,.ro,.qa,.who,.rs-n,.rs-l,.fine,.most,.lt-n,.lu-c,.rs-h')) continue;   // data-measure: a paragraph held to a reading width on purpose (the home page and the inner pages' text classes: about 66 characters a line)
-    const ps = getComputedStyle(par); if (/(flex|grid)/.test(ps.display)) continue;
+    const ps = getComputedStyle(par); if (/(flex|grid)/.test(ps.display) || ps.columnCount !== 'auto' || ps.columnWidth !== 'auto') continue;   // and text set in columns
     const cs = getComputedStyle(e); if (cs.display === 'inline' || cs.position === 'absolute' || cs.textAlign === 'center' || cs.marginLeft !== '0px' && cs.marginLeft === cs.marginRight) continue;
     const mw = parseFloat(cs.maxWidth) / parseFloat(cs.fontSize);   // a paragraph set to a reading width in the style sheet (22 to 42 em, about 45 to 85 characters) and filling it is meant to stop there
     if (e.tagName === 'P' && mw >= 22 && mw <= 42 && e.getBoundingClientRect().width >= parseFloat(cs.maxWidth) - 2) continue;

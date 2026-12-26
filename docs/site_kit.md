@@ -12,7 +12,7 @@ The gallery's code, `site/kit_gallery.py`, is a working example of every call.
 ```python
 import kit as K, nav
 
-ORDER = 50                       # lower runs first; legacy.py is 0 and builds the old pages
+ORDER = 50                       # lower runs first
 GONE = {"/old/page/": "/new/page/"}   # old addresses that need a redirect
 CLOSING = (("/when/property-sold/", "Is the money already in the bank?", "Tell us the date it came.", "Tell us", "Hello Aeterna, we have sold a flat ...", None),)
 #           address, heading, line, button, WhatsApp message, second link or None
@@ -26,7 +26,7 @@ def build(B, urls):
 
 - The page must be in `site/nav.py` (address, name, one line, search words). Menu, footer, search, breadcrumbs and `nav.link()` read it there.
 - `sections/<name>.css` and `sections/<name>.js` are loaded only on that module's pages, after the kit's own. Prefix your classes.
-- Rewriting an address that `legacy.py` builds: a later module that writes the same path replaces it.
+- Two modules may not write the same address.
 - Every tax or fund page carries `B.trust_box(...)`; the deploy is blocked without it.
 
 ## Links

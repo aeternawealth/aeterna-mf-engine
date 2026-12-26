@@ -133,7 +133,7 @@ _p("/grievances/", "Grievances", "If something went wrong", "complaint grievance
 _p("/privacy/", "Privacy", "What we keep, and for how long", "privacy data delete personal pan")
 _p("/terms/", "Terms", "The rules of using this site", "terms conditions legal")
 
-# fund categories the menu names (every category page is found by the search box through records.CAT_SAY)
+# fund categories the menu names (every category page is found by the search box through names.CAT_SAY)
 for _s, _n, _l in (("large-cap", "Large cap", "India’s hundred largest companies"), ("mid-cap", "Mid cap", "The next 150 companies by size"), ("small-cap", "Small cap", "Companies outside the largest 250"),
                    ("flexi-cap", "Flexi cap", "Any size, the manager decides"), ("elss", "Tax saver (ELSS)", "Shares, with a three-year lock"),
                    ("aggressive-hybrid", "Aggressive hybrid", "Two-thirds shares, one-third bonds"), ("balanced-advantage", "Balanced advantage", "Shifts between shares and bonds"),

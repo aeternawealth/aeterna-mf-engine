@@ -10,8 +10,7 @@ and may have
 Next to it, sections/<name>.css and sections/<name>.js are loaded on the pages this module writes, and on no others.
 Class names in them start with the section's own prefix (tx- for tax). The js is loaded after site/kit.js.
 
-sections/legacy.py builds the pages of the site as it was. A page written by any other module replaces its page at the same
-address, so a new section can arrive page by page. Two new modules writing the same address is an error."""
+Two modules writing the same address is an error."""
 import importlib
 import pkgutil
 from pathlib import Path

@@ -55,7 +55,7 @@ Do this without being asked.
 - **Before telling the owner a change is done:** check it as a visitor would, in a real browser, at phone width (390px) and desktop width. That covers hidden elements, overlapping labels, sideways scrolling, placeholder text ('nan', 'undefined', 'None') and script errors.
 - **Rating changes:** for every fund that is #1 in its group or scores 75+ but is not A+, the reason must be a real flag, shown on its page. A portfolio flag must survive data gaps: holdings missing from AMFI's market-cap list count towards the rule.
 - **Every run:** the daily and monthly workflows run the audit after building the site (`outputs/latest/audit.md`). The monthly run also writes `outputs/latest/revision_report.md`: what changed in the ratings and why, fund by fund. The monthly scheduled check emails it to the owner.
-- **When ratings change:** once a month, on the 16th, when fund houses’ portfolios (due by the 10th, some late) are in. Daily runs update NAVs and returns only.
+- **When ratings change:** once a month: checked from the 16th, when fund houses’ portfolios (due by the 10th, some late) are in, and live by the 20th. Daily runs update NAVs and returns only.
 - **Publishing (owner's standing approval, 11 Nov 2026):** the owner has approved publishing without asking each time. Work on `staging`, run the audit, and publish to `main` when nothing is marked FAIL. Keep the live site's data when merging (take `outputs/`, `site/data/`, `site/dist/`, `data/` from `main`). Then tell the owner what went live. Changes to the rating method still get a test and a written explanation first.
 - **Keep staging in step with live:** after every publish to `main`, merge `main` back into `staging` (live data included), so staging always holds everything that is live plus the work in progress. Before starting new work, run `git log origin/staging..origin/main`: it should list nothing but the daily data refreshes. Never commit a code change directly to `main`. If a publish holds back a file that is still in testing on staging, merge `main` back with that file kept from staging (`git checkout staging -- <file>` before committing the merge), or the merge undoes the work in progress.
 
@@ -108,7 +108,7 @@ Aeterna is a mutual fund distributor: its work is finding active funds that earn
 
 - Data: APMI monthly reports (`engine/pms_fetch.py`, `engine/pms.py`), history in `data/pms/apmi_monthly.csv`; refreshed on the
   20th by `.github/workflows/pms-monthly.yml` (`tools/pms_update.py`), built by `tools/pms_build.py` into `site/data/pms.json`,
-  pages by `site/pms_records.py`.
+  pages by `site/sections/pms.py`.
 - One yardstick per asset class: equity against the style index it tracks most closely (Nifty 50 / 500 / Multicap 50:25:25 /
   Midcap 150 / Smallcap 250 TRI), ranked within "Large and multi cap" or "Mid and small cap"; debt against the median
   high-quality bond mutual fund; hybrid against its fitted Nifty 500 + bond mix.
@@ -149,22 +149,26 @@ indexable page reached directly.
 - Then the `design-review` skill, by someone other than the builder. A fault is redone in a form that works, not just removed. Nothing goes
   to the owner before it.
 
-## The website (rebuilt January 2027)
+## The website (rebuilt December 2026)
 
 One pattern for every page: a plain opening, then sections with the heading on the left and the answer on the right. Lines, not
 boxes. Light only: there is no night mode. Archivo for names, headings and figures; Newsreader for the opening sentence.
 
-- **Pages:** `/`; `/mutual-funds/` with a page per category and per fund (active funds, Regular plans); `/pms/` with a page per
-  discretionary strategy; `/invest/`, `/invest/portfolio-review/`, `/invest/bonds/`, `/aif/`; `/income-tax/` (calculator, advance tax,
-  slabs, deductions); `/calculators/` (sip, goal, swp, capital-gains-tax); `/learn/` (nine guides); `/method/`, `/about/`, `/contact/`
-  and the policies. Removed on purpose, with redirects: Direct-plan and index-fund pages, comparisons, stock and fund-house pages,
-  insights, rankings by period, the app and its data copies. Do not bring them back without the owner's word.
-- **Files:** `site/build_site.py` (the frame, redirects, search, sitemap, llms), `shell.py` + `shell.css` (bar, footer, closing band),
-  `pages.css` (everything else), `records.py` (funds), `pms_records.py`, `company.py` (firm pages, guides, calculators), `calcs.py`,
-  `tax_*.py`, `legal.py`, `names.py`, `home/` + `home_page.py`. `old_paths.txt` lists old addresses that need a redirect.
-- **Building a page (Dec 2026):** `docs/site_kit.md` first. Pages live in `site/sections/<name>.py` and are composed from `site/kit.py`;
-  every hand-made page is registered in `site/nav.py` (menu, footer, search and breadcrumbs read it, and nothing links to a page that is
-  not in the build); closing bands in `site/closings.py`; facts only the owner can give in `site/owner_facts.py`, printed only once filled.
-  `site/sections/legacy.py` builds the pages not yet rewritten. The gallery (`KIT=1`) is never published.
+- **Pages:** every hand-made page is a line in `site/nav.py`; read it for the list. The parts: `/`; `/when/` (seven moments in a family's
+  life); `/invest/` (mutual funds, PMS, AIFs, bonds, deposits, the portfolio review and its sample, the family page sample); `/mutual-funds/`
+  with a page per category and fund (active funds, Regular plans); `/pms/` with a page per strategy; `/income-tax/`; `/calculators/`;
+  `/learn/`; `/method/`; `/about/`, `/start/`, `/how-we-are-paid/`, `/contact/` and the policies. Fund and strategy pages are for people
+  who search on the site; they stay out of Google until `site/index_release.json` releases them. Removed on purpose, with redirects:
+  Direct-plan and index-fund pages, comparisons, stock and fund-house pages, insights, rankings by period, the app and its data copies.
+  Do not bring them back without the owner's word.
+- **Building a page:** `docs/site_kit.md` first. A page lives in `site/sections/<name>.py`, composed from `site/kit.py` (sections, tables,
+  charts); it is registered in `site/nav.py` (menu, footer, search and breadcrumbs read it; nothing links to a page that is not in the
+  build); its closing band is in `site/closings.py`; facts only the owner can give are in `site/owner_facts.py`, printed only once filled.
+  The gallery (`KIT=1`, `/kit/`) is never published.
+- **The frame:** `site/build_site.py` (redirects, search, sitemap, llms), `shell.py` + `shell.css` (bar, footer, closing band), `pages.css`
+  (base), `names.py`, `tax_facts.py` (dated tax figures, once) and `tax_rules.py` (the deductions), `home/` + `home_page.py`. `old_paths.txt` lists old
+  addresses that need a redirect. Calculator sums: `calc.js`, `tax_engine.js`.
+- **Made like this:** one builds, another who did not build it checks facts and look, the builder corrects. Look at pages at full size,
+  390 and 1280 wide, before they are shown. A drawing must be understood in three seconds: line, bars or table, the point in yellow.
 - **Words:** the firm speaks as "we" or "our team" and names no person; never "signed"; review or redeem, never sell; purchase,
   never buy; no em dashes or middle dots. `tests/test_home_page.py` checks every built page.

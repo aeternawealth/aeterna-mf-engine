@@ -9,10 +9,8 @@ Read first: `AGENTS.md` (site messaging, publishing protocol), `docs/seo/strateg
 `docs/seo/log.md`. This skill sets the quality bar; `seo-daily` is the routine that ships the work.
 
 ## Where we stand (update when it changes)
-- About 3,950 pages built, about 3,640 in the sitemap. Page types and their generators:
-  fund and category pages (`site/records.py`), PMS strategies (`site/pms_records.py`),
-  stock-holding pages `/mutual-funds/holding/<stock>/` (`site/stock_pages.py`), market data (`site/market_pages.py`),
-  top lists (`site/top_pages.py`), tax (`site/tax_pages.py`), guides (`site/learn_pages.py`).
+- About 1,720 pages built, about 90 in the sitemap (hand-written pages only). Page types and their generators: fund and category
+  pages (`site/sections/funds.py`), PMS strategies (`site/sections/pms.py`); both stay noindex until `site/index_release.json` releases them.
 - Search Console (26 Nov 2026): about 1,130 pages "Discovered - currently not indexed". **Google is rationing this
   site.** More pages now dilutes it further. The lever is making existing pages better and more trusted, not more.
 

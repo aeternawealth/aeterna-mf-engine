@@ -1,2 +1,5 @@
 /* the message at the foot of /invest/portfolio-review/: what is typed becomes the WhatsApp message. Nothing leaves the page before that. */
 document.querySelectorAll("[data-rv-send]").forEach(function(f){var t=f.querySelector("textarea"),a=f.querySelector("a"),base=a.href.split("?")[0];function put(){a.href=base+"?text="+encodeURIComponent(t.value)}t.addEventListener("input",put);put()});
+/* the sample review on a phone: its longer pages fold under one line. A link to a page opens it, and so does printing. */
+(function(){var f=[].slice.call(document.querySelectorAll(".rv-fold"));if(!f.length)return;var m=matchMedia("(max-width:639px)");function set(){f.forEach(function(x){x.open=!m.matches})}function to(id){var s=id&&document.getElementById(id);s=s&&s.closest(".kt-s-sheet");s=s&&s.querySelector(".rv-fold");if(s)s.open=true}
+set();m.addEventListener("change",set);to(location.hash.slice(1));document.addEventListener("click",function(e){var a=e.target.closest('a[href^="#p"]');if(a)to(a.getAttribute("href").slice(1))});addEventListener("beforeprint",function(){f.forEach(function(x){x.open=true})});addEventListener("afterprint",set)})();

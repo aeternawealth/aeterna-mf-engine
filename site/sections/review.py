@@ -9,7 +9,6 @@ everything else the review prints; check() stops the build if a sum is off. Mark
 the PMS, the AIF and the bond are tracked. Nothing is dated after the day the sample was prepared, except the plan itself."""
 import itertools
 import json
-import re
 import shutil
 import statistics
 import sys
@@ -116,8 +115,11 @@ def rank(f, k):
     return f'<b class="rv-t">{tier}</b>' + (f"<small>{HP.ordinal(r)} of {n}</small>" if r else "")
 
 
-def sheet(n, title, body, notes=(), foot=""):
-    """one page of the document. The kit numbers notes s1, s2 on every sheet; here each page has its own."""
+def sheet(n, title, body, notes=(), foot="", found=""):
+    """one page of the document. The kit numbers notes s1, s2 on every sheet; here each page has its own.
+    found: the page in one line. On a phone the page folds under it (review.js); on a laptop, on paper and without a script it is open."""
+    if found:
+        body = f'<details class="rv-fold" open><summary><span>{found}</span></summary>{body}</details>'
     s = K.sheet(title, body, notes, f"<small>Page {n}</small>", foot, id=f"p{n}")
     for i in range(1, len(notes) + 1):
         s = s.replace(f'id="s{i}"', f'id="p{n}n{i}"').replace(f'href="#s{i}"', f'href="#p{n}n{i}"')
@@ -174,10 +176,11 @@ def p3(f):
          f'The same fall today would take {K.hl(f"about {inr(round(f['drop'], -5))}")} off this page. In 2020 the market was back by {f["back20"]}. In 2008 it fell further, {f["fall08"] * 100:.0f}% in eleven months, and took until {f["back08"]}.</p>'
          f"<p>Your emergency money and the AIF’s instalment are both in the bank, so you would not have to redeem anything in a month like that. You told us you could sit through such a fall if you knew this beforehand.</p>")
     return sheet(3, PAGES[2], b, ("Seven-tenths of Hybrid Fund 1 counts as shares, and all of the PMS and the equity funds.", "The Nifty 500 index with dividends, at month ends. Source: NSE Indices. Between two month ends it fell further than this.",
-                                  "Before we suggest any fund we ask three things: what the money is for, when you need it, and how large a fall you could sit through. Your answers are kept with the review."))
+                                  "Before we suggest any fund we ask three things: what the money is for, when you need it, and how large a fall you could sit through. Your answers are kept with the review."),
+                 found=f"{inr(r['days'])} within days. A fall like 2020 would take about {inr(round(f['drop'], -5))}.")
 
 
-def p4(f, bt):
+def p4(f):
     H = all_holdings()
     v = lambda k: H[k] + (H["Flexi Cap Fund 1, folio 2"] if k == "Flexi Cap Fund 1" else 0)
     rows = (("Flexi Cap Fund 1", "flexi", "+3.1", do("Add", "add"), "One SIP in place of two, and part of the weekly amount."),
@@ -189,15 +192,11 @@ def p4(f, bt):
             ("Corporate Bond Fund 1", "corp", "+0.4", do("Keep"), "Suits money needed in 2030."))
     t = K.table(("Fund", "Our rating", "Lead a year", "What we would do"), [(f"{n}<small>{inr(v(n))}</small>", rank(f, k).replace("</b>", "</b>" + K.ref(1), 1) if not i else rank(f, k), x + (K.ref(2) if not i else ""), f"{m} {w}") for i, (n, k, x, m, w) in enumerate(rows)], num=(2,), cls="rv-funds")
     tier, r, n = f["ranks"]["large1"]
-    b = (t + f'<p><b>One new fund.</b> The money from {FUND}, and {inr(10_000)} of each week’s {inr(WEEKLY)}, goes to Large Cap Fund 1{f", rated {tier}, {HP.ordinal(r)} of {n}" if r else f", rated {tier}"}. It is from a fund house you do not have yet, so no single house decides your result.{K.ref(3)}</p>'
-         f'<p><b>Our house rule.</b> New money goes only to funds rated A+ and A. A fund rated B is held. A fund rated C is looked at for leaving, when the tax and the dates allow.{K.ref(4)}</p>')
-    pc = lambda x: round(sum(x) / len(x) * 100)
-    post = [c["post"] for c in bt["categories"].values()]
-    ap, al = pc([p["tiers"]["A+"] for p in post if p["tiers"].get("A+") is not None]), pc([p["all_1y"] for p in post if p.get("all_1y") is not None])
+    b = (t + f'<p><b>One new fund.</b> The money from {FUND}, and {inr(10_000)} of each week’s {inr(WEEKLY)}, goes to Large Cap Fund 1{f", rated {tier}, {HP.ordinal(r)} of {n}" if r else f", rated {tier}"}. It is from a fund house you do not have yet, so no single house decides your result.</p>'
+         f'<p><b>Our house rule.</b> New money goes only to funds rated A+ and A. A fund rated B is held. A fund rated C is looked at for leaving, when the tax and the dates allow.{K.ref(3)}</p>')
     return sheet(4, PAGES[3], b, ("Letters and ranks compare a fund only with its own kind. The number of funds in each kind is the real one, from this month’s ratings.",
                                   "Points a year ahead of its own index over three years, after expenses. For the bond fund, ahead of the typical fund of its kind.",
-                                  "In your own review, this page also says what we would earn on each fund we suggest, and on the others we compared it with.",
-                                  f"The rule has limits. In our own test, {ap}% of A+ funds were ahead of their index a year later, against {al}% of all funds, and over three years we found no reliable link. {nav.link('/method/', 'How we rate')}"),
+                                  f"What the letters mean, and how we tested them: {nav.link('/method/', 'How we rate')}"),
                  "Three-year figures here are made up, like the family. Past performance may or may not be sustained in future.")
 
 
@@ -206,7 +205,8 @@ def p5(f):
          + K.bars([(n, v, f"{v}%") for n, v in SHARED], mark=0)
          + "<p>Two funds of different names can be one decision made twice. After this change you hold six equity and hybrid funds, and each has its own job.</p>")
     real = f"This is common. Take the five largest large cap funds and the five largest flexi cap funds in India: a typical pair shares {f['shared']:.0f}% of its portfolio. We worked that out from the fund houses’ latest monthly portfolios." if f.get("shared") else "This is common between large cap and flexi cap funds."
-    return sheet(5, PAGES[4], b, (real,))
+    return sheet(5, PAGES[4], b, (real,),
+                 found=f"₹43 of every ₹100 in {FUND} is in companies you already own.")
 
 
 def p6(f):
@@ -219,7 +219,8 @@ def p6(f):
     return sheet(6, PAGES[5], b, ("The name on the folio decides this. Kavita has no other equity gains this year. In Anil’s name it would not work: his PMS uses his free amount with its own trades.",
                                   "The scheme’s own document sets the exit load. We read it for each fund. 1% within a year is common for equity funds.",
                                   "We work it out again on the day, at that day’s price. If the rules change in the Budget, the plan changes, and we tell you."),
-                 f"Equity funds: 20% on units held up to 12 months, 12.5% after that, with the first ₹1,25,000 of long-term gain free each tax year. Income-tax Act, 2025, sections 196 and 198. Before the 4% cess. Checked {day(HP.TAX_CHECKED)}.")
+                 f"Equity funds: 20% on units held up to 12 months, 12.5% after that, with the first ₹1,25,000 of long-term gain free each tax year. Income-tax Act, 2025, sections 196 and 198. Before the 4% cess. Checked {day(HP.TAX_CHECKED)}.",
+                 found=f"{inr(tx['now'])} if you leave today. ₹0 in two parts.")
 
 
 def p7(f):
@@ -227,7 +228,8 @@ def p7(f):
     b = (f"<p>Tara is 14. You asked for {inr(COLLEGE_NEED)} by June 2030, enough to begin the course.</p>" + K.ledger(rows)
          + f'<p>You may not need to put aside anything new for it.{K.ref(1)} A PPF account runs for 15 years, and Kavita opened hers in 2014-15. {K.hl("It should be free around the time the fees fall due.")} It holds {inr(HP.YEARS["Provident fund (PPF)"])} today, more than enough for the gap.{K.ref(2)}</p>'
          f"<p>The deposit and the bond both come back in 2027, almost three years early. If nothing is decided, they will lie in the savings account. We will ask you in July, a month before the first.</p>")
-    return sheet(7, PAGES[6], b, ("5% is an assumption to plan with. No one can promise it. We work this page out again every June.", "Ask the bank to print the exact maturity date in the passbook. If it falls after June 2030, we find the gap from your savings, and we have three years to do it."))
+    return sheet(7, PAGES[6], b, ("5% is an assumption to plan with. No one can promise it. We work this page out again every June.", "Ask the bank to print the exact maturity date in the passbook. If it falls after June 2030, we find the gap from your savings, and we have three years to do it."),
+                 found=f"{inr(COLLEGE_NEED)} needed, about {inr(round(f['short'], -4))} still to find. The PPF may cover it.")
 
 
 def p8(f):
@@ -239,7 +241,8 @@ def p8(f):
             ("Fixed deposit", "Receipt found, renewal instruction not known", "Ask the bank not to renew it unasked.", "Kavita, at the bank"))
     b = (K.table(("Investment", "What we found", "To put right", "Who does it"), rows, cls="rv-papers")
          + f"<p>The other holdings are in order: a nominee is named, KYC is complete, and the statements reach you.{K.ref(1)}</p><p><b>One bank holds {inr(HP.KEPT['Savings account'])}.</b> Deposit insurance covers ₹5,00,000 for each depositor in each bank.{K.ref(2)} The balance falls as the money is invested and the AIF is paid. By September it is down to {inr(EMERGENCY)}.</p>")
-    return sheet(8, PAGES[7], b, ("This page is for the one who does not handle the money. Could Kavita find everything from it alone? That is our test.", "Principal and interest together. Money in joint names is counted apart from money in one name. Source: DICGC, read 25 December 2026."))
+    return sheet(8, PAGES[7], b, ("This page is for the one who does not handle the money. Could Kavita find everything from it alone? That is our test.", "Principal and interest together. Money in joint names is counted apart from money in one name. Source: DICGC, read 25 December 2026."),
+                 found="Six papers to put right. One nominee is missing.")
 
 
 def p9(f):
@@ -249,8 +252,8 @@ def p9(f):
             ("July", "We ask what the fixed deposit is for next.", "you"), (day(FD_DAY, False), f"The deposit matures: {inr(HP.DATED['Fixed deposit'])}.", ""), (day(BOND_DAY, False), f"The bond returns {inr(HP.DATED['Government company bond 1'])}.", ""),
             ("December", "A shorter check: what has changed, and what is worth doing before 31 March.", "you"))
     b = (f'<ol class="rv-year">' + "".join(f'<li class="{c}"><b>{d}</b><span>{t}</span></li>' for d, t, c in rows) + "</ol>"
-         f'<p class="rv-key"><i></i>You hear from us, or we need you</p><p>Every month, by the 20th, we also check each fund against the new ratings. If one needs a decision, we call.{K.ref(2)}</p>')
-    return sheet(9, PAGES[8], b, (f"Why {WEEKS} parts? The market could fall the week after {inr(f['invest'])} went in. In parts, no single day decides the price. It could also rise while you wait. That is the cost of it.", "Most months nothing needs doing, and we do not call only to call."))
+         f'<p class="rv-key"><i></i>You hear from us, or we need you</p><p>Every month, by the 20th, we also check each fund against the new ratings. If one needs a decision, we tell you.{K.ref(2)}</p>')
+    return sheet(9, PAGES[8], b, (f"Why {WEEKS} parts? The market could fall the week after {inr(f['invest'])} went in. In parts, no single day decides the price. It could also rise while you wait. That is the cost of it.", "Most months nothing needs doing."))
 
 
 def p10(f):
@@ -275,11 +278,11 @@ def entry(f):
                    foot=f'Every figure is an example. {nav.link(SAMPLE, "Read all ten pages")}', heading="What comes back", line="One fund, out of a review we wrote for a made-up family. Every fund you hold gets this much thought, and a reason in plain words.")
 
 
-def sample(B, urls, f, bt):
+def sample(B, urls, f):
     toc = '<nav class="rv-toc" aria-label="Pages of the review"><ol>' + "".join(f'<li><a href="#p{i}">{t}</a></li>' for i, t in enumerate(PAGES, 1)) + "</ol></nav>"
     b = K.opening("A whole review, ten pages.", "A made-up family. Funds are numbered, not named, and every figure is an example. It is the family from our home page: fourteen investments, two people, and a daughter who starts college in 2030.", "question", SAMPLE,
                   actions=K.say(WA_SAMPLE, "Ask for yours"), facts=(("Written for", "Anil, 48, and Kavita, 46"), ("Prepared", day(PREPARED)), ("Reading time", "About ten minutes")), figure=toc)
-    b += p1(f) + p2(f) + p3(f) + p4(f, bt) + p5(f) + p6(f) + p7(f) + p8(f) + p9(f) + p10(f)
+    b += p1(f) + p2(f) + p3(f) + p4(f) + p5(f) + p6(f) + p7(f) + p8(f) + p9(f) + p10(f)
     b += nav.when(FAMILY, K.aside("There is a second document", f'<p>The review says what to do. The family page says what there is, where it lives and who to call, for the person who does not handle the money. {nav.link(FAMILY, "Open a sample family page")}</p>'))
     b += K.nexts(work=("/calculators/capital-gains-tax/", "What would your tax be?", "Put in a gain and see it."), why=("/method/", "How we rate a fund", "The rules, and where they fall short."), then=(PAGE + "#statement", "Get your statement", "Four steps, and it is free."))
     K.put(B, urls, SAMPLE, "A sample portfolio review, all ten pages", "Read a whole written review for a made-up family: fourteen investments, each fund with its reason, the tax purchase by purchase, the papers and the dates.", b, "0.8")
@@ -304,16 +307,14 @@ def review(B, urls, f):
         ("PMS and AIF", "The last report the manager sent.", "The manager’s name and what you put in."),
         ("Insurance", "The policy’s name and its premium date.", "Leave it for later.")), cls="rv-send"), "Send only what is easy to reach. A list typed in WhatsApp is enough to begin, and we ask for the rest one thing at a time.")
     b += K.pair(("If you leave everything where it is", ["It stays on the same apps, in your name. We put it on your page and review it the same way.", "We earn nothing on it.", "It makes no difference if some of it is in Direct plans. We review what you hold."]),
-                ("If you invest through us", ["What you invest through us is in Regular plans, and the fund house pays us a commission. It is part of the fund’s expense ratio. You get no bill from us.", "Before you invest, we tell you what we would earn on that fund, and on the others we compared it with.",
+                ("If you invest through us", ["What you invest through us is in Regular plans, and the fund house pays us a commission. It is part of the fund’s expense ratio. You get no bill from us.", "Ask us what we earn on anything you hold, or are thinking of.",
                                               f'You can stop working with us at any time, and the units stay yours. {nav.link("/how-we-are-paid/", "How we are paid", missing="drop")}']),
                 "Do I have to move it all to you?", "No. And you should know what we earn either way.", id="stay")
     b += K.spine([dict(when="First", title="You send a list, or the statement", body="<p>We reply within one working day, with the questions the papers do not answer: what the money is for, when you need it, and how large a fall you could sit through.</p>", now=True),
-                  dict(when="Then", title="We give you a date", body="<p>When we have your statement, we tell you the date you will have the review." + (" " + OF.line("Usually within {} working days.", OF.REVIEW_DAYS) if OF.REVIEW_DAYS else "") + "</p>"),
-                  dict(when="On that date", title="You get it in writing", body=f"<p>A document you can read at home and show to anyone. If nothing needs changing, it says so. {nav.link(SAMPLE, 'See all ten pages of one', missing='drop')}</p>"),
+                  dict(when="When it is ready", title="The review, in writing", body=f"<p>{OF.line('It takes about {} working days. ', OF.REVIEW_DAYS)}A document you can read at home and show to anyone. If nothing needs changing, it says so. {nav.link(SAMPLE, 'See all ten pages of one', missing='drop')}</p>"),
                   dict(when="After that", title="You decide", body="<p>We go through it together, on a call or at our office. Act on all of it, part of it or none of it. If you would like us to look after it from then on, we do: the review is written again each June, with a shorter check in December.</p>")],
                  "What happens after you send it", "")
-    b += K.aside("Who sees your papers", "<p>Only the people on our team who write your review. We open them for nothing else, and we do not pass them on. Your PAN is masked on every page we send.</p>"
-                 f'<p>If you do not become a client, we delete them within 30 days. {nav.link("/privacy/", "Privacy")}</p><p><b>We never ask for an OTP, a bank password or a card number.</b> If anyone does so in our name, do not send it, and call us on <a href="tel:{B.ORG["phone"].replace("-", "")}">{B.ORG["phone"].replace("-", " ")}</a>.</p>', id="papers")
+    b += K.aside("Who sees your papers", f'<p>We open them only to do the work you asked for. You can ask us to delete them. {nav.link("/privacy/", "Privacy")}</p><p><b>We never ask for an OTP, a bank password or a card number.</b> If anyone does so in our name, do not send it, and call us on <a href="tel:{B.ORG["phone"].replace("-", "")}">{B.ORG["phone"].replace("-", " ")}</a>.</p>', id="papers")
     b += K.section(K.qa((("Why is it free?", "We hope some families will ask us to look after things from then on, and that is when we are paid. You need not do anything we suggest, or do it through us."),
                          ("Will you tell me to redeem everything?", "In the sample, one fund out of seven is redeemed. Every change costs something: tax, an exit load, days out of the market. A change has to be worth more than that."),
                          ("Is it worth it if I have only funds?", "Yes. That is where a review finds most: two funds holding the same companies, old folios without a nominee, a date that changes the tax."),
@@ -337,24 +338,6 @@ def family_sample():
     return render.sample_fragment()
 
 
-def swap(html, cls, new):
-    """the element <div class="cls" ...>, with everything in it, replaced by `new`"""
-    m = re.search(rf'<div class="{cls}"[^>]*>', html)
-    if not m:
-        return html
-    depth, end = 1, m.end()
-    while depth:
-        t = re.compile(r"<(/?)div\b[^>]*>").search(html, end)
-        depth, end = depth + (-1 if t.group(1) else 1), t.end()
-    return html[:m.start()] + new + html[end:]
-
-
-def lakhs(text):
-    """₹43.5 lakh as a number; nothing for "not known", and any other words stop the build"""
-    m = re.fullmatch(r"₹([\d.,]+)( lakh| crore)?", text.replace("\u00a0", " "))
-    return float(m.group(1).replace(",", "")) * {" lakh": 1e5, " crore": 1e7, None: 1}[m.group(2)] if m else {"not known": 0}[text.replace("\u00a0", " ")]
-
-
 def family(B, urls, made):
     html, css = made
     b = K.opening("Everything the family owns, on one private page.", "Who has what, where the papers are, what comes back when, and who to call. We keep it up to date, and it opens only with the family’s own password. The Raos below are a second made-up family, not the one in the sample review.", "question", FAMILY,
@@ -372,7 +355,7 @@ def build(B, urls):
     made = family_sample()
     if made:
         family(B, urls, made)
-    sample(B, urls, f, load("model_backtest.json"))
+    sample(B, urls, f)
     og = HERE / "review_og.png"                     # the picture WhatsApp shows when the sample is forwarded: its own first page
     if og.exists():
         shutil.copy(og, B.DIST / "assets" / "review-sample.png")

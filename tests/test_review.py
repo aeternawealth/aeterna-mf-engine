@@ -34,7 +34,7 @@ def test_sample_agrees_with_home():
     t = words(R.SAMPLE)
     for rank in re.findall(r"\d+(?:st|nd|rd|th) of \d+", home[home.index("You get it in writing"):home.index("You always know when")])[:5]:
         assert rank in t, rank
-    for x in ("₹1,87,50,000", "₹15,875", "A made-up family", "New money goes only to funds rated A+ and A", "The rule has limits"):
+    for x in ("₹1,87,50,000", "₹15,875", "A made-up family", "New money goes only to funds rated A+ and A"):
         assert x in t, x
     assert "₹15,875" in home
 
@@ -42,10 +42,11 @@ def test_sample_agrees_with_home():
 @built
 def test_review_page_keeps_its_promises():
     t = words(R.PAGE)
-    for x in ("The review is free", "We earn nothing on it", "Regular plans, and the fund house pays us", "We never ask for an OTP", "delete them within 30 days"):
+    for x in ("The review is free", "We earn nothing on it", "Regular plans, and the fund house pays us", "We never ask for an OTP", "You can ask us to delete them"):
         assert x in t, x
     assert 'id="statement"' in PAGES[R.PAGE].read_text(encoding="utf-8")
-    assert "48 hours" not in t
+    for x in ("48 hours", "30 days", "the others we compared", "give you a date"):
+        assert x not in t, x
 
 
 @built
@@ -60,7 +61,6 @@ def test_notes_and_marks_match():
 def test_family_sample_is_a_second_family():
     made = R.family_sample()
     assert made and "made-up family" in made[0]
-    kinds = re.findall(r'<li style="top:[^"]*"><b>(.*?)</b><span>(.*?)</span></li>', made[0])
-    assert kinds and all(R.lakhs(b) > 0 or b.split() == ["not", "known"] for _, b in kinds)
-    left = R.swap(R.swap(made[0], "fp-pile", ""), "fp-draw", "")
-    assert "fp-slab" not in left and "fp-months" not in left and left.count("<div") == left.count("</div>")
+    bars = re.findall(r"<li><span>([^<]+)</span><i[^>]*><u style=.?width:([\d.]+)%", made[0])
+    assert len(bars) >= 8 and all(0 < float(w) <= 100 for _, w in bars)          # plain bars, each with its name
+    assert "value not known" in made[0]                                         # a gap is named, never drawn as nothing

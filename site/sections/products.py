@@ -87,7 +87,7 @@ CALLS = 5500000                                              # the part of the A
 WHEN = (("In the next twelve months", 3200000 + 1200000), ("When the AIF asks for it", CALLS), ("College, 2028 to 2030", 3600000))
 WHEN += (("Nothing planned before 2033", TOTAL - sum(v for _, v in WHEN)),)
 
-AIF_LIFE = (("2027", 25, 0), ("2028", 30, 0), ("2029", 25, 0), ("2030", 20, 0), ("2031", 0, 10), ("2032", 0, 25), ("2033", 0, 45), ("2034", 0, 60))
+AIF_LIFE = (("2027", 25, 0), ("2028", 30, 0), ("2029", 25, 0), ("2030", 20, 0), ("2031", 0, 15), ("2032", 0, 35), ("2033", 0, 50), ("2034", 0, 60))
 BOND = dict(face=1000000, price=1020000, rate=7.5, years=5)
 
 
@@ -178,7 +178,7 @@ def pms(urls):
     apart = K.figure(K.bars([("Strongest tenth, at least", s["top"], lakh(s["top"])), ("The one in the middle", s["mid"], lakh(s["mid"])), ("Weakest tenth, at most", s["low"], lakh(s["low"]))], mark=0),
                      label=f"₹50 lakh after three years: strongest tenth at least {lakh(s['top'])}, middle {lakh(s['mid'])}, weakest tenth at most {lakh(s['low'])}")
     apart += f'<p class="kt-fine">₹50 lakh put in three years ago, across the {s["n"]} large and multi cap strategies we rate. {NOT_VERIFIED.format(upto)} Strategies that closed on the way are not in the count.</p>'
-    share = K.table(["", "Worth at the end", "Share is due on", "At 10%, you pay"], [("Year 1", "₹60 lakh", "₹10 lakh of gain", "₹1,00,000"), ("Year 2", "₹55 lakh", "Nothing", "₹0"), ("Year 3", "₹65 lakh", "₹5 lakh, the part above ₹60 lakh", "₹50,000")], num=(3,), cls="pr-hwm")
+    share = K.table(["", "Worth at the end", "Share is due on", "At 10%, you pay"], [("Year 1", "₹60 lakh", "₹10 lakh of gain", "₹1,00,000"), ("Year 2", "₹55 lakh", "Nothing", "₹0"), ("Year 3", "₹65 lakh", "₹5 lakh above the old high", "₹50,000")], num=(3,), cls="pr-hwm")
     ex = K.ledger([("Gain on shares held over a year", "₹10,00,000"), ("Free of tax in the year", "₹1,25,000", "less"), ("Taxed at 12.5%", "₹8,75,000", "sum"), ("Tax on it", R(875000 * .125)),
                    ("Gain on shares held a year or less, ₹4,00,000 at 20%", R(400000 * .2)), ("Cess at 4%", R((875000 * .125 + 80000) * .04)), ("Tax for the year, paid by you", R(gain_tax(1000000, 400000)), "total")])
     out = K.spine([
@@ -235,7 +235,7 @@ def aifs(urls):
     join = K.table(["", "What it takes"], [
         ("Most people", "₹1 crore in each fund. Two people of one family can put it in together: you with your husband or wife, a parent, or a son or daughter."),
         ("An accredited investor", "No minimum in SEBI’s rules. Any one of these is enough: an income of ₹2 crore a year. Or ₹7.5 crore of net worth, half of it financial. Or an income of ₹1 crore with ₹5 crore of net worth, half of it financial. Or ₹5 crore in shares, funds and other securities.")])
-    ask = K.qa([("How much of the earlier funds has come back as money?", "A value on paper is the manager’s own estimate. Money in the bank is not."), ("What is the manager’s own money in it?", "SEBI asks for at least 2.5% of the fund or ₹5 crore, whichever is lower, in categories I and II. More is better."),
+    ask = K.qa([("How much of the earlier funds has come back as money?", "A value on paper is the manager’s own estimate. Money in the bank is not."), ("How much of the manager’s own money is in it?", "SEBI asks for at least 2.5% of the fund or ₹5 crore, whichever is lower, in categories I and II. More is better."),
                 ("What does it charge, and on what?", "A yearly fee on what you promised, or only on what has been put to work? And what must you earn before the manager takes a share of the profit?"), ("What happens if it runs late?", "Who decides, what is charged in the extra years, and what is left in the fund by then."),
                 ("How much of your money is already hard to reach?", "Add up property, the business, locked schemes and other AIFs. The new one comes after that sum, not before it.")])
     body = (
@@ -253,7 +253,7 @@ def aifs(urls):
         + K.section(ask, "What we ask before we bring you one", "No one publishes results for each AIF, so we do not rate them. We ask, and we read the papers.", "check")
         + K.aside("Who pays us?", f"<p>The AIF’s manager pays us. The fund must tell you about it when you join. Ask us before you invest what we earn. {nav.link('/how-we-are-paid/', 'How we are paid')}</p>" + W.tax_foot(), id="paid")
         + K.sources([(*AIF_REG, "Categories, minimum, time and the manager’s own money, " + READ), (*AIF_MC, "Missed payments, reports and distribution fees, " + READ), (*ACCRED, READ), ACT("224 and 393")],
-                    method=f"The yearly return on the ₹1 crore treats each payment as made once a year, on the same date. Minus 25, 30, 25 and 20, then plus 10, 25, 45 and 60, comes to {rate * 100:.1f}% a year.")
+                    method=f"The yearly return on the ₹1 crore treats each payment as made once a year, on the same date. Minus 25, 30, 25 and 20, then plus 15, 35, 50 and 60, comes to {rate * 100:.1f}% a year.")
         + K.nexts(None, ("/learn/aif-explained/", "What happens to money in an AIF", "The same story, more slowly, with the words you will meet."), ("/invest/bonds/", "Bonds", "Where the part not yet asked for can wait.")))
     put(urls, p, "AIFs in India: how the money goes in, tax and who can join", "From ₹1 crore, asked for in parts and returned over years. How an AIF works, what each category does, tax before the money comes, and what we ask first.", body)
 
@@ -267,7 +267,7 @@ FEES = ((2028, 800000), (2029, 850000), (2030, 900000), (2031, 950000))
 def bonds(urls):
     p, b, R = "/invest/bonds/", bond(), K.inr
     yrs = [str(2027 + i) for i in range(b["years"] + 1)]
-    L_ = lambda v: round(v / 1e5, 2)
+    L_ = lambda v: round(v / 1e5, 1)
     flow = K.figure(K.flows([(yrs[0], L_(b["price"]), 0)] + [(y, 0, L_(b["gets"] + (b["face"] if y == yrs[-1] else 0))) for y in yrs[1:]], "You pay", "You get, after tax"),
                     label=f"{R(b['price'])} paid in {yrs[0]}, {R(b['gets'])} after tax each year, and {R(b['face'])} back in {yrs[-1]}")
     led = K.ledger([("You pay, for a bond with ₹10,00,000 written on it", R(b["price"])), (f"Interest each year, at the {b['rate']}% printed on it", R(b["pays"])), ("Tax on it, at the 30% slab with cess", R(b["pays"] - b["gets"]), "less"), ("In your bank each year", R(b["gets"]), "sum"), (f"On the last day, in {yrs[-1]}", R(b["face"])),
@@ -279,13 +279,13 @@ def bonds(urls):
         ("Strong private companies and lenders", "AAA or AA: SEBI’s scale calls these the lowest and very low credit risk", "The rating, who gave it, and whether it has been cut lately."),
         ("Everyone below that", "A is low risk, BBB is moderate, and BB already means a moderate chance of not being paid", "Why it has to pay so much. And the word “unsecured”, which SEBI now has printed in bold red.")], cls="pr-who")
     risk = K.ledger([("₹20,00,000 with five borrowers, ₹4,00,000 with each", ""), ("One extra point of interest on one of them, for a year", R(400000 * .01)), ("What is lost if that one fails and 40% is recovered", R(400000 * .6), "total")])
-    tax = K.table(["What you receive", "How it is taxed"], [("Interest", "Added to your income, at your slab rate"), ("A gain on a listed bond held more than 12 months", "12.5%"), ("A gain on a listed bond held 12 months or less", "At your slab rate"),
+    tax = K.table(["What you receive", "The tax"], [("Interest", "Added to your income, at your slab rate"), ("A gain on a listed bond held more than 12 months", "12.5%"), ("A gain on a listed bond held 12 months or less", "At your slab rate"),
                                                                  ("A gain on an unlisted bond, or a market-linked debenture", "At your slab rate, however long you held it"), ("54EC bonds, after a sale of land or a building", "Up to ₹50 lakh of the gain is spared if you invest within 6 months and hold for 5 years. The interest is taxed.")])
     body = (
         K.opening("Money back on a known day.", "College begins in July. The house is paid for in March. A bond pays interest on the way, and returns the money on a date you chose at the start, as long as the borrower pays.", "question", p,
                   actions=K.say("Hello Aeterna, we need ₹____ on this date: ____. Which bonds would fit?", "Tell us the date"),
                   facts=[("Begins at", "₹10,000 for government bonds"), ("Where it is held", "Your own demat account, or with RBI"), ("How we arrange it", "Through a SEBI-registered bond platform or broker"), ("Who pays us", "It depends on the bond. Ask us before you invest.")])
-        + K.section(f'{flow}<div class="pr-two pr-mt"><div>{led}</div><div><p>The rate printed on the bond is not what you earn. You paid ₹20,000 more than you get back, and the tax takes nearly a third of the interest.</p><p>So the figure to compare is the last line. Put the same line beside a deposit or a debt fund before you choose.</p></div></div>',
+        + K.section(f'{flow}<div class="pr-two pr-mt"><div>{led}</div><div><p>The rate printed on the bond is not what you earn. You paid ₹20,000 more than you get back, and the tax takes nearly a third of the interest.</p><p>So the figure to compare is the last line. You know it on the first day, and it does not change if you hold to the end. Put the same line beside a deposit before you choose.</p></div></div>',
                     "One bond, from the first day to the last", "In lakhs of rupees. A made-up five-year bond of a government company.", "one", "wide")
         + K.section(f'<div class="pr-two r"><div><p>A daughter begins college in July 2028. The fees rise a little each year. Four bonds, each ending two months before a fee, bring back what is needed, when it is needed.</p><p>What the market does in between makes no difference to the fees. The interest that comes in on the way can be put towards the next one.</p></div><div>{ladder}</div></div>', "Four fees, four bonds", "", "ladder")
         + K.section(who, "Who is borrowing from you?", "Every bond is a loan. The rate is higher where the chance of being repaid is lower.", "who")
@@ -341,10 +341,10 @@ def funds(urls):
         note="The middle fund of each kind, month end to month end, Regular plans. A single fund can fall further, and a day in the middle of a month can be worse.")
     m, v = growth("flexi-cap")
     yrs = [(i, x[:4]) for i, x in enumerate(m) if x.endswith("-01") and int(x[:4]) % 4 == 0]
-    line = K.figure(K.falls(v, yrs, w, "today", .24), label=f"₹10 lakh in the middle flexi cap fund from January 2008, with its falls of a quarter or more marked. It was worth {w(v[-1])} at the end.")
+    line = K.figure(K.falls(v, yrs, lambda x: f"₹{x / 1e5:.3g} lakh", month(m[-1])[:3] + m[-1][:4].rjust(5), .24), label=f"₹10 lakh in the middle flexi cap fund from January 2008, with its falls of a quarter or more marked. It was worth {w(v[-1])} at the end.")
     line += f'<p class="kt-fine">₹10 lakh put into the middle flexi cap fund in January 2008, the month a great fall began, and left there. Regular plans, month ends to {month(m[-1])}. It is the past, not a promise.</p>'
     one, two = gain_tax(400000), 2 * gain_tax(200000)
-    tax = K.ledger([("", ("₹4,00,000", "₹2,00,000 + ₹2,00,000")), ("Free of tax, ₹1,25,000 a year", ("−₹1,25,000", "−₹2,50,000")), ("Taxed at 12.5%", ("₹2,75,000", "₹1,50,000"), "sum"), ("Tax, with the 4% cess", (R(one), R(two)), "total")], head=("Gain", "All in March", "Half in March, half in April"))
+    tax = K.ledger([("Gain", ("₹4,00,000", "₹4,00,000")), ("Free of tax", ("−₹1,25,000", "−₹2,50,000")), ("Taxed at 12.5%", ("₹2,75,000", "₹1,50,000"), "sum"), ("Tax, with the 4% cess", (R(one), R(two)), "total")], head=("", "All in March", "Half in April"))
     move = K.table(["", "What happens", "How long it takes"], [
         ("Putting in", "You approve the order. The money goes from your bank to the fund house, and the units are in your name.", "Units are given at the price of the day the fund house has the money"),
         ("Every month", "A fixed sum leaves your bank on a fixed day. You can stop it when you like.", "Until you say stop"),
@@ -357,19 +357,19 @@ def funds(urls):
         K.opening("A few good funds can carry most of a family’s money.", "Someone who does it all day chooses the shares or the bonds, and you can leave on any working day. The work is in picking the right few, and in knowing when to change one.", "question", p,
                   actions=K.say("Hello Aeterna, please look at our mutual funds together. I will send the statement here.", "Have your funds looked at") + nav.link("/mutual-funds/", "Look up a fund"),
                   facts=[("Begins at", "₹500 in many funds"), ("Active funds we measure", f"{sum(1 for f in B.PLANS):,}, every month" if hasattr(B, "PLANS") else "Every one in India, each month"), ("Your money back", "Within 3 working days"), ("Who pays us", "The fund house, by a commission included in the expense ratio")])
-        + K.wide(f"The same ₹10 lakh, {w(round((s['top'] - s['low']) / 1e4) * 1e4)} apart.", apart, "Same kind of fund, same five years. This is what choosing well is worth.", "apart")
+        + K.wide(f"The same ₹10 lakh, {lakh(s['top'] - s['low'])} apart.", apart, "Same kind of fund, same five years. This is what choosing well is worth.", "apart")
         + K.section(kinds, "Which kind, for which money?", "The later you need it, the more of a fall you can wait out.", "kinds")
         + K.wide("What a bad year looks like, and what came after", line, "The yellow is ground lost before the old high came back. Anyone who needed the money in those years was hurt. Anyone who could wait was not.", "falls")
         + K.pair(("Funds suit you when", ["You want one place that can hold money for next month and money for 2045.", "You would like to put in a little every month.", "You want to be able to leave on any working day.", "You would rather pay tax when you redeem than every year."]),
                  ("Look elsewhere when", ["You must know today what will arrive on a date. " + nav.link("/invest/bonds/", "Bonds"), "You have ₹50 lakh or more for shares, and want them in your own name. " + nav.link("/invest/pms/", "Portfolio managers"), "It is the money for this month’s bills. That stays in the bank."]), id="suits")
         + K.section(move, "How the money goes in, and comes out", OWN_BANK, "move")
-        + K.consequence(f"The same gain, and {R(one - two)} less tax.", "A family redeems equity funds held for more than a year, with ₹4 lakh of gain in them. Nobody else has used up the tax-free part of the year.", tax, "Tax year 2026-27, before any surcharge. The rates of the next year are taken to be the same.", "tax")
+        + K.consequence(f"The same gain, and {R(one - two)} less tax.", "A family redeems equity funds held for more than a year, with ₹4 lakh of gain in them. Redeem half in March and half in April, and the ₹1,25,000 that is free of tax each year is used twice.", tax, "Tax year 2026-27, before any surcharge, with no other gains. The rates of the next year are taken to be the same.", "tax")
         + K.section(check, "What we look at before we suggest one", "", "check")
         + K.aside("Who pays us?", f"<p>The fund house pays us a commission on Regular plans, included in the expense ratio. You pay us no separate fee. {nav.link('/how-we-are-paid/', 'How we are paid')}</p>" + W.tax_foot(), id="paid")
         + K.sources([(*MF_MC, "Three working days, and the interest if it is late, " + READ), ACT("196 to 198"), ("Prices of every fund, from AMFI", "https://www.amfiindia.com/", f"to {B.dmy(B.DATA_AS_OF)}"), ("How we rate", "/method/", "")],
                     method="The middle fund is found afresh each month from all the funds of that kind on that date. Falls are measured at month ends.")
         + K.nexts(("/calculators/sip/", "What a monthly amount becomes", "With good years and bad ones, not one smooth line."), ("/learn/how-many-mutual-funds/", "How many funds do you need?", "Fewer than most families have."), ("/invest/portfolio-review/", "Your review, in writing", "What to keep, and what to change.")))
-    put(urls, p, "Mutual funds for a family: which kind, how many, and tax", f"₹10 lakh in a strong flexi cap fund and a weak one ended {w(round((s['top'] - s['low']) / 1e4) * 1e4)} apart in five years. Which kind suits which need, how far each has fallen, and the tax.", body)
+    put(urls, p, "Mutual funds for a family: which kind, how many, and tax", f"₹10 lakh in a strong flexi cap fund and a weak one ended {lakh(s['top'] - s['low'])} apart in five years. Which kind suits which need, how far each has fallen, and the tax.", body)
 
 
 # ================================================================ deposits and schemes
@@ -386,7 +386,7 @@ def deposits(urls):
         ("Bank deposit", "Anyone", "As long as you choose. Leaving early costs some interest.", "No limit. ₹5 lakh insured.", "At your slab rate"),
         ("Senior Citizens’ Savings Scheme", "Age 60 and over. From 55 on retiring, within a month of the benefits.", "5 years, and 3 more if you ask", "Up to ₹30 lakh each", "At your slab rate"),
         ("RBI floating rate bonds", "Residents and HUFs", "7 years. They cannot be passed on, except after a death.", "The rate is the National Savings Certificate’s plus 0.35%, set again each January and July.", "At your slab rate"),
-        ("Public Provident Fund (PPF)", "Anyone", "15 years, then 5 at a time", "₹500 to ₹1,50,000 a year", "None"),
+        ("Public Provident Fund (PPF)", "Residents", "15 years, then 5 at a time", "₹500 to ₹1,50,000 a year", "None"),
         ("National Pension System (NPS)", "Anyone building a pension", "Until 60, or 15 years in the system", "At the end, at least 20% goes into a pension for life. If it is ₹8 lakh or less, you may take it all.", "None while it grows"),
         ("Company deposit", "Anyone who has checked the company", "1 to 5 years. Nothing back in the first 3 months, except in hardship.", "Not insured", "At your slab rate")], cls="pr-sch", note="The government sets the small savings rates again every three months, so we do not print them here. Ask for the rate on the day you invest.")
     early = K.ledger([("₹30 lakh in the Senior Citizens’ Savings Scheme, closed in month eighteen", ""), ("Kept back: 1.5% of the deposit", R(3000000 * .015), "total")])
@@ -400,7 +400,7 @@ def deposits(urls):
         + K.pair(("A deposit does its job when", ["You need the money within two years.", "It is there for a bad month: six months of spending, or more after retirement.", "Someone in the house sleeps better for it. That is a good reason."]),
                  ("It is worth a second look when", ["It renews itself every year and nobody remembers why.", "The money is for ten years away. " + nav.link("/invest/mutual-funds/", "Mutual funds"), "More than ₹5 lakh sits with one small bank, in one name.", "The rate is much higher than at other banks. Ask why."]), id="suits")
         + K.section(f'<div class="pr-two r"><div><p>Interest is added to your income each year, whether it is paid out or left to grow. The bank takes 10% off first once it passes ₹50,000 in the year, or ₹1,00,000 for someone aged 60 or over. If your slab is higher, the rest is still yours to pay.</p></div><div>{tax}</div></div>', "What is left after tax", "", "tax")
-        + K.consequence("Before you break one, count what it costs.", f"The scheme takes back all the interest if you close it in the first year, 1.5% of the deposit in the second, and 1% after that.", early, "Sometimes a loan against a deposit for a few weeks costs less than breaking it. The bank will tell you both figures.", "early")
+        + K.consequence("Before you break one, count what it costs.", f"The scheme takes back all the interest if you close it in the first year, 1.5% of the deposit in the second, and 1% after that.", early, "Sometimes a loan against a bank deposit for a few weeks costs less than breaking it. The bank will tell you both figures.", "early")
         + K.aside("Is a company deposit the same thing?", "<p>No. It is a loan to that company, and it is not insured. A finance company may take deposits only for one to five years, and only with a rating of BBB− or better.</p><p>We explain what to check: who the company is, what it is rated, and what its other loans are. Then the date goes on your page.</p>", id="company")
         + K.aside("What we do with these", "<p>The deposit stays with your bank. PPF and the savings schemes stay with your bank or post office. Your NPS stays with its own record keeper. We keep them on your page, with the dates, and explain the rules on taking money out.</p><p>When one is about to end, the question is simple: what is this money for now? Sometimes the answer is another deposit.</p>" + W.tax_foot(), id="we")
         + K.sources([(*DICGC, READ), (*SCSS, READ), (*PPF, READ), (*FRSB, READ), (*NPS, READ), (*NBFC, READ), ACT("393, and Schedule II")]))

@@ -30,3 +30,10 @@ def test_every_row_must_arrive():
     for bad in (table(1200, {700}), table(50), "<html>Not found</html>"):
         with pytest.raises(SystemExit):
             CA.parse(bad)
+
+
+def test_the_old_analytics_tag_is_gone_and_the_privacy_page_matches_the_tag():
+    cfg = json.loads((ROOT / "site" / "site_config.json").read_text(encoding="utf-8"))
+    home, priv = ((ROOT / "site" / "dist" / p / "index.html").read_text(encoding="utf-8") for p in ("", "privacy"))
+    assert "GT-NCHTJ2LD" not in home
+    assert ("googletagmanager.com/gtag" in home) == bool(cfg["ga4_id"]) == ("Google Analytics" in priv)

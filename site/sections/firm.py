@@ -278,6 +278,14 @@ def officer():
     return (f"{OF.GRIEVANCE_NAME}, Grievance Officer" if OF.GRIEVANCE_NAME else "Grievance Officer")
 
 
+def visits(cfg):
+    """what the privacy page says about counting visits: only the counters this build loads (site/site_config.json)"""
+    if not cfg.get("ga4_id"):
+        return ("This website sets no cookies for counting visits. " + ("Cloudflare Web Analytics counts them without any." if cfg.get("cloudflare_beacon_token") else "Our host, Cloudflare, keeps totals of pages opened."),)
+    return (("We use Cloudflare Web Analytics, which sets no cookies, and Google Analytics, which does. " if cfg.get("cloudflare_beacon_token") else "We use Google Analytics, which sets cookies. ")
+            + "They are named <code>_ga</code> and <code>_ga_*</code> and hold a random number. We count the pages visited, the kind of device, the city, and how you reached us. You can block or delete cookies in your browser.",)
+
+
 def policies(B, urls):
     R, L, P = reach(B), nav.link, lambda *t: "".join(x if x.startswith("<") else f"<p>{x}</p>" for x in t)
     ul = lambda *t: "<ul>" + "".join(f"<li>{x}</li>" for x in t) + "</ul>"
@@ -343,7 +351,7 @@ def policies(B, urls):
         ("statements", "Statements", P("We open them only to do the work you asked for. We keep an enquiry for up to 3 years. Client records are kept as long as the law requires. You can ask us to delete your papers.")),
         ("sees", "Who else sees it", P("Fund houses, their registrars, managers and platforms, when you invest and only as needed. Companies that run our email, messaging, hosting and visitor counts. An authority, when the law requires it.", "We never give your data to anyone for money, and this site shows no ads.")),
         ("protect", "How we protect it", P("Only the people on our team working for you may open your papers. Your PAN is masked in what we write, and a family’s page is sent as a locked file.")),
-        ("visits", "Counting visits", P(("We use Cloudflare Web Analytics, which sets no cookies, and Google Analytics, which does. " if B.CFG.get("cloudflare_beacon_token") else "We use Google Analytics, which sets cookies. ") + "They are named <code>_ga</code> and <code>_ga_*</code> and hold a random number. We count the pages visited, the kind of device, the city, and how you reached us. You can block or delete cookies in your browser.")),
+        ("visits", "Counting visits", P(*visits(B.CFG))),
         ("choices", "Your choices", P(f"Ask us to show, correct or delete what we hold, or withdraw your consent, by writing to {R['mail']}. We settle it within one month.")),
         ("questions", "Questions and complaints", P(f"{officer()}, {gr_mail}, {gr_tel}. {B.ORG['name']}, {R['office']}."))],
         "What Aeterna Wealth receives from you, what we use it for, who else sees it, how long we keep it, and how to have it corrected or deleted.")

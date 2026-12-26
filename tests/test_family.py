@@ -658,7 +658,7 @@ def test_the_bars_say_what_we_own_without_a_key(tmp_path, fam):
 
 def test_headings_carry_round_money(fam):
     page = V.fragment(fam)
-    heads = " ".join(re.sub(r"<[^>]+>", "", x) for x in re.findall(r"<h2>.*?</h2>|<summary>.*?</summary>", re.sub(r"<em>.*?</em>", "", page)))
+    heads = " ".join(re.sub(r"<[^>]+>", "", x) for x in re.findall(r"<h2>.*?</h2>|<summary>.*?</summary>|fp-now\"><b>.*?</b>", re.sub(r"<em>.*?</em>", "", page)))
     for want in ("₹1.32\u00a0crore could be in your bank within a week", "Up ₹12\u00a0lakh since June 2026", "₹13.4\u00a0lakh comes back and ₹21.2\u00a0lakh is to be paid", "₹12\u00a0lakh in Fixed deposit 2"):
         assert want in heads, want
     assert not re.search(r"₹\d+,\d\d,\d{3}", heads)
@@ -672,12 +672,30 @@ def test_a_date_and_no_date_are_two_steps(tmp_path):
     assert "On a fixed date</span>" in page and "AIFs, on 30 June 2031" in page and "We do not know</span>" in page
 
 
-def test_month_labels_stay_narrow():
-    """a month's column holds five digits, so two neighbours never touch, whatever the amounts"""
-    for v in (1, 999, 1000, 45_000, 99_999, 840_000, 9_994_999, 9_995_000, 12_345_678, 99_900_000, 999_400_000, 1_230_000_000, 99_990_000_000):
-        n, u = R.tiny(v)
-        assert len(re.sub(r"[₹.,]", "", n)) <= 4 and u in ("", "lakh", "crore"), (v, n)
-    assert R.tiny(840_000) == ("₹8.4", "lakh") and R.tiny(9_995_000) == ("₹1", "crore") and R.tiny(20_240_000_000) == ("₹2,024", "crore")
+def test_the_year_is_one_list_with_a_bar_a_month(tmp_path, fam):
+    year = V._year(fam, {n: f"h{n}" for n in (1, 2, 3)})
+    assert re.findall(r'<li><h3 class="fp-mon">(.*?)</h3>', year) == ["March 2027", "May 2027", "August 2027", "September 2027"] and year.count("fp-flow1") == 4
+    assert year.count("fp-short") == 2 and "In March and May, marked in yellow, more goes out than comes in: keep ₹21.2\u00a0lakh in savings until they are paid." in year
+    # a month with both has two bars, and is yellow only when more goes out
+    rows = "Meera,savings,Savings 1,{},31 Dec 2026,,,,,,yes,,\nMeera,fd,Deposit 1,500000,31 Dec 2026,,7,5 Mar 2027,,,yes,,\nMeera,insurance,Policy 1,,,,,,9 Mar 2027,{},yes,,\n"
+    for have, pay, want in ((900_000, 400_000, None), (900_000, 700_000, "keep ₹2\u00a0lakh in savings, besides what comes back before then, until it is paid"),
+                            (100_000, 700_000, "hold ₹1\u00a0lakh, so decide now where the other ₹1\u00a0lakh will come from")):
+        y = V._year(folder(tmp_path, rows.format(have, pay)), {n: f"h{n}" for n in (1, 2, 3)})
+        assert y.count("fp-flow1") == 2 and ("fp-short" in y) is bool(want) and (want or "to pay") in y, want
+    f = folder(tmp_path, "Meera,fd,Deposit 1,500000,31 Dec 2026,,7,5 Feb 2027,,,yes,,\nMeera,insurance,Policy 1,,,,,,9 Mar 2027,300000,yes,,\n")
+    assert "but enough comes back before then" in V._year(f, {n: f"h{n}" for n in (1, 2, 3)})
+
+
+def test_three_things_are_open_and_nothing_folds_twice(fam):
+    page = V.fragment(fam)
+    first, rest = page.split('<section class="fp-sec fp-rest">')
+    assert first.count("fp-now") == 3 and "Three things need a decision" in first and "What the family has" in first and "The year ahead" in first
+    assert first.count("<details") == 1 and rest.count("<details") == rest.count("fp-big") == 7
+    for one in rest.split("<details")[1:]:
+        assert "</details>" in one                                     # closed before the next one opens
+    assert page.count("<div") == page.count("</div>") and page.count('data-f="') == 14
+    paper = V.fragment(fam, opened=True)
+    assert "fp-now" not in paper and paper.count('data-f="') == 14 and paper.count("<div") == paper.count("</div>")
 
 
 def test_we_promise_only_what_the_disclosures_say():

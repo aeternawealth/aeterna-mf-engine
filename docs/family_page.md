@@ -51,7 +51,9 @@ There is no Indian standard for a family's statement. The nearest written one is
   and anything past its date that we have not seen in the bank); early, at a cost (a deposit broken early, a policy, PPF, EPF, NPS); on a fixed
   date (AIFs, bonds, locked units); and "we do not know" when our papers give no date.
 - **A drawing is understood in three seconds or it goes.** What the family has is plain bars, one a kind, largest first, all on one scale, with no key. A kind with no
-  value has words and no bar. The year's chart carries its own words, and its labels hold at most four digits, so neighbours cannot touch.
+  value has words and no bar. The year is one dated list with a bar for each month; a month in which more goes out than comes in is yellow, the only
+  use of yellow in a drawing, and one sentence says what to do about it.
+- **Three things are open on a screen:** what needs a decision, what there is, and what the year brings. Every other section is behind its own heading, and nothing folds inside a fold.
 - **Round money in headings, exact rupees in the rows.** Where rounding loses something and no row says it, the finding adds a row, "In full".
 - **The PDF is set for a reader of 68:** 10.5pt for what is read, never under 9pt; findings in one column, each kept whole; the sheet for when one of them is not here comes
   last. The sample is 9 pages; a larger family can take more, and that sheet can run to a second side.

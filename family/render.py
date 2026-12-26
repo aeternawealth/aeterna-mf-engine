@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 from . import config as C
-from .money import ESTIMATED, INCOMPLETE, Figure, inr, joined, long_date, month_year, rounded, short, tiny, words
+from .money import ESTIMATED, INCOMPLETE, Figure, inr, joined, long_date, month_year, rounded, short, words
 
 HERE = Path(__file__).resolve().parent
 FONTS = HERE.parent / "site" / "fonts"
@@ -89,7 +89,7 @@ def _net_words(fam) -> tuple:
     return f"Investments we have seen: {lead}", short(v)
 
 
-def _opening(fam, H, fs) -> str:
+def _opening(fam, H, fs, paper=False) -> str:
     from .findings import headline, next_sitting
     label, big = _net_words(fam)
     owned, owed = fam.owned, fam.owed
@@ -101,8 +101,8 @@ def _opening(fam, H, fs) -> str:
         lines.append(f"<b>{short(usable.value)}</b> can be in the bank in a week.")
     first = fs[:C.FIRST_SCREEN]
     if first:
-        head = {1: "One thing to do", 2: "Two things to do", 3: "Three things to do first"}[len(first)]
-        todo = f'<ol class="fp-fs">{"".join(map(_finding, first))}</ol>'
+        head = {1: "One thing needs a decision", 2: "Two things need a decision", 3: "Three things need a decision"}[len(first)]
+        todo = f'<ol class="fp-fs">{"".join(map(_finding if paper else _decision, first))}</ol>'
     elif headline(fam, fs) == "clear":
         head, todo = "Nothing needs doing.", "<p>We went through every holding and found nothing that needs a decision today.</p>"
     else:
@@ -111,10 +111,10 @@ def _opening(fam, H, fs) -> str:
     nxt = f"<p><b>Next date.</b> {long_date(near[0][1])}: {e(_low1(near[0][2]))}</p>" if near else ""
     sit = f"<p><b>We next sit down</b> in {month_year(next_sitting(fam))}. Call us: {tel(TEL)}</p>"
     title = f"The {e(fam.name)} family" if fam.name else "The family"
-    made = '<p class="fp-made">A second made-up family.</p>' if fam.made_up else ""
+    made = f'<p class="fp-made">{"A second made-up family, " if fam.made_up else "Prepared on "}{long_date(fam.on)}.</p>'
     return (f'<div class="fp-open"><div class="fp-in"><div class="fp-say"><p class="fp-firm">{MARK}<span>Aeterna Wealth, for this family only</span></p>'
             f'<{H[1]} class="fp-h1">{title}</{H[1]}>{made}<p class="fp-total"><span>{e(label)}</span><strong>{e(big)}</strong></p>'
-            f'{"".join(f"<p class=fp-line>{x}</p>" for x in lines)}<p class="fp-small fp-when">Prepared on {long_date(fam.on)}.</p></div>'
+            f'{"".join(f"<p class=fp-line>{x}</p>" for x in lines)}</div>'
             f'<div class="fp-todo"><{H[2]}>{head}</{H[2]}>{todo}<div class="fp-next">{nxt}{sit}</div></div></div></div>')
 
 
@@ -136,8 +136,22 @@ def _finding(f) -> str:
     return f'<li class="fp-f" data-f="{f.key}">{fold(fig(f.title), body, small=e(f.by))}</li>'
 
 
+def _decision(f) -> str:
+    """the first screen's form: what it is, the first thing to do, and who by when. The reasons are in the fold below"""
+    first = re.split(r"(?<=[a-z])\. ", f.do)[0].rstrip(".") + "."
+    return f'<li class="fp-now"><b>{fig(f.title)}</b><span>{e(_round(first))}</span><small>{e(f.by)}</small></li>'
+
+
+def _reasons(fam, fs, H) -> str:
+    """every finding in full, in order"""
+    n = len(fs) - C.FIRST_SCREEN
+    head = f"The reasons, and {_n(n)} smaller thing{'' if n == 1 else 's'}" if n > 0 else "The reasons"
+    return (f'<section class="fp-sec fp-two"><div class="fp-in"><div><{H[2]}>{head}</{H[2]}><p class="fp-lead2">Nothing is done until you say yes.</p></div>'
+            f'<div><ol class="fp-fs">{"".join(map(_finding, fs))}</ol></div></div></section>') if fs else ""
+
+
 def _attention(fam, fs, H) -> str:
-    """what comes after the three on the first screen"""
+    """on paper: what comes after the three on the first page"""
     rest = fs[C.FIRST_SCREEN:]
     if not rest:
         return ""
@@ -145,7 +159,7 @@ def _attention(fam, fs, H) -> str:
     n = len(now)
     more = fold(f"{_n(len(later)).capitalize()} smaller {'thing' if len(later) == 1 else 'things'} that can wait", f'<ol class="fp-fs">{"".join(map(_finding, later))}</ol>', "fp-more") if later else ""
     return (f'<section class="fp-sec fp-two"><div class="fp-in"><div><{H[2]}>{_n(n).capitalize()} more {"thing" if n == 1 else "things"} to settle.</{H[2]}>'
-            f'<p class="fp-lead2"><span class="fp-scr">Open one to see why. </span>Nothing is done until you say yes.</p></div>'
+            f'<p class="fp-lead2">Nothing is done until you say yes.</p></div>'
             f'<div><ol class="fp-fs">{"".join(map(_finding, now))}</ol>{more}</div></div></section>')
 
 
@@ -370,41 +384,55 @@ def events(fam) -> list:
     return sorted(((d.replace(day=1), None if k == "sit" else d, t, a, k) for d, t, a, k in out), key=lambda x: (x[0], x[1] is None, x[1] or x[0]))
 
 
-def _year(fam, H) -> str:
-    ev, ms = events(fam), fam.months
-    top = {m: sum(a for mm, _, _, a, _ in ev if mm == m and a and a > 0) for m in ms}
-    low = {m: -sum(a for mm, _, _, a, _ in ev if mm == m and a and a < 0) for m in ms}
-    big = max([*top.values(), *low.values(), 1])
-    H1, LAB = 84, 38                       # the tallest bar, and room for its label
-    up, dn = (max(xs.values()) / big * H1 for xs in (top, low))
-    draw = ""
-    if big > 1:
-        def side(v, cls, word=""):
-            most = up if cls == "fp-up" else dn
-            n, u = tiny(v) if v else ("", "")
-            bar, lab = f'<i style="height:{max(2, v / big * H1):.0f}px"></i>' if v else "", f"<em>{word or f'{n}<br>{u}'}</em>" if v or word else ""
-            return f'<div class="{cls}" style="height:{most + LAB if most else 0:.0f}px">{lab + bar if cls == "fp-up" else bar + lab}</div>'
-        cells = f'<div class="fp-say2">{side(0, "fp-up", "Comes<br>back" if up else "")}<b></b>{side(0, "fp-dn", "To pay" if dn else "")}</div>'
-        for m in ms:
-            cells += f'<div>{side(top[m], "fp-up")}<b>{long_date(m).split()[1][:3]}</b>{side(low[m], "fp-dn")}</div>'
-        draw = f'<div class="fp-draw" style="grid-template-columns:70px repeat({len(ms)},minmax(0,1fr))" aria-hidden="true">{cells}</div>'
+def _aside(fam, ev, red) -> str:
+    """what to do about the months in which more goes out than comes in: one sentence"""
+    from .findings import ready_items
+    run, need, last = 0.0, 0.0, None                       # the deepest the year's payments go below what has come back by then
+    for m in fam.months:
+        run += sum(a for mm, _, _, a, _ in ev if mm == m and a)
+        if -run > need:
+            need, last = -run, m
+    many = len(red) > 1
+    say = f"In {joined([long_date(m).split()[1] for m in red])}, marked in yellow, more goes out than comes in"
+    if not last:
+        return f"{say}, but enough comes back before {'then' if not many else 'each'}: leave that money untouched until it is paid."
+    have = sum(i.value or 0 for i in ready_items(fam))
+    early = ", besides what comes back before then," if any(a and a > 0 and mm <= last for mm, _, _, a, _ in ev) else ""
+    if have < need:
+        return f"{say}: savings and liquid funds hold {short(have)}, so decide now where the other {short(need - have)} will come from."
+    return f"{say}: keep {short(need)} in savings{early} until {'they are' if many else 'it is'} paid."
 
-    def lis(xs):
-        out = ""
-        for m, d, t, a, k in xs:
-            when = day(d) if d else f"{long_date(m).split()[1][:3]} {m.year}"
-            out += f'<li{" class=fp-soft" if k == "tax" else ""}><i>{when}</i><span>{e(t)}</span><b>{("Comes back " if a > 0 else "To pay ") + inr(abs(a)) if a else ""}</b></li>'
-        return f'<ul class="fp-ahead">{out}</ul>'
-    main = [x for x in ev if x[4] != "tax"]
-    first, rest = main[:3], main[3:]
-    tax = [x for x in ev if x[4] == "tax"]
+
+def _year(fam, H) -> str:
+    """one dated list. Each month in which money moves has its bar; the ones that take out more than they bring are yellow"""
+    ev = events(fam)
+    flows = [x for x in ev if x[4] in ("in", "out")]
+    ms = [m for m in fam.months if any(x[0] == m for x in flows)]
+    top = {m: sum(a for mm, _, _, a, _ in flows if mm == m and a and a > 0) for m in ms}
+    low = {m: -sum(a for mm, _, _, a, _ in flows if mm == m and a and a < 0) for m in ms}
+    big = max([*top.values(), *low.values(), 1])
+    red = [m for m in ms if low[m] > top[m]]
+
+    def bar(m, v, word):
+        cls = "fp-short" if m in red and word == "to pay" else "fp-spent" if word == "to pay" else ""
+        return f'<p class="fp-flow1"><i aria-hidden="true"><u{f' class="{cls}"' if cls else ""} style="width:{max(0.6, v / big * 100):.1f}%"></u></i><b>{inr(v)} {word}</b></p>' if v else ""
+    lis = ""
+    for m in ms:
+        xs = [x for x in flows if x[0] == m]
+        what = "".join(f"<span>{x[1].day} {long_date(m).split()[1]}: {e(_low1(x[2]))}{f' {inr(abs(x[3]))}' if x[3] and len(xs) > 1 else '' if x[3] else ' Amount not known.'}</span>" for x in xs)
+        lis += f'<li><{H[3]} class="fp-mon">{month_year(m)}</{H[3]}><div>{bar(m, top[m], "comes back")}{bar(m, low[m], "to pay")}{what}</div></li>'
+
+    def dates(xs):
+        return '<ul class="fp-ahead">' + "".join(f'<li><i>{day(d) if d else f"{long_date(m).split()[1][:3]} {m.year}"}</i><span>{e(s)}</span></li>' for m, d, s, _, _ in xs) + "</ul>"
     emi = [i for i in fam.items if i.kind == "loan" and i.next_amount]
-    say = (f"Besides this, {joined([f'{inr(i.next_amount)} a month goes to {i.name}' for i in emi])}, counted in what the family spends." if emi else "")
+    loan = (f"<p>Besides this, {e(joined([f'{inr(i.next_amount)} a month goes to {i.name}' for i in emi]))}, counted in what the family spends.</p>" if emi else "")
     inn, out = sum(top.values()), sum(low.values())
     head = ("The year ahead: " + " and ".join(filter(None, [f"{short(inn)} comes back" if inn else "", f"{short(out)} is to be paid" if out else ""])) + ".") if inn or out else "The year ahead."
-    body = (lis(first) if first else "<p>No dates on our papers.</p>") + (fold(f"{_n(len(rest)).capitalize()} more date{'' if len(rest) == 1 else 's'}", lis(rest)) if rest else "") + \
-        fold("Tax dates, for those they apply to", lis(tax) + '<p class="fp-small">From age 60, no advance tax is due without business income. Dates sometimes move.</p>')
-    return (f'<section class="fp-sec fp-two fp-flow fp-year"><div class="fp-in"><div><{H[2]}>{_figwrap(head)}</{H[2]}><p class="fp-lead2">{e(say)}</p></div><div>{draw}{body}</div></div></section>')
+    say = f'<p class="fp-lead2">{e(_aside(fam, ev, red))}</p>' if red else ""
+    other = fold("Other dates, and tax dates for those they apply to", dates(x for x in ev if x[4] not in ("in", "out")) +
+                 '<p class="fp-small">From age 60, no advance tax is due without business income. Dates sometimes move.</p>')
+    return (f'<section class="fp-sec fp-two fp-year"><div class="fp-in"><div><{H[2]}>{_figwrap(head)}</{H[2]}>{say}<div class="fp-small fp-grew">{loan}</div></div>'
+            f'<div>{f"""<ul class="fp-flows">{lis}</ul>""" if lis else "<p>No payments or maturities on our papers.</p>"}{other}</div></div></section>')
 
 
 # ------------------------------------------------------------------ since the last page
@@ -412,7 +440,7 @@ def _since(fam, H) -> str:
     from .history import changes
     c = changes(fam)
     if not c:
-        return (f'<section class="fp-sec fp-two"><div class="fp-in"><{H[2]}>What changed.</{H[2]}><div><p>This is the first page we have made for you. The next one will say what changed, '
+        return (f'<section class="fp-sec fp-two"><div class="fp-in"><div><{H[2]}>What changed.</{H[2]}></div><div><p>This is the first page we have made for you. The next one will say what changed, '
                 'and how much of it was growth and how much was money you added.</p></div></div></section>')
     d = c["now"] - c["then"]
     lines = [(e(w), _nb(("plus " if v > 0 else "less ") + inr(abs(v)))) for _, w, v in c["lines"]]
@@ -556,15 +584,28 @@ FOOT = ('<footer class="fp-foot"><div class="fp-in"><p><b>This page is yours, wh
         '<p>Mutual fund investments are subject to market risks. Read all scheme related documents carefully. Past returns do not promise future ones. Values come from the statements and papers the family gave us.</p></div></footer>')
 
 
+def _tuck(section, H) -> str:
+    """a whole section behind its own heading. Nothing inside it folds a second time"""
+    head = re.search(rf"<{H[2]}>(.*?)</{H[2]}>", section)
+    body = section.replace(head[0], "", 1).replace('<div class="fp-in"><div></div>', '<div class="fp-in">')
+    body = re.sub(r'<details class="fp-d', '<div class="fp-d fp-flat', body).replace("</details>", "</div>")
+    body = body.replace("<summary>", '<div class="fp-top">').replace("</summary>", "</div>")
+    return f'<details class="fp-d fp-big"><summary><{H[2]}>{head[1].rstrip(".")}</{H[2]}></summary>{body}</details>'
+
+
 def fragment(fam, level: int = 1, opened: bool = False, saved: str = "") -> str:
     """the page's content. `level` is the heading level of its title (1 on its own page, 2 inside a page of the website);
     `opened` opens every fold, for paper"""
     from . import findings as F
     H = {n: f"h{level + n - 1}" for n in (1, 2, 3)}
     mk, fs = F.marks(fam), F.find(fam)
-    since = _since(fam, H)
+    has, year, people, record = _has(fam, H), _year(fam, H), _people(fam, H), _record(fam, H)
     sheet = _gone(fam, H)                       # on paper it is the last sheet, to take out and keep
-    parts = [_opening(fam, H, fs), _attention(fam, fs, H), "" if opened else sheet, _has(fam, H), _reach(fam, H), since if opened else _year(fam, H), _year(fam, H) if opened else since, _people(fam, H), _holdings(fam, mk, H), _record(fam, H)]
+    if opened:
+        parts = [_opening(fam, H, fs, paper=True), _attention(fam, fs, H), has, _reach(fam, H), year, _since(fam, H), people, _holdings(fam, mk, H), record]
+    else:                                       # three things stay open: what needs a decision, what there is, what the year brings
+        rest = [_tuck(x, H) for x in (_reasons(fam, fs, H), sheet, _reach(fam, H), _since(fam, H), people, _holdings(fam, mk, H), record) if x]
+        parts = [_opening(fam, H, fs), has, year, f'<section class="fp-sec fp-rest"><div class="fp-in">{"".join(rest)}</div></section>']
     foot = FOOT.replace("{saved}", saved) if level == 1 else ""
     out = f'<div class="fp">{"".join(parts)}{foot}{sheet if opened else ""}</div>'
     return out.replace("<details class", "<details open class") if opened else out

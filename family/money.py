@@ -83,15 +83,6 @@ def rounded(fig: Figure) -> str:
     return {ESTIMATED: "about ", INCOMPLETE: "at least "}.get(fig.state, "") + short(fig.value)
 
 
-def tiny(v) -> tuple:
-    """(₹12.3, crore): at most four digits, for a label that has one narrow column to stand in"""
-    if v < 1000:
-        return inr(v), ""
-    x, u = (v / 1e7, "crore") if v >= 0.9995e7 else (v / 1e5, "lakh")
-    t = inr(x)[1:] if x >= 99.95 else f"{x:.1f}" if x >= 9.995 or (u == "lakh" and x >= 0.995) else f"{x:.2f}"
-    return "₹" + (t.rstrip("0").rstrip(".") if "." in t else t), u
-
-
 def long_date(d: date) -> str:
     return f"{d.day} {MONTHS[d.month - 1]} {d.year}"
 

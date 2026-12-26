@@ -243,6 +243,20 @@ def test_the_office_command_saves_a_small_table_the_next_check_reads(home, monke
     assert checked()["houses"][0]["source"] == "office"
 
 
+def test_the_reason_a_site_failed_stays_in_the_table_on_later_runs(home, monkeypatch):
+    (home / "out").mkdir()
+    UNI.to_csv(home / "out" / "rankings.csv", index=False)
+
+    def refuse(slug, month):
+        raise ConnectionError("refused")
+    monkeypatch.setattr(P, "list_files", refuse)
+    answer(monkeypatch, content=published(FUNDS + ["Union Arbitrage Fund"]))
+    for _ in range(2):          # the second run has nothing to ask
+        _, c = P.collect(M, ["union"], log=lambda *a: None)
+        assert c["complete"] and "refused" in c["houses"][0]["notes"][0]
+    assert "refused" in (home / "out" / "portfolio_coverage.md").read_text()
+
+
 def test_every_fund_house_has_one_small_file_named_as_we_name_it():
     reg = P.registry()
     assert len(reg) == 55

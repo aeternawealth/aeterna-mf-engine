@@ -8,7 +8,7 @@ import json
 import shutil
 from pathlib import Path
 
-FY, AY, CHECKED = "2026-27", "2027-28", "25 Nov 2026"
+FY, AY, CHECKED = "2026-27", "2027-28", "25 Dec 2026"
 NEW = [(0, 4e5, 0), (4e5, 8e5, 5), (8e5, 12e5, 10), (12e5, 16e5, 15), (16e5, 20e5, 20), (20e5, 24e5, 25), (24e5, None, 30)]
 OLD = {"Below 60": [(0, 2.5e5, 0), (2.5e5, 5e5, 5), (5e5, 10e5, 20), (10e5, None, 30)],
        "60 to 79 (senior citizen)": [(0, 3e5, 0), (3e5, 5e5, 5), (5e5, 10e5, 20), (10e5, None, 30)],
@@ -22,7 +22,7 @@ FIELDS = [  # id, label, group, default, hint
     ("basic", "Basic pay + DA (for HRA and employer NPS)", "Salary", 600000, ""),
     ("hraRecd", "HRA received", "Salary", 0, ""),
     ("rent", "Rent you pay in a year", "Salary", 0, ""),
-    ("metro", "You live in", "Salary", "0", [("0", "Other city"), ("1", "Delhi, Mumbai, Kolkata or Chennai")]),
+    ("metro", "Do you live in Delhi, Mumbai, Kolkata, Chennai, Bengaluru, Hyderabad, Pune or Ahmedabad?", "Salary", "0", [("0", "No, another city"), ("1", "Yes")]),
     ("profTax", "Professional tax paid", "Salary", 2500, "Old regime only, up to ₹2,500"),
     ("employerNPS", "Employer's contribution to your NPS", "Salary", 0, "Allowed in both regimes: 14% of basic + DA in the new, 10% in the old"),
     ("selfInterest", "Home-loan interest, home you live in", "House property", 0, "Old regime only, up to ₹2 lakh"),
@@ -32,12 +32,12 @@ FIELDS = [  # id, label, group, default, hint
     ("business", "Business or professional income (net profit)", "Other income", 0, "For presumptive 44ADA, enter 50% of receipts"),
     ("interestSav", "Savings account interest", "Other income", 10000, ""),
     ("interestFD", "FD, RD and bond interest", "Other income", 0, ""),
-    ("dividends", "Dividends", "Other income", 0, ""),
+    ("dividends", "Dividends", "Other income", 0, "At your slab; 20% for a non-resident"),
     ("otherIncome", "Other income (gifts above ₹50,000, family pension and the like)", "Other income", 0, ""),
     ("stcg111A", "Short-term gains: equity funds and listed shares (held 12 months or less)", "Capital gains", 0, "Taxed at 20%"),
     ("ltcg112A", "Long-term gains: equity funds and listed shares (held over 12 months)", "Capital gains", 0, "12.5% above ₹1.25 lakh"),
-    ("ltcgOther", "Long-term gains: property, gold, unlisted shares, bonds", "Capital gains", 0, "12.5%, without indexation"),
-    ("stcgSlab", "Short-term gains taxed at your slab: debt funds, property, gold", "Capital gains", 0, ""),
+    ("ltcgOther", "Long-term gains: property, gold, unlisted shares, listed bonds", "Capital gains", 0, "12.5%, without indexation"),
+    ("stcgSlab", "Gains taxed at your slab: debt funds, unlisted bonds, short-term gains on property and gold", "Capital gains", 0, ""),
     ("vda", "Crypto and other virtual digital assets (gain)", "Capital gains", 0, "Flat 30%, no losses set off"),
     ("lottery", "Lottery, game-show and online-game winnings", "Capital gains", 0, "Flat 30%"),
     ("c80", "80C: EPF, PPF, ELSS, life insurance, home-loan principal, school fees", "Deductions (old regime)", 150000, "Up to ₹1.5 lakh"),
@@ -89,11 +89,11 @@ def slab_tables():
 
 
 COMMON = [
-    ("Rebate", "New regime: no tax if taxable income is up to ₹12 lakh (rebate up to ₹60,000), with relief just above it. Old regime: no tax up to ₹5 lakh (rebate up to ₹12,500). Residents only. In the new regime the rebate does not cover tax on capital gains at special rates."),
+    ("Rebate", "New regime: no tax if taxable income is up to ₹12 lakh (rebate up to ₹60,000), with relief just above it. Old regime: no tax up to ₹5 lakh (rebate up to ₹12,500). Residents only. In the new regime the rebate does not cover tax on capital gains at special rates; in the old regime it covers all but the 12.5% tax on equity funds and listed shares. We count those gains towards the ₹12 lakh, as the Act is worded; the tax department's return utility for 2025-26 did not, so your final tax can be lower."),
     ("Standard deduction", "₹75,000 in the new regime, ₹50,000 in the old, for salaried people and pensioners."),
-    ("Surcharge", "10% of the tax above ₹50 lakh of income, 15% above ₹1 crore, 25% above ₹2 crore, and 37% above ₹5 crore in the old regime only (the new regime stops at 25%). On capital gains and dividends it never exceeds 15%. Marginal relief applies at each step."),
+    ("Surcharge", "10% of the tax above ₹50 lakh of income, 15% above ₹1 crore, 25% above ₹2 crore, and 37% above ₹5 crore in the old regime only (the new regime stops at 25%). The 25% and 37% lines count only income other than dividends and capital gains taxed at 12.5% or 20%, and the surcharge on the tax on those never exceeds 15%. Marginal relief applies at each step."),
     ("Cess", "4% health and education cess on the tax and surcharge."),
-    ("Capital gains", "Equity funds and listed shares: 20% short term, 12.5% long term above ₹1.25 lakh a year. Other long-term gains: 12.5% without indexation. Debt funds bought from April 2023: your slab rate."),
+    ("Capital gains", "Equity funds and listed shares: 20% short term, 12.5% long term above ₹1.25 lakh a year, counted after any unused basic exemption. Other long-term gains: 12.5% without indexation. Debt funds bought from April 2023: your slab rate."),
 ]
 
 FAQ = [
@@ -101,9 +101,9 @@ FAQ = [
     ("Is income up to ₹12 lakh tax-free?", "In the new regime, yes, for residents with taxable income up to ₹12 lakh, through the rebate. For salaried people that means a salary up to ₹12.75 lakh after the ₹75,000 standard deduction. Capital gains taxed at special rates are not covered by the rebate."),
     ("What deductions are allowed in the new regime?", "The standard deduction (₹75,000), your employer's NPS contribution (up to 14% of basic and DA), and deductions within house property for a let-out home. 80C, 80D, HRA and home-loan interest on a self-occupied home are not allowed."),
     ("Do senior citizens get a higher exemption?", "Only in the old regime: ₹3 lakh at 60 to 79 and ₹5 lakh at 80 and above, for residents. The new regime has one set of slabs for every age. Seniors also get a ₹50,000 deduction for deposit interest under 80TTB and a ₹50,000 health insurance limit under 80D in the old regime."),
-    ("How are NRIs taxed?", "On income earned or received in India, at the same slabs. NRIs do not get the rebate, the higher exemption for seniors, 80TTB, or the use of the unused basic exemption against capital gains."),
+    ("How are NRIs taxed?", "On income earned or received in India, at the same slabs, except dividends, which are taxed at 20% or the lower rate in a tax treaty. NRIs do not get the rebate, the higher exemption for seniors, 80TTB, or the use of the unused basic exemption against capital gains."),
     ("What changed with the Income-tax Act, 2025?", "It replaced the 1961 Act from 1 April 2026. It keeps the rates and limits, renumbers the sections, and replaces the old 'previous year' and 'assessment year' with a single tax year: tax year 2026-27 is 1 April 2026 to 31 March 2027, what used to be FY 2026-27 / AY 2027-28. Returns for it are due by 31 July 2027 for most individuals."),
-    ("What is not included in this calculator?", "Agricultural income, HUFs, firms and companies, alternative minimum tax, foreign tax credits, clubbing of income, set-off of brought-forward losses and some rare deductions. If any apply to you, have a CA check the result."),
+    ("What is not included in this calculator?", "Agricultural income, HUFs, firms and companies, alternative minimum tax, foreign tax credits, clubbing of income, set-off of brought-forward losses, the 20% indexed choice for land and buildings, lower treaty rates for NRIs and some rare deductions. If any apply to you, have a CA check the result."),
     ("When is the last date to save tax for FY 2026-27?", "31 March 2027 for investments and payments that count (80C, 80D, NPS). The return is due by 31 July 2027 for most individuals, and advance tax instalments fall on 15 June, 15 September, 15 December and 15 March."),
 ]
 
@@ -170,7 +170,7 @@ def tax_pages(B, urls):
 <h2 style="font-size:26px;margin-top:40px">How your tax is worked out</h2>
 <ol style="margin-top:10px"><li>Income under each head: salary (after the standard deduction, and HRA and professional tax in the old regime), house property, business, capital gains and other sources.</li>
 <li>Deductions come off income taxed at slab rates (most of them in the old regime only). They never reduce capital gains taxed at special rates.</li>
-<li>Slab income is taxed at the regime's slab rates; capital gains, crypto and winnings at their own flat rates. Residents whose slab income is below the exemption limit use the unused part against equity capital gains.</li>
+<li>Slab income is taxed at the regime's slab rates; capital gains, crypto and winnings at their own flat rates. Residents whose slab income is below the exemption limit use the unused part against capital gains.</li>
 <li>The rebate, then surcharge with marginal relief, then the 4% cess.</li></ol>
 <h2 style="font-size:24px;margin-top:28px">FY {FY} slab rates</h2>{slab_tables()}
 <h2 style="font-size:24px;margin-top:28px">Rebate, surcharge, cess and capital gains</h2><ul style="margin-top:6px">{rules}</ul>
@@ -220,8 +220,9 @@ def tax_pages(B, urls):
              ("/learn/capital-gains-tax-on-mutual-funds/", "Tax on mutual fund gains", "Short and long term, equity and debt, SIPs and switches."),
              ("/learn/elss-tax-saving-mutual-funds/", "ELSS and 80C", "The tax saving, the 3-year lock-in, and when it is worth it.")]
     dates = [("15 December 2026", "Third advance tax instalment (75% of the year's tax paid by now)"), ("15 March 2027", "Last advance tax instalment (100%)"),
-             ("31 March 2027", f"Last day for FY {FY} tax-saving investments and payments"), ("31 July 2027", f"Return due for FY {FY}, for individuals without a tax audit"),
-             ("31 December 2027", "Last day for a belated or revised return for FY " + FY)]
+             ("31 March 2027", f"Last day for FY {FY} tax-saving investments and payments"),
+             ("31 March 2027", "Last day to revise the FY 2025-26 return (fee ₹1,000 or ₹5,000), or update the FY 2021-22 one"), ("31 July 2027", f"Return due for FY {FY}, for individuals with no business or professional income"), ("31 August 2027", "The same, with business or professional income and no audit"),
+             ("31 December 2027", f"Last day for a belated FY {FY} return, or to revise one without a fee")]
     body = f"""<section class="band" style="padding-top:28px"><div class="wrap">
 <h1 style="font-size:clamp(30px,4vw,44px)">Income tax for individuals, tax year {FY}</h1>
 <p class="lede" style="margin-top:12px">Calculators and plain guides for the first year under the Income-tax Act, 2025: which regime to choose, what you can deduct, how capital gains are taxed, and when to pay and file.</p>

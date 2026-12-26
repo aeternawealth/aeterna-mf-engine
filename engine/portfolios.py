@@ -347,7 +347,7 @@ def check(month: str, portfolios: list[tuple], u: pd.DataFrame, notes: dict | No
     """Received against expected, fund by fund. A fund house is in only when every rated fund is."""
     want, notes = expected(u), notes or {}
     got, refused = match(portfolios, u)
-    src = got.set_index("pair_key")["source"]
+    src, count = got.set_index("pair_key")["source"], collections.Counter(a for _, a in {(_key(p[0][0]), p[3]) for p in portfolios})
     slug_of = {m.AMC: s for s, m in registry().items()}
     houses = []
     for amc, g in want.groupby("amc"):
@@ -363,6 +363,7 @@ def check(month: str, portfolios: list[tuple], u: pd.DataFrame, notes: dict | No
             "houses_expected": len(houses), "houses_in": sum(h["in"] for h in houses),
             "equity_expected": int(eq.sum()), "equity_received": int((eq & have).sum()),
             "hybrid_expected": int((~eq).sum()), "hybrid_received": int((~eq & have).sum()),
+            "others": [{"amc": m.AMC, "portfolios": count[m.AMC], "notes": notes.get(s, [])} for s, m in registry().items() if m.AMC not in set(want["amc"])],
             "refused": [f"{n} ({refused[k]})" for k, n in u.drop_duplicates("pair_key")[["pair_key", "name"]].values if k in refused and k not in set(want["pair_key"])],
             "office": [h["slug"] for h in houses if not h["in"]] if late else [], "houses": houses}
 
@@ -376,12 +377,16 @@ def to_markdown(c: dict) -> str:
               f"`python tools/pc_download.py --month {c['month']} --only {','.join(c['office'])}` (PC_SETUP.md).", ""]
     L += ["Source: site = the fund house's own site; office = the office computer or a file dropped by hand; published = the copy at "
           f"github.com/{REPO}. A missing fund keeps its last portfolio, with that month's date.", "",
-          "| Fund house | Expected | Received | Source | Missing |", "|---|---|---|---|---|"]
+          "| Fund house | Month | Expected | Received | Source | Missing | Why, or what its own site said |", "|---|---|---|---|---|---|---|"]
+    why = lambda h: "" if h["in"] and h["source"] == "site" else "; ".join(re.sub(r"\s+", " ", x).replace("|", "/")[:160] for x in h["notes"][:2])
     houses = sorted(c["houses"], key=lambda h: (h["in"], h["amc"].lower()))
-    L += [f"| {h['amc']} | {h['expected']} | {h['received']} | {h['source']} | {'; '.join(h['missing'])} |" for h in houses]
-    notes = [f"- {h['amc']}: {x}" for h in houses for x in h["notes"][:4] if not h["in"] or h["source"] != "site"]
-    notes += [f"- not rated, portfolio refused: {x}" for x in c.get("refused", [])]
-    return "\n".join(L + (["", "What went wrong:", ""] + notes if notes else [])) + "\n"
+    L += [f"| {h['amc']} | {c['month']} | {h['expected']} | {h['received']} | {h['source']} | {'; '.join(h['missing'])} | {why(h)} |" for h in houses]
+    if c.get("others"):
+        L += ["", "Fund houses without a rated equity or hybrid fund (not waited for), and the portfolios that arrived:", ""]
+        L += [f"- {o['amc']}: {o['portfolios'] or 'none'}" + (f" ({'; '.join(o['notes'][:2])[:200]})" if o["notes"] and not o["portfolios"] else "") for o in c["others"]]
+    if c.get("refused"):
+        L += ["", "Funds we do not rate whose portfolio was refused:", ""] + [f"- {x}" for x in c["refused"]]
+    return "\n".join(L) + "\n"
 
 
 def write_coverage(c: dict) -> None:
@@ -397,10 +402,14 @@ def collect(month: str, slugs=None, everyone=False, log=print, today=None) -> tu
     """Ask the fund houses that are not in yet (`everyone`: all, for the rating run), take the published copy for those still
     short, and check. Returns (portfolios, coverage)."""
     slugs, u, problems = list(slugs if slugs is not None else registry()), universe(), {}
+    old = OUT / "portfolio_coverage.json"
+    old = json.loads(old.read_text(encoding="utf-8")) if old.exists() else {}
+    if old.get("month") == month:       # why a fund house's own site failed, kept while nobody asks it again
+        problems = {h["slug"]: h["notes"] for h in old["houses"] if h["source"] != "site"}
 
     def look():
         portfolios, warn = load(month, log=log)
-        return portfolios, check(month, portfolios, u, {s: problems.get(s, []) + warn.get(s, []) for s in registry()}, today)
+        return portfolios, check(month, portfolios, u, {s: list(dict.fromkeys(problems.get(s, []) + warn.get(s, []))) for s in registry()}, today)
 
     def short(c):       # not in, or nothing at all from a young fund house we show but do not rate
         got = {_key(p[3]) for p in portfolios}
@@ -412,6 +421,8 @@ def collect(month: str, slugs=None, everyone=False, log=print, today=None) -> tu
         if not todo:
             continue
         log(f"[fetch] {'the published copy' if published else 'own sites'}: {len(todo)} fund houses")
+        if not published:
+            problems = {s: x for s, x in problems.items() if s not in todo}
         for s, bad in fetch(month, todo, published, log).items():
             problems[s] = problems.get(s, []) + bad
         portfolios, c = look()

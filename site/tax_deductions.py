@@ -32,7 +32,7 @@ D = [
          lead="Up to ₹50,000 a year that you put into NPS Tier I comes off taxable income, on top of the ₹1.5 lakh under 80C, in the old regime only.",
          who="Any individual, salaried or self-employed, with an NPS Tier I account, filing under the old regime.",
          rules=["Limit: ₹50,000 a year, separate from the ₹1.5 lakh 80C limit.", "Only NPS Tier I contributions count; Tier II does not, except a special Tier II for government employees.",
-                "NPS money is mostly locked until 60: at retirement up to 60% can be withdrawn tax-free, and the rest buys an annuity whose income is taxed.",
+                "NPS money is mostly locked until 60: at retirement a lump sum of up to 60% of it is tax-free, and what goes into an annuity is taxed as it pays out.",
                 "Not allowed in the new regime. Your employer's contribution (80CCD(2)) is a separate deduction allowed in both."],
          faq=[("Can I claim both 80C and 80CCD(1B)?", "Yes. 80CCD(1B) is an extra ₹50,000 over the ₹1.5 lakh 80C limit, so the total can reach ₹2 lakh in the old regime."),
               ("Is 80CCD(1B) available in the new regime?", "No. Only the employer's NPS contribution, under 80CCD(2), is allowed in the new regime.")],
@@ -58,9 +58,9 @@ D = [
               ("Is 80D allowed in the new regime?", "No.")],
          links=[("/income-tax/calculator/", "Full income tax calculator")]),
     dict(slug="hra-exemption", sec="10(13A)", name="HRA exemption", short="HRA: how much of your house rent allowance is tax-free", limit=None, calc="hra",
-         lead="The tax-free part of your HRA is the least of three amounts: the HRA you receive, rent paid minus 10% of basic + DA, and 50% of basic + DA in Delhi, Mumbai, Kolkata or Chennai (40% elsewhere). It applies in the old regime only.",
+         lead="The tax-free part of your HRA is the least of three amounts: the HRA you receive, rent paid minus 10% of basic + DA, and 50% of basic + DA in Delhi, Mumbai, Kolkata, Chennai, Bengaluru, Hyderabad, Pune or Ahmedabad (40% elsewhere). It applies in the old regime only.",
          who="Salaried employees who receive HRA and pay rent for the home they live in, filing under the old regime.",
-         rules=["Exempt HRA = the least of: HRA received; rent paid − 10% of salary; 50% of salary (metro) or 40% (other cities). Salary here means basic + DA (if it counts for retirement benefits) + commission based on turnover.",
+         rules=["Exempt HRA = the least of: HRA received; rent paid − 10% of salary; 50% of salary in the eight cities above, or 40% elsewhere. Salary here means basic + DA (if it counts for retirement benefits) + commission based on turnover.",
                 "You must actually pay rent; paying rent to a parent is allowed if they own the home and declare the rent as income.",
                 "Give your employer the landlord's PAN if rent is above ₹1 lakh a year.", "No HRA exemption in the new regime.",
                 "If you get no HRA, see section 80GG instead."],
@@ -147,7 +147,7 @@ D = [
          who="Resident individuals. Not available to NRIs, HUFs or companies.",
          rules=["New regime: total income up to ₹12 lakh, rebate up to ₹60,000. Just above ₹12 lakh, marginal relief limits the tax to the income above ₹12 lakh.",
                 "In the new regime the rebate does not cover tax on capital gains taxed at special rates (equity gains under 111A and 112A) or on winnings.",
-                "Old regime: total income up to ₹5 lakh, rebate up to ₹12,500.", "The threshold is on total income, after deductions, including capital gains."],
+                "Old regime: total income up to ₹5 lakh, rebate up to ₹12,500, against any tax except the 12.5% on equity funds and listed shares (112A).", "The threshold is on total income, after deductions, including capital gains, as the Act is worded. The tax department's return utility for 2025-26 left special-rate gains out of the ₹12 lakh test, so your final tax can be lower."],
          faq=[("Is income up to ₹12 lakh tax-free?", "In the new regime, yes, for residents, except tax on capital gains at special rates."),
               ("Is the rebate available to NRIs?", "No."),
               ("What is marginal relief?", "Someone earning slightly over ₹12 lakh would pay more tax than the extra income without it. Relief caps the tax at the amount by which income exceeds ₹12 lakh.")],
@@ -167,7 +167,7 @@ def calc_html(d):
                 + F("b", "Premium for parents (₹)", 30000) + "<label class='field'><span>Is either parent 60 or over?</span><select id='s2'><option value='1'>Yes</option><option value='0'>No</option></select></label>" + slab)
     if k == "hra":
         return (F("bs", "Basic + DA a year (₹)", 600000) + F("h", "HRA received a year (₹)", 240000) + F("r", "Rent paid a year (₹)", 300000)
-                + "<label class='field'><span>City</span><select id='m'><option value='1'>Delhi, Mumbai, Kolkata or Chennai</option><option value='0'>Other city</option></select></label>" + slab)
+                + "<label class='field'><span>Do you live in Delhi, Mumbai, Kolkata, Chennai, Bengaluru, Hyderabad, Pune or Ahmedabad?</span><select id='m'><option value='1'>Yes</option><option value='0'>No, another city</option></select></label>" + slab)
     if k == "gg":
         return F("ti", "Total income before this deduction (₹)", 800000) + F("r", "Rent paid a year (₹)", 180000) + slab
     if k == "emp":
@@ -187,7 +187,7 @@ function show(a,b){$('#dOut').innerHTML=a.map(([k,x])=>`<div><span>${k}</span><b
 const K={
 cap:L=>{const d=L?Math.min(v('a'),L):v('a');show([['Deduction',inr(d)],['Tax saved, approx.',inr(d*sl()*1.04)]],L&&v('a')>L?`Only ${inr(L)} counts; the rest gives no deduction.`:'At your top slab, with 4% cess, in the old regime.')},
 '80d':()=>{const a=Math.min(v('a'),$('#s1').value==='1'?50000:25000),b=Math.min(v('b'),$('#s2').value==='1'?50000:25000);show([['Self and family',inr(a)],['Parents',inr(b)],['Tax saved, approx.',inr((a+b)*sl()*1.04)]],'Old regime, at your top slab, with 4% cess.')},
-hra:()=>{const s=v('bs'),x=Math.max(0,Math.min(v('h'),v('r')-.1*s,($('#m').value==='1'?.5:.4)*s));show([['Tax-free HRA',inr(x)],['Taxable HRA',inr(Math.max(0,v('h')-x))],['Tax saved, approx.',inr(x*sl()*1.04)]],'The least of: HRA received, rent minus 10% of basic + DA, and 50% (metro) or 40% of basic + DA.')},
+hra:()=>{const s=v('bs'),x=Math.max(0,Math.min(v('h'),v('r')-.1*s,($('#m').value==='1'?.5:.4)*s));show([['Tax-free HRA',inr(x)],['Taxable HRA',inr(Math.max(0,v('h')-x))],['Tax saved, approx.',inr(x*sl()*1.04)]],'The least of: HRA received, rent minus 10% of basic + DA, and 50% (the eight cities) or 40% of basic + DA.')},
 gg:()=>{const t=v('ti'),x=Math.max(0,Math.min(60000,.25*t,v('r')-.1*t));show([['Deduction',inr(x)],['Tax saved, approx.',inr(x*sl()*1.04)]],'The least of ₹60,000, 25% of total income, and rent minus 10% of total income.')},
 emp:()=>{const n=.14*v('bs'),o=.10*v('bs');show([['New regime limit (14%)',inr(n)],['Old regime limit (10%, private sector)',inr(o)],['Tax saved, new regime, approx.',inr(n*sl()*1.04)]],'If your employer routes that much of your pay into NPS.')},
 dis:()=>{const x=v('dv');show([['Deduction',inr(x)],['Tax saved, approx.',inr(x*sl()*1.04)]],'Flat amount, old regime.')},

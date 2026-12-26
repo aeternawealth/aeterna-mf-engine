@@ -100,5 +100,28 @@ is('XIRR needs money in and out', CALC.xirr([{ d: '2024-01-01', a: -100 }, { d: 
   { const be = CALC.prepayBreakeven(base), y = CALC.prepay({ ...base, r: be });
     near('Prepay break-even return levels the two', y.B.net - y.A.net, 0, 50); } }
 
+// ---- income tax engine (site/tax_engine.js), tax year 2026-27, each figure worked by hand from the Act.
+//      tests/test_tax_reference.py compares the engine with a second calculation over thousands of cases.
+{ const m = { exports: {} };
+  new Function('module', readFileSync(new URL('../site/tax_engine.js', import.meta.url), 'utf8'))(m);
+  const E = m.exports, pay = (p, r = 'new') => E.txCompute(p, r).payable;
+  near('Surcharge: Rs 1.5 cr salary + Rs 1 cr gain stays at 15%', pay({ salary: 15000000, ltcg112A: 10000000 }), 6329082.5, 1);
+  near('Surcharge: dividends at 15% when other income is over Rs 2 cr', pay({ salary: 22000000, dividends: 10000000 }), 11606432, 1);
+  is('Surcharge: relief just over Rs 50 lakh, gains only', pay({ ltcgOther: 5010000 }), 608400);
+  is('Unused exemption against a property gain, resident', pay({ ltcgOther: 1000000 }), 78000);
+  is('No unused exemption for a non-resident', pay({ ltcgOther: 1000000, resident: false }), 130000);
+  is('Old-regime rebate covers a property gain', pay({ ltcgOther: 450000 }, 'old'), 13000);
+  is('Old-regime rebate does not cover listed shares', pay({ ltcg112A: 450000 }, 'old'), 9750);
+  is('Non-resident dividends at 20%', pay({ dividends: 1000000, resident: false }), 208000);
+  is('Rs 12 lakh limit lost when a gain is added', pay({ salary: 1100000, ltcg112A: 300000 }), 66950);
+  is('Relief above Rs 12 lakh counts tax on equity gains', pay({ otherIncome: 850000, ltcg112A: 375000 }), 32500);
+  is('Equity gains only: Rs 4 lakh exemption, then Rs 1.25 lakh free', pay({ ltcg112A: 525000 }), 0);
+  is('Relief above Rs 12 lakh counts tax on 20% gains', pay({ otherIncome: 1190000, stcg111A: 20000 }), 10400);
+  is('Senior limits need residence (80D)', pay({ otherIncome: 1500000, age: '60-79', d80self: 50000, resident: false }, 'old'), 265200);
+  const adv = (paid, gains) => E.txAdvance(200000, paid, { gains }).interest;
+  is('Advance tax: February gain paid by 15 March', adv([0, 0, 0, 200000], [0, 0, 0, 200000, 0]), 0);
+  is('Advance tax: late March gain paid by 31 March', adv([0, 0, 0, 0, 200000], [0, 0, 0, 0, 200000]), 0);
+  is('Advance tax: same payment, income all year', adv([0, 0, 0, 200000]), 8100); }
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

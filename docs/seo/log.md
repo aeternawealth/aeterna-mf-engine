@@ -3,7 +3,7 @@
 ## 2026-12-26 (old addresses let go; staging)
 - Owner: why keep the old addresses? Now 655 with no matching page (stocks held, fund houses, comparisons, insights, market tables) answer
   404 instead of a redirect to the ratings page, which Google treats as a soft 404 anyway. `LET_GO` in `site/build_site.py`.
-- The old WordPress Google tag (GT-NCHTJ2LD) is out of the site (owner): nothing of it loads. A new GA4 measurement ID goes into `site/site_config.json` when the owner has made one.
+- The old WordPress Google tag (GT-NCHTJ2LD) is out of the site (owner): nothing of it loads. The new property, made by the owner the same day, is G-7CKTN2N3GW (`site/site_config.json`).
 - Index funds are back as pages of facts, without ratings (owner agreed): 290 fund pages, 49 index pages and the list, at the live addresses; all 634 live
   index-fund addresses open or redirect. Pages of funds under a year old are noindex.
 - 1,575 addresses whose subject still has a page keep their 301 (Direct plan to the same fund, moved calculators and tax pages, PMS to the ratings).

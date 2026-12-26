@@ -4,7 +4,7 @@
     "https://www.instagram.com/aeternawealth/",
     "https://x.com/AeternaWealth"
   ],
-  "ga4_id": "",
+  "ga4_id": "G-7CKTN2N3GW",
   "cloudflare_beacon_token": "",
   "_note": "ga4_id = Google Analytics measurement ID (G-...). Empty = not loaded, and the privacy page says so. The old WordPress tag (GT-NCHTJ2LD) is retired: do not use it (owner, 26 Dec 2026). cloudflare_beacon_token = Cloudflare Web Analytics site token, empty = not loaded."
 }

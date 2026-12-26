@@ -262,3 +262,46 @@ def test_every_fund_house_has_one_small_file_named_as_we_name_it():
     assert len(reg) == 55
     amcs = set(pd.read_csv("outputs/latest/rankings.csv", usecols=["amc"])["amc"])
     assert amcs <= {m.AMC for m in reg.values()}
+
+
+# ------------------------------------------------- mistakes of December 2026, one test each
+def lines(*rows):
+    return pd.DataFrame([{"section": s, "name": n, "isin": i, "quantity": "", "w": w} for s, n, i, w in rows])
+
+
+def test_nothing_found_never_says_the_fund_house_has_not_published(home, monkeypatch):
+    monkeypatch.setattr(P, "list_files", lambda *a, **k: [])
+    _, bad = P.fetch_site("union", M, {})
+    assert bad == [P.NOTHING] and "our reader" in bad[0] and "yet" not in bad[0]
+
+
+def test_carnelian_file_is_known_by_the_name_the_page_gives_it():
+    from engine.portfolio_open.amcs import carnelian
+    page = r'\"url\":\"/api/documents/file/MP_Fund%20(1).xlsx\",\"x\":1,\"name\":\"Monthly Portfolio Carnelian Liquid Fund November 2026\"'
+    assert carnelian.ITEM.findall(page) == [("/api/documents/file/MP_Fund%20(1).xlsx", "Monthly Portfolio Carnelian Liquid Fund November 2026")]
+
+
+def test_a_date_in_a_note_about_an_old_merger_is_not_the_month():
+    from engine.portfolio_open.parse import find_meta
+    rows = [["PGIM INDIA MONEY MARKET FUND"], ["(The scheme has 1 segregated portfolio, merged w.e.f. January 22, 2022)"], ["Portfolio Statement as on November 30,2026"]]
+    assert find_meta(rows, 3, "x")[1] == dt.date(2026, 11, 30)
+
+
+def test_a_note_about_another_fund_does_not_change_a_funds_name():
+    assert H._clean_title("TATA SHORT TERM FUND (The scheme has 1 segregated portfolio created under Corporate Bond Fund )") == "TATA SHORT TERM FUND"
+
+
+def test_hedges_subtotals_and_a_slipped_net_line_are_read_and_a_short_sheet_is_not():
+    eq = [("Equity", f"Company {i}", "INE", 9.8) for i in range(10)]
+    assert P.whole(lines(*eq, ("TREPS", "TREPS", "", 1.9), ("Others", "Net Current Assets", "", -32.1))) == pytest.approx(99.9)
+    assert P.whole(lines(*eq, ("Derivatives", "HDFC Bank Future", "", -40), ("TREPS", "TREPS", "", 2))) == pytest.approx(100)
+    assert P.whole(lines(*eq[:6], ("TREPS", "TREPS", "", 2), ("Others", "Net Current Assets", "", -5))) < 98
+
+
+def test_every_open_scheme_is_counted_rated_or_not_and_the_missing_one_named(home):
+    for f in FUNDS:
+        put(home, f)
+    c = checked()
+    assert c["schemes"]["Union Mutual Fund"]["Active equity"] == [4, 5]
+    assert c["schemes_missing"] == ["Union Arbitrage Fund (not received)", "Union New Fund (not received)"]
+    assert "Union New Fund (not received)" in P.to_markdown(c)

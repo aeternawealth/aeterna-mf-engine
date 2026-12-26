@@ -2,6 +2,20 @@
 
 An internal Aeterna tool that ranks every open-ended equity fund and equity index fund in India within its SEBI category. It refreshes monthly and shows Regular and Direct plans side by side.
 
+## Working rules (owner, 25 Dec 2026). They apply to every task and every agent
+
+1. **Look before building.** Search our repo, then GitHub, for someone who has solved it. If a licence allows, use it and credit it.
+2. **Go to the source.** Find the system a website itself uses. Never guess links or scrape a third party's index of them.
+3. **Fix the method, not the case.** When a second case of the same kind fails, stop patching and ask whether the method is wrong.
+4. **"OK" means complete.** Say what was expected and what arrived. Something arriving is not success.
+5. **Every failure is named** in the run summary the same day, with what the site shows instead. Never silent, never a made-up value.
+6. **One way to do each thing.** A new way removes the old one in the same change. No dead code, no second copy of data.
+7. **Rules live once,** here or in one skill, and describe what runs today. Old rules go to `docs/history/`.
+
+8. **Finding nothing is a failure of ours until a person has looked.** Never tell the owner a source "has nothing yet" on our reader's word.
+
+Any code that collects, parses or publishes data: load the `data-pipeline` skill first.
+
 ## Agents (monthly run)
 
 | # | Agent | What it does | Implemented in |

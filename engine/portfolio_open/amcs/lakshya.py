@@ -22,6 +22,8 @@ def list_disclosures(session):
                 url = f"{API}/disclosures/portfolio-disclosure/download?scheme_id={sc['scheme_id']}&reporting_month={m}&reporting_year={y}"
                 r = session.get(url, timeout=60)
                 time.sleep(0.3)
-                if r.status_code == 200 and "spreadsheet" in r.headers.get("content-type", ""):
-                    name = f"{sc['scheme_name'].replace(' ', '_')}_{y}-{m:02d}.xlsx"
+                # Ours: a sheet is known by its first bytes. The site sends the older .xls, whose type does not say "spreadsheet".
+                ext = {b"PK\x03\x04": "xlsx", b"\xd0\xcf\x11\xe0": "xls"}.get(r.content[:4])
+                if r.status_code == 200 and ext:
+                    name = f"{sc['scheme_name'].replace(' ', '_')}_{y}-{m:02d}.{ext}"
                     yield Disclosure(amc=SLUG, period=f"{y}-{m:02d}", url=url, filename=name, scheme=sc["scheme_name"])

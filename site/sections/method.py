@@ -93,7 +93,7 @@ def build(B, urls):
     yr, post, pre = res["years"], res["windows"]["post"], res["windows"]["pre"]
     bad = [y for y, v in yr.items() if v["A+"] < v["all"]]
     words = "zero one two three four five six seven eight nine ten eleven twelve thirteen".split()
-    count = lambda n: "none" if n == 0 else words[n] if n < len(words) else str(n)
+    count = lambda n: words[n] if n < len(words) else str(n)
     listed = lambda L: ", ".join(L[:-1]) + " and " + L[-1] if len(L) > 1 else L[0]
     top = K.opening("How we rate a fund, with every year of the test",
                     f"A letter says where a fund stands among funds of its own kind, on its record so far. In our test of the equity rules, {K.hl(f'{post['A+'] * 100:.0f} of every 100')} A+ ratings were ahead of their index a year later from 2020 to 2025, and {in100(pre['A+'])} from 2018 to 2020. For all ratings together it was {in100(post['all'])} and {in100(pre['all'])}. "
@@ -137,7 +137,7 @@ def build(B, urls):
     worse = [kind(c) for c in cats if (cell(c, "pre", "A+") or 1) < bt["categories"][c]["pre"]["all_1y"]]
     mt, mb = bt["categories"]["Mid Cap"], bt["categories"]["Mid Cap"]["post"]
     avg = lambda w, k: sum(v[w][k] for v in bt["categories"].values()) / len(bt["categories"])
-    s_cat = K.section(K.fold(f"A+ did worse than its kind in {count(sum((cell(c, 'post', 'A+') or 1) < bt['categories'][c]['post']['all_1y'] for c in cats))} of ten kinds in the later window, and in {count(len(worse))} in the earlier one", f'<div class="mt-two">{K.table(["", "A+", "C", "Any"], [((r[0][0], *r[0][1:4]), "tot") if isinstance(r[0], tuple) else r[:4] for r in crow], num=(1, 2, 3), fit=True, caption="April 2020 to October 2025")}'
+    s_cat = K.section(K.fold(f"In the later window A+ did worse than the rest in {count(sum((cell(c, 'post', 'A+') or 1) < bt['categories'][c]['post']['all_1y'] for c in cats))} of ten kinds. In the earlier one, in {count(len(worse))}", f'<div class="mt-two">{K.table(["", "A+", "C", "Any"], [((r[0][0], *r[0][1:4]), "tot") if isinstance(r[0], tuple) else r[:4] for r in crow], num=(1, 2, 3), fit=True, caption="April 2020 to October 2025")}'
                       f'{K.table(["", "A+", "C", "Any"], [((r[0][0], *r[0][4:7]), "tot") if isinstance(r[0], tuple) else (r[0], *r[4:7]) for r in crow], num=(1, 2, 3), fit=True, caption="June 2018 to February 2020")}</div>')
                       + f'<p class="mt-p">In the earlier window A+ funds did worse than the rest of their kind among {listed(worse)} funds. Those were months when the largest companies led, and the rules lean towards smaller ones. Three years after the rating, {avg("post", "aplus_3y") * 100:.0f} in 100 A+ ratings were ahead in the later window against {avg("post", "all_3y") * 100:.0f} for any letter, and {avg("pre", "aplus_3y") * 100:.0f} against {avg("pre", "all_3y") * 100:.0f} in the earlier one.</p>', "The same test, kind by kind",
                       "Two stretches of the market, out of every 100 ratings, one year later.", "kinds")

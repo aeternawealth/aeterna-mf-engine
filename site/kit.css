@@ -189,5 +189,5 @@ a[href^="tel:"]{white-space:nowrap}
 .kt-fold>summary{display:none}
 @media (max-width:639px){.kt-fold>summary{display:flex;justify-content:space-between;gap:18px;align-items:center;list-style:none;cursor:pointer;min-height:52px;padding:11px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);font-weight:560;line-height:1.4}.kt-fold>summary::-webkit-details-marker{display:none}
  .kt-fold>summary::after{content:"";flex:none;width:9px;height:9px;margin-right:4px;border:solid var(--teal);border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg)}.kt-fold[open]>summary::after{transform:translateY(3px) rotate(-135deg)}
- .kt-fold[open]>summary{margin-bottom:18px}.kt-fold>summary:focus-visible{outline:3px solid var(--mark);outline-offset:3px}.kt-fold>summary + h3,.kt-ang .kt-fold[open]>summary{border-bottom:0;margin-bottom:0}.kt-fold>summary + h3{display:none}}
+ .kt-fold[open]>summary{margin-bottom:18px}.kt-fold>summary:focus-visible{outline:3px solid var(--mark);outline-offset:3px}.kt-fold>summary + h3,.kt-ang .kt-fold[open]>summary{border-bottom:0;margin-bottom:0}.kt-fold>summary + h3{display:none}.kt-ang .kt-fold>summary span{flex:1;max-width:none;margin:0;font:inherit;color:inherit}}
 @media print{.kt-fold>summary{display:none!important}}

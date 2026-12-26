@@ -759,8 +759,8 @@ def hub(cats, by, shorts, x):
     top = K.opening("Is the fund you hold doing its job?", "Type its name. You see how it stands now, how it has done over the years, and why, in figures you can check.", "question", "/mutual-funds/", actions=find,
                     facts=[("Funds we measure", f"{len(allf):,}"), ("With a long enough record to rate", str(len(R))), ("Equity funds ahead of their index over three years", f"{ahead_n} of {len(eq)}"), ("Letters last checked", B.dmy(x.day))])
     def said(k):
-        L, m = [f for f in R if B.asset_class(f["category"]) == k and ok(f.get("excess_3Y"))], sum(B.asset_class(c) == k for c in cats)
-        return f"{m} kinds, by return over three years" if k == "Debt" else f"{m} kinds. {sum(f['excess_3Y'] > 0 for f in L)} of {len(L)} funds are ahead of their {'index' if k == 'Equity' else 'yardstick'}"
+        L, m = [f for f in R if B.asset_class(f["category"]) == k and f["category"] != "Arbitrage" and ok(f.get("excess_3Y"))], sum(B.asset_class(c) == k for c in cats)
+        return f"{m} kinds, by return over three years" if k == "Debt" else f"{m} kinds. {'Arbitrage aside, ' if k == 'Hybrid' else ''}{sum(f['excess_3Y'] > 0 for f in L)} of {len(L)} funds are ahead of their {'index' if k == 'Equity' else 'yardstick'}"
     kinds = K.section(K.answers([(h, [(f"/mutual-funds/{B.slug(c)}/", cap1(kind_word(c)), shorts.get(c) or f"{len(by[c])} fund{'s' if len(by[c]) != 1 else ''}") for c in cats if B.asset_class(c) == k],
                                   said(k)) for k, h in (("Equity", "Shares, for money you can leave for years"), ("Hybrid", "A mix: shares with bonds or gold, or shares that are hedged"), ("Debt", "Lending, for money with a date on it"))]),
                       "Or open its kind", "Beside each, how it did over three years. Bonds have no single index, so there it is the lowest and the highest return.", "kinds", "plain", "fd-kinds")
@@ -770,7 +770,7 @@ def hub(cats, by, shorts, x):
             rows.append(dict(name=split_name(f["_name"])[0], url=f["_url"], tier=f["tier"], group=G3[B.asset_class(f["category"])], kind=cap1(kind_word(f["category"])), x=abs(f["max_drawdown_3y"]) * 100,
                              y=tuple(f[k] * 100 if ok(f.get(k)) else None for k in ("excess_3Y", "excess_1Y", "excess_5Y"))))
     rows.sort(key=lambda r: (list(G3.values()).index(r["group"]), r["kind"], r["name"].lower()))
-    chart = K.wide("Every rated fund, on one chart", K.scatter(rows, ("Deepest fall in three years", "%"), [("3 years", "ahead of its yardstick, points a year"), ("1 year", "ahead of its yardstick, points"), ("5 years", "ahead of its yardstick, points a year")], "level with its yardstick",
+    chart = K.wide("Every rated fund, on one chart", K.scatter(rows, ("Deepest fall in three years", "%"), [("3 years", "ahead of its yardstick, points a year"), ("1 year", "ahead of its yardstick, points"), ("5 years", "ahead of its yardstick, points a year")], "its yardstick",
                                                                note=f"{len(rows)} funds, after expenses, to {B.dmy(B.DATA_AS_OF)}. Each is measured against its own yardstick: its index, a mix of the Nifty 50 and bond funds, or the middle fund of its kind. An open ring lies beyond the edge of the chart. Funds that closed are missing, which flatters the picture. Past performance may or may not be sustained in future."),
                    "Each dot is a fund. Above the line, it beat its yardstick. Further right, it fell deeper on the way.", "chart")
     T = RESULT["windows"]

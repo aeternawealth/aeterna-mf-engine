@@ -137,3 +137,20 @@ def test_the_method_page_shows_every_year_and_the_engine_weights():
 def test_no_sentence_blames_or_praises_the_expense_ratio():
     for p in pages().values():
         assert not re.search(r"What (?:lifts|holds)[^.]*expense", text(p)), p
+
+
+def test_exit_loads_are_the_filing_or_not_shown():
+    from sections import _exit_load as X
+    F, seen = funds(), 0
+    assert X.plain("1% if redeemed within 1 year from the date of allotment. Nil thereafter") == "1% of what you redeem within 1 year of purchase. Nothing after that."
+    assert X.plain("Upto 10% of units within 12 months: Nil. In excess of the limit: 1%. After 12 months: Nil").startswith("1% of what you redeem within 12 months of purchase, after the first 10%")
+    for unclear in ("1% within 90 days, 0.5% within 180 days", "2% within 1 year, 1% within 2 years", "In excess of the limit within 1 year: 1%", "10% Nil, remaining 90% of units within 365 days: 1", "Nil except on switches within 30 days: 1%"):
+        assert X.plain(unclear) is None, unclear
+    for c, p in pages().items():
+        t, r = text(p), X.held().get(F[c].get("pair_key") or "", {})
+        if "filed it with AMFI on" in t:
+            assert X.words(r["exit_load"])[:60] in t or r["exit_load"].strip().lower().startswith("nil"), p
+            seen += 1
+        else:
+            assert "We do not hold it for this fund" in t, p
+    assert seen > 1000

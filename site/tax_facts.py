@@ -48,7 +48,7 @@ DATES = (
     (date(2027, 3, 15), "Advance tax, last part", "All of the year’s tax, less what was deducted for you."),
     (date(2027, 3, 31), "The tax year ends", "This year’s ₹1,25,000 of tax-free gain, and old-regime savings. Also the last day to correct the 2025-26 return, with a fee, or to update the 2021-22 one."),
     (date(2027, 6, 15), "Advance tax, 15%", "The first part for 2027-28."),
-    (date(2027, 7, 31), "The return", "For 2026-27, if nobody in the return has business income."),
+    (date(2027, 7, 31), "The return", "For 2026-27, if you have no business income."),
     (date(2027, 8, 31), "The return, with a business", "Business or professional income, and no audit."),
     (date(2027, 9, 15), "Advance tax, 45%", "The second part for 2027-28."),
     (date(2027, 10, 31), "The return, audited", "Where the accounts must be audited."),

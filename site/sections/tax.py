@@ -31,6 +31,10 @@ CLOSING = (
      "Hello Aeterna, we have about ₹____ in deposits, in the name of ____. What is left after tax?", None),
     (DR, "Have you missed one?", "Say which year, and what was left out. We work out the gains, and tell you what whoever files your return will need.", "Tell us which year",
      "Hello Aeterna, we have missed a tax date. The year is ____, and what was left out is ____.", None),
+    (GI, "Before you give it, or divide it, shall we look?", "Tell us who is giving, who receives, and what it is. We tell you whose tax it becomes.", "Tell us who and what",
+     "Hello Aeterna, ____ is passing to ____ in our family. Whose tax does it become?", None),
+    (NR, "Living abroad? Tell us which country.", "We will tell you whether we can help.", "Tell us which country",
+     "Hello Aeterna, we live in ____, and in India we have:", None),
 )
 
 
@@ -251,11 +255,11 @@ def slabs(urls):
     total = sum(x[3] for x in cut)
     band = lambda lo, hi: f"₹{lakh(lo)} lakh to ₹{lakh(hi)} lakh" if hi and lo else f"Up to ₹{lakh(hi)} lakh" if hi else f"Above ₹{lakh(lo)} lakh"
     led = K.table(["Taxable income", "Rate", "On ₹25 lakh of salary"], [(band(lo, hi), f"{r}%" if r else "Nil", R(x)) for lo, hi, r, x in cut] + [(("With 4% cess", "", R(total * T.CESS)), "tot")], num=(1, 2), fit=True)
-    new, old = share()
-    draw = K.figure(K.lines([("New regime", new, "main"), ("Old regime", old, "quiet")], [(0, "₹5 lakh"), (10, "₹15 lakh"), (20, "₹25 lakh"), (30, "₹35 lakh"), (45, "₹50 lakh")], lambda v: f"{v:.1f}%".replace(".0%", "%"), zero=True),
+    new, old = share()   # the empty character in the labels: the kit allows a % sign less room than it takes
+    draw = K.figure(K.lines([("New regime", new, "main"), ("Old regime", old, "quiet")], [(0, "₹5 lakh"), (10, "₹15 lakh"), (20, "₹25 lakh"), (30, "₹35 lakh"), (45, "₹50 lakh")], lambda v: "\u200b" + f"{v:.1f}%".replace(".0%", "%"), zero=True),
                     "Tax as a share of salary, if the only deduction is the standard one. The gap between the lines is what 80C, rent and the rest have to make up.", label="Tax as a share of salary from 5 lakh to 50 lakh: the new regime is lower at every salary when nothing else is deducted")
-    rows = [(K.words(s), R(n), R(o), f"{R(d)}") for s, n, o, d in salaries()]
-    at = K.table(["Salary", "New", "Old", "Old wins above"], rows, num=(1, 2, 3), fit=True, note="Tax below 60 on salary alone, with cess and surcharge. The last column is what you must deduct before the old regime is the lower one, to the nearest ₹5,000. It comes on top of the ₹50,000 standard deduction: 80C, health cover, rent, home-loan interest and NPS together.")
+    rows = [(K.words(s), R(n), R(o), f"₹{d / 1e5:g} lakh") for s, n, o, d in salaries()]
+    at = K.table(["Salary", "New", "Old", "Break-even"], rows, num=(1, 2, 3), fit=True, note="Tax below 60 on salary alone, with cess and surcharge. The last column is what you must deduct before the old regime is the lower one, to the nearest ₹5,000. Above it, the old one wins. It comes on top of the ₹50,000 standard deduction: 80C, health cover, rent, home-loan interest and NPS together.")
     ages = K.table(["Taxable income", "Below 60", "60 to 79", "80 and above"], [("Up to ₹2.5 lakh", "Nil", "Nil", "Nil"), ("₹2.5 lakh to ₹3 lakh", "5%", "Nil", "Nil"), ("₹3 lakh to ₹5 lakh", "5%", "5%", "Nil"), ("₹5 lakh to ₹10 lakh", "20%", "20%", "20%"), ("Above ₹10 lakh", "30%", "30%", "30%")], num=(1, 2, 3), fit=True)
     edge = K.table(["Taxable income", "Tax"], [(R(x), R(tax(otherIncome=x))) for x in (1200000, 1210000, 1250000, 1275000)], num=(1,), fit=True)
     sur = K.table(["Total income above", "New regime", "Old regime"], [("₹50 lakh", "10%", "10%"), ("₹1 crore", "15%", "15%"), ("₹2 crore", "25%", "25%"), ("₹5 crore", "25%", "37%")], num=(1, 2), fit=True)
@@ -291,12 +295,11 @@ def deposit():
 def interest(urls):
     d = deposit()
     left = [x - d["tds"] for x in d["owed"]]
-    led = K.ledger([("Interest in the year", (R(d["interest"]),) * 3, ""), ("Tax it owes", tuple(R(x) for x in d["owed"]), ""), ("Kept back by the bank", (R(d["tds"]),) * 3, "less"),
-                    ("Still to pay, or to come back", (f"{R(-left[0])} back", R(left[1]), R(left[2])), "total")], head=("", "No tax due", "20% slab", "30% slab"))
-    tds = K.table(["What you are paid", "Kept back", "Once it passes, in a year"], [
+    led = K.table(["Slab", "Tax owed", "Kept back", "Left"], [(n, R(x) if x else "Nil", R(d["tds"]), f"<b>{R(y) if y > 0 else R(-y) + ' back'}</b>") for n, x, y in zip(("No tax due", "20% slab", "30% slab"), d["owed"], left)], num=(1, 2, 3), fit=True)
+    tds = K.table(["What you are paid", "Kept back", "Above, in a year"], [
         ("Interest from a bank or post office", "10%", "₹50,000, or ₹1,00,000 from the age of 60"), ("Interest on bonds, and from companies or anyone else", "10%", "₹10,000"), ("Dividends", "10%", "₹10,000"),
-        ("A fund’s payout, if you chose the payout plan", "10%", "₹10,000"), ("Redeeming a fund, for a resident", "Nothing", "The tax is yours to pay"), ("Payouts from REITs and InvITs", "10%", "The first rupee"),
-        ("Rent, when a family pays it", "2%", "₹50,000 in any month"), ("A life policy, on the part that is taxed", "2%", "₹1,00,000"), ("The price of a property", "1%", "₹50 lakh"), ("Crypto", "1%", "₹50,000 or ₹10,000, by who pays")],
+        ("A fund’s payout, if you chose the payout plan", "10%", "₹10,000"), ("Redeeming a fund, for a resident", "Nothing", "The tax is yours to pay"), ("Payouts from REITs and InvITs", "10%", "From the first rupee"),
+        ("Rent, when a family pays it", "2%", "₹50,000 in any month"), ("A life policy, on the part that is taxed", "2%", "₹1,00,000"), ("The price of a property", "1%", "From ₹50 lakh, on all of it"), ("Crypto", "1%", "₹50,000 or ₹10,000, by who pays")],
         cls="tx-tds", note="For residents. Without your PAN it is 20%. Interest on government securities has nothing kept back, except on savings bonds such as the floating rate ones.")
     ask = [("Can we split deposits between banks?", "The limit applies to each bank, so less may be kept back. The tax does not change. All of it goes in your return."),
            ("Tax was kept back but does not show.", "Ask whoever paid you to correct their statement. Your return can only take credit for what has reached your PAN."),
@@ -307,7 +310,7 @@ def interest(urls):
     body = (
         K.opening("The bank took 10%. Is that all of it?", "Seldom. Interest is taxed at your slab rate, and the 10% is only a first payment. In the 30% slab you owe twice as much again. If you owe nothing, all of it comes back.", "answer", ID,
                   meta=f"Tax year {T.YEAR}. Rates and limits checked {T.CHECKED}.")
-        + K.section(led + '<p class="kt-fine">A deposit of ₹20 lakh at 7%, with cess, before surcharge. The slab is that of your other income.</p>', "One deposit, three families", "The bank keeps back the same sum from all of them.", "one")
+        + K.section(led + f'<p class="kt-fine">{R(d["interest"])} of interest in the year, on ₹20 lakh at 7%. With cess, before surcharge. The slab is that of your other income.</p>', "One deposit, three families", "The bank keeps back the same sum from all of them.", "one")
         + K.statement(f"What is kept back is a payment towards the tax. {K.hl('It is not the tax.')}", "If ₹10,000 or more is left to pay for the year, it is due in four parts as advance tax, not with the return. A resident of 60 or more, with no business income, is excused from that.")
         + K.wide("What is kept back, and from what", tds, "The limit decides whether they deduct. It does not decide whether you owe.", "rates")
         + K.pair(("How interest is taxed", ["At your slab rate, from a bank, a bond, a company or a friend.", "In the old regime ₹10,000 of savings interest comes off. From 60, it is ₹50,000 of all bank and post office interest.", "PPF interest is free of tax. So is an NRE account’s, for someone living abroad."]),
@@ -332,7 +335,7 @@ def missed(tax_=100000, months_late=5):
 
 def dates(urls):
     m, today, y = missed(), date.today(), 2026
-    ahead = K.table(["By", "What", "More"], [(day(a), b, c) for a, b, c in T.ahead()], cls="tx-dates")
+    ahead = K.table(["By", "What is due"], [(day(a), f"<b>{b}.</b> {c}") for a, b, c in T.ahead()], cls="tx-dates")
     # the life of one return, that of April 2025 to March 2026
     stops = [(date(y, 7, 31), "The return was due", "<p>31 August for a business without an audit. For those with an audit it was extended this year, to 21 November.</p>"),
              (date(y, 12, 31), "A late return", "<p>A fee of ₹5,000, or ₹1,000 if income is within ₹5 lakh, and interest of 1% a month on unpaid tax. Losses on investments can no longer be carried forward. A mistake in a return already filed can be corrected without a fee.</p>"),
@@ -344,7 +347,7 @@ def dates(urls):
     steps = [dict(when=day(a), title=b, body=c, now=i == now) for i, (a, b, c) in enumerate(stops)]
     led = K.ledger([("Tax that was never paid", R(m["tax"]), ""), ("Interest for four missed instalments", R(m["defer"]), ""), ("Interest from April to December, 1% a month", R(m["unpaid"]), ""), ("Interest for the late return, 1% a month", R(m["late"]), ""), ("The late fee", R(m["fee"]), ""),
                     ("What waiting cost", R(m["all"]), "total")])
-    inst = K.table(["By", "Paid so far", "Interest if you are short"], [("15 June", "15%", "3% of the gap"), ("15 September", "45%", "3% of the gap"), ("15 December", "75%", "3% of the gap"), ("15 March", "100%", "1% of the gap")], num=(1,), fit=True)
+    inst = K.table(["By", "Paid so far", "If you are short"], [("15 June", "15%", "3% of the gap"), ("15 September", "45%", "3% of the gap"), ("15 December", "75%", "3% of the gap"), ("15 March", "100%", "1% of the gap")], num=(1,), fit=True, cls="tx-inst")
     ask = [("Must we file if no tax is due?", "Yes, if your income before deductions and before the reliefs for a house or bonds is above the exemption. An ordinarily resident person with an account or shares abroad must file whatever the income. And it is worth filing for a refund, or to carry a loss forward."),
            ("What can an updated return not do?", "It cannot lower your tax, claim a refund or make one larger. It can only add."),
            ("I made a gain in February. Have I missed instalments?", f"No. For gains and dividends that come late in the year, pay in the instalments left, or by 31 March, and no interest is charged for the earlier ones. {L(ADV, 'Work out yours')}."),
@@ -357,13 +360,101 @@ def dates(urls):
         K.opening("What is due next, and what does it cost to be late?", f"Next is {day(d0)}, {what}. Nearly everything can be put right after its date, at a price that rises with each year.", "answer", DR,
                   meta=f"Dates from today on, for tax years 2025-26 and 2026-27. Checked {T.CHECKED}.")
         + K.wide("The dates ahead", ahead, "The department sometimes extends one. We change it here when it does.", "ahead")
-        + K.spine(steps, "One return, and how long it can be put right", "The return for April 2025 to March 2026. The filled mark is where it stands today.", name="Last day for", id="late")
+        + K.spine(steps, "One return, and how long it can be put right", "The return for April 2025 to March 2026. The filled mark is where it stands today.", name="The stops", id="late")
         + K.consequence("₹1,00,000 of tax, left until December.", "Nothing was paid in advance. The return was due on 31 July, and went in with the tax on 31 December.", led, "Interest under sections 423, 424 and 425, and the fee under section 428 (234A, 234B, 234C and 234F of the 1961 Act). Income above ₹5 lakh.", "cost")
         + K.aside("Tax is paid in four parts", inst + "<p>This is advance tax. It applies if ₹10,000 or more is left after what others keep back for you. A resident of 60 or more with no business income pays with the return instead.</p>", "12% by June and 36% by September are enough to avoid interest.")
         + K.section(K.qa(ask), "Before you file")
         + sources("act: sections 111, 121, 263, 267, 404 to 408 and 423 to 428", "fa: sections 5, 66 and 68, and the scheme for assets abroad", "portal: closing date of the scheme for assets abroad", method="The updated return dates are 12, 24, 36 and 48 months after the year that follows the tax year. The interest is worked out month by month from the sections shown.")
         + K.nexts((ADV, "Advance tax calculator", "Your own four figures."), (ID, "Interest, dividends and TDS", "What has been paid for you already."), (HOME, "What is happening in your family?", "The page for each case.")))
     put(urls, DR, f"Income tax return dates {T.YEAR}, and what delay costs", f"Every date to March 2028, how long a return can still be corrected, and the bill for waiting: {R(m['all'])} on ₹1,00,000 of tax left until December.", body)
+
+
+# ================================================================ gifts and inheritance
+# Who opens it: a son sent money by his father, a widow, a couple splitting savings. The worry: a tax notice for a kindness. After a
+# minute they know that family money is not taxed on arrival, which way round it is, and whose tax its earnings become.
+def given(sum_=2000000, rate=.07):
+    """₹20 lakh handed over and put in a deposit at 7%: the year's interest, and the tax on it at the giver's 30% slab"""
+    i = sum_ * rate
+    return dict(interest=round(i), giver=round(i * .30 * T.CESS))
+
+
+def plot():
+    """An inherited plot. Purchased in 1995 for ₹2 lakh, worth ₹5 lakh on 1 April 2001, came to a daughter in 2019, price ₹45 lakh now.
+    (12.5% on the gain, 20% with the index from the year it became hers, which is how section 72(8) reads)"""
+    return two_rates(4500000, 500000, 2019)
+
+
+def gifts(urls):
+    g, (low, high) = given(), plot()
+    no, yes = "No tax", "<b>Taxed</b>"
+    who = K.table(["", "They give to you", "You give to them"], [("Husband or wife", no, no), ("Parents, grandparents, and your in-laws", no, no), ("Children, grandchildren, and their husbands or wives", no, no), ("Brother or sister, and their husband or wife", no, no),
+                  ("Uncle or aunt, by blood or marriage", no, yes), ("Nephew or niece", yes, no), ("Cousins", yes, yes), ("Friends, and anyone else", yes, yes)], cls="tx-who",
+                  note="Taxed means that the one who receives pays, at their slab, and only if such gifts pass ₹50,000 in the year. The giver pays nothing. A wedding gift to the couple is free from anyone, and so is whatever comes by a will or inheritance.")
+    earns = K.table(["You give it to", "Whose tax", "Tax this year"], [("Your husband or wife", "Yours", f"<b>{R(g['giver'])}</b>"), ("Your son’s wife", "Yours", f"<b>{R(g['giver'])}</b>"), ("A child under 18", "The parent who earns more", f"<b>{R(g['giver'])}</b>"), ("A grown-up child with no other income", "Theirs", "Nil"), ("A parent with no other income", "Theirs", "Nil")], num=(2,), fit=True)
+    led = K.ledger([("Price today", R(4500000), ""), ("Its value on 1 April 2001", R(500000), "less"), ("The gain", R(4000000), "sum"), ("Tax at 12.5%, with cess", R(low), "total")])
+    ask = [("Can a flat be sold to family at a low price?", "If the registered value is more than 10% above the price, and more than ₹50,000 above it, the difference is income of whoever receives it. For a registered value of ₹1 crore, a price of ₹92 lakh passes. A price of ₹85 lakh makes ₹15 lakh taxable. Between relatives on the list this does not apply to the one receiving, but the giver’s own gain is still worked on the registered value."),
+           ("Does a gift of shares or fund units cost anything?", f"Not on the day. Whoever receives them takes over your cost and your dates, so the gain waits for them. {L(CG, 'What each gain then pays')}."),
+           ("Is there a tax on the estate itself?", "No. Nothing is due because someone has died. Their income up to that day still needs a return, filed by the family. After it, the income belongs to whoever inherits."),
+           ("Can it be given in cash?", "Not ₹2 lakh or more from one person in a day, or for one occasion. Section 186 forbids receiving it, from family too. Send it through the bank."),
+           ("Is a family account, an HUF, worth opening?", "For ancestral property, or gifts from outside meant for the whole family, it can be. It has slabs of its own and an exemption of its own on equity gains. For moving your own money it does nothing: what a member puts in is still taxed as that member’s.")]
+    body = (
+        K.opening("Is money from family taxed?", "Not when it arrives from a close relative, by a will, or at your wedding. What it earns later is taxed, and sometimes the tax stays with the one who gave it.", "answer", GI,
+                  meta=f"Tax year {T.YEAR}. Law checked {T.CHECKED}.")
+        + K.wide("Who can give to whom", who, "The list runs one way for some. An uncle can give to a nephew. The nephew cannot give back so freely.", "who")
+        + K.pair(("₹50,000 from friends, in all", "<p>Nothing is taxed. The limit is for the year, and for all of them together, not for each.</p>"),
+                 ("₹60,000 from friends, in all", "<p>All ₹60,000 is taxed, not the ₹10,000 above the line. The same holds for gold, shares or a flat given for nothing, at its value.</p>"), "One rupee over the line, and the whole is taxed")
+        + K.section(f'<div class="tx-two"><div>{earns}</div><div><p>You are in the 30% slab. You give ₹20 lakh, and it goes into a deposit at 7%. The interest is {R(g["interest"])} a year.</p>'
+                    "<p>Giving it to your husband or wife changes nothing. The Act treats the interest as still yours. Giving it to a parent or a grown-up child does move the tax, because it is then their money. They may keep it.</p>"
+                    "<p>What a child under 18 earns by their own work or talent stays the child’s.</p></div></div>", "Whose tax does it become?", id="whose")
+        + K.consequence("A plot, inherited in 2019.", "A father purchased it in 1995 for ₹2 lakh. By 1 April 2001 it was worth ₹5 lakh. It came to his daughter in 2019, and the price today is ₹45 lakh.", led,
+                        f"Nothing was due in 2019. The earlier owner’s cost and years count as hers, and for anything from before April 2001 the value on that day may be used as the cost. The other way, 20% with indexation counted from 2019, comes to {R(high)}, so 12.5% is the lower. Sections 72 and 73 (48, 49 and 55 of the 1961 Act).", "heir")
+        + K.aside("Four lines to write down", "<ol><li>Who gave it, to whom, and how you are related.</li><li>The date, and the bank entry.</li><li>What it cost them, and when they purchased it.</li><li>That it is a gift, not a loan.</li></ol><p>Both of you sign one page. Land or a flat needs a registered gift deed, and stamp duty that differs by state.</p>", "Nobody asks on the day. Somebody may ask in five years.")
+        + K.section(K.qa(ask), "Questions families ask")
+        + sources("act: sections 70, 72, 73, 78, 92, 99 and 186, and Schedule III", method="Before surcharge, in the new regime. In the old regime ₹1,500 a year of each child’s income is left out. The deposit rate is a round figure, not one on offer.")
+        + K.nexts((PR, "Tax on property", "If what you inherited is a flat or land."), ("/when/someone-has-died/", "Someone has died", "What to do first, and what can wait."), (CG, "Tax on investments", "If it is shares, funds or gold.")))
+    put(urls, GI, "Tax on gifts and inheritance: who can give what to whom", "Money from close family is not taxed on receipt. Above ₹50,000 a year from anyone else, all of it is. Who counts as a relative, and whose income it becomes.", body)
+
+
+# ================================================================ living abroad
+# Who opens it: someone in Dubai or New Jersey with a flat, an NRO account and a statement showing 30% gone. The worry: is it lost, and
+# is their salary there taxed here too? After a minute they know what India taxes, and which deductions come back.
+def abroad():
+    """Kept back and owed, for a non-resident with no other Indian income. ₹3 lakh of each; then a property at ₹1.5 crore with a gain
+    of ₹60 lakh: 12.5% with 15% surcharge on the whole price, against 12.5% with 10% surcharge on the gain. No exemption is set against gains."""
+    x = 300000
+    return dict(x=x, nro=(round(x * .30 * T.CESS), 0), equity=(round(x * .20 * T.CESS),) * 2, dividend=(round(x * .20 * T.CESS),) * 2,
+                flat=(round(15000000 * .125 * 1.15 * T.CESS), round(6000000 * .125 * 1.10 * T.CESS)))
+
+
+def nri(urls):
+    a = abroad()
+    back = lambda k: f"<b>{R(a[k][0] - a[k][1])}</b>" if a[k][0] > a[k][1] else "Nil"
+    kept = K.table(["₹3 lakh of", "Kept back", "Owed", "Back"], [(n, R(a[k][0]), R(a[k][1]) if a[k][1] else "Nil", back(k)) for n, k in (("Interest in an NRO account", "nro"), ("Gain on equity funds held a year or less", "equity"), ("Dividends", "dividend"))], num=(1, 2, 3), fit=True)
+    rate = K.table(["Income in India", "Kept back"], [("Gain on what was held long enough", "12.5%"), ("Gain on listed shares and equity funds held a year or less", "20%"), ("Dividends, and a fund’s payout", "20%"), ("Interest in an NRO account", "30%"), ("Gain on debt funds from April 2023 on, and on property held two years or less", "30%"), ("Interest in an NRE account, which is free of tax", "Nothing")], num=(1,), fit=True,
+                   note="Cess of 4% is added, and surcharge on large sums. A tax treaty with your country may bring a rate down. The payer will want a certificate of residence from that country first.")
+    led = K.ledger([("Kept back on the whole price of ₹1,50,00,000", R(a["flat"][0]), ""), ("Tax on the gain of ₹60,00,000", R(a["flat"][1]), "less"), ("Yours, and out of reach until a return is processed", R(a["flat"][0] - a["flat"][1]), "total")])
+    ask = [("Is our salary abroad taxed in India?", "Not while you are a non-resident. India taxes what you earn or receive here: rent, interest, dividends, and gains on what you hold here."),
+           ("Do we have to file a return?", f"If your income here is above ₹4 lakh in the new regime, yes. Below that, file when tax was kept back, for it is the only way to have it refunded. {L(DR, 'The dates')}."),
+           ("What do residents have that we do not?", "The rebate that makes ₹12 lakh free of tax. The higher exemptions of the old regime from 60. The use of an unused exemption against a gain. And the 20% rate with indexation on property from before 23 July 2024."),
+           ("Can we use the reliefs for a house or bonds?", f"Yes, all three, on the same terms and dates as a resident. {L(PR, 'What each one asks for')}."),
+           ("How much can we take out of India?", "From an NRO account, up to USD 1 million in a financial year, once the tax is paid. That includes the price of a property and what you inherit. An NRE account has no such limit."),
+           ("Does the purchaser of our flat need a TAN?", "Not since 1 October 2026, if they are a resident individual or an HUF. Their PAN is enough. A company still needs one.")]
+    body = (
+        K.opening("We live abroad. What does India tax?", "What you earn here, and nothing you earn there. But more is often kept back than you owe, and only a return brings it home.", "answer", NR,
+                  meta=f"Tax year {T.YEAR}. Law checked {T.CHECKED}.")
+        + K.section('<div class="tx-two"><div>' + kept + "</div><div><p>Suppose this is your only income in India for the year.</p><p>On interest, 30% goes from the first rupee. Yet the first ₹4 lakh of ordinary income is free of tax in the new regime, for you too. All of it comes back.</p>"
+                    "<p>Gains and dividends are different. They have rates of their own, and for a non-resident no exemption is set against them. What was kept back is what you owe.</p></div></div>", "Three sums, three answers", id="back")
+        + K.consequence("The sale of a flat takes the largest bite.", "The price is ₹1.5 crore and the gain ₹60 lakh. Unless you act first, the purchaser keeps back tax on the price, not on the gain.", led,
+                        "12.5% of the price with 15% surcharge and 4% cess, against 12.5% of the gain with 10% surcharge and 4% cess. A flat held for more than two years, with no other income here. Sections 197, 393(2) and 395 (112, 195 and 197 of the 1961 Act).", "flat")
+        + K.aside("Ask for the certificate first", "<p>The tax department can certify a lower rate, worked on your real gain. Apply on the tax portal once the price is agreed, and well before the money moves. It covers only what is paid after it is issued.</p><p>If it is too late for that, the return for the year brings the rest back.</p>", "Section 395, which was 197.")
+        + K.wide("What is kept back, and from what", rate, "Ask each payer for the certificate of what they kept. Your return needs it.", "rates")
+        + K.pair(("You are a resident this year if", ["You were in India for 182 days or more, from April to March.", "Or for 60 days or more, and 365 or more in the four years before.", "Or you are an Indian citizen with more than ₹15 lakh of income here, and no country taxes you as its own."]),
+                 ("The 60 days do not count against you if", ["You are a citizen, and left this year for a job abroad.", "You are a citizen or of Indian origin, live abroad and came on a visit. With more than ₹15 lakh of income here, the limit for you is 120 days in place of 60."]), "Which are you? Count the days", "It is decided afresh each year, by days and not by passport.", id="days")
+        + K.aside("If you are moving back", "<p>For the first two years, and sometimes a third, most people are resident but <b>not ordinarily resident</b>. What you earn abroad is then still outside Indian tax, unless it comes from a business run from here.</p><p>It holds if you were a non-resident in nine of the ten years before, or were in India for 729 days or fewer in the seven before. It is the time to bring order to what you hold there.</p>", "Two years, worked from the nine in ten. The days decide the third.")
+        + K.section(K.qa(ask), "Asked from abroad")
+        + sources("act: sections 5, 6, 70, 197, 207, 393(2) and 395, and Schedule IV", "fa: section 87, no TAN for an individual", "rbi: up to USD 1 million a financial year", method="The new regime, with no other income in India.")
+        + K.nexts((CALC, "Income tax calculator", "Choose non-resident, and enter what you have here."), (PR, "Tax on property", "The reliefs, and their dates."), (DR, "Dates and returns", "How long a refund can still be claimed.")))
+    put(urls, NR, f"NRI tax in India {T.YEAR}: TDS, refunds and residency", f"On ₹3 lakh of NRO interest {R(a['nro'][0])} is kept back and all of it can come back. TDS rates for NRIs, the sale of a flat, and the days that make you resident.", body)
 
 
 def build(b, urls):
@@ -377,3 +468,5 @@ def build(b, urls):
     slabs(urls)
     interest(urls)
     dates(urls)
+    gifts(urls)
+    nri(urls)

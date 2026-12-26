@@ -1,0 +1,12 @@
+/* how we rate: site/sections/method.py */
+.mt-w tbody th{font-weight:400}.mt-w .tot th{font-weight:640}.mt-w .n{min-width:5.2rem}
+.mt-n{columns:2;column-gap:72px;margin-top:34px}.mt-n p{line-height:1.6;break-inside:avoid;margin-bottom:18px}
+.mt-a{display:block;height:0;scroll-margin-top:240px}
+.mt-l tbody th{font-size:1.6rem;font-weight:600;letter-spacing:-.03em}.mt-p{margin-top:26px;max-width:44em;line-height:1.6}#rule .mt-n{margin-top:0}
+.mt-y{margin-top:44px}.mt-two{display:grid;grid-template-columns:1fr 1fr;gap:44px 72px}.mt-two tbody th{font-weight:400}.mt-two .tot th{font-weight:640}
+@media (max-width:819px){.mt-n{columns:1}.mt-two{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:639px){.mt-w.fit{font-size:.92rem}.mt-w.fit th,.mt-w.fit td{padding-right:7px}.mt-w .n{min-width:0}.mt-w.fit thead th{white-space:normal;font-size:.86rem;line-height:1.25;vertical-align:bottom}}
+.mt-d{margin:0;border-top:1px solid var(--ink)}.mt-d div{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,8fr);gap:4px 48px;padding:17px 0;border-bottom:1px solid var(--rule)}.mt-d dt{font-weight:600}.mt-d dd{margin:0;line-height:1.55;max-width:44em}
+@media (max-width:639px){.mt-d div{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:640px){.mt-l td{width:42%}.mt-l tbody th{width:6rem}}
+@media (max-width:639px){.kt-src ul a{display:inline-block;padding:11px 0}.kt-src li{padding:0}}

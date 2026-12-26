@@ -305,6 +305,14 @@ def closing(path):
     return SH.band(title, line, wa_link(msg), button, msg, more or "")
 
 
+def bare_heading(m):
+    """One rule for every heading on the site: no full stop, unless it is two sentences."""
+    words = re.sub(r"<[^>]+>", "", re.sub(r"<br[^>]*>", " ", m[3])).replace("&nbsp;", " ").strip()
+    if not words.endswith(".") or re.search(r"[.?!]\s", words[:-1]):
+        return m[0]
+    return m[1] + re.sub(r"\.((?:\s|</[a-z]+>)*)$", r"\1", m[3]) + m[4]
+
+
 def write(path, text):
     """a page, with its marks still in it; settle() finishes it. Two sections may not write the same page."""
     was = WRITTEN.get(path)
@@ -314,6 +322,7 @@ def write(path, text):
     p = page_file(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     text = text.replace("expense ratio –%", "expense ratio not yet published").replace("–%", "–")   # a missing value followed by a unit sign
+    text = re.sub(r"(<(h[1-4])\b[^>]*>)(.*?)(</\2>)", bare_heading, text, flags=re.S)
     p.write_text(text, encoding="utf-8")
 
 

@@ -92,3 +92,14 @@ def test_words_on_every_page():
         if m:
             bad[u] = t[max(0, m.start() - 40):m.end() + 40]
     assert not bad, (len(bad), json.dumps(dict(list(bad.items())[:12]), ensure_ascii=False, indent=1))
+
+
+def test_headings_have_no_full_stop():
+    """no full stop at the end of a heading, unless it is two sentences"""
+    import html
+    import re
+    from pathlib import Path
+    for p in (Path(__file__).resolve().parents[1] / "site" / "dist").rglob("*.html"):
+        for _, x in re.findall(r"<(h[1-4])\b[^>]*>(.*?)</\1>", p.read_text(encoding="utf-8"), re.S):
+            x = html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"<br[^>]*>", " ", x))).strip()
+            assert not x.endswith(".") or re.search(r"[.?!]\s", x[:-1]), (str(p), x)

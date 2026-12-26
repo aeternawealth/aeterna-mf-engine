@@ -12,6 +12,10 @@
 /* our year */
 .fm-cal{margin:0;display:grid;grid-template-columns:1.35fr repeat(4,minmax(0,1fr));gap:0 34px;border-top:1px solid var(--ink)}.fm-cal div{padding-top:16px}.fm-cal dt{font:600 1.16rem/1.3 var(--sans);letter-spacing:-.01em}.fm-cal dd{margin:6px 0 0;color:var(--ink-2);line-height:1.52}
 .fm-co .kt-more{border-bottom:1px solid var(--rule)}
+/* your money's way: three stops on one line */
+.fm-way{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.fm-way li{position:relative;padding:34px 40px 0 0}.fm-way li::before{content:"";position:absolute;left:0;right:0;top:7px;height:2px;background:#7FA898}.fm-way li:last-child::before{display:none}
+.fm-way li::after{content:"";position:absolute;left:0;top:0;width:16px;height:16px;border-radius:50%;background:#EEF4EF}.fm-way li:last-child::after{background:var(--mark)}.fm-way b{display:block;font:600 1.3rem/1.25 var(--sans);letter-spacing:-.015em}.fm-way span{display:block;margin-top:7px;max-width:22em;line-height:1.45;color:var(--ink-2)}
+@media (max-width:639px){.fm-way{grid-template-columns:minmax(0,1fr)}.fm-way li{padding:0 0 28px 34px}.fm-way li:last-child{padding-bottom:0}.fm-way li::before{left:7px;right:auto;top:8px;bottom:-4px;width:2px;height:auto}.fm-way li::after{top:4px}.fm-way b{font-size:1.16rem}}
 /* start */
 .fm-st{align-items:start!important}.fm-st .fm-chat{align-self:stretch}
 .fm-four{margin:38px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:0 36px;border-top:1px solid var(--ink)}.fm-four div{padding:12px 0 13px;border-bottom:1px solid var(--rule)}.fm-four dt{color:var(--ink-3);font-size:.92rem}.fm-four dd{margin:1px 0 0;font-weight:560;line-height:1.35}

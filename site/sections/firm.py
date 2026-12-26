@@ -127,7 +127,9 @@ def about(B, urls):
     body += K.section('<dl class="fm-cal">' + "".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a, b in when) + "</dl>", "Our year, for your money", "Most months need nothing from you. The work goes on.")
     body += K.pair(("Come to us if", ["The family’s money is in six places and no one has the whole list.", "A property is sold, someone retires, or a large sum comes in.", "You want the reason, and the tax, before you say yes."]),
                    ("We say no to", ["Tips on shares, and quick trades.", "A promise of returns. Nobody can keep one.", "Insurance as an investment."]), "Whom we suit", id="who-we-suit")
-    body += K.consequence("Your money never passes through us.", "It goes from your bank to the fund house, manager or platform, and what you hold stays in your own name. The page we write is yours too.", "")
+    body += K.consequence("Your money never passes through us.", "It makes this journey without us.",
+                          '<ol class="fm-way"><li><b>Your bank</b><span>You approve each payment yourself.</span></li><li><b>The fund house, manager or platform</b><span>It invests the money, and sends you the statement.</span></li>'
+                          "<li><b>Your own name</b><span>What you hold stays yours, and so does the page we write.</span></li></ol>")
     photo = ""
     if OF.OFFICE_PHOTO:
         shutil.copy(B.S / OF.OFFICE_PHOTO[0], B.DIST / OF.OFFICE_PHOTO[0])

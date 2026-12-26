@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import json
 import re
+import socket
 import subprocess
 import sys
 import time
@@ -247,7 +248,10 @@ def page_checks():
     except Exception:
         say("INFO", "P0", "Playwright not installed: page checks skipped")
         return
-    srv = subprocess.Popen([sys.executable, "-m", "http.server", "8791"], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    with socket.socket() as k:      # a free port: on a fixed one, a second copy of the site being checked at the same time was audited instead of this one
+        k.bind(("", 0))
+        port = str(k.getsockname()[1])
+    srv = subprocess.Popen([sys.executable, "-m", "http.server", port], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1)
     try:
         with sync_playwright() as p:
@@ -262,7 +266,7 @@ def page_checks():
                     errs = []
                     pg.on("pageerror", lambda e: errs.append(str(e)[:120]))
                     try:
-                        pg.goto(f"http://localhost:8791{path}", wait_until="networkidle", timeout=30000)
+                        pg.goto(f"http://localhost:{port}{path}", wait_until="networkidle", timeout=30000)
                         res = pg.evaluate(PAGE_JS)
                     except Exception as e:
                         say("FAIL", "P0", f"{path} ({w}px) did not load: {str(e)[:100]}")

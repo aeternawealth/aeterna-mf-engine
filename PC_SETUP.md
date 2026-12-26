@@ -1,39 +1,25 @@
-# Office PC: monthly portfolio download for AMCs that block GitHub
+# When a fund house is missing: the office computer
 
-HDFC, Navi, Union, Angel One and WhiteOak block requests from GitHub's servers (403 Forbidden, a Cloudflare
-bot check, or a refused connection). Sundaram, Mahindra Manulife, Bandhan, LIC and HSBC can't yet be downloaded
-from GitHub either (time-outs, encrypted APIs, or pages without file links), so the PC handles them too. A PC on an ordinary office or home connection can download their monthly
-portfolio files. `tools/pc_download.py` downloads them and uploads them to `data/holdings_inbox/<month>/` in this repo.
-The monthly runs on the 11th and 16th (14:50 IST) pick them up automatically. If the PC misses a month, the engine keeps those funds'
-previous portfolio, and the ops log shows it.
+GitHub collects the portfolios itself. A few fund houses refuse its servers but answer an ordinary computer in India. From the
+12th the "Fund portfolios" run on GitHub turns red and names them. Then, on the office computer:
 
-## One-time setup (about 15 minutes)
+1. Open the engine folder (on the office computer: `C:\Claude Data\MF Data\Aeterna`), then the `tools` folder in it.
+2. Double-click `pc_download.bat` and wait: it collects whatever is missing and uploads it (up to ten minutes).
+3. The last line should start with "Done". If it says "UPLOAD FAILED", do what that line says and double-click again.
+4. If a fund house still fails, download its monthly portfolio from its website by hand and put the file in
+   `data\holdings_inbox\2026-11\WhiteOak Capital\` (the month, then the fund house's name; make the folders if needed).
+5. Double-click `pc_download.bat` again. GitHub uses it at its next run, three times a day.
 
-1. Install **Python 3.12** from python.org. Tick "Add python.exe to PATH".
-2. Install **Git for Windows** from git-scm.com.
-3. Open *Command Prompt* and clone the repo. Sign in when Git asks; Git Credential Manager remembers it.
-   ```
-   cd %USERPROFILE%
-   git clone https://github.com/aeternawealth/aeterna-mf-engine.git
-   cd aeterna-mf-engine
-   python -m venv .venv
-   .venv\Scripts\pip install -r requirements.txt
-   ```
-4. Test it once with the browser visible:
-   ```
-   .venv\Scripts\python tools\pc_download.py --show
-   ```
-   It prints one line per AMC (`OK` / `NOT_YET` / `FAILED`) and pushes the files. Send that output to Claude.
-5. Schedule it. Open *Task Scheduler* and choose *Create Basic Task*:
-   - Name: `Aeterna portfolio download`
-   - Trigger: Monthly; Months: all; Days: **11, 16**; time **10:30**
-   - Action: Start a program: `%USERPROFILE%\aeterna-mf-engine\tools\pc_download.bat`
-   - After it's created, open the task's Properties and tick "Run task as soon as possible after a scheduled start is missed".
+## First time on a new computer
 
-   It's safe to run more than once: AMCs already uploaded for that month are skipped.
+Install Python 3.12 from python.org (tick "Add python.exe to PATH") and Git from git-scm.com, open Command Prompt and run:
 
-## Notes
-- On Windows the script drives the PC's own Microsoft Edge, so no separate Chromium download is needed. To use Playwright's Chromium instead, set `PW_CHANNEL=chromium` (and run `.venv\Scripts\python -m playwright install chromium`).
-- The PC needs to be on, and logged in, on the 11th and 16th (any time before about 14:30; a missed 10:30 start runs when the PC is switched on). Output goes to `pc_download.log` in the repo folder.
-- To run it by hand for one AMC: `.venv\Scripts\python tools\pc_download.py --month 2026-10 --only HDFC --show`
-- The repo is private. The PC only needs permission to push to it.
+```
+cd %USERPROFILE%
+git clone https://github.com/aeternawealth/aeterna-mf-engine.git
+cd aeterna-mf-engine
+python -m venv .venv
+tools\pc_download.bat
+```
+
+The computer already set up has a monthly task, "Aeterna portfolio download"; it runs the same file and can stay.

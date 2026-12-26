@@ -8,7 +8,7 @@
 .cx-when>div{display:flex;gap:8px}.cx-when select{width:auto}
 /* bars beside the inputs: thinner than the kit's */
 .cx-c .kt-bars li{grid-template-columns:minmax(0,11.5rem) minmax(0,1fr) auto;gap:18px;padding:9px 0;font-size:1rem}.cx-c .kt-bars i{height:18px;grid-column:auto;grid-row:auto}.cx-c .kt-bars b{font-size:1.18rem;font-weight:600;letter-spacing:-.01em;min-width:5.6em}
-@media (max-width:560px){.cx-c .kt-bars li{grid-template-columns:minmax(0,1fr) auto;gap:6px 14px}.cx-c .kt-bars i{grid-column:1/-1;grid-row:2;height:12px}.cx-c .kt-bars b{min-width:0}}
+@media (max-width:560px){.cx-three th,.cx-three td{white-space:normal!important;padding-left:0!important;padding-right:8px!important}.cx-three :is(th,td):last-child{padding-right:0!important}.cx-three :is(th,td){font-size:.95rem}.cx-c .kt-bars li{grid-template-columns:minmax(0,1fr) auto;gap:6px 14px}.cx-c .kt-bars i{grid-column:1/-1;grid-row:2;height:12px}.cx-c .kt-bars b{min-width:0}}
 .cx-three-f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 18px;border-bottom:1px solid var(--rule)}.cx-three-f .kt-f{display:block;border:0}.cx-three-f .kt-f label{display:block;margin-bottom:8px}.cx-three-f .kt-i{width:auto}.cx-three-f .kt-i input{width:100%}.cx-three-f input[type=range]{display:none}
 /* small boxes, two to a line */
 .cx-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;align-items:end;padding:14px 0 16px}

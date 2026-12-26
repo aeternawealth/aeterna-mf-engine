@@ -360,7 +360,7 @@ def fund_returns(f, x):
         if len(ms) >= 13:
             a, b = [10 * z / v[i0] for z in v[i0:]], [10 * z / y[i0] for z in y[i0:]]
             nm2 = "Middle fund" if mid or arb_ else "Yardstick" if f.get("bench_label") else B.iname(f["benchmark"]) if len(B.iname(f["benchmark"])) < 17 else "Its index"
-            fig = K.figure(room(K.lines([("This fund", a, "main"), (nm2, b, "quiet")], axis(ms), lambda z: f"{z:.{d2}f}")),
+            fig = K.figure(K.lines([("This fund", a, "main"), (nm2, b, "quiet")], axis(ms), lambda z: f"{z:.{d2}f}"),
                            f"₹10 lakh put in at the end of {D.mname(ms[0], True)}, in lakh of rupees: {lakh(a[-1], d2)} in this fund, {lakh(b[-1], d2)} in {'the middle fund of its kind' if arb_ else e(yard(f))}.")
     fy, by = yearly(v, x.months) if v else {}, yearly(x.yard, x.months) if x.yard else {}
     ys, yy = [k for k in sorted(fy) if k in by][-6:], not mid and not arb_
@@ -376,11 +376,6 @@ def fund_returns(f, x):
                f'After tax, for someone in the 30% slab who held for over a year, this fund kept {pts(z)} a year {"more" if z > 0 else "less"}.</p>')
     q = "Has it done better than others of its kind?" if mid else f"Has it beaten {yard_short(f)}?"
     return K.wide(q, fig + tb + arb + burst + yr, "There is no single index for these funds, so each is measured against the middle one." if mid else f"Measured against {e(yard(f))}.", "returns")
-
-
-def room(svg):
-    """more paper above the drawing: when two lines end close together near the top, the upper name is pushed over the edge"""
-    return re.sub(r'viewBox="0 0 (\d+) (\d+)"', lambda m: f'viewBox="0 -24 {m[1]} {int(m[2]) + 24}"', svg)
 
 
 def fall_line(v, months, least, name, unit=1.0):

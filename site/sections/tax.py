@@ -10,6 +10,7 @@ from pathlib import Path
 import kit as K
 import nav
 import tax_facts as T
+import tax_rules as RU
 from sections.when import engine, tax
 
 B = None
@@ -31,6 +32,8 @@ CLOSING = (
      "Hello Aeterna, we have about ₹____ in deposits, in the name of ____. What is left after tax?", None),
     (DR, "Have you missed one?", "Say which year, and what was left out. We work out the gains, and tell you what whoever files your return will need.", "Tell us which year",
      "Hello Aeterna, we have missed a tax date. The year is ____, and what was left out is ____.", None),
+    (DE, "Which regime are you in?", "Tell us your salary and what you put away each year. We tell you whether any of this still counts for you.", "Tell us the two figures",
+     "Hello Aeterna, our salary is about ₹____ a year, and we put away ₹____. Which regime is lower?", None),
     (GI, "Before you give it, or divide it, shall we look?", "Tell us who is giving, who receives, and what it is. We tell you whose tax it becomes.", "Tell us who and what",
      "Hello Aeterna, ____ is passing to ____ in our family. Whose tax does it become?", None),
     (NR, "Living abroad? Tell us which country.", "We will tell you whether we can help.", "Tell us which country",
@@ -457,6 +460,125 @@ def nri(urls):
     put(urls, NR, f"NRI tax in India {T.YEAR}: TDS, refunds and residency", f"On ₹3 lakh of NRO interest {R(a['nro'][0])} is kept back and all of it can come back. TDS rates for NRIs, the sale of a flat, and the days that make you resident.", body)
 
 
+# ================================================================ deductions
+# Who opens them: an employee with a form from HR, usually in January. The worry: am I missing something, or saving in the wrong place
+# only for tax. After a minute they know the limit, whether their regime allows it at all, and what it is worth in rupees.
+def saved(count, slab=30):
+    return round(count * slab / 100 * T.CESS)
+
+
+def worked(d):
+    """the calculator's opening figures for one rule, the same sums as site/sections/tax.js: {name: number}"""
+    a, b, c = ((d.get(k) or ("", 0))[1] for k in "abc")
+    k = d["calc"]
+    if k == "cap":
+        n = min(a, d["limit"] or a)
+        return dict(n=n, over=a - n, tax=saved(n))
+    if k == "health":
+        x, y = min(a, 25000), min(b, 50000)
+        return dict(x=x, y=y, n=x + y, tax=saved(x + y))
+    if k == "hra":
+        n = max(0, min(b, c - a // 10, a // 2))
+        return dict(t1=b, t2=max(0, c - a // 10), t3=a // 2, n=n, rest=b - n, tax=saved(n))
+    if k == "rent":
+        n = max(0, min(60000, a // 4, c - a // 10))
+        return dict(t1=60000, t2=a // 4, t3=max(0, c - a // 10), n=n, tax=saved(n))
+    if k == "emp":
+        return dict(n=round(a * .14), old=round(a * .10), tax=saved(round(a * .14)))
+    if k == "flat":
+        return dict(n=75000, tax=saved(75000))
+    if k == "gift":
+        return dict(n=a // 2, tax=saved(a // 2))
+    if k == "std":
+        return dict(n=min(a, 75000), old=min(a, 50000), tax=saved(min(a, 75000)), oldtax=saved(min(a, 50000)))
+    before = sum(max(0, min(a, hi or a) - lo) * r / 100 for lo, hi, r in T.NEW)
+    after = 0 if a <= 1200000 else min(before, a - 1200000)
+    return dict(before=round(before), off=round(before - after), cess=round(after * .04), tax=round(after * T.CESS))
+
+
+def sums(d):
+    """one rule's calculator"""
+    w, k = worked(d), d["calc"]
+    o = lambda n: K.out(n, R(w[n]))
+    slab = K.choice("slab", "Your top slab, old regime", [("5", "5%"), ("20", "20%"), ("30", "30%")], "30")
+    f = lambda key, i: K.field(i, d[key][0], *d[key][1:])
+    tax_row = ("Tax it saves, with cess", o("tax"), "total")
+    saves = f"and saves about <mark>{o('tax')}</mark> of tax"
+    if k == "cap":
+        ins = [f("a", "a")] + ([K.choice("lim", "Age of the patient", [(str(d["limit"]), "Below 60"), (str(d["age"]), "60 or more")], str(d["limit"]))] if d.get("age") else []) + [slab]
+        s, led = f"{o('n')} of it counts, {saves}.", [("Counts", o("n"), ""), ("Above the limit, saves nothing" if d["limit"] else "Left out", o("over"), ""), tax_row][:: 1 if d["limit"] else 2]
+    elif k == "health":
+        old = [("50000", "Yes"), ("25000", "No")]
+        ins = [f("a", "a"), K.choice("s1", "Is one of you 60 or more?", old, "25000"), f("b", "b"), K.choice("s2", "Is a parent 60 or more?", old, "50000"), slab]
+        s, led = f"{o('n')} counts, {saves}.", [("For you", o("x"), ""), ("For your parents", o("y"), ""), ("Counts", o("n"), "sum"), tax_row]
+    elif k == "hra":
+        ins = [f("a", "a"), f("b", "b"), f("c", "c"), K.choice("city", "Where you live", [("50", "One of the eight cities"), ("40", "Elsewhere")], "50"), slab]
+        s, led = f"{o('n')} of your HRA is free of tax, {saves}.", [("HRA received", o("t1"), ""), ("Rent, less 10% of basic pay", o("t2"), ""), ("Half of basic pay, or 40%", o("t3"), ""), ("The smallest is free of tax", o("n"), "sum"), ("The rest is taxed", o("rest"), ""), tax_row]
+    elif k == "rent":
+        ins = [f("a", "a"), f("c", "c"), slab]
+        s, led = f"{o('n')} counts, {saves}.", [("₹5,000 a month", o("t1"), ""), ("A quarter of your income", o("t2"), ""), ("Rent, less a tenth of your income", o("t3"), ""), ("The smallest counts", o("n"), "sum"), tax_row]
+    elif k == "emp":
+        ins = [f("a", "a"), K.choice("slab", "Your top slab, new regime", [(str(x), f"{x}%") for x in (5, 10, 15, 20, 25, 30)], "30")]
+        s, led = f"Up to {o('n')} a year can go into NPS this way. In the new regime that {saves[4:]}.", [("New regime, 14%", o("n"), ""), ("Old regime, 10% outside government", o("old"), ""), ("Tax it saves in the new regime, with cess", o("tax"), "total")]
+    elif k == "flat":
+        ins = [K.choice("n", "The certificate says", [("75000", "40% to 79%"), ("125000", "80% or more")], "75000"), slab]
+        s, led = f"{o('n')} counts, {saves}.", [("Comes off your income", o("n"), ""), tax_row]
+    elif k == "gift":
+        ins = [f("a", "a"), K.choice("part", "Who received it", [("50", "A charity"), ("100", "A fund allowed in full")], "50"), slab]
+        s, led = f"{o('n')} of it counts, {saves}.", [("Counts", o("n"), ""), tax_row]
+    elif k == "std":
+        ins = [f("a", "a"), K.choice("slab", "Your top slab", [(str(x), f"{x}%") for x in (5, 10, 15, 20, 25, 30)], "30")]
+        s, led = f"{o('n')} comes off in the new regime, and is worth about <mark>{o('tax')}</mark>.", [("New regime", o("n"), ""), ("Worth, with cess", o("tax"), ""), ("Old regime", o("old"), ""), ("Worth, with cess", o("oldtax"), "")]
+    else:
+        ins = [f("a", "a")]
+        s, led = f"The tax is <mark>{o('tax')}</mark> in the new regime, for a resident with no gains.", [("Tax by the slabs", o("before"), ""), ("The rebate, and the help just above ₹12 lakh", o("off"), "less"), ("Cess, 4%", o("cess"), ""), ("Tax to pay", o("tax"), "total")]
+    leaves = "surcharge" + (", and the cap at a tenth of your income" if k == "gift" else "")
+    return f'<div data-limit="{d["limit"]}">' + K.calc("tx-" + k, ins, s, R(w["tax"]), K.ledger(led, "The working"), leaves_out=leaves) + "</div>"
+
+
+def rules(urls):
+    names = {d["slug"]: d for d in RU.RULES}
+    for d in RU.RULES:
+        path, both = DE + d["slug"] + "/", d["regime"] == RU.BOTH
+        now = d["new"] if d["new"].startswith("Sch") else "Section " + d["new"]
+        plate = K.plate(d.get("amount") or R(d["limit"]), d["plate"], [("Regime", f"<b>{d['regime']}</b>"), ("For whom", d["who"]), ("By when", d["by"]), ("In the 2025 Act", f"{now}, which was {d['old']}")])
+        parts = [K.opening(d["h1"], d["line"], "answer", path, meta=f"Tax year {T.YEAR}. Checked {T.CHECKED}."),
+                 K.section(plate, "The rule on one plate" if both else "The rule, if you are in the old regime", "" if both else f"The new regime applies unless you choose the old one. {L(SL + '#which', 'See which is lower')}.", "rule"),
+                 K.section("", "What it is worth to you", "A saving at your top slab, in rupees.", "sum", cls="tx-sum") + sums(d),
+                 K.pair(("What counts", d["yes"]), ("What does not", d["no"]), "What to put in, and leave out", id="counts")]
+        if d.get("table"):
+            h, rows, title = d["table"]
+            parts.append(K.wide(title, K.table(h, rows)))
+        parts += [K.aside("Keep this", f"<p>{d['keep']}</p>", "In case anyone asks."), K.section(K.qa(d["ask"]), "Also asked"),
+                  sources("act: " + (d["new"] if d["new"].startswith("Sch") else "section " + d["new"]), method="The saving is what counts, at your top slab, with 4% cess. If the deduction takes you into a lower slab, it is a little less."),
+                  K.nexts((CALC, "Income tax calculator", "Every deduction together, in both regimes."), (DE, "All the deductions", "The limit of each."), (DE + d["next"][0] + "/", names[d["next"][0]]["name"], d["next"][1]))]
+        put(urls, path, d["title"], d["desc"], "".join(parts), "0.7")
+    row = lambda slug, q, a: (DE + slug + "/", q, a)
+    sal, usual = 1500000, 225000
+    new, old = tax(salary=sal), tax_old(sal - 50000 - usual)
+    led = K.ledger([("80C, filled", R(150000), ""), ("Your own NPS", R(50000), ""), ("Health cover for the family", R(25000), ""), ("Deducted in all", R(usual), "sum"), ("Tax in the old regime", R(old), ""), ("Tax in the new regime, with none of it", R(new), "total")])
+    body = (K.opening("What still comes off your income?", "In the new regime, almost nothing beyond the standard deduction and your employer’s NPS. The long list belongs to the old regime, and has to be large to win.", "answer", DE,
+                      actions=f'<a class="act" href="{CALC}">Try it with your figures</a>', meta=f"Tax year {T.YEAR}. Checked {T.CHECKED}.")
+            + K.section(K.answers([
+                ("In both regimes", [row("standard-deduction", "The standard deduction", "₹75,000 new, ₹50,000 old"), row("section-80ccd-2", "Your employer’s NPS, 80CCD(2)", "14% of basic pay in the new"), row("section-87a-rebate", "The rebate, 87A", "No tax up to ₹12 lakh")]),
+                ("Old regime: what you put away", [row("section-80c", "80C", "₹1.5 lakh"), row("section-80ccd-1b", "Your own NPS, 80CCD(1B)", "₹50,000 more"), row("section-80tta", "Savings interest, 80TTA", "₹10,000"), row("section-80ttb", "Deposit interest from 60, 80TTB", "₹50,000")]),
+                ("Old regime: your home", [row("hra-exemption", "Rent, with HRA", "The smallest of three sums"), row("section-80gg", "Rent, without HRA, 80GG", "Up to ₹60,000"), row("section-24b-home-loan-interest", "Home-loan interest, 24(b)", "₹2 lakh. A let home, in both")]),
+                ("Old regime: health and family", [row("section-80d", "Health cover, 80D", "₹25,000 to ₹1 lakh"), row("section-80ddb", "A serious illness, 80DDB", "₹40,000, or ₹1 lakh from 60"), row("section-80u", "Your own disability, 80U", "₹75,000 or ₹1.25 lakh"), row("section-80dd", "A dependant’s, 80DD", "₹75,000 or ₹1.25 lakh"), row("section-80e", "Education-loan interest, 80E", "No limit, for 8 years"), row("section-80g", "Donations, 80G", "Half, or all")])]), "Sixteen, by regime", "The limit is at the right. The page has the sum.", "all")
+            + K.consequence("The usual three are not enough.", "A salary of ₹15 lakh, with 80C, NPS and health cover all filled to the limit.", led, f"Below 60, with cess. At this salary the old regime wins only when such deductions pass ₹5.45 lakh. Rent or a home loan usually has to be among them.", "enough")
+            + K.aside("Before you save only for tax", "<p>Something locked for years to save tax once is a poor bargain if the regime you are in does not count it. Check the regime first. Then ask whether you would hold it without the deduction.</p>"
+                      f"<p>The regime is chosen each year, in the return, if you have no business income. {L(SL + '#which', 'What the old regime needs at your salary')}.</p>", "January is when most of these are purchased in a hurry.")
+            + K.section(K.qa([("What is the last day?", "31 March 2027 for what you pay or put away. The regime itself can be chosen when you file, by 31 July."), ("My employer already used the new regime.", "That only decides what is kept back each month. You can still choose the old one in your return, and have the difference refunded."),
+                              ("Are the numbers different now?", f"Yes, since April 2026. 80C is section 123 of the new Act, and 80D is 126. The limits did not change. {L(HOME, 'Look up any other')}.")]), "Asked every January")
+            + sources("act: sections 19, 22, 123 to 134, 153, 154, 156 and 202, and Schedules III and XV", method="Every sum is worked again in our tests.")
+            + K.nexts((CALC, "Income tax calculator", "Both regimes, with all of these in it."), (SL, "Slabs, and the break-even", "What each salary needs before the old one wins."), (CG, "Tax on investments", "Where dates matter more than deductions.")))
+    put(urls, DE, f"Income tax deductions {T.YEAR}: 80C, 80D, HRA, NPS", f"Sixteen deductions with the limit of each and the regime it needs. At ₹15 lakh of salary, the old regime wins only when they pass ₹5.45 lakh.", body)
+
+
+def tax_old(taxable):
+    """the old regime's tax below 60 on a plain income above ₹5 lakh, with cess"""
+    return round(sum(max(0, min(taxable, hi or taxable) - lo) * r / 100 for lo, hi, r in T.OLD["<60"]) * T.CESS)
+
+
 def build(b, urls):
     global B
     B = b
@@ -470,3 +592,4 @@ def build(b, urls):
     dates(urls)
     gifts(urls)
     nri(urls)
+    rules(urls)

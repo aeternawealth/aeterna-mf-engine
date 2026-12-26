@@ -1,7 +1,7 @@
 # SEO log (newest first). One entry per daily run.
 
 ## 2026-12-26 (tax pages rewritten, branch ov-tax)
-- /income-tax/, /income-tax/slabs-fy-2026-27/ rewritten at the same addresses. New, one search each: capital-gains, property,
+- /income-tax/, /income-tax/slabs-fy-2026-27/, /income-tax/deductions/ and its sixteen pages rewritten at the same addresses. New, one search each: capital-gains, property,
   interest-dividends-tds, dates-and-returns, gifts-and-inheritance, nri. No old address is removed.
 - Law read in the Income-tax Act, 2025 and the Finance Act, 2026; the 1961 section numbers people search for stand beside the new ones.
 - `site/tax_facts.py` holds the dated facts with a day to read each again; `tools/audit.py` (T1) fails after it. Figures: `tests/test_tax_pages.py`.

@@ -1,5 +1,6 @@
 """The tax pages (site/sections/tax.py): every worked figure done here a second way, from the rates by hand, and the page then
 checked for the result. Also: each fact has a day to be read again, every old section has one new number, one search a page."""
+import json
 import re
 import shutil
 import subprocess
@@ -13,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "site"))
 import tax_facts as T  # noqa: E402
 from sections import tax as X  # noqa: E402
+import tax_rules as RU  # noqa: E402
 
 DIST = ROOT / "site" / "dist" / "income-tax"
 node = pytest.mark.skipif(not shutil.which("node"), reason="node not installed")
@@ -126,6 +128,31 @@ def test_living_abroad():
     t = text("nri")
     for s in ("₹93,600", "₹62,400", "₹22,42,500", "₹8,58,000", "₹13,84,500"):
         assert s in t, s
+
+
+@node
+def test_deductions():
+    """the sixteen sums by hand, and the script gives the same at the same figures"""
+    hand = {"section-80c": (150000, 46800), "section-80ccd-1b": (50000, 15600), "section-80ccd-2": (140000, 43680), "section-80d": (75000, 23400), "hra-exemption": (260000, 81120), "section-24b-home-loan-interest": (200000, 62400),
+            "section-80e": (120000, 37440), "section-80g": (25000, 7800), "section-80gg": (60000, 18720), "section-80tta": (10000, 3120), "section-80ttb": (50000, 15600), "section-80u": (75000, 23400), "section-80dd": (75000, 23400),
+            "section-80ddb": (40000, 12480), "standard-deduction": (75000, 23400), "section-87a-rebate": (None, 20800)}      # 12.2 lakh: 20,000 above the line, and cess
+    assert set(hand) == {d["slug"] for d in RU.RULES} and len(hand) == 16
+    want, ask = {}, {}
+    for d in RU.RULES:
+        w = X.worked(d)
+        assert (w.get("n"), w["tax"]) == hand[d["slug"]], d["slug"]
+        assert w["tax"] and X.R(w["tax"]) in text("deductions/" + d["slug"])
+        v = {k: d[k][1] for k in "abc" if d.get(k)}
+        v.update({"slab": "30", "s1": "25000", "s2": "50000", "city": "50", "part": "50"}, **({"n": "75000"} if d["calc"] == "flat" else {}))
+        want[d["slug"]], ask[d["slug"]] = {k: X.R(x) for k, x in w.items()}, ["tx-" + d["calc"], v, d["limit"]]
+    js = (ROOT / "site/sections/tax.js").read_text(encoding="utf-8")
+    code = ("const F={},g=n=>{const s=String(Math.round(n));return s.length>3?s.slice(0,-3).replace(/(\\d)(?=(\\d\\d)+$)/g,'$1,')+','+s.slice(-3):s};"
+            "globalThis.document={querySelector:q=>q.startsWith('[data-calc')?{}:null};globalThis.window={KT:{inr:n=>'₹'+g(n),calc:(n,f)=>F[n]=f}};globalThis.KT=window.KT;" + js +
+            ";const A=" + json.dumps(ask) + ",o={};for(const k in A){const [n,v,l]=A[k];o[k]=F[n](v,{closest:()=>({dataset:{limit:String(l)}})}).out}console.log(JSON.stringify(o))")
+    out = subprocess.run(["node", "-e", code], capture_output=True, text=True)
+    assert json.loads(out.stdout or "{}") == want, out.stderr[:400]
+    # the front page: 15 lakh less 50,000 less 2,25,000 = 12.25 lakh in the old regime
+    assert X.tax_old(1225000) == round((12500 + 100000 + 225000 * .3) * 1.04) == 187200 and "₹1,87,200" in text("deductions") and "₹97,500" in text("deductions")
 
 
 def test_front_page():

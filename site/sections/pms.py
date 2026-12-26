@@ -115,7 +115,7 @@ def growth(s):
     mid = [(i + 1, str(int(m[:4]) + 1)) for i, m in enumerate(ms) if m.endswith("-12") and .22 < (i + 1) / len(ms) < .8]
     mid = mid if any(.4 < i / len(ms) < .62 for i, _ in mid) else []                     # a phone has room for one between the ends
     x = [(0, short(ms[0])), *mid, (len(ms), short(ms[-1]))]
-    draw = re.sub(r'viewBox="0 0 (\d+) (\d+)"', lambda v: f'viewBox="0 -18 {v[1]} {int(v[2]) + 18}"', K.lines(ser, x, say))      # room above for the name of a line that ends at the top
+    draw = re.sub(r'viewBox="0 0 (\d+) (\d+)"', lambda v: f'viewBox="0 -18 {v[1]} {int(v[2]) + 18}"', K.lines(ser, x, say, at=["At the start"] + [P.month(m) for m in ms]))      # room above for the name of a line that ends at the top
     whole = z == len(s["months"])
     head = f"₹50 lakh, from {P.month(ms[0])}" if whole else f"₹50 lakh, {P.month(ms[0])} to {P.month(ms[-1])}"
     note = f"We have no report for {missing(s['months'])}. The lines cover {P.month(ms[0])} to {P.month(ms[-1])}, the longest stretch without a gap." if len(stretches(s["months"])) > 1 else ""

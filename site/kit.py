@@ -340,9 +340,37 @@ def _spread(ys, gap, lo=None, hi=None):
     return [y[o.index(i)] for i in range(len(ys))]
 
 
-def lines(series, x, fmt=str, zero=False, mark=None):
+def _live(at, series):
+    """What a drawing says when it is pointed at (site/chart.js). at: the name of each position, usually a month. series: [(name, colour, values, words)]"""
+    q = json.dumps({"at": list(at), "s": [{"n": n, "c": c, "v": [v if v is None else round(v, 4) for v in vs], "t": ts} for n, c, vs, ts in series]}, ensure_ascii=False, separators=(",", ":"))
+    return f'<i class="kt-pt" hidden data-p="{esc(q)}"></i>'
+
+
+def _spot(*g):
+    """where chart.js sets the marker: left, right, top, bottom, lowest value, highest value, 1 if the scale is by ratio"""
+    return f'<g class="kt-h" data-g="{" ".join(f"{z:.5g}" for z in g)}"></g>'
+
+
+def letters(rows):
+    """A fund's letter, month by month: a dot for each month on one of four lines. rows: [(month's name, letter, words when pointed at)]."""
+    L4, col = ["C", "B", "A", "A+"], {"A+": "#0B4A3C", "A": "#4C9A83", "B": "#8D9E95", "C": "#C06F47"}
+    v, n = [L4.index(r[1]) for r in rows], len(rows) - 1
+
+    def draw(w, h, s):
+        z, L, R, top, bot = 14 if s else 15, 34 if s else 44, w - 12, 18, h - 44
+        X, Y = lambda i: L + (R - L) * i / n, lambda k: bot - (bot - top) * k / 3
+        o = "".join(f'<path d="M{L} {Y(k):.1f}H{R}" stroke="{RULE}"/>' + _t(0, Y(k) + 5, t, c=INK, b=True, z=z) for k, t in enumerate(L4))
+        o += f'<path d="M{X(0):.1f} {Y(v[0]):.1f}' + "".join(f"H{(X(i) + X(i - 1)) / 2:.1f}V{Y(v[i]):.1f}" for i in range(1, n + 1)) + f'H{X(n):.1f}" fill="none" stroke="{GREY}" stroke-width="1.5"/>'
+        o += "".join(f'<circle cx="{X(i):.1f}" cy="{Y(k):.1f}" r="{4.5 if s else 6}" fill="{col[L4[k]]}"/>' for i, k in enumerate(v))
+        o += _t(X(0), h - 10, rows[0][0], z=z) + _t(X(n), h - 10, rows[-1][0], "end", z=z)
+        return o + _spot(L, R, top, bot, 0, 3, 0)
+    return _three(draw, ((1152, 250), (720, 240), (350, 230))) + _live([r[0] for r in rows], [("Rated", "#F2B321", v, [r[2] for r in rows])])
+
+
+def lines(series, x, fmt=str, zero=False, mark=None, at=None):
     """Lines over time, named at their right ends. series: [(name, [values], "main" | "quiet" | "mark")], at most four.
-    x: [(position, words)] for the axis. fmt: value -> text. mark: (position, words) sets one yellow point on the first series."""
+    x: [(position, words)] for the axis. fmt: value -> text. mark: (position, words) sets one yellow point on the first series.
+    at: the name of every position; with it the drawing answers when pointed at."""
     vals = [v for _, vs, _ in series for v in vs if v is not None]
     lo, hi = (min(0, min(vals)) if zero else min(vals)), max(vals)
     n = max(len(vs) for _, vs, _ in series) - 1
@@ -376,8 +404,8 @@ def lines(series, x, fmt=str, zero=False, mark=None):
             near = 1 if cx < (L + R) / 2 else -1
             dx, dy, _ = min(((near, -14, 0), (near, 24, 1), (-near, -14, 2), (-near, 24, 3), (near, -34, 4), (near, 42, 5), (-near, -34, 6), (-near, 42, 7)), key=cost)
             o += f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="8" fill="{YEL}" stroke="{INK}" stroke-width="1.5"/>' + _t(cx + 14 * dx, cy + dy, t, "end" if dx < 0 else "start", INK, True, z)
-        return o
-    return _three(draw)
+        return o + _spot(L, R, top, bot, lo, hi, 0)
+    return _three(draw) + (_live(at, [(nm, col[k][0], vs, [None if v is None else fmt(v) for v in vs]) for nm, vs, k in series]) if at else "")
 
 
 def range_band(lo, mid, hi, x, fmt=str, names=("one in ten did worse", "typical", "one in ten did better"), low=False):
@@ -425,7 +453,7 @@ def _span(n):
     return " ".join(f"{k} {w}{'' if k == 1 else 's'}" for k, w in ((y, "year"), (m, "month")) if k) if n >= 12 else f"{n} month{'' if n == 1 else 's'}"
 
 
-def falls(vals, x, fmt=str, name="", least=.15, names=None):
+def falls(vals, x, fmt=str, name="", least=.15, names=None, at=None):
     """One line over the whole period, with the ground lost in each big fall filled in yellow and its depth written under it.
     vals: month-end values. x: [(position, words)]. least: the smallest fall to mark. names: {position of the low: words}.
     The scale is by ratio, so a fall of half looks the same in any year."""
@@ -474,8 +502,8 @@ def falls(vals, x, fmt=str, name="", least=.15, names=None):
                         o += f'<path d="M{X(l):.1f} {Y(vals[l]) + 5:.1f}L{min(max(X(l), cx - len(t) * 5), cx + len(t) * 5):.1f} {cy - 17:.1f}" stroke="{INK2}" stroke-width="1"/>'
                     o += _t(cx, cy, t, "middle", INK, True, z + 3) + (_t(cx, cy + 18, sb, "middle", z=z) if sb else "")
                     break
-        return o
-    return _three(draw, ((1152, 520), (720, 420), (350, 340)))
+        return o + _spot(L, R, h - 84 - (h - (136 if s else 112)), h - 84, lo_v, hi_v, 1)
+    return _three(draw, ((1152, 520), (720, 420), (350, 340))) + (_live(at, [(name, TEAL, vals, [fmt(v) for v in vals])]) if at else "")
 
 
 def flows(rows, out="You pay in", back="You get back", mark=None, note=""):

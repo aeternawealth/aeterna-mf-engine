@@ -290,7 +290,7 @@ def page(title, desc, path, body, ld=()):
 
 def scripts(body=""):
     """the shell's script, the kit's where the page uses the kit, the section's own, then the search box"""
-    return f'<script src="/assets/shell.js?v={JS_VER["shell"]}" defer></script>' + (f'<script src="/assets/kit.js?v={JS_VER["kit"]}" defer></script>' if 'class="kt-' in body or " kt-" in body else "") + EXTRA.get("js", "") + SEARCH_TAG
+    return f'<script src="/assets/shell.js?v={JS_VER["shell"]}" defer></script>' + (f'<script src="/assets/kit.js?v={JS_VER["kit"]}" defer></script>' if 'class="kt-' in body or " kt-" in body else "") + (f'<script src="/assets/chart.js?v={JS_VER["chart"]}" defer></script>' if 'class="kt-pt"' in body or 'class="fx"' in body else "") + EXTRA.get("js", "") + SEARCH_TAG
 
 
 def closing(path):
@@ -469,7 +469,7 @@ def main():
     css = SH.css() + read("pages.css") + read("kit.css")
     (DIST / "assets" / "site.css").write_text(css, encoding="utf-8")
     CSS_VER = ver(css)
-    for n, src in (("shell", "shell.js"), ("kit", "kit.js"), ("search", "search_static.js")):
+    for n, src in (("shell", "shell.js"), ("kit", "kit.js"), ("chart", "chart.js"), ("search", "search_static.js")):
         t = read(src)
         if n == "kit":      # the names of the life-event pages, for the "Part of" line
             t = t.replace("__EVENTS__", json.dumps({p.split("/")[2]: d["name"] for p, d in nav.PAGES.items() if p.startswith("/when/") and p != "/when/"}, ensure_ascii=False))

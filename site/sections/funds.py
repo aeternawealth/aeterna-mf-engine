@@ -13,7 +13,7 @@ import closings
 import kit as K
 import names
 
-from datetime import date
+from datetime import date, timedelta
 
 from . import _exit_load as LOAD
 from . import _fund_data as D
@@ -342,6 +342,56 @@ def axis(ms, step=1):
     return ax if len(ax) > 1 else [(0, D.mname(ms[0])), (len(ms) - 1, D.mname(ms[-1]))]
 
 
+def pack(rows):
+    """[(day, value)] as the first day and the days between, a third the size"""
+    return {"s": rows[0][0].isoformat(), "d": [0] + [(b[0] - a[0]).days for a, b in zip(rows, rows[1:])], "v": [r[1] for r in rows]}
+
+
+def daily(*parts):
+    """the saved prices (to the last month's end) and the days since, joined"""
+    out = {}
+    for p in parts:
+        if p:
+            t = date.fromisoformat(p["s"])
+            for g, v in zip(p["d"], p["v"]):
+                t += timedelta(days=g)
+                out[t] = v
+    return sorted(out.items())
+
+
+def saved(name):
+    p = B.S / "data" / "nav" / f"{name}.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+
+
+def live_chart(f, x, still, bench):
+    """The fund's own chart (site/chart.js): every day's price, any period, beside its yardstick or another fund. The still
+    drawing stays for a visitor without a script. Writes the prices it reads to /data/fund/."""
+    out = B.DIST / "data" / "fund"
+    out.mkdir(parents=True, exist_ok=True)
+
+    def monthly(v):
+        i = next(k for k, z in enumerate(v) if z is not None)
+        return {"s": x.months[i], "e": str(B.DATA_AS_OF), "v": [None if z is None else round(z, 4) for z in v[i:]]}
+    c, k = str(f["code"]), B.slug(f["category"])
+    q = {"m": monthly(x.nav)}
+    if d := daily(saved(c), x.recent.setdefault(k, saved("recent-" + k)).get("nav", {}).get(c)):
+        q["d"] = pack(d)
+    if x.yard and bench:
+        q["y"] = monthly(x.yard)
+    (out / f"{c}.json").write_text(json.dumps(q, separators=(",", ":")), encoding="utf-8")
+    ix = f["benchmark"] if bench and x.yard is x.tri.get(f.get("benchmark")) else ""
+    if ix and ix not in x.sent:
+        x.sent.add(ix)
+        if d := daily(x.bench[0].get(ix), x.bench[1].get(ix)):
+            (out / f"index-{B.slug(ix)}.json").write_text(json.dumps({"d": pack(d)}, separators=(",", ":")), encoding="utf-8")
+    g = f.get("peer_group") or f["category"]
+    if g not in x.sent:
+        x.sent.add(g)
+        (out / f"group-{B.slug(g)}.json").write_text(json.dumps(sorted(([p["code"], split_name(p["_name"])[0]] for p in x.all if p["code"] in x.navs), key=lambda z: z[1].lower()), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    return (f'<div class="fx" data-code="{c}" data-group="{B.slug(g)}" data-bench="{e(bench)}"' + (f' data-index="{B.slug(ix)}"' if ix else "") + f'><div class="fx-still">{still}</div></div>')
+
+
 def fund_returns(f, x):
     rows, mid = [], yard_short(f) == "the middle fund"
     arb_ = f["category"] == "Arbitrage"
@@ -366,6 +416,8 @@ def fund_returns(f, x):
             nm2 = "Middle fund" if mid or arb_ else "Yardstick" if f.get("bench_label") else B.iname(f["benchmark"]) if len(B.iname(f["benchmark"])) < 17 else "Its index"
             fig = K.figure(K.lines([("This fund", a, "main"), (nm2, b, "quiet")], axis(ms), lambda z: f"{z:.{d2}f}"),
                            f"₹10 lakh put in at the end of {D.mname(ms[0], True)}, in lakh of rupees: {lakh(a[-1], d2)} in this fund, {lakh(b[-1], d2)} in {'the middle fund of its kind' if arb_ else e(yard(f))}.")
+    if v and sum(z is not None for z in v) >= 3:
+        fig = live_chart(f, x, fig, nm2 if fig else "")
     fy, by = yearly(v, x.months) if v else {}, yearly(x.yard, x.months) if x.yard else {}
     ys, yy = [k for k in sorted(fy) if k in by][-6:], not mid and not arb_
     yr = ""
@@ -397,7 +449,7 @@ def fall_line(v, months, least, name, unit=1.0):
     if len(s) < 36 or not big:
         return None
     yrs = {lo: D.mname(ms[lo]) for _, lo, _, _ in big}
-    return K.falls(s, axis(ms, 2), lambda z: f"₹{z:.0f} lakh" if z >= 9.95 else f"₹{z:.1f} lakh", name, least, yrs), big, ms, least
+    return K.falls(s, axis(ms, 2), lambda z: f"₹{z:.0f} lakh" if z >= 9.95 else f"₹{z:.1f} lakh", name, least, yrs, [D.mname(m, True) for m in ms]), big, ms, least
 
 
 def fund_falls(f, x):
@@ -485,7 +537,8 @@ def fund_history(f, x):
     head = ["Month", "Letter", "Place", "What moved"]
     tb = K.table(head, mv[:3], cls="fd-mv") if mv else ""
     fold = K.more(f"The {len(mv) - 3} change{'s' if len(mv) != 4 else ''} before that", K.table(head, mv[3:], cls="fd-mv")) if len(mv) > 3 else ""
-    return K.section(f'<p class="fd-lead">{lead}</p>{K.fold(f"{len(mv)} change{'s' if len(mv) != 1 else ''} of letter, and what moved", tb + fold) if mv else ""}<p class="kt-fine">Our first published letters are of November 2026. The months before are worked out with today’s rules, using only what was known then.</p>', "How has its letter moved?", "", "history")
+    pic = K.more(f"Every month’s letter, {len(h)} months", K.figure(K.letters([(D.mname(r[0], True), r[1], f"{r[1]}, {B._ord(int(r[2]))} of {int(r[3])}") for r in h]), "Each dot is a month. Higher is better."))
+    return K.section(f'<p class="fd-lead">{lead}</p>{pic}{K.fold(f"{len(mv)} change{'s' if len(mv) != 1 else ''} of letter, and what moved", tb + fold) if mv else ""}<p class="kt-fine">Our first published letters are of November 2026. The months before are worked out with today’s rules, using only what was known then.</p>', "How has its letter moved?", "", "history")
 
 
 def tax_table(cls, c):
@@ -817,6 +870,7 @@ def build(b, urls):
     series = lambda L: [nav[f["code"]] for f in L if f["code"] in nav]
     bond, liquid = D.middle(series(rated("Corporate Bond") + rated("Banking & PSU"))), D.middle(series(rated("Liquid")))
     base, ch, shorts = Ctx(), D.changes(B.FUNDS), {}
+    base.tri, base.navs, base.recent, base.sent, base.bench = tri, nav, {}, set(), [saved(n).get("tri", {}) for n in ("bench", "recent-bench")]
     base.P, base.Q, base.months, base.changes = D.places(), D.parts(), months, ch
     base.was, base.day, base.day_before = (ch["was"], ch["day"], ch["day_before"]) if ch else ({}, str(B.DATA_AS_OF), "")
 
@@ -840,6 +894,7 @@ def build(b, urls):
             x.mid = D.middle(series(x.peers))
             yv = [yearly(v, months) for v in series(x.peers)]
             x.years = {y: med([z.get(y) for z in yv]) for y in {k for z in yv for k in z}}
+            x.all = L
             for f in L:
                 x.nav, x.hold, x.hist = nav.get(f["code"]), B.HOLD.get(f.get("pair_key")) or [], B.HISTORY.get(str(f["code"])) or []
                 x.yard = yard_line(f, x.mid)

@@ -456,7 +456,7 @@ def retire(B, urls):
         fell = min(fell, v)
     end = f"{say(left)} left"
     fig = K.figure(K.lines([("₹1 lakh", [x / 1e7 for x in mix], "main"), ("₹75,000", [x / 1e7 for x in less], "quiet")],
-                           [(m.index(f"{y}-12"), str(y)) for y in (2007, 2011, 2015, 2019, 2023)], fmt=lambda x: f"₹{x:.1f} cr", zero=True, mark=(len(mix) - 1, end)),
+                           [(m.index(f"{y}-12"), str(y)) for y in (2007, 2011, 2015, 2019, 2023)], fmt=lambda x: f"₹{x:.1f} cr", zero=True, mark=(len(mix) - 1, end), at=[f"{date(int(q[:4]), int(q[5:7]), 1):%B %Y}" for q in m[:len(mix)]]),
                    "₹2 crore at the end of 2007, with ₹1 lakh or ₹75,000 a month taken out, raised by 6% every year. What was left at each month’s end.")
     years = K.table(["Taken in the first month", "At 7% a year", "At 8%", "At 9%"], [(R(x), *(f"{lasts(x, y)} years" for y in (.07, .08, .09))) for x in (60000, 75000, 100000)], num=(1, 2, 3), fit=True,
                     note="From ₹2 crore, raised by 6% every year. A steady return after tax, which no market gives. Use it to see how much the first figure matters.")

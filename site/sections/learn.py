@@ -357,7 +357,7 @@ def fall(B):
     mn = lambda i: date(int(mo[i][:4]), int(mo[i][5:]), 1).strftime("%B %Y")
     names = {l: mo[l][:4] if mo[l][:4] != "2009" else "2008-09" for _, l, _, _ in big}
     data = K.table(["From", "Lowest at", "Fall", "Back at the old high"], [(mn(a), mn(l), "−" + pc(d), f"{mn(b)}, after {K._span(b - a)}") for a, l, b, d in big], num=(2,))
-    fig = K.figure(K.falls(v, [(i, m[:4]) for i, m in enumerate(mo) if m[5:] == "01" and int(m[:4]) % 4 == 0], lambda x: R(x * 1000), "November 2026", .2, names),
+    fig = K.figure(K.falls(v, [(i, m[:4]) for i, m in enumerate(mo) if m[5:] == "01" and int(m[:4]) % 4 == 0], lambda x: R(x * 1000), "November 2026", .2, names, [mn(i) for i in range(len(v))]),
                    "₹1,00,000 in the typical equity fund since April 2006, after the fund’s expenses. Yellow is the time spent below the old high, for every fall of a fifth or more.", data=data)
     led = K.ledger([("Paid in by February 2009, the lowest point", R(s["paid_low"]), ""), ("What it was worth that day", R(s["low"]), ""), ("Paid in by October 2010, when the fund was back at its old high", R(s["paid"]), "sum"), ("What it was worth then", R(s["worth"]), "total")], note="₹10,000 a month, begun in January 2008, right after the top.")
     letter = (f"<p>To ourselves, for the next fall. {K.ref(1)}</p><ol><li>The money we need before ______ is not in shares. It is in ______.</li><li>Our instalments go on. They are ₹______ a month.</li><li>We hold ____% in shares. If it drops below ____%, we move some across, once, on the first of the next month.</li>"
@@ -499,7 +499,7 @@ def monthly(B):
     pad = [None] * (len(a["path"]) - len(b["path"])) + b["path"]
     n, both = len(a["path"]) - 1, f'{cr(a["left"])} left, or {cr(b["left"])}'
     left = lambda v: W(v["left"]) if "left" in v else f"Gone, {MONTH(v['out'])}"
-    fig = K.figure(K.lines([("from Jan 2008", [x / 1e7 for x in a["path"]], "main"), ("from Mar 2009", [x and x / 1e7 for x in pad], "quiet")], [(i, str(2008 + (i // 12))) for i in range(0, n, 48)] , lambda v: f"₹{v:.1f} cr" if v else "₹0", zero=True),
+    fig = K.figure(K.lines([("from Jan 2008", [x / 1e7 for x in a["path"]], "main"), ("from Mar 2009", [x and x / 1e7 for x in pad], "quiet")], [(i, str(2008 + (i // 12))) for i in range(0, n, 48)] , lambda v: f"₹{v:.1f} cr" if v else "₹0", zero=True, at=[f"{date(2008 + i // 12, i % 12 + 1, 1):%B %Y}" for i in range(n + 1)]),
                    "₹1 crore, half in equity funds. ₹41,667 a month taken out, raised by 6% every year. What was left.", data=K.table(["Taken in the first year", "From January 2008", "From March 2009"], [(f"{float(k) * 100:.0f}% ({R(round(float(k) * 1e7 / 12))} a month)", *(left(v[s]) for s in ("2008-01", "2009-03"))) for k, v in I["table"].items()], num=(1, 2)))
     rate = K.table(["Taken a month", "From Jan 2008", "From Mar 2009"], [(R(round(float(k) * 1e7 / 12)), left(v["2008-01"]), left(v["2009-03"])) for k, v in I["table"].items()], num=(1, 2), fit=True, note="What was left of ₹1 crore in November 2026. The monthly sums are 4%, 5%, 6% and 7% a year, raised by 6% each year. Before tax.")
     pots = K.table(["", "Holds", "What fills it"], [("Ready money", "Two to three years of what you draw, in liquid and short-dated debt funds", "The second line, once a year"), ("Steady money", "Four or five years more, in good-quality debt funds", "Equity funds, after a good year only"), ("Growing money", "The rest, in equity funds", "Nothing. It is left alone in a bad year")], cls="lr-t3")
@@ -545,7 +545,7 @@ def dated(B):
     f = F["fee"]
     c, lo, hi = course(), course(rise=.06), course(rise=.10)
     l = lambda v: [x / 1e5 for x in v]
-    fig = K.figure(K.lines([("moved out", l(f["move"]), "main"), ("stayed in", l(f["stay"]), "mark")], [(0, "2010"), (60, "2015"), (120, "2020")], lambda v: f"₹{v:.0f} lakh" if v else "₹0", zero=True),
+    fig = K.figure(K.lines([("moved out", l(f["move"]), "main"), ("stayed in", l(f["stay"]), "mark")], [(0, "2010"), (60, "2015"), (120, "2020")], lambda v: f"₹{v:.0f} lakh" if v else "₹0", zero=True, at=[f"{date(2010 + (i + 3) // 12, (i + 3) % 12 + 1, 1):%B %Y}" for i in range(len(f["move"]))]),
                    "Two families put ₹25,000 a month into equity funds from April 2010, for a fee due at the end of March 2020. In April 2017 one of them began moving to a liquid fund.")
     way = K.table(["Time left", "New instalments go to", "What moves", "In shares, about"], [("More than 3 years", "Equity funds", "Nothing", "All of it"), ("3 years", "A liquid or short-term fund", "The first of 36 equal steps", "All, falling"), ("2 years", "The same", "One step a month", "Two thirds"), ("1 year", "The same", "One step a month", "One third"), (("The month of the fee", "Stop", "Nothing left to move", "Nothing"), "tot")], cls="lr-t4")
     led = K.ledger([("The course today", "₹25,00,000", ""), ("In fifteen years, rising 8% a year", R(c["then"]), "sum"), ("Each month from now, at 11% a year", R(round(c["monthly"], -2)), "total")], note=f"If fees rise 6% a year it is {R(round(lo['monthly'], -2))} a month, and at 10%, {R(round(hi['monthly'], -2))}. Both the 11% and the rise are assumptions.")

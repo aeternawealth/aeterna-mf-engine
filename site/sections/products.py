@@ -347,7 +347,7 @@ def funds(urls):
         note="The middle fund of each kind, month end to month end, Regular plans. A single fund can fall further, and a day in the middle of a month can be worse.")
     m, v = growth("flexi-cap")
     yrs = [(i, x[:4]) for i, x in enumerate(m) if x.endswith("-01") and int(x[:4]) % 4 == 0]
-    line = K.figure(K.falls(v, yrs, lambda x: f"₹{x / 1e5:.3g} lakh", month(m[-1])[:3] + m[-1][:4].rjust(5), .24), label=f"₹10 lakh in the middle flexi cap fund from January 2008, with its falls of a quarter or more marked. It was worth {w(v[-1])} at the end.")
+    line = K.figure(K.falls(v, yrs, lambda x: f"₹{x / 1e5:.3g} lakh", month(m[-1])[:3] + m[-1][:4].rjust(5), .24, at=[month(q) for q in m]), label=f"₹10 lakh in the middle flexi cap fund from January 2008, with its falls of a quarter or more marked. It was worth {w(v[-1])} at the end.")
     line += f'<p class="kt-fine">₹10 lakh put into the middle flexi cap fund in January 2008, the month a great fall began, and left there. Regular plans, month ends to {month(m[-1])}. It is the past, not a promise.</p>'
     one, two = gain_tax(400000), 2 * gain_tax(200000)
     tax = K.ledger([("Gain", ("₹4,00,000", "₹4,00,000")), ("Free of tax", ("−₹1,25,000", "−₹2,50,000")), ("Taxed at 12.5%", ("₹2,75,000", "₹1,50,000"), "sum"), ("Tax, with the 4% cess", (R(one), R(two)), "total")], head=("", "All in March", "Half in April"))

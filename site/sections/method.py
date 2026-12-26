@@ -124,7 +124,7 @@ def build(B, urls):
                                ("B", "Everything between", "Everything between"), ("C", f"The lowest three-tenths, below {D.C.V8_A}", "The lowest three-tenths, or held there because it trailed in more than three-quarters of its three-year periods, or fell more than its yardstick without being paid for it")], cls="mt-l")
                       + '<p class="mt-p">There is no fixed number of A+ funds among equity funds. In some months a kind has none. An equity fund whose portfolio sits outside SEBI’s limits for its kind two months running moves one letter down, and its page says so.</p>', "From the score to the letter", "", "letters")
     ys = list(yr)
-    fig = K.figure(K.lines([("Rated A+", [yr[y]["A+"] * 100 for y in ys], "main"), ("Any letter", [yr[y]["all"] * 100 for y in ys], "quiet")], [(i, y) for i, y in enumerate(ys) if i % 2 == 0], lambda v: f"{v:.0f}"),
+    fig = K.figure(K.lines([("Rated A+", [yr[y]["A+"] * 100 for y in ys], "main"), ("Any letter", [yr[y]["all"] * 100 for y in ys], "quiet")], [(i, y) for i, y in enumerate(ys) if i % 2 == 0], lambda v: f"{v:.0f}", at=[f"Rated in {y}" for y in ys]),
                    f"Of every 100 equity ratings given in each year, how many were ahead of their index one year later. Regular plans, every month’s rating counted once. Where the dark line is lower, the letter pointed the wrong way: {listed(bad)}.")
     ytab = K.table(["Rated in", *RATED, "Any"], [((y, *(in100(yr[y][t]) for t in RATED), in100(yr[y]["all"])), "me") if y in bad else (y, *(in100(yr[y][t]) for t in RATED), in100(yr[y]["all"])) for y in ys], num=range(1, 6), fit=True, cls="mt-y",
                    caption="Every year of the test", note="Out of 100. Marked: the years in which A+ did worse than the rest.")

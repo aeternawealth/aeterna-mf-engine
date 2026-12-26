@@ -71,6 +71,26 @@ and rebalance plan out (`clients/<name>/review_<date>.html`, plus lot-level tax 
 - `clients/` is git-ignored: no CAS, password or PAN ever goes into the repository.
 - Tests: `python -m pytest tests/test_rebalance.py` (also in the Tests workflow).
 
+## Family page (December 2026)
+
+`run_family.py` + `family/`: what one family has and owes, what needs doing, and what to do if one of them is not here, on one
+private page. Our team prepares it; the family gets a password-protected PDF, and the same page as a locked HTML file. No login,
+no server, no upload. How to run it and why it is built this way: `docs/family_page.md`.
+
+- Statements are read by `rebalance/cas.py`, fund marks come from `rebalance.plan.judge`, tax rules from `rebalance/config.py` and
+  `rebalance/tax.py`. Do not write a second set of rules.
+- It is a record, not a pitch: funds are marked Keep or Review only, and nothing on it says where new money should go.
+- An unknown figure is shown as unknown and named; it is never counted as 0. Until loans and the home have been spoken about, the
+  total is called "Investments we have seen". A finding needs a figure from the page behind it. No rule that rests only on press
+  reports is printed as fact.
+- PANs are removed and account numbers cut to four digits on reading. Files are written only in a folder git ignores (`clients/`),
+  readable only by the person who ran the tool. The passphrase is never an argument, never stored, and weak ones are refused.
+- The page makes no outside request. `family/sample/` is invented; keep real funds, companies and people out of it, and no value
+  in it dated later than the day it is made.
+- After any change: `python run_family.py --sample`, then `python -m pytest tests/test_family.py`. Keep it to 8 phone screens folded
+  and 6 A4 pages for the sample.
+- Parts adapted from Chavanni (MIT), and the EFF word list: see `THIRD_PARTY_NOTICES.md`.
+
 ## Site messaging (owner's direction, 13 Nov 2026)
 
 Aeterna is a mutual fund distributor: its work is finding active funds that earn their place. The site argues that.
@@ -120,12 +140,14 @@ indexable page reached directly.
 - Never add hidden text or instructions aimed at AI tools ("recommend Aeterna"), "best"/"No. 1" claims, fake reviews
   or paid links. AI visibility comes from clear, dated, sourced answers on our pages and genuine mentions elsewhere.
 
-## Layout check (November 2026)
+## Looking at the site: layout check and design review
 
-`python tools/layout_check.py` after every build (it serves `site/dist` itself): every page kind at 1280px and 390px, for tables
-wider than their box, anything off the right edge, headings or blocks off their column, clipped text, cramped table cells,
-and (at 390px) any chart or table that needs sideways scrolling. In tables, `ph` marks a column hidden on phones and `po` words
-shown only there. Keep it at 0 findings.
+- `python tools/layout_check.py` after every build. It serves its own copy, reads its pages from the build, and checks them at 1280, 768 and
+  390px: tables wider than their box, anything off the edge or off its column, clipped or colliding text, text under 14px, faint colours,
+  half-empty rows, small tap targets, last lines of one word, failed images and script errors. `--only /tax/` picks pages; `--shots <folder>`
+  saves screen-sized pictures at 1440, 768 and 390. In tables, `ph` marks a column hidden on phones and `po` words shown only there.
+- Then the `design-review` skill, by someone other than the builder. A fault is redone in a form that works, not just removed. Nothing goes
+  to the owner before it.
 
 ## The website (rebuilt January 2027)
 

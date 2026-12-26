@@ -8,7 +8,7 @@ or (address, words); it is left out while that page is not built."""
 
 TABLE = [
     ("/", "What is in your almirah?", "A lot of things, or only a savings account. Tell us, and we put it on one page.", "Talk to us",
-     "Hello Aeterna, we would like to talk about our family’s investments.", ("/invest/sample-review/", "What a review looks like")),
+     "Hello Aeterna, we would like to talk about our family’s investments.", ("/invest/portfolio-review/sample/", "What a review looks like")),
     ("/invest/", "Which of these do you have already?", "Tell us what is in the family’s name and what the money is for. We start from there.", "Tell us what you hold",
      "Hello Aeterna, here is what our family holds, and what the money is for:", ("/start/", "What happens after you message")),
     ("/invest/bonds/", "What is the date?", "Give us the day you need the money, and the amount. We work backwards from there.", "Tell us the date",
@@ -19,7 +19,7 @@ TABLE = [
      "Hello Aeterna, we are looking at an AIF. Here is what else we hold:", None),
     ("/invest/pms/", "Is a PMS right for this money?", "Tell us the sum, what it is for, and what you already hold. If your funds do the job, we will say so.", "Ask us about PMS",
      "Hello Aeterna, we are thinking about a PMS. The sum is ₹____, and it is for ____.", ("/learn/pms-vs-mutual-funds/", "A PMS, or more mutual funds?")),
-    ("/invest/sample-review/", "Shall we write yours?", "Send the statement. You get it back in plain words, with dates.", "Ask for a review",
+    ("/invest/portfolio-review/sample/", "Shall we write yours?", "Send the statement. You get it back in plain words, with dates.", "Ask for a review",
      "Hello Aeterna, please write a review of our family’s funds. I will send the statement here.", ("/invest/portfolio-review/#statement", "How to get the statement")),
     ("/when/", "Tell us what has happened.", "A few lines are enough. We write back with what comes first, and what can wait.", "Tell us",
      "Hello Aeterna, something has happened and we would like to know what comes first:", ("/start/", "What happens after you message")),
@@ -28,7 +28,7 @@ TABLE = [
     ("/pms/", "Is a PMS right for this money?", "Tell us the sum, what it is for, and what you already hold. If your funds do the job, we will say so.", "Ask us about PMS",
      "Hello Aeterna, we are thinking about a PMS. The sum is ₹____, and it is for ____.", ("/learn/pms-vs-mutual-funds/", "A PMS, or more mutual funds?")),
     ("/method/", "Now see it used.", "A rating is one line. The review is what we do with it, for one family.", "Ask for a review",
-     "Hello Aeterna, please write a review of our family’s funds. I will send the statement here.", ("/invest/sample-review/", "Read a sample review")),
+     "Hello Aeterna, please write a review of our family’s funds. I will send the statement here.", ("/invest/portfolio-review/sample/", "Read a sample review")),
     ("/income-tax/", "Would a different date change your tax?", "Send us what you plan to redeem. We work it out purchase by purchase.", "Ask before you redeem",
      "Hello Aeterna, before we redeem this, what would the tax be? We hold:", ("/income-tax/capital-gains/", "How each investment is taxed")),
     ("/income-tax/calculator/", "That is the tax. Is it the smallest it can be?", "For investments, the date often decides. Tell us what you hold.", "Check the dates with us",

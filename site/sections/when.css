@@ -1,0 +1,57 @@
+/* When something happens (site/sections/when.py). Prefix: wh- */
+/* the page for a family after a death: no yellow, two equal buttons, two sheets of A4 */
+.wh-quiet{--mark:#CFE0D6}
+.wh-quiet .kt-go .act{min-width:9.5rem}
+main:has(.wh-quiet) + .ask-band .go a:first-child{background:#EEF4EF;color:#10221C}
+.ask-band p a{color:inherit}
+.wh-dates tbody th{width:13rem;white-space:nowrap}.wh-dates td{max-width:44em}
+.wh-who td{width:39%}.wh-who th{width:22%}
+@media (max-width:819px){.wh-who td,.wh-who th,.wh-dates tbody th{width:auto}}
+.wh-paper{display:none}.wh-quiet .kt-sheet tbody th{white-space:nowrap}
+.kt-s-nx:not(:has(li)){display:none}
+@page{size:A4;margin:11mm 12mm}
+@media print{
+ html:has(.wh-quiet){font-size:11.6px}body:has(.wh-quiet),body:has(.wh-quiet) #main{padding:0!important;margin:0!important}
+ .wh-quiet .kt-s-src,.wh-quiet .who,.wh-quiet .kt-s-nx,.wh-quiet #ask,.wh-quiet .cr,.wh-quiet .kt-meta,.wh-quiet .kt-sheet svg,body:has(.wh-quiet) .ft,body:has(.wh-quiet) .hdr{display:none!important}
+ .wh-quiet .wrap{padding:0;max-width:none}.wh-quiet .kt-o{padding-top:0}.wh-quiet .kt-s{padding-top:17px}
+ .wh-quiet h1{font-size:25px;line-height:1.1;margin:0}.wh-quiet .kt-o h1 + .kt-say{margin-top:5px;font-size:13px;max-width:none}
+ .wh-quiet .kt-of{display:grid;grid-template-columns:repeat(3,1fr);gap:0 18px;margin-top:8px}.wh-quiet .kt-of div{padding:4px 0}
+ .wh-quiet .kt-o1.has{display:block}.wh-quiet .kt-s h2{font-size:16px;max-width:none}.wh-quiet .kt-s h3{font-size:12.5px;margin:0 0 3px}
+ .wh-quiet .kt-hd{display:block;margin-bottom:5px}.wh-quiet .kt-hd p{font-size:11.6px;margin-top:2px;max-width:none}
+ .wh-quiet .kt-tb,.wh-quiet .kt-tb.fold{display:table;width:100%;font-size:11.4px;line-height:1.32}
+ .wh-quiet .kt-tb.fold thead{display:table-header-group;position:static;width:auto;height:auto;clip-path:none;overflow:visible}
+ .wh-quiet .kt-tb.fold tbody{display:table-row-group}.wh-quiet .kt-tb.fold tr{display:table-row;break-inside:avoid}
+ .wh-quiet .kt-tb.fold tr>*,.wh-quiet .kt-tb.fold tbody th{display:table-cell;font-size:11.4px;padding:3px 12px 3px 0;border-bottom:1px solid #CBD5CE;vertical-align:top}
+ .wh-quiet .kt-tb.fold td::before{content:none}.wh-quiet .kt-tb.fit th,.wh-quiet .kt-tb.fit td{padding:3px 8px 3px 0}
+ .wh-quiet .kt-paper,.wh-quiet .kt-paper.has{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0}
+ .wh-quiet .kt-sheet{box-shadow:none;padding:7px 12px;margin:0;transform:none}.wh-quiet .kt-sheet>header{padding:0 0 3px;margin:0}.wh-quiet .kt-sheet footer{padding:3px 0 0;font-size:10px}
+ .wh-quiet .kt-mar{padding:0;margin:0}.wh-quiet .kt-mar li,.wh-quiet .kt-mar li + li{position:static;padding:0 0 2px;margin:0;font-size:11.2px;line-height:1.3;transform:none;grid-template-columns:14px 1fr}
+ .wh-quiet .kt-fine{font-size:10px;line-height:1.35;margin-top:3px}.wh-quiet .kt-s p{line-height:1.36}.wh-quiet .kt-s p + p{margin-top:4px}
+ .wh-quiet .kt-s-aside .wrap{display:grid;grid-template-columns:150px 1fr;gap:16px}.wh-quiet .kt-ab{padding:0;max-width:none;font-size:11.6px}.wh-quiet .kt-ab p{max-width:none;font-size:11.4px}.wh-quiet .kt-fine{font-size:10px!important}
+ .wh-quiet .kt-pair{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;padding:0}.wh-quiet .kt-pair>div{padding:0;border:0}.wh-quiet .kt-pts li{padding:2.5px 0;font-size:11.4px;line-height:1.32}
+ .wh-quiet .kt-pair::before,.wh-quiet .kt-pair::after{content:none}.wh-quiet .kt-s{break-inside:auto}.wh-quiet .kt-s-aside,.wh-quiet .kt-s-pair{break-inside:avoid}
+ .wh-paper{display:block;margin-top:14px;font-size:10.5px}
+}
+
+/* money in the bank */
+.wh-kind tbody th{width:24%}
+.wh-two{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px 72px;align-items:start}
+.kt-s-act{padding-top:56px}
+@media (max-width:819px){.wh-kind tbody th{width:auto}.wh-two{grid-template-columns:minmax(0,1fr)}}
+.kt-ab .kt-led + p{margin-top:18px}
+
+/* a property */
+.wh-find{margin-top:26px;padding-top:16px;border-top:1px solid var(--ink);font-size:.98rem;line-height:1.5}
+.wh-two.rev{margin-bottom:44px}.wh-ways th:first-child{width:25%}.wh-ways td:last-child{width:34%}
+@media (max-width:819px){.wh-ways th:first-child,.wh-ways td:last-child{width:auto}}
+
+/* leaving a bank */
+.wh-one{max-width:52rem}.kt-sheet>ol{margin:14px 0;padding-left:1.4em}.kt-sheet>ol li{padding:5px 0;line-height:1.5}
+
+/* the front page */
+.kt-s-say{padding-top:44px}.wh-say{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}
+.wh-say a{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:4px 56px;align-items:baseline;padding:21px 0 22px;border-bottom:1px solid var(--rule);color:inherit;text-decoration:none}
+.wh-say b{font:400 clamp(1.4rem,2.5vw,2rem)/1.22 var(--serif);letter-spacing:-.012em}.wh-say span{color:var(--ink-2);line-height:1.45}
+@media (hover:hover){.wh-say a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.16em}}
+.wh-due tbody th{width:15rem}.wh-due td:last-child{width:12rem}
+@media (max-width:819px){.wh-say a{grid-template-columns:minmax(0,1fr);padding:17px 0 18px}.wh-due tbody th,.wh-due td:last-child{width:auto}}

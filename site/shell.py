@@ -84,7 +84,7 @@ def header(wa, home=False, path=""):
             f'<a class="lg" {_a(CLIENT_LOGIN)} target="_blank" rel="noopener">Client login</a>'
             f'<a class="talk" {_a(wa)} target="_blank" rel="noopener">Talk to us</a>'
             f'<button class="mbtn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu">{LIST}{CLOSE}</button></div>'
-            f'<div class="menu" id="menu"><button class="mfind" type="button" data-srch>{FIND}Find a page or a fund</button><a class="mhelp" href="/when/someone-has-died/">Someone in the family has died</a><div class="mgs">{groups}</div>'
+            f'<div class="menu" id="menu"><button class="mfind" type="button" data-srch>{FIND}Find a page or a fund</button><div class="mgs">{groups}</div>'
             f'<div class="mfoot"><a class="m1" {_a(wa)} target="_blank" rel="noopener">WhatsApp</a><a href="tel:+918595993600">Call</a><a {_a(CLIENT_LOGIN)} target="_blank" rel="noopener">Client login</a></div></div></header><div class="dim"></div>')
 
 

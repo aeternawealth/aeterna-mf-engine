@@ -140,12 +140,30 @@ def test_holding_periods():
     assert "err" in lot("eq", "", "2026-12-11", 1, 2, 0) and "err" in lot("eq", "2026-12-12", "2026-12-11", 1, 2, 0) and lot("eq", "2020-01-01", "2027-04-01", 1, 2, 0)["out"]
 
 
+PROP = [  # what is typed over price, paid, year, and the tax (worked outside this repository, 26 December 2026)
+    (dict(p=25000000, b=8000000, y="2012", x=250000, inc=2000000), 2277288),
+    (dict(p=6000000, b=5000000, y="2020", inc=0, res="0"), 130000),                     # an NRI has no rebate and no unused exemption
+    (dict(p=6000000, b=5000000, y="2020", inc=0), 0),
+    (dict(p=25000000, b=8000000, y="2012", x=250000, inc=2000000, bd=5000000), 1081288),  # surcharge follows the whole gain, s.197(3)
+    (dict(p=14000000, b=4000000, y="2012", inc=1500000), 1511380),
+    (dict(p=10000000, b=3000000, y="2012", inc=0), 878592),
+    (dict(p=10000000, b=6000000, y="2012", inc=1100000), 57200),                        # nothing on the gain, but the rebate goes
+    (dict(p=10500000, b=10000000, y="2024", inc=2000000), 0),                           # April to 22 July 2024 keeps the older way
+    (dict(p=10500000, b=10000000, y="2024b", inc=2000000), 65000),
+    (dict(p=20000000, b=4000000, y="2005", im=2000000, iy="2015", inc=2000000), None),   # improvements are indexed from their own year
+    (dict(p=20000000, b=4000000, y="2005", im=2000000, iy="2015", inc=2000000, hm=3000000), None),
+]
+
+
 def test_property():
-    for price, cost, y, ex, inc, bonds in ((25000000, 8000000, 2012, 250000, 2000000, 0), (25000000, 8000000, 2012, 250000, 2000000, 5000000), (9000000, 7000000, 2016, 0, 0, 0), (9000000, 3000000, 2005, 0, 1000000, 0)):
-        g = node(f"CX.V.property({{k:'home',p:{price},b:{cost},y:'{y}',x:{ex},inc:{inc},bd:{bonds},hm:0,res:'1'}},{{X}})")
-        _, _, a, b = R.prop(price, cost, y, ex, inc, bonds)
-        assert node(f"CX.I({min(a, b)})") in text(g["sent"]) or min(a, b) == 0
-    assert node("TAXRULES.r112") == .125                    # the 20% route leaves the engine as it was
+    base = dict(k="home", x=0, im=0, iy="2015", bd=0, hm=0, res="1")
+    got = views([("property", {**base, **c}) for c, _ in PROP])
+    for (c, want), g in zip(PROP, got):
+        r = R.prop(c["p"], c["b"], int(c["y"][:4]), c.get("x", 0), c["inc"], c.get("bd", 0), c.get("hm", 0), c["y"] != "2024b", c.get("res") != "0", c.get("im", 0), int(c.get("iy", 2026)))
+        shown = int(re.sub(r"\D", "", re.search(r"Tax ₹([\d,]+)", g["short"]).group(1)))
+        assert abs(shown - r) <= 1 and (want is None or abs(shown - want) <= 1), (c, shown, r, want)
+    assert "₹38,48,173" in got[9]["led"] and "rebate on your other income goes" in text(got[6]["tips"])
+    assert "Only ₹50 lakh" in views([("property", {**base, **PROP[0][0], "bd": 9000000})])[0]["tips"]
 
 
 # ---------------------------------------------------------------- what people type

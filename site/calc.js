@@ -61,7 +61,9 @@ const CALC={
   ltl=eat(ltl,lorder,'l:');stl=eat(stl,order,'s:');return {...n,stl,ltl,use}},
  // a property: the gain two ways (12.5% as it is; 20% with cost raised by the government's index)
  CII:{2001:100,2002:105,2003:109,2004:113,2005:117,2006:122,2007:129,2008:137,2009:148,2010:167,2011:184,2012:200,2013:220,2014:240,2015:254,2016:264,2017:272,2018:280,2019:289,2020:301,2021:317,2022:331,2023:348,2024:363,2025:376,2026:384},
- property(price,cost,year,exp,off){const plain=price-exp-cost,indexed=price-exp-cost*CALC.CII[2026]/CALC.CII[year];return {plain,indexed,a:Math.max(0,plain-off(Math.max(0,plain))),b:Math.max(0,indexed-off(Math.max(0,indexed)))}}
+ // o: price, paid (with stamp duty) in tax year y, spent on improvements in tax year iy, costs of the sale; off(gain): what a
+ // new home or bonds frees. The relief comes off the gain each way
+ property({price,paid,y,imp=0,iy=2026,costs=0},off){const up=q=>CALC.CII[2026]/CALC.CII[q],plain=price-costs-paid-imp,indexed=price-costs-paid*up(y)-imp*up(iy);return {plain,indexed,a:Math.max(0,plain-off(Math.max(0,plain))),b:Math.max(0,indexed-off(Math.max(0,indexed)))}}
 };
 /* CALC-END */
 if(typeof module!=='undefined')module.exports=CALC;

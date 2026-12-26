@@ -84,7 +84,7 @@ def total_income(c, regime):
                 s194=g("vda") + g("lottery"), s207=F(0) if resident else div)
 
 
-def income_tax(i, regime, age, resident):
+def income_tax(i, regime, age, resident, index=None):
     """Tax before surcharge, split into what carries at most 15% surcharge and the rest."""
     tot = sum(i.values()) - i["div"]
     st = slab_tax(i["slab"], regime, age if resident else "<60")
@@ -93,8 +93,11 @@ def income_tax(i, regime, age, resident):
     a = max(F(0), i["s196"] - spare); spare = max(F(0), spare - i["s196"])                       # s.196(2)
     b0 = max(F(0), i["s198"] - 125_000)
     b = max(F(0), b0 - spare); spare = max(F(0), spare - b0)                                     # s.198(2), (3)
+    spare_197 = spare
     d = max(F(0), i["s197"] - spare)                                                             # s.197(2)
+    d20 = max(F(0), i["s197"] - index - spare_197) / 5 if index is not None and resident else None   # s.197(3): 20% of the gain with indexed costs
     ta, tb, td, tv, tn = a / 5, b / 8, d / 8, i["s194"] * 3 / 10, i["s207"] / 5
+    td = td if d20 is None else min(td, d20)                                                     # the excess is ignored; total income is not touched
     allowed = F(0)                                                                               # s.156, 198(7)
     if resident:
         reducible = st + ta + td + tv + tn
@@ -109,8 +112,8 @@ def income_tax(i, regime, age, resident):
     return tot, st + ta + tb + td + tv + tn - allowed, soft
 
 
-def with_surcharge(i, regime, age, resident):
-    tot, tax, soft = income_tax(i, regime, age, resident)
+def with_surcharge(i, regime, age, resident, index=None):
+    tot, tax, soft = income_tax(i, regime, age, resident, index)
     other = tot - i["div"] - i["s207"] - i["s196"] - i["s197"] - i["s198"]
     if other > 5 * CR and regime == "old":
         pct = 37
@@ -138,10 +141,11 @@ def trim(i, to):
 def payable(c, regime):
     age, resident = c.get("age", "<60"), c.get("resident", True)
     i = total_income(c, regime)
-    tot, full, tax = with_surcharge(i, regime, age, resident)
+    index = F(c.get("ltcgOther", 0) - c["ltcgIndexed"]) if "ltcgIndexed" in c else None         # how much indexing adds to the costs
+    tot, full, tax = with_surcharge(i, regime, age, resident, index)
     steps = [s for s in ((50 * L, CR, 2 * CR, 5 * CR) if regime == "old" else (50 * L, CR, 2 * CR)) if tot > s]
     if steps:                                                                                    # Paragraph F, Table 2; s.3(13)
-        ceiling = with_surcharge(trim(i, steps[-1]), regime, age, resident)[1] + tot - steps[-1]
+        ceiling = with_surcharge(trim(i, steps[-1]), regime, age, resident, index)[1] + tot - steps[-1]
         full = max(tax, min(full, ceiling))
     return full * 104 / 100                                                                      # s.3(16): cess
 
@@ -158,6 +162,8 @@ def cases(n, seed):
                          ltcg112A=.4, ltcgOther=.35, vda=.12, lottery=.08).items():
             if R.random() < p:
                 c[k] = money(s * R.choice([.02, .2, 1]))
+        if c.get("ltcgOther") and R.random() < .4:             # land or a building, with its costs indexed
+            c["ltcgIndexed"] = c["ltcgOther"] * R.randrange(0, 11) // 10
         if c.get("salary"):
             c["basic"] = c["salary"] * 4 // 10
             for k, hi, p in (("hraRecd", c["basic"] / 2, .4), ("rent", c["basic"], .4), ("employerNPS", c["basic"] / 5, .3), ("profTax", 3000, .4)):
@@ -168,7 +174,7 @@ def cases(n, seed):
             if R.random() < p:
                 c[k] = money(hi)
         if R.random() < .35:                                   # sit close to a line, where relief matters
-            key = R.choice(["salary", "ltcgOther", "stcg111A", "ltcg112A", "interestFD", "dividends", "vda"])
+            key = R.choice(["salary", "otherIncome" if "ltcgIndexed" in c else "ltcgOther", "stcg111A", "ltcg112A", "interestFD", "dividends", "vda"])
             c[key] = 0
             i = total_income(c, "new"); have = sum(i.values()) - i["div"]
             c[key] = max(0, int(R.choice(edges) + R.choice([-1, 1]) * money(L * R.choice([.1, 1, 5])) - have))

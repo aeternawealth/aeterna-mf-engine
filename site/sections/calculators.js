@@ -183,16 +183,24 @@ V.retire=(v,c)=>{const n=Math.round(v.t)-Math.round(v.a),Y=Math.round(v.u)-Math.
   short:W(R.sum)+(n&&!done?', '+I(Math.ceil(R.sip))+' a month':''),ask:q}};
 
 /* ================================================================ a property is sold */
-V.property=(v,c)=>{const price=clean(v.p),cost=clean(v.b),ex=clean(v.x),inc=clean(v.inc),bd=Math.min(5e6,clean(v.bd)),hm=Math.min(1e8,clean(v.hm)),yr=+v.y,home=v.k==='home',old=v.res!=='0'&&yr<2024,q='Hello Aeterna, a property may go for '+W(price)+'. ';
- if(!price)return {sent:'Put in the price.',draw:'',led:'',more:'',short:'Put in the price',ask:q+'Can you help us plan the tax and the money?'};
- const net=Math.max(1,price-ex),into=g=>home?Math.min(g,hm):g*Math.min(1,hm/net),base=txCompute({otherIncome:inc},'new').payable,at=(g,r)=>{const k=TAXRULES.r112;TAXRULES.r112=r;try{return txCompute({otherIncome:inc,ltcgOther:g},'new').payable-base}finally{TAXRULES.r112=k}};
- const go=b=>{const off=g=>Math.min(g,into(g)+b),z=CALC.property(price,cost,yr,ex,off),A=at(z.a,.125),B2=old?at(z.b,.2):null,idx=old&&B2<A;return {...z,A,B2,idx,tax:idx?B2:A,left:idx?z.b:z.a}},R=go(bd),N=go(0),F=go(5e6),loss=R.plain<=0;
- const rows=[['12.5%, on the gain as it is',R.A,I(R.A)]];if(old)rows.push(['20%, cost raised by the index',R.B2,I(R.B2)]);if(!bd&&F.tax<R.tax)rows.push(['The lower one, with ₹50 lakh in bonds',F.tax,I(F.tax)]);
- const g=R.idx?R.indexed:R.plain,h=Math.min(Math.max(0,g),into(Math.max(0,g)));
- return {sent:loss?'There is '+HL('no gain')+', so no tax.':'Tax on the gain: '+HL(I(R.tax))+(old?', by the '+(R.idx?'older method, with indexation':'newer method, at 12.5%'):'')+'.'+(!bd&&N.tax-F.tax>999?' ₹50 lakh in capital gain bonds within six months would bring it to '+B(I(F.tax))+'.':bd||hm?' What you put back saves '+B(I(at(Math.max(0,R.idx?R.indexed:R.plain),R.idx?.2:.125)-R.tax))+'.':''),
-  draw:loss||!rows.some(r=>r[1])?'':bars(rows,rows.length===3||(!bd&&!old&&rows.length===2)?rows.length-1:R.idx?1:0),
-  led:ledger([['Price',I(price)],['Costs of the sale',I(ex),'less'],[R.idx?'What you paid, raised '+dec(CALC.CII[2026]/CALC.CII[yr],2)+' times':'What you paid',I(R.idx?cost*CALC.CII[2026]/CALC.CII[yr]:cost),'less'],['Gain',I(Math.max(0,g)),'sum'],h?['Free: put into a home',I(h),'less']:null,bd?['Free: put into bonds',I(Math.min(bd,Math.max(0,g)-h)),'less']:null,['Taxed at '+(R.idx?'20%':'12.5%'),I(R.left)],['Tax, with cess'+(inc+R.left>5e6?' and surcharge':''),I(R.tax),'total']]),
-  short:'Tax '+I(R.tax),ask:q+'We paid '+W(cost)+' in '+yr+'-'+String(yr+1).slice(2)+'. The page says tax of '+I(R.tax)+'. Can you help us plan it, and where the money goes?'}};
+V.property=(v,c)=>{const price=clean(v.p),paid=clean(v.b),imp=clean(v.im),costs=clean(v.x),inc=clean(v.inc),typed=clean(v.bd),bd=Math.min(5e6,typed),hm=Math.min(1e8,clean(v.hm)),y=+String(v.y).slice(0,4),iy=Math.max(y,+v.iy),home=v.k==='home',resident=v.res!=='0',old=resident&&y<=2024&&!/b/.test(v.y),q='Hello Aeterna, a property may go for '+W(price)+'. ';
+ if(!price)return {sent:'Put in the price.',draw:'',led:'',tips:'',short:'Put in the price',ask:q+'Can you help us plan the tax and the money?'};
+ const net=Math.max(1,price-costs),into=(g,h)=>home?Math.min(g,h):g*Math.min(1,h/net),own=txCompute({otherIncome:inc,resident},'new');
+ // the whole gain is income; with indexation only the tax on it is held down (section 197(3)), and the engine keeps the lower
+ const go=(b,h)=>{const off=g=>Math.min(g,into(g,h)+b),z=CALC.property({price,paid,y,imp,iy,costs},off),at=ix=>{const p={otherIncome:inc,ltcgOther:z.a,resident};if(ix)p.ltcgIndexed=z.b;return txCompute(p,'new')},T=at(old);
+  return {...z,T,idx:T.indexed,tax:T.payable-own.payable,flat:at(false).payable-own.payable}};
+ const R=go(bd,hm),none=go(0,0),F=go(5e6,hm),idx=R.idx,up=k=>CALC.CII[2026]/CALC.CII[k],g=Math.max(0,idx?R.indexed:R.plain),h=Math.min(g,into(g,hm)),left=idx?R.b:R.a,loss=R.plain<=0,more=!bd&&R.tax-F.tax>999;
+ const rows=[];if(bd||hm)rows.push(['With nothing put back',none.tax]);rows.push([idx?'12.5%, on the gain as it is':'At 12.5%',R.flat]);if(idx)rows.push(['20%, cost raised by the index',R.tax]);if(more)rows.push([(idx?'The lower one, w':'W')+'ith ₹50 lakh in bonds',F.tax]);
+ const T=[],beside=R.tax-R.T.t112*1.04,reb=own.reb>0&&R.T.reb<own.reb-1;
+ if(typed>5e6)T.push('Only ₹50 lakh can go into these bonds. The rest is not counted.');
+ if(!loss&&beside>999&&(reb||R.T.sur>0))T.push(B(I(beside))+' of this is not the tax on the gain itself. The whole gain counts in your income for the year'+(idx?', though the older method taxes only part of it':'')+', so '+[reb?'the rebate on your other income '+(R.T.reb?'shrinks':'goes'):'',R.T.sur>0?'a surcharge begins':''].filter(Boolean).join(' and ')+'.'+(reb?' The tax department’s own return form for 2025-26 did not count gains against the rebate, so your final tax can be lower.':''));
+ if(!resident&&!loss)T.push('For an NRI there is no indexation, no rebate and no unused exemption to set against the gain.');
+ const paidRow=(n,x,k)=>[n+(idx?', raised '+dec(up(k),2)+' times':''),I(idx?x*up(k):x),'less'];
+ return {sent:loss?'There is '+HL('no gain')+', so no tax.':'Tax on the gain: '+HL(I(R.tax))+(old?', by the '+(idx?'older method, with indexation':'newer method, at 12.5%'):'')+'.'+(more?' ₹50 lakh in capital gain bonds within six months would bring it to '+B(I(F.tax))+'.':(bd||hm)&&none.tax-R.tax>0?' What you put back saves '+B(I(none.tax-R.tax))+'.':''),
+  draw:loss||rows.length<2||!rows.some(r=>r[1])?'':bars(rows.map(r=>[r[0],r[1],I(r[1])]),rows.length-1),
+  led:ledger([['Price',I(price)],costs?['Costs of the sale',I(costs),'less']:null,paidRow('What you paid',paid,y),imp?paidRow('Improvements',imp,iy):null,['Gain',I(g),'sum'],h?['Free: put into a home',I(h),'less']:null,bd?['Free: put into bonds',I(Math.min(bd,g-h)),'less']:null,['Taxed at '+(idx?'20%':'12.5%'),I(left)],['Tax, with cess'+(R.T.sur>0?' and surcharge':''),I(R.tax),'total']]),
+  tips:T.length?'<ul class="cx-tips">'+T.map(t=>'<li>'+t+'</li>').join('')+'</ul>':'',
+  short:'Tax '+I(R.tax),ask:q+'We paid '+W(paid)+' in '+y+'-'+String(y+1).slice(2)+'. The page says tax of '+I(R.tax)+'. Can you help us plan it, and where the money goes?'}};
 
 /* ================================================================ how much could it fall */
 V.falls=(v,c)=>{const C=clean(v.c),e=+v.e/100,L=CALC.falls(c.X,.2).map(f=>({...f,loss:C*e*f.depth})).sort((a,b)=>b.depth-a.depth),w=L[0],yr=f=>String(1995+Math.floor(f.low/12)),q='Hello Aeterna, we have about '+W(C)+', '+v.e+'% of it in shares. Is that right for us?';

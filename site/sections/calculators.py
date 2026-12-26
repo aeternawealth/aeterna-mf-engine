@@ -40,7 +40,7 @@ EX = {  # what each page opens with
     "tax": dict(age="<60", resident="1", salary=2500000),
     "advance": dict(age="<60", resident="1", salary=2500000, interestFD=600000, axTDS=60000, axRegime="lower", axSal="1", axPres="0", axMon="4"),
     "retire": dict(a=45, t=60, u=90, m=100000, h=5000000, i=6, r=10, q=8, o=0, s=0),
-    "property": dict(k="home", p=25000000, b=8000000, y="2012", x=250000, inc=2000000, bd=0, hm=0, res="1"),
+    "property": dict(k="home", p=25000000, b=8000000, y="2012", im=0, iy="2015", x=250000, inc=2000000, bd=0, hm=0, res="1"),
     "falls": dict(c=10000000, e="70"),
     "fd": dict(p=1000000, y=5, f=6.75, d=6.75, s="31.2", s2="31.2"),
     "prepay": dict(p=5000000, l=8, y=15, m=20000, r=10, o=0),
@@ -360,17 +360,18 @@ def retirement(B, urls):
 def property_sale(B, urls):
     """A family with a buyer for the flat. After a minute: the tax by the better of two methods, and what six months of bonds would save."""
     path, x = "/calculators/property-sale/", EX["property"]
-    yrs = tuple((str(y), f"{y}-{str(y + 1)[2:]}") for y in range(2024, 2000, -1))
+    fy = lambda a, b: tuple((str(y), f"{y}-{str(y + 1)[2:]}") for y in range(a, b, -1))
+    yrs = (("2024b", "2024-25, from 23 July 2024"), ("2024", "2024-25, before 23 July 2024"), *fy(2023, 2000))
     body = K.opening("What is the tax when a property goes?", "Two methods, and you pay the lower. Then what putting the money back would save.", "tool", path)
-    body += tool("property", [K.field("p", "Price", x["p"], 500000, 1000000000), K.field("b", "What you paid", x["b"], 0, 500000000), K.choice("y", "Paid in the tax year", yrs, x["y"], "Before April 2001: use its fair value on 1 April 2001, and choose 2001-02."), K.field("bd", "Into capital gain bonds", 0, 0, 5000000), K.field("hm", "Into another home", 0, 0, 100000000)],
-                 "Ask us about this", detail=K.choice("k", "It is", (("home", "A home"), ("land", "Land, shop, office")), "home") + K.field("x", "Stamp duty, brokerage, improvements", x["x"], 0, 100000000) + K.field("inc", "Your other income this year", x["inc"], 0, 500000000) + K.choice("res", "For tax, you are", (("1", "Resident"), ("0", "NRI")), "1"),
+    body += tool("property", [K.field("p", "Price", x["p"], 500000, 1000000000), K.field("b", "What you paid, with stamp duty", x["b"], 0, 500000000), K.choice("y", "Paid in the tax year", yrs, x["y"], "Before April 2001: use its fair value on 1 April 2001, and choose 2001-02."), K.choice("res", "For tax, you are", (("1", "Resident in India"), ("0", "NRI")), "1"), K.field("bd", "Into capital gain bonds", 0, 0, 5000000), K.field("hm", "Into another home", 0, 0, 100000000)],
+                 "Ask us about this", after=slot("property", "tips"), detail=K.field("im", "Improvements you paid for", 0, 0, 500000000) + K.choice("iy", "Improved in the tax year", fy(2026, 2000), x["iy"], "More than one year: use the one with the most spent. Work done before April 2001 does not count.") + K.choice("k", "It is", (("home", "A home"), ("land", "Land, shop, office")), "home") + K.field("x", "Brokerage and other costs of the sale", x["x"], 0, 100000000) + K.field("inc", "Your other income this year", x["inc"], 0, 500000000),
                  leaves="tax the purchaser deducts, which counts towards this")
     body += K.section(K.table(("What", "By when", "The limit"), (("Capital gain bonds (section 85, once 54EC)", "Within 6 months of the sale", "₹50 lakh across both tax years, held for five years"), ("Another home, ready", "1 year before to 2 years after", "₹10 crore. Two homes, once, if the gain is ₹2 crore or less"), ("Another home, being built", "Within 3 years after", "₹10 crore"),
                       ("Not decided yet", "Before the return is due", "Put the money in a Capital Gains Account at a bank; only then does it count"))), "The dates decide it", "Miss one by a day and the relief is gone.")
     body += K.aside("Read this before the agreement", "<p>It assumes the property was yours for more than 24 months. Shorter than that, the gain is taxed at your slab. Joint owners each work out their own share.</p>"
-                    "<p>The older method, with the cost raised for inflation, is open only to residents, and only for property acquired before 23 July 2024. It cannot be used to make a loss. For land, a shop or an office, a new home frees the gain in proportion to the money put in, and only if you own no more than one other home.</p>"
+                    "<p>The older method, with the cost raised for inflation, is open only to residents, and only for property acquired before 23 July 2024. It cannot be used to make a loss, and it lowers only the tax on the gain: the whole gain still counts in the year’s income, where it can bring a surcharge or end the rebate. For land, a shop or an office, a new home frees the gain in proportion to the money put in, and only if you own no more than one other home.</p>"
                     "<p>If the stamp value is over 10% above your price, tax is worked out on the stamp value. A purchaser deducts 1% from a resident on ₹50 lakh or more, and far more from an NRI, who can ask the tax office for a lower rate first.</p>"
-                    "<p>We have read the relief for bonds and a new home as open with either method. Ask whoever files your return to confirm it for your case.</p>", f"Tax year 2026-27, checked {CHECKED}")
+                    "<p>We have read the relief for bonds and a new home as open with either method, and as coming off the gain each way. Ask whoever files your return to confirm it for your case.</p>", f"Tax year 2026-27, checked {CHECKED}")
     body += K.sources([("Income-tax Act, 2025: sections 82, 85, 86, 89 and 197", "https://www.incometaxindia.gov.in/", f"read {CHECKED}"), ("Cost inflation index 2026-27: 384, notification 85 of 2026", "https://www.incometaxindia.gov.in/", "15 July 2026")],
                       [(CHECKED, "First published.")], "Your year’s tax is worked out with the gain and without it, in the new regime. The difference is shown, so a surcharge is in it.")
     body += K.nexts(("/when/property-sold/", "What happens, week by week?", "From the agreement to the return."), ("/income-tax/advance-tax-calculator/", "When is this tax due?", "On the next of four dates."), ("/calculators/bond-yield/", "What would a bond really pay?", "Its price decides, more than its coupon."))

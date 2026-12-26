@@ -4,13 +4,15 @@
    One source of truth: the calculator page loads this file; tests/test_tax_engine.py runs it with node and
    tests/test_tax_reference.py compares it with a separate Python calculation written from the Act.
    All amounts in rupees a year. Not covered: agricultural income, HUFs, firms, AMT, foreign tax credit, clubbing,
-   the 20% indexed choice for land and buildings (s.197(3)), rounding of income and tax to ₹10. */
+   rounding of income and tax to ₹10.
+   ltcgIndexed: only when all of ltcgOther is a resident's gain on land or a building acquired before 23 July 2024: the same gain
+   with its costs indexed. s.197(3) then ignores the tax at 12.5% beyond 20% of that gain; total income keeps the whole gain. */
 const TAXRULES={fy:'2026-27',checked:'25 Dec 2026',
  newSlabs:[[4e5,0],[8e5,.05],[12e5,.10],[16e5,.15],[20e5,.20],[24e5,.25],[null,.30]],
  oldSlabs:{'<60':[[2.5e5,0],[5e5,.05],[10e5,.20],[null,.30]],'60-79':[[3e5,0],[5e5,.05],[10e5,.20],[null,.30]],'80+':[[5e5,0],[10e5,.20],[null,.30]]},
  sur:[[5e7,.37],[2e7,.25],[1e7,.15],[5e6,.10]],cess:.04,
  stdNew:75000,stdOld:50000,rebNew:[12e5,60000],rebOld:[5e5,12500],ltcgEx:125000,
- r111A:.20,r112A:.125,r112:.125,rVDA:.30,rLottery:.30,rDivNR:.20,surGainCap:.15};
+ r111A:.20,r112A:.125,r112:.125,r112ix:.20,rVDA:.30,rLottery:.30,rDivNR:.20,surGainCap:.15};
 
 function txSlabTax(x,S){let t=0,lo=0;for(const [hi,r] of S){const top=hi==null?x:Math.min(x,hi);if(top>lo)t+=(top-lo)*r;if(hi==null||x<=hi)break;lo=hi}return t}
 const n0=v=>Math.max(0,+v||0);
@@ -67,6 +69,7 @@ function txBase(p,regime,cut){/* cut: rupees of income to leave out, for margina
  const drop=v=>{const k=Math.min(cut,v);cut-=k;return v-k};
  normal=drop(normal);lot=drop(lot);vda=drop(vda);s111A=drop(s111A);divNR=drop(divNR);l112=drop(l112);l112A=drop(l112A);
  special=s111A+l112A+l112+vda+lot+divNR;
+ const ixGain=res&&p.ltcgIndexed!=null?Math.max(0,n0(p.ltcgIndexed)-(n0(p.ltcgOther)-l112)):null;   // what came off the gain above comes off this too
  const total=normal+special,div=res?Math.min(n0(p.dividends),normal):divNR;
  // tax on normal income
  const S=NEW?R.newSlabs:R.oldSlabs[res?age:'<60'];      // higher old-regime exemption for seniors is for residents only
@@ -74,7 +77,7 @@ function txBase(p,regime,cut){/* cut: rupees of income to leave out, for margina
  // s.196(2), 198(3), 197(2): a resident's unused basic exemption comes off 111A, then 112A, then other long-term gains
  const exLimit=S[0][0];let gap=res?Math.max(0,exLimit-normal):0;
  const use=v=>{const k=Math.min(gap,v);gap-=k;return v-k};
- const t111=use(s111A)*R.r111A,t112A=use(Math.max(0,l112A-R.ltcgEx))*R.r112A,t112=use(l112)*R.r112,
+ const t111=use(s111A)*R.r111A,t112A=use(Math.max(0,l112A-R.ltcgEx))*R.r112A,ixTax=ixGain==null?Infinity:Math.max(0,ixGain-gap)*R.r112ix,at112=use(l112)*R.r112,t112=Math.min(at112,ixTax),
   tVDA=vda*R.rVDA,tLot=lot*R.rLottery,tDiv=divNR*R.rDivNR;
  const tSpecial=t111+t112A+t112+tVDA+tLot+tDiv;
  // rebate, s.156 (residents only). s.198(7): never taken from tax on 112A gains
@@ -84,7 +87,7 @@ function txBase(p,regime,cut){/* cut: rupees of income to leave out, for margina
    reb=total<=R.rebNew[0]?Math.min(tN,R.rebNew[1]):Math.min(tN,Math.max(0,tN+tSpecial-(total-R.rebNew[0])))}
   else if(total<=R.rebOld[0])reb=Math.min(tN+tSpecial-t112A,R.rebOld[1])}  // s.156(1): against all other tax
  let tax=Math.max(0,tN+tSpecial-reb);
- return {regime,gross:sal+letRent+biz+oth+special,salInc,hp,gtiNormal,ded,D,normal,special,total,tN,tSpecial,t111,t112A,t112,tVDA,tLot,tDiv,div,reb,tax,hra,std,cg:s111A+l112A+l112};
+ return {regime,gross:sal+letRent+biz+oth+special,salInc,hp,gtiNormal,ded,D,normal,special,total,tN,tSpecial,t111,t112A,t112,tVDA,tLot,tDiv,div,reb,tax,hra,std,cg:s111A+l112A+l112,indexed:ixTax<at112};
 }
 
 function txSur(b,regime){/* surcharge before marginal relief. FA26 s.3(12)(b) Table Sl. 10 (new regime); First Schedule, Part III,

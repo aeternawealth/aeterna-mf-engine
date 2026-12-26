@@ -34,7 +34,8 @@ def missing_plans(navall, out, last=None):
     had = pd.read_csv(last, usecols=["code", "name", "plan_type"])
     live = navall.loc[navall.nav_date >= navall.nav_date.max() - pd.Timedelta(days=10), "code"]
     shown = set(zip(out["name"], out["plan_type"]))      # the same plan under another code is not lost
-    g = had[had.code.isin(live) & ~had.code.isin(out.code) & [k not in shown for k in zip(had["name"], had["plan_type"])]]
+    g = had[had.code.isin(live) & ~had.code.isin(out.code)]
+    g = g[[k not in shown for k in zip(g["name"], g["plan_type"])]]
     return [f"{n} ({p})" for n, p in zip(g["name"], g["plan_type"])]
 
 

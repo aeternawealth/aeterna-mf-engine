@@ -30,7 +30,6 @@
 .tx-find [data-hit] p:last-child{border-bottom:0}
 .tx-cols{columns:2;column-gap:48px}.tx-cols p{line-height:1.6;break-inside:avoid;text-wrap-style:pretty}.tx-cols + .kt-tb{margin-top:28px}
 @media (max-width:819px){.tx-cols{columns:1}}
-/* questions and answers in two even columns, as on /learn/ */
-@media (min-width:820px){.kt-s-contents .kt-ans a{display:grid;grid-template-columns:var(--half);gap:var(--gap);align-items:baseline}.kt-s-contents .kt-ans i{display:none}.kt-s-contents .kt-ans span{text-align:left;max-width:none;width:auto}}
 @media (min-width:640px){.tx-sum + * :is([data-id=s1],[data-id=s2]){display:flex;justify-content:space-between;align-items:center;gap:16px}.tx-sum + * :is([data-id=s1],[data-id=s2]) legend{margin:0;width:auto}}
 .kt-plate .am b{text-wrap-style:balance}.kt-plate dd{text-wrap-style:pretty}.tx-nw{white-space:nowrap}
+.tx-off,.kt-res[hidden]{display:none}

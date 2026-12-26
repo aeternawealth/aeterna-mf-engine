@@ -15,10 +15,11 @@ from pathlib import Path
 
 import kit as K
 import nav
+import tax_facts
 
 ORDER = 60
 S = Path(__file__).resolve().parents[1]
-CHECKED = "25 December 2026"
+CHECKED = tax_facts.CHECKED                                 # one date for every rate on the site
 ACT = ("Income-tax Act, 2025", "https://www.incometax.gov.in/iec/foportal/", "tax year 2026-27, read 25 December 2026")
 GONE = {"/calculators/swp/": "/calculators/monthly-income/"}
 CLOSING = (
@@ -34,14 +35,14 @@ CLOSING = (
 
 EX = {  # what each page opens with
     "sip": dict(m=25000, y=10, r=10, s=0, i=6, d=0),
-    "goal": dict(k="ed-8", p=2500000, i=8, r=10, h=0, s=0),                       # the date is twelve years ahead; see goal()
+    "goal": dict(k="ed-8", dp=25, p=2500000, i=8, r=10, h=0, s=0),                       # the date is twelve years ahead; see goal()
     "income": dict(c=30000000, w=125000, i=6, y=30, e="50", q=7, k=2),
     "gains": dict(n=3, inc=3000000, res="1", reg="new", bs=0, bl=0, a1="eq", p1="2023-06-12", d1="2026-12-10", c1=600000, g1=1000000, f1=0,
                   a2="eq", p2="2026-03-03", d2="2026-12-10", c2=500000, g2=700000, f2=0, a3="eq", p3="2026-02-02", d3="2026-12-10", c3=1000000, g3=750000, f3=0),
     "tax": dict(age="<60", resident="1", salary=2500000),
     "advance": dict(age="<60", resident="1", salary=2500000, interestFD=600000, axTDS=60000, axRegime="lower", axSal="1", axPres="0", axMon="4"),
     "retire": dict(a=45, t=60, u=90, m=100000, h=5000000, i=6, r=10, q=8, o=0, s=0),
-    "property": dict(k="home", p=25000000, b=8000000, y="2012", im=0, iy="2015", x=250000, inc=2000000, bd=0, hm=0, res="1"),
+    "property": dict(k="home", p=25000000, b=8000000, got="buy", y="2012", yc="2019", im=0, iy="2015", x=0, inc=2000000, bd=0, hm=0, res="1"),
     "falls": dict(c=10000000, e="70"),
     "fd": dict(p=1000000, y=5, f=6.75, d=6.75, s="31.2", s2="31.2"),
     "prepay": dict(p=5000000, l=8, y=15, m=20000, r=10, o=0),
@@ -73,6 +74,13 @@ def render(runs, now, X):
 
 
 # ---------------------------------------------------------------- pieces
+# said under a box when a number outside its limits is typed: "for the lowest|for the highest"
+RETURN = "Less than that is a savings account.|That is the most fund houses may use in a calculator like this."
+SIP_YEARS = "Money needed sooner should not be in shares.|Past that, too few starts in the record have finished."
+RISE = "|Past that, few salaries keep up."
+PRICES = "|Prices here have not risen faster than that for long."
+
+
 def slot(name, key, tag="div", cls=""):
     r = RENDERED[name]
     v = r.get(key) if r.get(key) is not None else r.get("out", {}).get(key, "")
@@ -81,9 +89,9 @@ def slot(name, key, tag="div", cls=""):
 
 def tool(name, inputs, ask, after="", detail="", leaves="", cls="", under="inputs", fold="More detail"):
     """the calculator itself: the kit's, with its changing parts filled by the script's own output. under: "answer" where the inputs are
-    the longer column, so that both end together. fold: what the folded inputs are"""
+    the longer column, so that both end together. fold: what the folded inputs are; the script says beside it what they are set at"""
     r = RENDERED[name]
-    h = K.calc(name, inputs, r["sent"], r["short"], working=slot(name, "led") + after, drawing=slot(name, "draw"), leaves_out=leaves, detail=detail, ask=(ask, r["ask"]), ask_under=under).replace("<summary>More detail<", f"<summary>{fold}<", 1)
+    h = K.calc(name, inputs, r["sent"], r["short"], working=slot(name, "led") + after, drawing=slot(name, "draw"), leaves_out=leaves, detail=detail, ask=(ask, r["ask"]), ask_under=under).replace("<summary>More detail<", f"<summary><span>{fold}{slot(name, 'fold', 'small')}</span><", 1)
     return h.replace('class="kt-calc"', f'class="kt-calc cx-c {cls}"', 1)
 
 
@@ -136,9 +144,10 @@ PAST2 = PAST.replace(" The spells overlap", "</p><p>The spells overlap").replace
 
 
 # ================================================================ income tax
+RENT = '<span data-slot="rentneed"></span>'                 # says under the box what else it needs, while it is needed
 GROUPS = (
     ("s1", "Rent, basic pay, employer’s NPS", (
-        ("basic", "Basic pay and DA", ""), ("hraRecd", "Rent allowance (HRA) received", ""), ("rent", "Rent you pay in the year", ""),
+        ("basic", "Basic pay and DA", ""), ("hraRecd", "Rent allowance (HRA) received", ""), ("rent", "Rent you pay in the year", RENT),
         ("metro", "You live in", (("0", "Any other city"), ("1", "One of the eight big cities"))), ("profTax", "Professional tax", ""), ("employerNPS", "Employer’s share of your NPS", ""))),
     ("s2", "Home loan, and rent you receive", (
         ("selfInterest", "Loan interest, home you live in", ""), ("letInterest", "Loan interest, home let out", ""), ("letRent", "Rent you receive", ""), ("municipal", "Municipal tax on that home", ""))),
@@ -239,8 +248,8 @@ def sip(B, urls):
     """A saver with a figure in mind. After a minute: a steady return is a guess, and here is how uneven the real thing was."""
     path, x = "/calculators/sip/", EX["sip"]
     body = K.opening("What could a monthly amount grow to?", "One return is a guess. So here, too, is what happened from every month since 1995.", "tool", path)
-    body += tool("sip", [K.field("m", "Each month", x["m"], 500, 1000000), K.field("y", "For", x["y"], 3, 25, "years"), K.field("r", "Return a year, your guess", x["r"], 2, 13, "pct", .5), K.field("s", "Raise it each year by", x["s"], 0, 25, "pct", 1)],
-                 "Ask us about this", detail=K.field("i", "Prices rise by, a year", x["i"], 0, 12, "pct", .5) + K.field("d", "Begin later by", x["d"], 0, 10, "years"), leaves="tax, exit load and fund expenses")
+    body += tool("sip", [K.field("m", "Each month", x["m"], 500, 1000000), K.field("y", "For", x["y"], 3, 25, "years", why=SIP_YEARS), K.field("r", "Return a year, your guess", x["r"], 2, 13, "pct", .5, why=RETURN), K.field("s", "Raise it each year by", x["s"], 0, 25, "pct", 1, why=RISE)],
+                 "Ask us about this", detail=K.field("i", "Prices rise by, a year", x["i"], 0, 12, "pct", .5, why=PRICES) + K.field("d", "Begin later by", x["d"], 0, 10, "years"), leaves="tax, exit load and fund expenses")
     body += K.section(slot("sip", "more"), "What moves it most?", "The same plan, one thing changed at a time.")
     body += cols("What the past did", slot("sip", "past") + PAST, "Indian shares, January 1995 to last month.")
     body += K.section(K.table(("Length", "Ended below the money put in", "Lowest", "Middle", "Highest"), [(y, f"{lost} of {of}", *p) for y, of, lost, *p in spells_table(B._n500)], num=(1, 2, 3, 4), fit=True, cls="cx-spells", note="Out of every starting month since 1995. The last three columns are returns a year: Nifty 500 with dividends, before tax and fund expenses."),
@@ -249,7 +258,7 @@ def sip(B, urls):
                             ("What return should we put?", "One you could live with being wrong about. We use 10% for money staying in equity funds for ten years or more, and less for anything shorter."),
                             ("How is it worked out?", "Each instalment goes in at the start of a month and grows at the monthly rate that makes up the yearly one: 10% a year is 0.797% a month. A raise begins with the thirteenth instalment.")]), "What people ask us")
     body += K.sources([(*SOURCE_N500, "to last month"), ("AMFI circular 109 on return figures in calculators, 1 November 2023", "https://www.amfiindia.com/Themes/Theme1/downloads/circulars/SEBI/CU148-AMFI%20BP%20cir%20109%20dt.%2001-Nov-23.pdf", f"read {CHECKED}")])
-    body += K.nexts(("/calculators/goal/", "How much a month, for a date?", "The same sum, worked from the other end."), ("/learn/sip-vs-lump-sum/", "Monthly, or all at once?", "When each one makes sense."), ("/mutual-funds/", "Which funds?", "How every fund ranks against its own kind."))
+    body += K.nexts(("/calculators/goal/", "How much a month for a goal?", "The same sum, worked from the other end."), ("/learn/sip-vs-lump-sum/", "Monthly, or all at once?", "When each one makes sense."), ("/mutual-funds/", "Which funds?", "How every fund ranks against its own kind."))
     put(B, urls, path, "SIP calculator: what a monthly amount could grow to", "SIP calculator with yearly increase, today’s money, and what the same plan really became from every starting month since 1995 in Indian shares.", body + scripts(B, "calc", "n500"))
 
 
@@ -282,10 +291,11 @@ def goal(B, urls):
     ys = "".join(f'<option value="{y}"{" selected" if y == x["gy"] else ""}>{y}</option>' for y in range(date.today().year, date.today().year + 41))
     ms = "".join(f'<option value="{i}"{" selected" if i == x["gm"] else ""}>{m}</option>' for i, m in enumerate(("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")))
     when = f'<div class="kt-f kt-sl cx-when"><span>Needed in</span><div><select id="gm" aria-label="Month">{ms}</select><select id="gy" aria-label="Year">{ys}</select></div></div>'
+    share = K.field("dp", "Your share, without the loan", x["dp"], 10, 100, "pct", 5, why="A bank lends at most nine parts in ten.|").replace('class="kt-f"', 'class="kt-f" data-home hidden', 1)
     kinds = K.choice("k", "What is it for?", (("ed-8", "A child’s course"), ("we-7", "A wedding"), ("ho-6", "A home"), ("ca-5", "A car"), ("ot-6", "Something else")), "ed-8")
-    body = K.opening("How much a month for a date you have in mind?", "Put in what it costs today. The price then, and the amount each month, follow.", "tool", path)
-    body += tool("goal", [kinds, K.field("p", "Price today", x["p"], 100000, 500000000), when, K.field("i", "The price rises by, a year", x["i"], 0, 15, "pct", .5), K.field("r", "Return a year, your guess", x["r"], 2, 13, "pct", .5)],
-                 "Ask us about this", after=slot("goal", "note"), detail=K.field("h", "Saved for it already", 0, 0, 500000000) + K.field("s", "Raise the amount each year by", 0, 0, 25, "pct", 1), leaves="tax and exit load")
+    body = K.opening("How much a month for a goal?", "Put in what it costs today. The price then, and the amount each month, follow.", "tool", path)
+    body += tool("goal", [kinds, K.field("p", "Price today", x["p"], 100000, 500000000), share, when, K.field("i", "The price rises by, a year", x["i"], 0, 15, "pct", .5, why="|At that rate a price triples in eight years."), K.field("r", "Return a year, your guess", x["r"], 2, 13, "pct", .5, slot("goal", "why", "span"), RETURN)],
+                 "Ask us about this", after=slot("goal", "note"), detail=K.field("h", "Saved for it already", 0, 0, 500000000) + K.field("s", "Raise the amount each year by", 0, 0, 25, "pct", 1, why=RISE), leaves="tax and exit load")
     body += K.section(slot("goal", "more"), "What moves it most?", "The same goal, one thing changed at a time.")
     body += cols("What it cannot know", slot("goal", "past") + "<p>The price rise and the return are your guesses, and small changes in them matter more than anything else on this page. College fees and hospital bills have often risen faster than other prices. "
                     "For the last three years before the date, money should leave shares a part at a time, so the return in those years will be lower than the one you typed.</p>")
@@ -299,13 +309,14 @@ def monthly_income(B, urls):
     """A couple about to retire with one sum. After a minute: how much is safe is about bad early years, and where comfort ends."""
     path, x = "/calculators/monthly-income/", EX["income"]
     body = K.opening("How long will the money last?", "Put through real years since 1995, good ones first and bad ones first.", "tool", path)
-    body += tool("income", [K.field("c", "Money today", x["c"], 500000, 1000000000), K.field("w", "Take each month", x["w"], 5000, 5000000), K.field("i", "Raise it each year by", x["i"], 0, 12, "pct", .5), K.field("y", "For", x["y"], 5, 40, "years")],
-                 "Ask us about this", detail=K.choice("e", "Part in Indian shares", tuple((str(n), f"{n}%") for n in range(0, 101, 10)), "50") + K.field("q", "Return on the rest, a year", x["q"], 2, 9, "pct", .5) + K.field("k", "Shares do worse than their past by", x["k"], 0, 5, "pct", .5), leaves="tax on what you redeem, and expenses")
+    body += tool("income", [K.field("c", "Money today", x["c"], 500000, 1000000000), K.field("w", "Take each month", x["w"], 5000, 5000000), K.field("i", "Raise it each year by", x["i"], 0, 12, "pct", .5, why=PRICES), K.field("y", "For", x["y"], 5, 40, "years", why="For less than that, keep the money in deposits.|The record itself is only 32 years long.")],
+                 "Ask us about this", detail=K.choice("e", "Part in Indian shares", tuple((str(n), f"{n}%") for n in range(0, 101, 10)), "50") + K.field("q", "Return on the rest, a year", x["q"], 2, 9, "pct", .5, why="|Deposits and good bonds seldom pay more.") + K.field("k", "Shares do worse than their past by", x["k"], 0, 5, "pct", .5, why="|Past that, hold fewer shares instead."), leaves="tax on what you redeem, and expenses")
     body += cols("What the lines say", slot("income", "past") + "<p>Two families can earn the same return on average and end far apart. The one that meets a fall in its first years has to redeem more units to draw the same rupees, and those units are gone when prices come back.</p>"
                     "<p>So the rule here is the one we use: each month, take from whichever part has grown past its share. After a fall, that is the steady part, and the shares are left alone.</p>")
     body += K.section(K.qa([("Is there a safe amount?", "No one figure is safe for everyone. On this page’s own sum, half in shares, with later years repeating the record from 1995, taking 4% of the money in the first year and raising it 6% a year lasted thirty years nearly always; taking 6% usually did not. Move the amount and watch the count."),
                             ("Is this an SWP?", "Yes. A systematic withdrawal plan redeems units for a fixed sum each month. Each withdrawal is part your own money and part gain, and only the gain is taxed."),
-                            ("What happens to a start in 2015?", "The record ends before thirty years are up, so it is not in the first count. In the second count it carries on from January 1995, as if the same history came round again. That is an assumption, not a record."),
+                            ("What happens to a start in 2015?", "The record ends before thirty years are up, so it carries on from January 1995, as if the same history came round again. That is an assumption, not a record. The column “Real years only” leaves such starts out, but the few that remain began within two years of each other, and they flatter the plan."),
+                            ("Why do you put the wider count first?", "Because it is the harder one. The starts with every year on record all began in 1995 and 1996 and share almost the same good years."),
                             ("Why take 2% off the past?", "Because the last thirty years were generous to Indian shares, and a plan for old age should not need them to repeat. You can change it under More detail.")]), "What people ask us")
     body += cols("How the past is used", PAST2, "Indian shares, January 1995 to last month.")
     body += K.sources([(*SOURCE_N500, "to last month")], method="At the start of each month the amount is taken out; what remains earns that month’s return on shares and a steady return on the rest, and the two are brought back to the shares you chose. Prices rise at one steady rate.")
@@ -359,8 +370,8 @@ def retirement(B, urls):
     path, x = "/calculators/retirement/", EX["retire"]
     body = K.opening("How much is enough to retire?", "Start from what your family spends in a month today.", "tool", path)
     body += tool("retire", [f'<div class="cx-three-f">{K.field("a", "Age now", x["a"], 20, 80, "num")}{K.field("t", "Stop at", x["t"], 30, 80, "num")}{K.field("u", "Plan until", x["u"], 60, 105, "num")}</div>', K.field("m", "You spend each month, today", x["m"], 10000, 5000000), K.field("h", "Saved for this so far", x["h"], 0, 1000000000),
-                 K.field("i", "Prices rise by, a year", x["i"], 2, 12, "pct", .5)], "Ask us about this",
-                 detail=K.field("r", "Return until you stop", x["r"], 2, 13, "pct", .5) + K.field("q", "Return after you stop", x["q"], 2, 13, "pct", .5) + K.field("o", "Pension or rent, a month, in today’s money", 0, 0, 5000000) + K.field("s", "Raise your saving each year by", 0, 0, 25, "pct", 1), leaves="tax, and a large medical bill")
+                 K.field("i", "Prices rise by, a year", x["i"], 2, 12, "pct", .5, why="Prices have not risen more slowly than that for long." + PRICES)], "Ask us about this", fold="Returns, pension, yearly raise",
+                 detail=K.field("r", "Return until you stop", x["r"], 2, 13, "pct", .5, why=RETURN) + K.field("q", "Return after you stop", x["q"], 2, 13, "pct", .5, why=RETURN) + K.field("o", "Pension or rent, a month, in today’s money", 0, 0, 5000000) + K.field("s", "Raise your saving each year by", 0, 0, 25, "pct", 1, why=RISE), leaves="tax, and a large medical bill")
     body += K.section(slot("retire", "more"), "Which guess matters most?", "The same plan, one thing changed at a time.")
     body += cols("Before you trust the figure", "<p>Leave out what will be over by then: school fees, the home loan. Put in what will begin: health cover, help at home. Plan to 90 or beyond, because in a couple one of you may well see it.</p>"
                     f'<p>The return here is the same every year, and that never happens. A bad start does the damage. {nav.link("/calculators/monthly-income/", "Put the same sum through every start since 1995")}.</p>')
@@ -373,13 +384,16 @@ def property_sale(B, urls):
     path, x = "/calculators/property-sale/", EX["property"]
     fy = lambda a, b: tuple((str(y), f"{y}-{str(y + 1)[2:]}") for y in range(a, b, -1))
     yrs = (("2024b", "2024-25, from 23 July 2024"), ("2024", "2024-25, before 23 July 2024"), *fy(2023, 2000))
-    body = K.opening("What is the tax when a property goes?", "Two methods, and you pay the lower. Then what putting the money back would save.", "tool", path)
-    body += tool("property", [K.field("p", "Price", x["p"], 500000, 1000000000), K.field("b", "What you paid, with stamp duty", x["b"], 0, 500000000), K.choice("y", "Paid in the tax year", yrs, x["y"], "Before April 2001: use its fair value on 1 April 2001, and choose <span style='white-space:nowrap'>2001-02</span>.")],
+    # these two labels follow the answer above them
+    named = lambda key, label, h: h.replace(f">{label}</label>", f">{slot('property', key, 'span')}</label>", 1)
+    came = K.choice("yc", "It came to you in the tax year", (("2026", "2026-27"), ("2025", "2025-26"), *yrs), x["yc"]).replace('class="kt-f', 'data-came hidden class="kt-f', 1)
+    body = K.opening("What is the tax when a property is sold?", "Two methods, and you pay the lower. Then what putting the money back would save.", "tool", path)
+    body += tool("property", [K.field("p", "Price", x["p"], 500000, 1000000000), K.choice("got", "How it became yours", (("buy", "I purchased it"), ("fam", "It came from family")), x["got"]), named("lb", "What you paid, with stamp duty", K.field("b", "What you paid, with stamp duty", x["b"], 0, 500000000)), named("ly", "Paid in the tax year", K.choice("y", "Paid in the tax year", yrs, x["y"], "Before April 2001: use its fair value on 1 April 2001, and choose <span style='white-space:nowrap'>2001-02</span>.")), came],
                  "Ask us about this", after=slot("property", "tips"), detail=K.field("bd", "Into capital gain bonds", 0, 0, 5000000) + K.field("hm", "Into another home", 0, 0, 100000000) + K.choice("res", "For tax, you are", (("1", "Resident in India"), ("0", "NRI")), "1") + K.field("im", "Improvements you paid for", 0, 0, 500000000) + K.choice("iy", "Improved in the tax year", fy(2026, 2000), x["iy"], "More than one year: use the one with the most spent. Work done before April 2001 does not count.") + K.choice("k", "It is", (("home", "A home"), ("land", "Land, shop, office")), "home") + K.field("x", "Brokerage and other costs of the sale", x["x"], 0, 100000000) + K.field("inc", "Your other income this year", x["inc"], 0, 500000000),
-                 leaves="tax the purchaser deducts, which counts towards this", fold="Bonds or another home, NRI, costs, other income")
+                 leaves="tax the purchaser deducts, which counts towards this", fold="Bonds, another home, NRI, costs")
     body += K.section(K.table(("What", "By when", "The limit"), (("Capital gain bonds (section 85, once 54EC)", "Within 6 months of the sale", "₹50 lakh across both tax years, held for five years"), ("Another home, ready", "1 year before to 2 years after", "₹10 crore. Two homes, once, if the gain is ₹2 crore or less"), ("Another home, being built", "Within 3 years after", "₹10 crore"),
                       ("Not decided yet", "Before the return is due", "Put the money in a Capital Gains Account at a bank; only then does it count"))), "The dates decide it", "Miss one by a day and the relief is gone.")
-    body += cols("Read this before the agreement", "<p>It assumes the property was yours for more than 24 months. Shorter than that, the gain is taxed at your slab. Joint owners each work out their own share.</p>"
+    body += cols("Read this before the agreement", "<p>It assumes the property was yours for more than 24 months, counting the years of a family member it came from. Shorter than that, the gain is taxed at your slab. Joint owners each work out their own share.</p>"
                     "<p>The older method, with the cost raised for inflation, is open only to residents, and only for property acquired before 23 July 2024. It cannot be used to make a loss, and it lowers only the tax on the gain: the whole gain still counts in the year’s income, where it can bring a surcharge or end the rebate. For land, a shop or an office, a new home frees the gain in proportion to the money put in, and only if you own no more than one other home.</p>"
                     "<p>If the stamp value is over 10% above your price, tax is worked out on the stamp value. A purchaser deducts 1% from a resident on ₹50 lakh or more, and far more from an NRI, who can ask the tax office for a lower rate first.</p>"
                     "<p>We have read the relief for bonds and a new home as open with either method, and as coming off the gain each way. Ask whoever files your return to confirm it for your case.</p>", f"Tax year 2026-27, checked {CHECKED}.")
@@ -406,7 +420,8 @@ def falls(B, urls):
     body += K.wide("Every fall of a fifth or more since 2000", K.figure(K.falls([v / Z[0] * 10000 for v in Z], [(m, str(2000 + m // 12)) for m in (1, 121, 241)], K.words, "Nifty 500", .2, {l: mon(l)[-4:] for _, l, _, _ in big}, [mon(i) for i in range(len(Z))]),
                    "₹10,000 in India’s 500 largest companies, dividends put back. Yellow is the time below the old high.", data=K.table(["Lowest in", "Fall", "Going down took", "Coming back took"], [[mon(l), f"−{d * 100:.0f}%", span(l - a), span(b - l) if b else "not yet"] for a, l, b, d in big], num=(1, 2, 3))))
     body += K.section(K.qa([("Do we need to do anything when it falls?", "Usually less than it feels like. Money needed within three years should not have been in shares in the first place. The rest can wait, and has had to wait years."),
-                            ("What if we could not sit through this?", "Then hold less in shares today, while nothing is wrong. Move the part in shares above until the figure in rupees is one you could live with for three years."),
+                            ("What if we could not sit through this?", "Then hold less in shares today, while nothing is wrong. Move the part in shares above until the figure in rupees is one you could live with for six years."),
+                            ("Your guide says 2 years 10 months. Why over six here?", f"Both are right, for the fall of 2008. {nav.link('/learn/when-the-market-falls/', 'The guide')} follows the typical equity fund still open today, which was back in October 2010. This page follows the index. In October 2010 it stood 4% short of its old high, fell again, and passed it only in March 2014. Funds that closed are not in the first count, so plan on the longer one."),
                             ("Can it fall further?", "Yes. These are month-end figures, so the worst days were lower. A single fund, or smaller companies, can fall more than the whole market. Past performance may or may not be sustained in future and is not a guarantee of any future returns.")]), "What people ask us")
     body += K.sources([(*SOURCE_N500, "to last month")])
     body += K.nexts(("/calculators/monthly-income/", "What if we live from this money?", "A fall in the first years matters most."), ("/calculators/sip/", "And if we are still adding to it?", "The same falls, with money going in each month."), ("/invest/portfolio-review/", "How much of ours is in shares?", "We add it up across every fund."))
@@ -417,8 +432,8 @@ def fd_or_debt(B, urls):
     """A saver with a deposit maturing. After a minute: the deposit is taxed every year, the fund at the end, and the one rate that decides."""
     path, x = "/calculators/fd-or-debt-fund/", EX["fd"]
     body = K.opening("Fixed deposit or debt fund?", "Both are taxed at your slab. The deposit every year; the fund only when you redeem.", "tool", path)
-    body += tool("fd", [K.field("p", "Amount", x["p"], 10000, 1000000000), K.field("y", "For", x["y"], 1, 15, "years"), K.field("f", "Deposit rate, a year", x["f"], 3, 10, "pct", .05), K.choice("s", "Your slab now", SLABS, x["s"]), K.choice("s2", "Your slab when you redeem", SLABS, x["s2"])],
-                 "Ask us about this", detail=K.field("d", "Debt fund return, your guess", x["d"], 2, 9, "pct", .25), leaves="surcharge, and the tax relief on interest for those over 60", under="answer")
+    body += tool("fd", [K.field("p", "Amount", x["p"], 10000, 1000000000), K.field("y", "For", x["y"], 1, 15, "years"), K.field("f", "Deposit rate, a year", x["f"], 3, 10, "pct", .05, why="|Few banks pay that. Ask who is borrowing."), K.choice("s", "Your slab now", SLABS, x["s"]), K.choice("s2", "Your slab when you redeem", SLABS, x["s2"])],
+                 "Ask us about this", detail=K.field("d", "Debt fund return, your guess", x["d"], 2, 9, "pct", .25, why="|Good debt funds seldom pay more."), leaves="surcharge, and the tax relief on interest for those over 60", under="answer")
     body += K.section(K.table(("", "Fixed deposit", "Debt fund"), (("The return", "Fixed on the first day", "Not known, and it can fall"), ("Tax", "Every year, on interest earned", "Only when you redeem, on the gain"), ("If a borrower fails", "The bank’s own promise, insured to ₹5 lakh in each bank", "The fund’s value falls that day"), ("Leaving early", "Usually a lower rate", "Any working day; a few have an exit load"))), "What differs, besides the tax?")
     body += K.aside("What it assumes", "<p>Interest is added every quarter and taxed every year, the way banks report it. The fund is the growth option, purchased after 1 April 2023, so its whole gain is taxed at your slab in the year you redeem. Slab rates include the 4% cess.</p>", f"Checked {CHECKED}")
     body += K.nexts(("/calculators/bond-yield/", "And a bond?", "What it pays at its price, after tax."), ("/learn/debt-funds-or-fixed-deposits/", "Which debt fund, if any?", "By when you need the money."), ("/invest/deposits-and-schemes/", "Which deposits and schemes are there?", "Rates, limits and who each one suits."))
@@ -430,7 +445,7 @@ def prepay(B, urls):
     path, x = "/calculators/prepay-or-invest/", EX["prepay"]
     body = K.opening("Prepay the home loan, or invest?", "Prepaying is certain. Investing has to earn more than one figure to be worth it.", "tool", path)
     body += tool("prepay", [K.field("p", "You still owe", x["p"], 100000, 500000000), K.field("l", "Loan rate", x["l"], 5, 15, "pct", .05), K.field("y", "Years left", x["y"], 1, 30, "years"), K.field("m", "Extra each month", x["m"], 0, 5000000), K.field("o", "Extra once, today", 0, 0, 500000000)],
-                 "Ask us about this", detail=K.field("r", "If you invest: return a year, your guess", x["r"], 2, 13, "pct", .5), leaves="tax relief on the interest, and any change in the rate")
+                 "Ask us about this", detail=K.field("r", "If you invest: return a year, your guess", x["r"], 2, 13, "pct", .5, why=RETURN), leaves="tax relief on the interest, and any change in the rate")
     body += cols("How to think about it", slot("prepay", "past") + "<p>First keep six months of spending, and the EMI, where you can reach it. Money put into a loan is hard to get back in a bad month.</p>"
                     "<p>Then many families do some of each. The certain part lets you sleep, and the invested part has time. If you claim the interest in the old regime, the loan costs you less than its rate, and prepaying is worth a little less than shown.</p>")
     body += cols("How it is worked out", "<p>The EMI stays as it is, so prepaying ends the loan sooner; from then on the EMI and the extra are invested. The other path invests the extra from today. Both are compared on the day the loan would have ended, after 12.5% tax and cess on the gain above ₹1,25,000.</p>" + PAST)
@@ -456,8 +471,8 @@ def redeem_or_wait(B, urls):
     """Someone a few months short of a year. After a minute: what waiting saves, and the fall that would undo it."""
     path, x = "/calculators/redeem-or-wait/", EX["wait"]
     body = K.opening("Redeem now, or wait?", "Waiting for long-term tax saves a known sum. The price may not wait with you.", "tool", path)
-    body += tool("wait", [K.choice("k", "What it is", (("eq", "Equity fund, share"), ("oth", "Something else")), "eq", "Something else: gold, foreign or unlisted shares, listed bonds. It turns long term after 12 or 24 months. Debt funds purchased from April 2023 never do, so for them waiting saves nothing."), K.field("v", "Worth now", x["v"], 10000, 1000000000), K.field("b", "You paid", x["b"], 0, 1000000000), K.field("m", "Months until it is long term", x["m"], 1, 23, "num"), K.field("l", "Exit load now", x["l"], 0, 4, "pct", .25)],
-                 "Ask us about this", detail=K.field("ex", "Of this year’s ₹1,25,000 free gain, still unused (equity)", x["ex"], 0, 125000) + K.choice("s", "Your slab, if it is something else", SLABS, x["s"]), leaves="surcharge", under="answer")
+    body += tool("wait", [K.choice("k", "What it is", (("eq", "Equity fund, share"), ("oth", "Something else")), "eq", "Something else: gold, foreign or unlisted shares, listed bonds. It turns long term after 12 or 24 months. Debt funds purchased from April 2023 never do, so for them waiting saves nothing."), K.field("v", "Worth now", x["v"], 10000, 1000000000), K.field("b", "You paid", x["b"], 0, 1000000000), K.field("m", "Months until it is long term", x["m"], 1, 23, "num", why="At nothing, it is long term already.|Nothing needs more than two years."), K.field("l", "Exit load now", x["l"], 0, 4, "pct", .25)],
+                 "Ask us about this", detail=K.field("ex", "Of this year’s ₹1,25,000 free gain, still unused (equity)", x["ex"], 0, 125000, why="|That is all the law gives in a year.") + K.choice("s", "Your slab, if it is something else", SLABS, x["s"]), leaves="surcharge", under="answer")
     body += cols("Before you decide", slot("wait", "past") + "<p>If you want to leave because the fund is poor, the tax is a small reason to stay. If you only need the money, and not this month, waiting is often worth it.</p>"
                     "<p>Long term begins one day after twelve months, or twenty-four. Each SIP instalment has its own date, and the oldest go out first. If the wait crosses 31 March, next year’s ₹1,25,000 is free too, so put in the full amount.</p>")
     body += cols("How the past is used", PAST2, "Indian shares, January 1995 to last month.")
@@ -466,20 +481,25 @@ def redeem_or_wait(B, urls):
 
 
 # ================================================================ the front page
+COMMON = {"/calculators/sip/": "SIP calculator", "/calculators/goal/": "Goal calculator", "/calculators/retirement/": "Retirement calculator", FALLS: "Market crash calculator", "/calculators/monthly-income/": "SWP calculator",
+          "/calculators/fd-or-debt-fund/": "FD calculator, after tax", "/calculators/bond-yield/": "Bond yield (YTM) calculator", "/calculators/property-sale/": "Property sale tax calculator, indexation, 54EC", "/calculators/prepay-or-invest/": "Home loan prepayment calculator",
+          "/calculators/redeem-or-wait/": "Exit load and LTCG calculator", "/calculators/capital-gains-tax/": "Capital gains calculator, LTCG and STCG", "/income-tax/calculator/": "Income tax calculator", "/income-tax/advance-tax-calculator/": "Advance tax calculator"}
+
+
 def hub(B, urls):
     """Someone with a question and no word for it. After a minute: one answer already seen, and the page for theirs."""
     r = lambda n, k="short": RENDERED[n][k]
     ex = EX["sip"]
-    # a line breaks at the colon, between the question and its figure
-    keep = lambda rows: [(p, q, re.sub(r"^([^:]{3,34}:) (.+)$", lambda m: f"<em class=cx-nw>{m[1]}</em> " + (f"<em class=cx-nw>{m[2]}</em>" if len(m[2]) < 32 else m[2]), a)) for p, q, a in rows]
+    # a line breaks at the colon, between the question and its figure; under each question, the name most people know it by
+    keep = lambda rows: [(p, f"{q}<small>{COMMON[p]}</small>", re.sub(r"^([^:]{3,34}:) (.+)$", lambda m: f"<em class=cx-nw>{m[1]}</em> " + (f"<em class=cx-nw>{m[2]}</em>" if len(m[2]) < 32 else m[2]), a)) for p, q, a in rows]
     body = K.opening("What would you like to work out?", "Each one opens with an example already worked. Nothing you type leaves your phone or computer.", "question", "/calculators/")
     body += K.section(K.answers([(g, keep(rows)) for g, rows in [
-        ("Building towards something", [("/calculators/sip/", "What could a monthly amount grow to?", "₹25,000 a month, 10 years: ₹50.4 lakh at 10%"), ("/calculators/goal/", "How much a month for a date?", f"₹25 lakh course, 12 years away: {r('goal')}"), ("/calculators/retirement/", "How much is enough to retire?", f"₹1 lakh a month, from 60 to 90: {r('retire').split(',')[0]}"), (FALLS, "How much could it fall?", f"₹1 crore, 70% in shares: {r('falls').lower()}")]),
-        ("Living from it", [("/calculators/monthly-income/", "How long will the money last?", f"₹1,25,000 a month from ₹3 crore: 30 years in {r('income').replace('Lasted in ', '').replace(' real starts', ' starts with thirty real years behind them')}"), ("/calculators/fd-or-debt-fund/", "Fixed deposit or debt fund?", f"Against 6.75%, the {r('fd')[0].lower() + r('fd')[1:]}"), ("/calculators/bond-yield/", "What does this bond really pay?", f"10% coupon, priced at 108: {r('bond')}")]),
-        ("A large sum, or a loan", [("/calculators/property-sale/", "What is the tax when a property goes?", f"₹80 lakh in 2012, ₹2.5 crore now: {r('property').replace('Tax ', '')}"), ("/calculators/prepay-or-invest/", "Prepay the home loan, or invest?", f"₹20,000 more a month on ₹50 lakh: {r('prepay')[0].lower() + r('prepay')[1:]}")]),
+        ("Building towards something", [("/calculators/sip/", "What could a monthly amount grow to?", "₹25,000 a month, 10 years: ₹50.4 lakh at 10%"), ("/calculators/goal/", "How much a month for a goal?", f"₹25 lakh course, 12 years away: {r('goal')}"), ("/calculators/retirement/", "How much is enough to retire?", f"₹1 lakh a month, from 60 to 90: {r('retire').split(',')[0]}"), (FALLS, "How much could it fall?", f"₹1 crore, 70% in shares: {r('falls').lower()}")]),
+        ("Living from it", [("/calculators/monthly-income/", "How long will the money last?", f"₹1,25,000 a month for 30 years from ₹3 crore: {r('income')[0].lower() + r('income')[1:]}"), ("/calculators/fd-or-debt-fund/", "Fixed deposit or debt fund?", f"Against 6.75%, the {r('fd')[0].lower() + r('fd')[1:]}"), ("/calculators/bond-yield/", "What does this bond really pay?", f"10% coupon, priced at 108: {r('bond')}")]),
+        ("A large sum, or a loan", [("/calculators/property-sale/", "What is the tax when a property is sold?", f"₹80 lakh in 2012, ₹2.5 crore now: {r('property').replace('Tax ', '')}"), ("/calculators/prepay-or-invest/", "Prepay the home loan, or invest?", f"₹20,000 more a month on ₹50 lakh: {r('prepay')[0].lower() + r('prepay')[1:]}")]),
         ("Before you redeem", [("/calculators/redeem-or-wait/", "Redeem now, or wait?", f"Three months early: {r('wait')[0].lower() + r('wait')[1:]}"), ("/calculators/capital-gains-tax/", "What is the tax on this gain?", "Two gains and a loss: " + r("gains").replace("Tax ", ""))]),
         ("The tax year", [("/income-tax/calculator/", "Old regime or new?", f"₹25 lakh salary: {r('tax').split(', old')[0].replace('New', 'new,')}"), ("/income-tax/advance-tax-calculator/", "How much advance tax, and by when?", f"₹6 lakh of interest: {r('advance')}")])]]), shape="contents")
-    body += K.wide("Try one here", tool("sip", [K.field("m", "Each month", ex["m"], 500, 1000000), K.field("y", "For", ex["y"], 3, 25, "years"), K.field("r", "Return a year, your guess", ex["r"], 2, 13, "pct", .5)], "Ask us about this", leaves="tax, exit load and fund expenses").replace('<div class="wrap">', "<div>", 1))
+    body += K.wide("Try one here", tool("sip", [K.field("m", "Each month", ex["m"], 500, 1000000), K.field("y", "For", ex["y"], 3, 25, "years", why=SIP_YEARS), K.field("r", "Return a year, your guess", ex["r"], 2, 13, "pct", .5, why=RETURN)], "Ask us about this", leaves="tax, exit load and fund expenses").replace('<div class="wrap">', "<div>", 1))
     body += K.aside("How we build these", "<p>Where the past can answer, we use it: every month-end of Indian shares since January 1995, bad stretches included. Where a guess is needed, it is yours to change, and no return can go above 13%.</p>"
                     f'<p>Every sum is worked out a second time by a separate program before a page goes up. Tax pages carry the date they were last checked. If you find a mistake, tell us; {nav.link("/editorial-policy/", "corrections are printed with their date")}.</p>')
     put(B, urls, "/calculators/", "Calculators: SIP, retirement, SWP, bonds and capital gains tax", "Calculators for Indian families, by the question you have: monthly amounts, retirement, living from savings, property, loans, bonds and tax.", body + scripts(B, "calc", "n500"), "0.9")

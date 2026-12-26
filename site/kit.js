@@ -11,23 +11,31 @@ function parse(t){t=String(t==null?'':t).toLowerCase().replace(/−/g,'-').repla
  var U='c(?:r|ro|ror|rore)?s?|l(?:a|ak|akh|ac)?s?|k|th(?:ousand)?',neg=t[0]==='-',b=neg?t.slice(1):t,n='(?:\\d+\\.?\\d*|\\.\\d+)';
  if(new RegExp('^'+n+'$').test(b))return neg?-b:+b;if(!new RegExp('^(?:'+n+'(?:'+U+'))+$').test(b))return null;
  var s=0,last=Infinity;(b.match(new RegExp(n+'(?:'+U+')','g'))).forEach(function(p){var v=parseFloat(p),w=p.replace(/[\d.]/g,'')[0],u=w==='c'?1e7:w==='l'?1e5:1e3;if(u>=last)s=NaN;last=u;s+=v*u});return isNaN(s)?null:Math.round((neg?-s:s)*100)/100}
-/* says beside a box that it could not be read. The answer waits until it can be: never the old one */
-function unread(i,bad){var f=i.closest('.kt-f')||i.closest('label')||i.parentNode,m=f.querySelector('.kt-unread');if(!bad){i.removeAttribute('aria-invalid');if(m)m.remove();return}
- i.setAttribute('aria-invalid','true');if(!m){m=d.createElement('small');m.className='kt-unread';m.style.cssText='grid-column:1/-1;color:var(--bad)';f.appendChild(m)}
- m.textContent='We could not read this. Type it like 25 lakh or 25,00,000.'}
+/* says beside a box that it could not be read: the answer waits until it can be, never the old one. say: other words for the
+   same place, when the number was read but is past what the page works with */
+function unread(i,bad,say){var f=i.closest('.kt-f')||i.closest('label')||i.parentNode,m=f.querySelector('.kt-unread');if(!bad){i.removeAttribute('aria-invalid');if(m)m.remove();return}
+ if(say)i.removeAttribute('aria-invalid');else i.setAttribute('aria-invalid','true');if(!m){m=d.createElement('small');m.className='kt-unread';m.setAttribute('role','status');f.appendChild(m)}
+ m.style.cssText='grid-column:1/-1;color:var('+(say?'--ink':'--bad')+')';m.textContent=say||'We could not read this. Type it like 25 lakh or 25,00,000.'}
+/* a tap or a tab into a box takes the whole number, so that typing replaces it */
+function whole(i){var fresh=false;i.addEventListener('focus',function(){fresh=true;i.select()});i.addEventListener('mouseup',function(e){if(fresh&&i.selectionStart===i.selectionEnd){e.preventDefault();i.select()}fresh=false});i.addEventListener('keydown',function(){fresh=false})}
 /* ---- calculators: KT.calc("sip", function (v, el) { return {out:{key:"text"}, short:"", ask:"", then:fn} }) */
 var calcs={};
 function start(el,fn){
  var form=el.querySelector('.kt-in'),live=el.querySelector('[data-live]'),stick=el.querySelector('[data-stick]'),sent=el.querySelector('.kt-ans1'),tm,q=new URLSearchParams(location.search);
  var F=all('.kt-f[data-kind]',form).map(function(f){var i=f.querySelector('.kt-i input'),r=f.querySelector('[type=range]'),k=f.dataset.kind,lo=+f.dataset.lo,hi=+f.dataset.hi,st=+f.dataset.step,
-   lg=k==='money'&&lo>0,o={id:i.id,v:parse(i.value)||0};
-  var toPos=function(v){v=Math.max(lo,Math.min(hi,v));return 1000*(lg?Math.log(v/lo)/Math.log(hi/lo):(v-lo)/(hi-lo))},
+   lg=k==='money',low=lo||1000,why=(f.dataset.why||'').split('|'),o={id:i.id,v:parse(i.value)||0};   // low: where the money curve begins; 0 sits at its very end (the same in kit.py)
+  var toPos=function(v){v=Math.max(lo,Math.min(hi,v));return 1000*(lg?Math.max(0,Math.log(Math.max(v,1)/low)/Math.log(hi/low)):(v-lo)/(hi-lo))},
    nice=function(v){if(!lg)return Math.round(v/st)*st;var p=Math.pow(10,Math.floor(Math.log10(v))-1);return Math.round(v/(p*(v/p<20?1:5)))*(p*(v/p<20?1:5))},
-   slide=function(){var p=toPos(o.v);r.value=p;r.style.setProperty('--p',p/10+'%')},show=function(){i.value=k==='money'?group(o.v):+o.v.toFixed(2)};
-  if(q.has(i.id)){var x=parse(q.get(i.id));if(x!=null){o.v=x;show();slide()}}
-  var wait;i.addEventListener('input',function(){var x=parse(i.value);clearTimeout(wait);if(x==null&&i.value.trim())wait=setTimeout(function(){o.bad=i.value;unread(i,true);run()},900);if(x!=null){if(o.bad){o.bad='';unread(i,false)}o.v=k==='money'?x:Math.max(0,Math.min(x,k==='pct'?100:hi));slide();run()}});
-  i.addEventListener('blur',function(){clearTimeout(wait);if(parse(i.value)==null&&i.value.trim()){o.bad=i.value;unread(i,true);run();return}if(o.bad){o.bad='';unread(i,false)}o.v=k==='money'?Math.max(0,o.v):Math.max(lo,Math.min(hi,o.v));show();slide();run()});
-  r.addEventListener('input',function(){var p=r.value/1000;o.v=nice(lg?lo*Math.pow(hi/lo,p):lo+(hi-lo)*p);o.v=Math.max(lo,Math.min(hi,o.v));if(o.bad){o.bad='';unread(i,false)}show();r.style.setProperty('--p',p*100+'%');run()});return o});
+   slide=function(){var p=toPos(o.v);r.value=p;r.style.setProperty('--p',p/10+'%')},show=function(){i.value=k==='money'?group(o.v):+o.v.toFixed(2)},
+   // the number the page works with, and what to say when that is not the one typed. What was typed stays in the box
+   use=function(x){var u=function(n){return k==='pct'?n+'%':k==='years'?n+(n===1?' year':' years'):k==='money'?'₹'+group(n):String(n)};if(k==='money')return x<0?[0,'We start at ₹0.']:why[1]&&x>hi?[hi,'We stop at '+u(hi)+'. '+why[1]]:[x,''];
+    if(x<lo)return [lo,'We start at '+u(lo)+'. '+(why[0]||'The answer uses that.')];if(x>hi)return [hi,'We stop at '+u(hi)+'. '+(why[1]||'The answer uses that.')];if(k!=='pct'&&st>=1&&x%1)return [Math.round(x),'We count in whole '+(k==='years'?'years':'numbers')+'. The answer uses '+Math.round(x)+'.'];return [x,'']};
+  if(q.has(i.id)){var z=parse(q.get(i.id));if(z!=null){o.v=use(z)[0];show();slide()}}
+  whole(i);var wait;i.addEventListener('input',function(){var x=parse(i.value);clearTimeout(wait);if(x==null&&i.value.trim())wait=setTimeout(function(){o.bad=i.value;unread(i,true);run()},900);if(x!=null){var y=use(x);o.bad='';unread(i,false);if(y[1])wait=setTimeout(function(){unread(i,true,y[1])},900);o.v=y[0];slide();run()}});
+  i.addEventListener('blur',function(){clearTimeout(wait);if(parse(i.value)==null&&i.value.trim()){o.bad=i.value;unread(i,true);run();return}o.bad='';var x=parse(i.value),y=use(x==null?o.v:x);unread(i,!!y[1],y[1]);o.v=y[0];if(!y[1])show();slide();run()});
+  r.addEventListener('input',function(){var p=r.value/1000;o.v=lg&&!lo&&!+r.value?0:nice(lg?low*Math.pow(hi/low,p):lo+(hi-lo)*p);o.v=Math.max(lo,Math.min(hi,o.v));clearTimeout(wait);o.bad='';unread(i,false);show();r.style.setProperty('--p',p*100+'%');run()});return o});
+ // the line that says the figures are an example goes when somebody gives their own
+ var eg=el.querySelector('[data-eg]'),mine=function(e){if(e.isTrusted&&eg){eg.remove();eg=null}};form.addEventListener('input',mine);form.addEventListener('change',mine);
  var others=function(v){all('.kt-ch',form).forEach(function(f){var c=f.querySelector(':checked');v[f.dataset.id]=c&&c.value});all('.kt-sl select,.kt-sl input,.kt-in input[type=checkbox]',form).forEach(function(x){v[x.id]=x.type==='checkbox'?x.checked:x.value})};
  form.addEventListener('change',function(e){if(!e.target.closest('.kt-f[data-kind]'))run()});
  function run(){var v={},bad=F.filter(function(o){return o.bad});F.forEach(function(o){v[o.id]=o.v});others(v);if(bad.length)v.unread=bad[0].bad;var r=fn(v,el)||{};   // v.unread: what was typed and could not be read
@@ -38,7 +46,7 @@ function start(el,fn){
  run();clearTimeout(tm);
  if(stick&&window.IntersectionObserver){var on={a:true,c:false},f=function(){stick.hidden=on.a||!on.c};
   new IntersectionObserver(function(e){on.a=e[e.length-1].isIntersecting;f()},{rootMargin:'-70px 0px 0px'}).observe(sent);new IntersectionObserver(function(e){on.c=e[e.length-1].isIntersecting;f()}).observe(form)}}
-window.KT={inr:inr,words:words,group:group,parse:parse,unread:unread,esc:esc,calc:function(n,fn){calcs[n]=fn;all('[data-calc="'+n+'"]').forEach(function(el){start(el,fn)})}};
+window.KT={inr:inr,words:words,group:group,parse:parse,unread:unread,whole:whole,esc:esc,calc:function(n,fn){calcs[n]=fn;all('[data-calc="'+n+'"]').forEach(function(el){start(el,fn)})}};
 /* ---- "Part of: A property is being sold, step 2", when the reader came from an event page */
 var EV=__EVENTS__,pm=(new URLSearchParams(location.search).get('path')||'').match(/^([a-z-]+)\.(\d)$/);
 if(pm&&EV[pm[1]])all('[data-part]').slice(0,1).forEach(function(p){p.innerHTML='Part of: <a href="/when/'+pm[1]+'/#step-'+pm[2]+'">'+esc(EV[pm[1]])+'</a>, step '+pm[2];p.hidden=false});

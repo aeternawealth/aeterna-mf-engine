@@ -95,7 +95,7 @@ def test_other_sums():
     assert near(m["busy"], 5000000 * (1 + .12 * .792) ** 5) and near(m["patient"], 5000000 * (1 + .12 * .87) ** 5)
     assert near(5000000 * (1 + m["need_busy"] * .792) ** 5, m["fund"], 5)
     d = L.deposit()
-    assert near(d["fd"], 2000000 * 1.04472 ** 3) and near(d["fund"], 2000000 + 415899.25 * .688)
+    assert near(d["fd"], 2000000 * (1 + (1.01625 ** 4 - 1) * .688) ** 3) and near(d["fund"], 2000000 + 415899.25 * .688)
     c = L.course()
     j, v = 1.11 ** (1 / 12) - 1, 0
     for _ in range(180):
@@ -107,6 +107,28 @@ def test_other_sums():
     x = L.drawn()
     assert near(x["left"], 10700000 - 60000 * sum(1.07 ** (n / 12) for n in range(12)), 3) and near(x["gain"], 25778)
     assert 1 - 1 / 1.07 ** 10 > .48                                          # "about half of it can be gain"
+
+
+def test_deposit_guide_and_calculator_agree():
+    """one sum, two pages: interest added every quarter, taxed every year"""
+    import calc_ref as C
+    d, c = L.deposit(), C.fd_debt(2000000, 3, 6.5, 6.5, .312, .312)
+    assert near(d["fd"], c[0]) and near(d["fund"], c[1])
+
+
+def test_recovery_from_2008_is_told_both_ways():
+    """the typical fund on the guide, the index on the calculator; each page gives both figures"""
+    import kit
+    import calc_ref as C
+    fund = max(kit.deep_falls(L.F["falls"]["values"], .2), key=lambda f: f[3])
+    index = max(kit.deep_falls(C.X, .2), key=lambda f: f[3])
+    says = kit._span(fund[2] - fund[0]), kit._span(index[2] - index[0])
+    assert says == ("2 years 10 months", "6 years 3 months") and 1 - C.X[189] / C.X[155] < .04      # October 2010 against December 2007
+    for page in ("learn/when-the-market-falls", "calculators/how-much-could-it-fall"):
+        f = ROOT / "site" / "dist" / page / "index.html"
+        if f.exists():
+            s = f.read_text(encoding="utf-8")
+            assert says[0] in s and says[1] in s, page
 
 
 def test_old_regime():

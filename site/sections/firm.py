@@ -57,7 +57,7 @@ def out(url, label):
 def reach(B):
     O = B.ORG
     phone, tel = O["phone"].replace("-", " "), O["phone"].replace("-", "")
-    return {"phone": phone, "tel": tel, "call": f'<a href="tel:{tel}">{phone}</a>', "mail": f'<a href="mailto:{O["email"]}">{O["email"]}</a>', "office": f'{O["street"]}, {O["city"]} {O["pin"]}'}
+    return {"phone": phone, "tel": tel, "call": f'<a href="tel:{tel}">{phone}</a>', "mail": f'<a href="mailto:{O["email"]}">{O["email"]}</a>', "office": f'{O["street"]}, {O["city"]} {O["pin"]}'.replace("B-5/7", "<span class=fm-nb>B-5/7</span>")}
 
 
 def d(x):
@@ -133,7 +133,7 @@ def about(B, urls):
         shutil.copy(B.S / OF.OFFICE_PHOTO[0], B.DIST / OF.OFFICE_PHOTO[0])
         photo = f'<img class="fm-ph" src="/{OF.OFFICE_PHOTO[0]}" alt="{K.esc(OF.OFFICE_PHOTO[1])}" loading="lazy">'
     body += K.section(photo + K.more("The company: name, registration, office and hours", dl([("Name", B.ORG["name"]), ("Incorporated", OF.INCORPORATED), ("CIN", OF.CIN), ("Registered office", OF.REGISTERED_OFFICE),
-                                               ("Registration", f"AMFI-registered Mutual Fund Distributor, ARN-317889, valid from {d(ARN_FROM)} to {d(ARN_TO)}"), ("Office", R["office"]), ("Hours", "Monday to Saturday, 10 am to 7 pm"),
+                                               ("Registration", f"AMFI-registered Mutual Fund Distributor, <span class=fm-nb>ARN-317889</span>, valid from {d(ARN_FROM)} to {d(ARN_TO)}"), ("Office", R["office"]), ("Hours", "Monday to Saturday, 10 am to 7 pm"),
                                                ("Phone and WhatsApp", R["call"]), ("Email", R["mail"])])), cls="fm-co")
     put(B, urls, "/about/", "About us: who we are and how to check us", "One team in New Delhi for a family’s investments, wealth and tax. The page you get, our year, whom we suit, and how to check our registration, ARN-317889.", body, pr="0.9", ld=(B.ORG_LD,))
 
@@ -272,7 +272,7 @@ def policies(B, urls):
     # disclosures: the only page that says what we are not
     houses = [("fund-houses", "Fund houses we work with", K.table(("Fund house", "SEBI registration"), OF.FUND_HOUSES, fit=True))] if OF.FUND_HOUSES else []
     policy(B, urls, "/disclosures/", "What we are registered as, what we earn, and what our ratings are.", "Everything we are bound to tell you, in one place.", [
-        ("registration", "Registration", P(f"{B.ORG['name']} is an AMFI-registered Mutual Fund Distributor, ARN-317889, valid from {d(ARN_FROM)} to {d(ARN_TO)}. You can check it on {out(AMFI, 'AMFI’s register')}.",
+        ("registration", "Registration", P(f"{B.ORG['name']} is an AMFI-registered Mutual Fund Distributor, <span class=fm-nb>ARN-317889</span>, valid from {d(ARN_FROM)} to {d(ARN_TO)}. You can check it on {out(AMFI, 'AMFI’s register')}.",
                                            "We are not registered with SEBI as an investment adviser or a research analyst. What we tell you is limited to the products we distribute. You may also consider products we do not offer.",
                                            OF.line("For portfolio management services we are registered with APMI, {}.", OF.APRN) or "<!-- -->")),
         ("commission", "Commission on mutual funds", P("You invest in Regular plans through us. The fund house pays a commission each year for as long as you stay invested, and that is what we earn. It is included in the fund’s expense ratio, and the value you see each day is already after it. You pay us no separate fee.",
@@ -294,7 +294,7 @@ def policies(B, urls):
         ("25 December 2026", "The calculator was wrong in some rare cases: surcharge on very large incomes made up mostly of gains, and gains set against an unused basic exemption.", "Run it again if either is your case."),
         ("November 2026", "The return of the middle liquid fund, which we measure other funds against, was 1.2% a year too high. Weekend interest had been counted twice.", "Look at the fund’s rating again. Every rating since then uses the right figure.")])
     policy(B, urls, "/editorial-policy/", "Where our numbers come from.", "From the people who publish them first. We take no rating or opinion from another website, and no fund house can pay to be included, rated or shown.", [
-        ("publisher", "Who publishes this site", P(f"{B.ORG['name']}, {R['office']}. AMFI-registered Mutual Fund Distributor, ARN-317889, which you can check on {out(AMFI, 'AMFI’s register')}.")),
+        ("publisher", "Who publishes this site", P(f"{B.ORG['name']}, {R['office']}. AMFI-registered Mutual Fund Distributor, <span class=fm-nb>ARN-317889</span>, which you can check on {out(AMFI, 'AMFI’s register')}.")),
         ("sources", "The sources", K.table(("Figure", "From"), [("Fund prices, expense ratios, fund size", "AMFI, the mutual fund industry’s association. The history of prices comes through mfapi.in, which repeats AMFI’s"), ("Index returns, dividends included", "NSE Indices"), ("What a fund holds", "The portfolio each fund house must publish by the 10th of the next month"),
                                                                 ("PMS returns and assets", "APMI, the portfolio managers’ association, monthly"), ("Tax rules", "The Income-tax Act, 2025, the Finance Act, and the tax department’s notifications and circulars")])),
         ("checks", "How they are checked", P("Every figure is worked out by the same code from the same sources, so it can be repeated. The same rules apply to every fund house.",
@@ -312,11 +312,11 @@ def policies(B, urls):
                      facts=[("We reply", "Within 2 working days"), ("We aim to settle it", "Within 21 days"), ("A complaint about your data", "Settled within one month")])
     body += K.spine([
         dict(when="First", now=True, title="Write or call", body=f"<p>{officer()}, {gr_mail}, {gr_tel}, Monday to Saturday, 10 am to 7 pm. Tell us your name, the investment and what happened. You do not need to send your PAN.</p>"),
-        dict(when="If we do not settle it", title="Write to the fund house, or to the PMS or AIF manager", body="<p>They answer for how their product is distributed. Quote ARN-317889. Their address for complaints is in the scheme’s documents and on their website.</p>"),
+        dict(when="If we do not settle it", title="Write to the fund house, or to the PMS or AIF manager", body="<p>They answer for how their product is distributed. Quote <span class=fm-nb>ARN-317889</span>. Their address for complaints is in the scheme’s documents and on their website.</p>"),
         dict(when="After their answer", title="SEBI SCORES", body=f"<p>If their answer does not settle it, lodge a complaint against them on SEBI’s portal, {out('https://scores.sebi.gov.in', 'scores.sebi.gov.in')}.</p>"),
         dict(when="If it is still open", title="Online dispute resolution", body=f"<p>You can go to conciliation, and then arbitration, at {out('https://smartodr.in', 'smartodr.in')}.</p>")],
         "Four steps, in this order.", name="Who comes next", id="next")
-    body += K.aside("Who we are", dl([("Name", B.ORG["name"]), ("Registration", "AMFI-registered Mutual Fund Distributor, ARN-317889"), ("Office", R["office"])]))
+    body += K.aside("Who we are", dl([("Name", B.ORG["name"]), ("Registration", "AMFI-registered Mutual Fund Distributor, <span class=fm-nb>ARN-317889</span>"), ("Office", R["office"])]))
     put(B, urls, "/grievances/", "Grievances: if something went wrong", "How to complain to Aeterna Wealth, how soon we reply, and who to go to next: the fund house, SEBI SCORES, and online dispute resolution.", body, pr="0.3")
 
     # privacy

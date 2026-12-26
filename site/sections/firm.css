@@ -2,7 +2,7 @@
 .fm-dl{margin:0}.fm-dl div{display:grid;grid-template-columns:minmax(0,13rem) minmax(0,1fr);gap:4px 32px;padding:13px 0;border-bottom:1px solid var(--rule);line-height:1.5}.fm-dl dt{color:var(--ink-3)}.fm-dl dd{margin:0}.kt-ab .fm-dl div:first-child{padding-top:0}
 .fm-ph{width:100%;height:auto;margin-bottom:26px;border-radius:3px}
 /* the register */
-.fm-reg{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:32px 72px;align-items:center}
+.fm-reg{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:32px 72px;align-items:start}
 .fm-how{list-style:none;padding:0;counter-reset:h}.fm-how li{counter-increment:h;display:block;position:relative;padding:0 0 20px 46px;line-height:1.55;font-size:1.1rem}.fm-how li:last-child{padding-bottom:0}.fm-how li::before{content:counter(h);position:absolute;left:0;top:-.08em;font:560 1.7rem/1.2 var(--sans);color:var(--teal);letter-spacing:-.03em}
 .fm-ans{background:var(--surface);border:1px solid var(--rule);border-radius:3px;padding:24px 30px 22px}.fm-ans>p:first-child{font-weight:600;padding-bottom:12px;border-bottom:1px solid var(--ink)}.fm-row{margin:0}.fm-row div{display:grid;grid-template-columns:9.6rem minmax(0,1fr);gap:16px;padding:10px 0;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums lining-nums}.fm-row dt{color:var(--ink-3)}.fm-row dd{margin:0;font-weight:560}
 /* the family's page, on the sheet */

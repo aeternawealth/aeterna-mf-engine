@@ -284,7 +284,7 @@ def trust_box(path):
     else:
         return ""
     return (f'<section class="rs who"><div class="wrap"><div class="rs-h"><h2>{h}</h2></div><div class="rs-b"><p>{e(ORG["name"])}, an AMFI-registered mutual fund distributor '
-            f'(<a href="https://www.amfiindia.com/locate-distributor" target="_blank" rel="noopener" style="margin:0;padding:0">{ORG["arn"]}</a>), New Delhi. {what} '
+            f'(<a href="https://www.amfiindia.com/locate-distributor" target="_blank" rel="noopener">{ORG["arn"]}</a>), New Delhi. {what} '
             'We are not an investment adviser, and nothing here is a recommendation.</p>'
             '<p><a href="/method/">How we rate</a><a href="/editorial-policy/">Sources and corrections</a><a href="/disclosures/">How we are paid</a></p></div></div></section>')
 
@@ -307,7 +307,7 @@ def closing(path):
     _, title, line, button, msg, more = r
     if more:
         u, label = more if isinstance(more, tuple) else (more, None)
-        more = nav.link(u, label, missing="drop")
+        more = f'<a href="{u}">{label}</a>' if u.startswith(("tel:", "mailto:", "https:")) else nav.link(u, label, missing="drop")
     return SH.band(title, line, wa_link(msg), button, msg, more or "")
 
 
@@ -333,6 +333,23 @@ def drop(path):
         pass
 
 
+_TEXT = re.compile(r"(<(script|style|title|textarea|option)\b.*?</\2>|<[^>]*>)", re.S)
+_AMOUNT, _DAY = re.compile(r"(₹[\d,.]+) (lakh|crore)\b"), re.compile(r"\b(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December)\b")
+
+
+def together(t):
+    """an amount and its lakh or crore, and a day and its month, never part at the end of a line. Words of the page only:
+    not its head, its scripts or its addresses."""
+    i = t.find("<main")
+    if i < 0:
+        return t
+    bits = _TEXT.split(t[i:])      # text, tag, name of a skipped element, text, ...
+    for k in range(0, len(bits), 3):
+        if "₹" in bits[k] or " " in bits[k]:
+            bits[k] = _DAY.sub("\\1\u00a0\\2", _AMOUNT.sub("\\1\u00a0\\2", bits[k]))
+    return t[:i] + "".join(b for k, b in enumerate(bits) if k % 3 < 2)
+
+
 def settle():
     """after the last page: which pages exist is known, so the bar, the footer and every waiting link can be filled in"""
     replaced = {}
@@ -355,7 +372,7 @@ def settle():
         t = re.sub(r"<!--hdr (\S+?)-->", lambda m: bar(m.group(1)), t).replace("<!--ftr-->", foot)
         for a, b in replaced.items():
             t = t.replace(f'href="{a}', f'href="{b}')
-        f.write_text(t, encoding="utf-8")
+        f.write_text(together(t), encoding="utf-8")
     return replaced
 
 

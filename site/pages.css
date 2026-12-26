@@ -106,7 +106,7 @@ a{color:var(--teal);text-decoration-thickness:1px;text-underline-offset:.18em}@m
 @media (hover:hover){.lk a:hover b{text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1px}}
 .act{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:3px;background:var(--teal);color:#F1F6F2;font:560 1.02rem/1 var(--sans);text-decoration:none;white-space:nowrap}@media (hover:hover){.act:hover{background:#083A2F}}
 .ro-go{margin-top:28px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}.ro-go a:not(.act){padding:11px 0}
-.who p{color:var(--ink-2);font-size:.95rem;max-width:44em}.who p + p{margin-top:12px}.who a{display:inline-block;margin-right:20px;padding:3px 0}
+.who p{color:var(--ink-2);font-size:.95rem;max-width:44em}.who p + p{margin-top:12px}.who p + p a{display:inline-block;margin-right:20px;padding:3px 0}
 /* calculators: what you enter on the left, the answer on the right, staying in view */
 .tool{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px 72px;align-items:start;border-top:1px solid var(--rule);padding-top:32px;margin-bottom:44px}
 .stack{display:grid;gap:22px;min-width:0}.stay{position:sticky;top:100px}

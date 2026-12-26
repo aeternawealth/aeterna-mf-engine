@@ -82,6 +82,7 @@ container-type:inline-size;color-scheme:only light;background:var(--fp-paper);co
 .fp-dl>div{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:2px 20px;padding:9px 0;border-bottom:1px solid var(--fp-line2);font-size:16px;line-height:1.45}
 .fp-dl dt{font-weight:600}
 .fp-gone .fp-in>div>.fp-small{margin-top:16px}
+.fp .fp-two .fp-in>div:first-child>h2 + .fp-small,.fp .fp-two .fp-in>div:first-child>h3 + .fp-small{margin-top:12px}
 
 /* what the family has: one bar a kind. The columns are fixed, or each row would have its own scale */
 .fp-two>.fp-in>div>.fp-rows{margin-top:24px;border-top:1px solid var(--fp-ink)}

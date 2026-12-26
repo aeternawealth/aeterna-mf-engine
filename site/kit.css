@@ -159,7 +159,7 @@
  .kt-sheet{margin:0 calc(var(--gut)*-.5);padding:20px 16px 22px}.kt-sheet>header{flex-wrap:wrap}.kt-sheet>header h3{font-size:1.14rem}.kt-sheet>header b{font-size:1.14rem}
  .kt-steps>li{display:block;padding-left:28px}.kt-steps>li::before{left:0;top:2px}.kt-steps>li::after{content:"";position:absolute;left:7px;top:20px;bottom:-4px;width:2px;background:#9DB8AC}.kt-steps>li:last-child::after{display:none}.kt-steps .wn{text-align:left;padding:0 0 5px}.kt-st{border:0;padding:0 0 40px}.kt-st h3{font-size:1.32rem}
  .kt-ways{grid-template-columns:minmax(0,1fr)}.kt-ways .or{margin:16px 0 14px}
- .kt-rail{grid-template-columns:minmax(0,1fr)}.kt-src,.kt-mar.row,.kt-mar.row.three{grid-template-columns:minmax(0,1fr)}.kt-src .w ul{columns:1}
+ .kt-rail{grid-template-columns:minmax(0,1fr)}.kt-src,.kt-mar.row,.kt-mar.row.three{grid-template-columns:minmax(0,1fr)}.kt-src .w ul,.kt-src .w>.how{columns:1}
  .kt-dark{padding:56px 0 52px}.kt-dark h2 ~ :not(.kt-say,.kt-fine){margin-top:36px}
  .kt-act{grid-template-columns:84px minmax(0,1fr);gap:0 18px;align-items:start}.kt-act>b{font-size:1.95rem;padding:12px 2px 11px}.kt-act>b small{font-size:.92rem}.kt-act>b.w{font-size:1rem;padding:18px 4px}
  .kt-fig{grid-template-columns:1fr 1fr;gap:22px 24px}

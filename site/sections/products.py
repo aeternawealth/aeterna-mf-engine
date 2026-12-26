@@ -229,7 +229,7 @@ def aifs(urls):
         dict(when="The first day", title="You promise a sum", now=True, body="<p>Say ₹1 crore. The agreement is for all of it, and you pay a part. The rest is called the uncalled commitment, and it is a real debt: the fund can ask for it at any time its papers allow.</p>"),
         dict(when="For two to four years", title="The fund asks, and you pay", body="<p>Missing a request can cost you. In categories I and II, if the fund borrows to cover the gap, the cost of that loan is charged to the investor who did not pay.</p><p>We keep track of what has been paid in, and keep the next instalment ready.</p>"),
         dict(when="Every year", title="A report, and a tax statement", body="<p>The fund values what it owns and reports to you. For categories I and II, it also tells you how much income to put in your own return.</p>"),
-        dict(when="From about year four", title="Money comes back in parts", body="<p>As companies are sold and loans are repaid. The fund can run late: two more years are allowed if two-thirds of the investors, by value, agree.</p>")],
+        dict(when="From about year four", title="Money comes back in parts", body="<p>As the fund’s companies find new owners and loans are repaid. The fund can run late: two more years are allowed if two-thirds of the investors, by value, agree.</p>")],
         "From the promise to the last cheque", "", name="The life of it", id="steps")
     tax = K.ledger([("Interest the fund earned for you in the year", "₹8,00,000"), ("What it paid out to you", "₹0"), (f"Your tax, at the 30% slab with cess", R(800000 * SLAB / 100), "total")])
     join = K.table(["", "What it takes"], [
@@ -328,7 +328,7 @@ def deepest(kind):
 
 def fell(kind):
     d = deepest(kind)
-    return "None, at any month’s end" if not d else f"{d[0] * 100:.{0 if d[0] > .1 else 1}f}%" + (f", and {K._span(d[1])} from the high until it was back" if d[1] else ", and not back yet")
+    return "No fall, at any month’s end" if not d else f"{d[0] * 100:.{0 if d[0] > .1 else 1}f}%" + (f", and {K._span(d[1])} from the high until it was back" if d[1] else ", and not back yet")
 
 
 def funds(urls):
@@ -386,8 +386,8 @@ def deposits(urls):
         ("Bank deposit", "Anyone", "As long as you choose. Leaving early costs some interest.", "No limit. ₹5 lakh insured.", "At your slab rate"),
         ("Senior Citizens’ Savings Scheme", "Age 60 and over. From 55 on retiring, within a month of the benefits.", "5 years, and 3 more if you ask", "Up to ₹30 lakh each", "At your slab rate"),
         ("RBI floating rate bonds", "Residents and HUFs", "7 years. They cannot be passed on, except after a death.", "The rate is the National Savings Certificate’s plus 0.35%, set again each January and July.", "At your slab rate"),
-        ("Public Provident Fund (PPF)", "Residents", "15 years, then 5 at a time", "₹500 to ₹1,50,000 a year", "None"),
-        ("National Pension System (NPS)", "Anyone building a pension", "Until 60, or 15 years in the system", "At the end, at least 20% goes into a pension for life. If it is ₹8 lakh or less, you may take it all.", "None while it grows"),
+        ("Public Provident Fund (PPF)", "Residents", "15 years, then 5 at a time", "₹500 to ₹1,50,000 a year", "No tax"),
+        ("National Pension System (NPS)", "Anyone building a pension", "Until 60, or 15 years in the system", "At the end, at least 20% goes into a pension for life. If it is ₹8 lakh or less, you may take it all.", "No tax while it grows"),
         ("Company deposit", "Anyone who has checked the company", "1 to 5 years. Nothing back in the first 3 months, except in hardship.", "Not insured", "At your slab rate")], cls="pr-sch", note="The government sets the small savings rates again every three months, so we do not print them here. Ask for the rate on the day you invest.")
     early = K.ledger([("₹30 lakh in the Senior Citizens’ Savings Scheme, closed in month eighteen", ""), ("Kept back: 1.5% of the deposit", R(3000000 * .015), "total")])
     tax = K.ledger([("Interest on ₹10 lakh, at 7% for example", R(70000)), ("Tax, at the 30% slab with cess", R(70000 * SLAB / 100), "less"), ("What stays with you", R(in_hand(70000)), "sum"), ("So the 7% is really", f"{in_hand(7):.1f}%", "total")])

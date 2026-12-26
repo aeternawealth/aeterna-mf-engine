@@ -46,7 +46,8 @@ def yard(s):
     if not y:
         return "", "its yardstick"
     y = re.sub(r" \+ 0% .*|^0% [^+]*\+ ", "", y)
-    return ("a " + y if s["group"] == "Debt" else "a mix of " + y.replace(" + ", " and ").replace("100% ", "")), "its yardstick"
+    y = y.replace("median high-quality bond fund", "typical high-quality bond fund")
+    return ("a " + y if s["group"] == "Debt" else "the " + y if " + " not in y else "a mix of " + y.replace(" + ", " and ").replace("100% ", "")), "its yardstick"
 
 
 def ahead(v, noun):
@@ -83,10 +84,12 @@ def growth(s):
             vals[i].append(vals[i][-1] * (1 + x / 100))
     ser = [("This strategy", vals[0], "main")] + ([(yard(s)[1].capitalize(), vals[1], "quiet")] if len(vals[1]) > 1 else [])
     ms = s["months"]
-    y0, m0 = int(ms[0][:4]), int(ms[0][5:7])
-    start = f"{y0 - (m0 == 1)}"
-    x = [(0, start)] + [(i + 1, m[:4]) for i, m in enumerate(ms) if m.endswith("-12") and 8 < i + 1 < len(ms) - 5] + [(len(ms), ms[-1][:4])]
-    return K.figure(K.lines(ser, x, lambda v: f"₹{v:.0f} lakh"), label=f"₹50 lakh since the start of its record became ₹{vals[0][-1]:.0f} lakh" + (f", and ₹{vals[1][-1]:.0f} lakh in {yard(s)[0]}" if len(vals[1]) > 1 else ""))
+    say, short = lambda v: f"₹{round(v, 1):g} lakh", lambda m: f"{P.month(m)[:3]} ’{m[2:4]}"
+    mid = [(i + 1, str(int(m[:4]) + 1)) for i, m in enumerate(ms) if m.endswith("-12") and .22 < (i + 1) / len(ms) < .8]
+    mid = mid if any(.36 < i / len(ms) < .62 for i, _ in mid) else []                     # a phone has room for one between the ends
+    x = [(0, short(ms[0])), *mid, (len(ms), short(ms[-1]))]
+    draw = re.sub(r'viewBox="0 0 (\d+) (\d+)"', lambda v: f'viewBox="0 -18 {v[1]} {int(v[2]) + 18}"', K.lines(ser, x, say))      # room above for the name of a line that ends at the top
+    return K.figure(draw, label=f"₹50 lakh since the start of its record became {say(vals[0][-1])}" + (f", and {say(vals[1][-1])} in {yard(s)[0]}" if len(vals[1]) > 1 else ""))
 
 
 def strategy(D, s, peers, dup, urls):
@@ -108,18 +111,18 @@ def strategy(D, s, peers, dup, urls):
     elif t in ("A+", "A") and ok(d) and d <= 0:
         rows.append(("Its letter", f"It dates from the {P.month(D['review'])} review. Letters are looked at again at the next one, with figures to {P.month(D['next_review'])}."))
     big = f'<p class="pm-l g-{CLS[t]}"><span class="vh">Rated </span>{t}</p>' if t else ""
-    top = (f'<div class="wrap kt-o pm-o">{K.crumbs(path)}<nav class="cr" aria-label="You are here">{nav.link("/pms/", "All PMS ratings")}</nav><h1>{e(nm)}</h1><p class="pm-sub">{e(grp)}, from {e(house)}{f", {B.cr(s["aum"])}" if ok(s.get("aum")) else ""}</p>'
-           f'<div class="pm-two{"" if t else " no"}">{big}<dl>' + "".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a, b in rows) + f'</dl></div><p class="kt-fine">{P.NOT_VERIFIED.format(P.month(D["as_of"]))} It is not a forecast or a recommendation.</p></div>').replace(K.crumbs(path), "", 1)
+    top = (f'<div class="wrap kt-o pm-o"><nav class="cr" aria-label="You are here">{nav.link("/pms/", "All PMS ratings")}</nav><h1>{e(nm)}</h1><p class="pm-sub">{e(grp)}, from {e(house)}{f", {B.cr(s["aum"])}" if ok(s.get("aum")) else ""}</p>'
+           f'<div class="pm-two{"" if t else " no"}">{big}<dl>' + "".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a, b in rows) + f'</dl><p class="kt-fine">{P.NOT_VERIFIED.format(P.month(D["as_of"]))} It is not a forecast or a recommendation.</p></div></div>')
     rt = [(lab, pc(A[k]), pc(Y[k]) if ok(Y.get(k)) else "–", sg(A[k] - Y[k]) if ok(Y.get(k)) else "–") for k, lab in (("r1y", "1 year"), ("r2y", "2 years, a year"), ("r3y", "3 years, a year"), ("r5y", "5 years, a year")) if ok(A.get(k))]
     Yn = "Index" if s["group"] == "Equity" else "Yardstick"
     tbl = K.table(["Period", "This strategy", Yn, "Difference"], rt, num=(1, 2, 3), fit=True, cls="pm-rt") if rt else ""
     g, since = growth(s), P.month(s["months"][0])
-    ret = K.section(g + tbl, f"₹50 lakh, from {since}" if g else "Its returns so far", f"Measured against {e(y)}, which its returns follow most closely." if y else "", "returns") if g or tbl else ""
+    ret = K.section(g + tbl, f"₹50 lakh, from {since}" if g else "Its returns so far", f"Measured against {e(y)}" + {"Equity": ", which its returns follow most closely.", "Debt": ", as every debt strategy is."}.get(s["group"], ", the blend its returns follow most closely.") if y else "", "returns") if g or tbl else ""
     why = ""
     if t and s.get("pct"):
         W = WEIGHTS[s["group"]]
         L = [(LOOK[k] if s["group"] == "Equity" else LOOK[k].replace("the index’s", "its yardstick’s").replace("the index", "its yardstick").replace("its index", "its yardstick"), f"{s['pct'][k] * w:.1f}", str(w)) for k, w in W.items() if ok(s["pct"].get(k))]
-        why = K.section(K.table(["What we look at", "Points", "Out of"], L + [(("Score", f"{s['score']:.1f}", "100"), "tot")], num=(1, 2), fit=True, cls="pm-why"), f"Why {'an' if t[0] == 'A' else 'a'} {t}?", nav.link("/method/#pms", "How we rate"), "why")
+        why = K.section(K.table(["What we look at", "Points", "Out of"], L + [(("Score", f"{s['score']:.1f}", "100"), "tot")], num=(1, 2), fit=True, cls="pm-why"), f"Why {'an' if t[0] == 'A' else 'a'} {t}?", f"The points move every month, the letter once a quarter. {nav.link('/method/#pms', 'How we rate')}", "why")
     pts = []
     if ok(m.get("max_dd")):
         pts.append(f"Its deepest fall, month end to month end, was {pc(abs(m['max_dd']), 0)}." + (f" {short.capitalize()} fell {pc(abs(m['bench_dd']), 0)} at its worst." if ok(m.get("bench_dd")) else ""))
@@ -164,7 +167,7 @@ def group_table(L, equity):
 
 def hub(D, S, G, urls):
     n_rated, upto = sum(len(L) for L in G.values()), P.month(D["as_of"])
-    tabs = '<div class="pm-tabs" role="group" aria-label="Kind of strategy" hidden>' + "".join(f'<button type="button" data-pm="{i}" aria-pressed="{"true" if k == 0 else "false"}">{g}</button>' for k, (g, i, _) in enumerate(GROUPS)) + "</div>"
+    tabs = '<div class="pm-tabs" role="group" aria-label="Kind of strategy" hidden>' + "".join(f'<button type="button" data-pm="{i}" aria-pressed="{"true" if k == 0 else "false"}">{g.split(' and multi-a')[0]}</button>' for k, (g, i, _) in enumerate(GROUPS)) + "</div>"
     lists = ""
     for g, i, line in GROUPS:
         L = G[g]
@@ -180,14 +183,14 @@ def hub(D, S, G, urls):
     names = K.more(f"The {len(nr)} not rated yet", '<ul class="nl two">' + "".join(f'<li><a href="{url(s)}" data-n="{e((name(s) + " " + firm(s["manager"])).lower())}" data-t="" data-p="Not rated">{e(name(s))}</a></li>' for s in nr) + "</ul>")
     find = '<div class="pm-find" data-pm-find hidden><label><span class="vh">Type a strategy or a manager</span><input type="search" autocomplete="off" placeholder="Type a strategy or a manager"></label><ul aria-live="polite"></ul></div>'
     body = (
-        '<div class="pm">' + K.opening("Find the manager worth your ₹50 lakh.", f"India’s portfolio managers run {D['n_all']:,} strategies. We measure them after fees, each against the index it follows most closely, and rate every one with a long enough record.", "question", "/pms/", figure=find,
-                  facts=[("Money with portfolio managers", f"₹{D['aum_all'] / 1e5:.2f} lakh crore"), ("Strategies with a page here", str(len(S))), ("Rated", str(n_rated)), ("Figures to", upto)])
+        '<div class="pm">' + K.opening("Find the manager worth your ₹50 lakh.", f"India’s portfolio managers run {D['n_all']:,} strategies. We measure them after fees, each against the index it follows most closely, and rate those with a long enough record.", "question", "/pms/", actions=find,
+                  facts=[("Money with portfolio managers", f"₹{D['aum_all'] / 1e5:.2f} lakh crore"), ("Strategies you can look up", str(len(S))), ("Rated", str(n_rated)), ("Figures to", upto)])
         + K.section(tabs + lists, "The strongest records", "In order of this month’s score. The letter moves only once a quarter, so a few sit out of step.", "groups")
         + K.section(apart, f"Choosing well was worth {K.words(round((sp[0][1]['top'] - sp[0][1]['low']) / 1e5) * 1e5)}", "Same sum, same three years, same kind of shares. This is why we measure all of them.", "apart")
         + K.wide(f"All {len(pts)} that hold shares, on one chart", chart, "Higher is further ahead of its index. Further left is a calmer ride.", "chart")
         + K.aside("How a letter is earned", "<p>Seventy points of every hundred are for skill: the lead over the index, how steady it was, and whether it showed in both halves of the record. Thirty are for care: how little was lost when markets fell.</p>"
                   f"<p>A strategy needs three years of returns and ₹75 crore. Letters are set four times a year; the next review uses figures to {P.month(D['next_review'])}. {nav.link('/method/#pms', 'How we rate')}</p>{names}", id="how")
-        + f'<section class="kt-s pm-foot"><div class="wrap"><p class="kt-fine">{P.NOT_VERIFIED.format(upto)} A rating describes the record so far. It is not a forecast or a recommendation. Source: APMI monthly reports.</p></div></section>'
+        + K.aside("Where the figures come from", f'<p>{P.NOT_VERIFIED.format(upto)}</p><p>A rating describes the record so far. It is not a forecast or a recommendation. The source is the monthly reports of APMI, the association of portfolio managers.</p>', id="source")
         + K.nexts(None, ("/invest/pms/", "How a PMS works", "Fees, tax, and what we ask before we bring you a name."), ("/learn/pms-vs-mutual-funds/", "A PMS, or more mutual funds?", "The same money both ways.")) + "</div>")
     K.put(B, urls, "/pms/", "PMS ratings and returns in India, after fees", f"{n_rated} portfolio management strategies rated after fees, each against the index it follows. Look up a manager, see the strongest records, and how far apart they are.", body, "0.9")
 

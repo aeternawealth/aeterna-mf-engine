@@ -808,7 +808,7 @@ def fund_page(f, x):
     row = (path, "Do you hold this fund?", "What this page means for you depends on when you purchased it, the tax, and what else you hold. Send us the statement and we read all of it together.", "Ask us about it",
            f"Hello Aeterna, we hold {short} and would like it looked at with our other funds.", ("/invest/portfolio-review/", "What the review covers"))
     closings.TABLE.append(row)            # the message names the fund, so each page has its own row while it is written
-    put(path, f"{B.search_name(nm)}: rating and returns", desc, body, [(cap1(kind_word(c)) + " funds", f"/mutual-funds/{B.slug(c)}/"), (nm, path)], "0.6", path in RELEASE)
+    put(path, f"{B.search_name(nm)}: NAV, returns and rating", desc, body, [(cap1(kind_word(c)) + " funds", f"/mutual-funds/{B.slug(c)}/"), (nm, path)], "0.6", path in RELEASE)
     closings.TABLE.pop()
 
 

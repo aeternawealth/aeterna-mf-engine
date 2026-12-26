@@ -1,4 +1,4 @@
-"""PMS ratings: /pms/ and a page for each strategy whose manager decides (not in search results: B.NOINDEX_PATHS).
+"""PMS ratings: /pms/ and a page for each strategy whose manager decides (in search results only when site/index_release.json lists it).
 Ratings come from tools/pms_build.py (docs/thesis_pms_ratings.md) in site/data/pms.json; nothing is rated here.
 Pages carry no registration number for this business and no platform names (AGENTS.md, "PMS ratings")."""
 import json
@@ -219,7 +219,8 @@ def strategy(D, s, peers, urls):
     title = f"{nm}, {house}"
     head = title if len(title) <= 60 else f"{nm}, {house.split()[0]}" if len(nm) <= 45 else nm[:45].rsplit(" ", 1)[0].rstrip(" ,-&(/") + f", {house.split()[0]}"      # never the strategy without its manager
     desc = f"{head}: " + (f"rated {t}, {K._ord(s['place'])} of {n} in its group. " if t else "not rated yet. ") + (f"{pc(A['r3y'])} a year over three years, after fees. " if ok(A.get("r3y")) else "") + "Its record, falls and the points behind its score."
-    B.NOINDEX_PATHS.add(path)
+    if path not in RELEASE:
+        B.NOINDEX_PATHS.add(path)
     closings.TABLE.append(row)
     K.put(B, urls, path, f"{head} PMS: rating and returns", desc, f'<div class="pm">{top}{ret}{why}{falls}{also}</div>' + K.nexts(None, ("/invest/pms/", "How a PMS works", "Fees, tax, and what we ask you first."), ("/pms/", "All PMS ratings", "Every strategy, in its group.")), "0.4")
     closings.TABLE.pop()
@@ -276,8 +277,9 @@ def hub(D, S, G, urls):
 
 
 def build(b, urls):
-    global B
+    global B, RELEASE
     B = P.B = b
+    RELEASE = set(json.loads((B.S / "index_release.json").read_text(encoding="utf-8"))["pages"])
     D = json.loads((B.S / "data" / "pms.json").read_text(encoding="utf-8"))
     S = [s for s in D["strategies"] if s.get("service") == "D" and s.get("months")]
     G = {}

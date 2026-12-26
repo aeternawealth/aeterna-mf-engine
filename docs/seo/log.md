@@ -1,5 +1,14 @@
 # SEO log (newest first). One entry per daily run.
 
+## 2026-12-26 (what Google may see when the new site goes live; staging)
+- Found by comparing with the live site: the new build kept 1,120 fund pages, 23 category pages and all PMS strategy pages noindex, 1,484 of them at an
+  address the live site shows Google today. Going live would have hidden them, on top of about 2,570 addresses that are removed and redirected.
+- Changed: `site/index_release.json` lists every one of those that is a category page or has a letter, and PMS pages now read the same file. Pages with no letter stay noindex.
+  Not a bulk addition of pages: every address is already in the live sitemap, and the total falls from 4,112 to about 1,480.
+- Fund page titles say "NAV, returns and rating" again, as on the live site.
+- No Search Console export was available. When there is one, read Pages for the last 3 months and check the redirected addresses with clicks
+  (index-fund pages first: a web search for the site returns mostly those, and Nifty 50 index funds was the second most viewed page in the week to 23 Nov).
+
 ## 2026-12-26 (tax pages rewritten, branch ov-tax)
 - /income-tax/, /income-tax/slabs-fy-2026-27/, /income-tax/deductions/ and its sixteen pages rewritten at the same addresses. New, one search each: capital-gains, property,
   interest-dividends-tds, dates-and-returns, gifts-and-inheritance, nri. No old address is removed.

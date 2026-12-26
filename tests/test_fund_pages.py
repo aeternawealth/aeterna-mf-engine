@@ -315,3 +315,12 @@ def test_every_unrated_fund_shows_its_mark():
             assert "First full rating due" in raw and "How far to trust it" in raw, f["name"]
         elif f.get("tier") not in RATED:
             assert re.search(r'class="fd-no">(New|Early\. No view yet|Not rated( yet)?)</p>', raw) and "<dt>Why not</dt>" in raw, f["name"]
+
+
+def test_every_released_address_is_a_real_page_open_to_google():
+    rel = json.loads((ROOT / "site" / "index_release.json").read_text(encoding="utf-8"))["pages"]
+    sm = (DIST / "sitemap.xml").read_text(encoding="utf-8")
+    kinds = {f"/mutual-funds/{p.parent.name}/" for p in (DIST / "mutual-funds").glob("*/index.html")}
+    assert not [u for u in rel if not (DIST / u.strip("/") / "index.html").exists()]
+    assert not [u for u in [*rel, *kinds] if f"{u}</loc>" not in sm]
+    assert sum(u.startswith("/pms/") for u in rel) > 200 and sum(u.count("/") == 4 for u in rel) > 900

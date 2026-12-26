@@ -135,7 +135,7 @@ def test_deductions():
     """the sixteen sums by hand, and the script gives the same at the same figures"""
     hand = {"section-80c": (150000, 46800), "section-80ccd-1b": (50000, 15600), "section-80ccd-2": (140000, 43680), "section-80d": (75000, 23400), "hra-exemption": (260000, 81120), "section-24b-home-loan-interest": (200000, 62400),
             "section-80e": (120000, 37440), "section-80g": (25000, 7800), "section-80gg": (60000, 18720), "section-80tta": (10000, 3120), "section-80ttb": (50000, 15600), "section-80u": (75000, 23400), "section-80dd": (75000, 23400),
-            "section-80ddb": (40000, 12480), "standard-deduction": (75000, 23400), "section-87a-rebate": (None, 20800)}      # 12.2 lakh: 20,000 above the line, and cess
+            "section-80ddb": (20000, 6240), "standard-deduction": (75000, 23400), "section-87a-rebate": (None, 20800)}      # 12.2 lakh: 20,000 above the line, and cess
     assert set(hand) == {d["slug"] for d in RU.RULES} and len(hand) == 16
     want, ask = {}, {}
     for d in RU.RULES:
@@ -143,7 +143,7 @@ def test_deductions():
         assert (w.get("n"), w["tax"]) == hand[d["slug"]], d["slug"]
         assert w["tax"] and X.R(w["tax"]) in text("deductions/" + d["slug"])
         v = {k: d[k][1] for k in "abc" if d.get(k)}
-        v.update({"slab": "30", "s1": "25000", "s2": "50000", "city": "50", "part": "50"}, **({"n": "75000"} if d["calc"] == "flat" else {}))
+        v.update({"slab": "30", "lim": "40000", "s1": "25000", "s2": "50000", "city": "50", "part": "50"}, **({"n": "75000"} if d["calc"] == "flat" else {}))
         want[d["slug"]], ask[d["slug"]] = {k: X.R(x) for k, x in w.items()}, ["tx-" + d["calc"], v, d["limit"]]
     js = (ROOT / "site/sections/tax.js").read_text(encoding="utf-8")
     code = ("const F={},g=n=>{const s=String(Math.round(n));return s.length>3?s.slice(0,-3).replace(/(\\d)(?=(\\d\\d)+$)/g,'$1,')+','+s.slice(-3):s};"
@@ -153,6 +153,32 @@ def test_deductions():
     assert json.loads(out.stdout or "{}") == want, out.stderr[:400]
     # the front page: 15 lakh less 50,000 less 2,25,000 = 12.25 lakh in the old regime
     assert X.tax_old(1225000) == round((12500 + 100000 + 225000 * .3) * 1.04) == 187200 and "₹1,87,200" in text("deductions") and "₹97,500" in text("deductions")
+
+
+def test_what_the_checker_found():
+    """each point corrected on 26 December 2026, against the section named"""
+    d = next(x for x in RU.RULES if x["slug"] == "section-80ddb")
+    w = lambda bill, back: X.worked({**d, "a": ("", bill), "b": ("", back)})["n"]
+    assert (w(100000, 40000), w(100000, 0), w(30000, 10000), w(60000, 15000)) == (0, 40000, 20000, 25000)      # s.128(1), (3)
+    assert X.two_rates(4500000, 500000, 2001) == (520000, 536640)                                              # 500000 x 384/100 = 19.2 lakh; 25.8 lakh x 20.8%
+    for sal, new, need in ((1500000, 97500, 543750), (1800000, 150800, 641667), (2000000, 192400, 708333)):    # rounded up, not to the nearest
+        b = next(x for x in X.salaries() if x[0] == sal)
+        assert b[1] == new and b[3] == -(-need // 5000) * 5000
+    has = {
+        "dates-and-returns": ("The old regime is closed to a late return", "last day to claim a refund", "for 60% of their value", "not ask for money back" if X.refund_day(X.nav.next_dates(1)[0][0]) else "Next is", "10% more again"),   # 202(4); 263(6)(c)(iii); FA 133; 140B(3A)
+        "slabs-fy-2026-27": ("A late return cannot choose it", "rounded up to the next ₹5,000", "do not count towards the ₹2 crore and ₹5 crore lines"),
+        "property": ("never after the date your return is due", "Bonds can be used beside either house relief", "or built within three, undoes it", "Courts read the same words"),            # 82(2)(b), 86(2)(b), 86(6)
+        "nri": ("resident but not ordinarily resident", "and rent, from the first rupee"),                                                                                                     # 6(13); 393(2) line 17
+        "gifts-and-inheritance": ("₹5,36,640",),
+        "capital-gains": ("redeemed this year", "anyone with over 10%", "an early redemption with the RBI is taxed"),                                                                          # FA 42, 43
+        "interest-dividends-tds": ("₹2.5 lakh a year for unit-linked", "20% for policies of April 2003", "From 75"),                                                                         # Schedule II line 2; 402(39)
+        "deductions/section-80tta": ("anyone of any age living abroad", "Residents of 60 or more"), "deductions/section-80ccd-1b": ("your child’s NPS account",),                              # 2(100), 153; 124(4)
+        "deductions/section-24b-home-loan-interest": ("shares the same ₹2 lakh", "repair or renew", "30% of the rent", "section 131, which was 80EEA"), "deductions": ("section 132, which was 80EEB",),
+        "deductions/section-80c": ("stamp duty and registration", "you, your spouse or your children"), "deductions/hra-exemption": ("includes dearness allowance", "rule 279"), "deductions/section-80g": ("Drought Relief Fund: half, with no cap",),
+        "": ("Tax collected on a tour abroad", "2%, from the first rupee", "rule 279")}
+    for page, lines in has.items():
+        for x in lines:
+            assert x in text(page), (page, x)
 
 
 def test_front_page():

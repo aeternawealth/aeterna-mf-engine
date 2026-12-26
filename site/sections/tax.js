@@ -9,7 +9,8 @@ i.addEventListener('input',function(){var q=key(i.value),w=i.value.toLowerCase()
 (function(){
 if(!window.KT||!document.querySelector('[data-calc^="tx-"]'))return;
 var min=Math.min,max=Math.max,I=KT.inr,put=function(o,extra){var r={};for(var k in o)r[k]=I(o[k]);return{out:r,short:I(o.tax)}},sv=function(n,v){return n*v.slab/100*1.04};
-KT.calc('tx-cap',function(v,el){var L=+(v.lim||el.closest('[data-limit]').dataset.limit)||Infinity,n=min(v.a,L);return put({n:n,over:v.a-n,tax:sv(n,v)})});
+KT.calc('tx-cap',function(v,el){var L=+el.closest('[data-limit]').dataset.limit||Infinity,n=min(v.a,L);return put({n:n,over:v.a-n,tax:sv(n,v)})});
+KT.calc('tx-ill',function(v){var m=min(v.a,+v.lim),n=max(0,m-v.b);return put({m:m,b:v.b,n:n,tax:sv(n,v)})});
 KT.calc('tx-health',function(v){var x=min(v.a,+v.s1),y=min(v.b,+v.s2);return put({x:x,y:y,n:x+y,tax:sv(x+y,v)})});
 KT.calc('tx-hra',function(v){var t2=max(0,v.c-v.a/10),t3=v.a*v.city/100,n=min(v.b,t2,t3);return put({t1:v.b,t2:t2,t3:t3,n:n,rest:v.b-n,tax:sv(n,v)})});
 KT.calc('tx-rent',function(v){var t2=v.a/4,t3=max(0,v.c-v.a/10),n=min(6e4,t2,t3);return put({t1:6e4,t2:t2,t3:t3,n:n,tax:sv(n,v)})});

@@ -5,6 +5,7 @@
   interest-dividends-tds, dates-and-returns, gifts-and-inheritance, nri. No old address is removed.
 - Law read in the Income-tax Act, 2025 and the Finance Act, 2026; the 1961 section numbers people search for stand beside the new ones.
 - `site/tax_facts.py` holds the dated facts with a day to read each again; `tools/audit.py` (T1) fails after it. Figures: `tests/test_tax_pages.py`.
+- A second reader's 29 points checked against the Acts and corrected the same day: 80DDB after insurance, the old regime lost with a late return, 31 December as the last day for a refund, the Capital Gains Account date, and others (tests/test_tax_pages.py, `test_what_the_checker_found`).
 
 ## 2026-12-25 (staging: the whole site rebuilt)
 - Owner's decision: start from a blank sheet; no old page has to stay. About 4,100 pages become 1,686: active funds (Regular plan),

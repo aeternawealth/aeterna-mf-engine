@@ -140,7 +140,7 @@ GROUPS = (
     ("s5", "Deductions, for the old regime", (
         ("c80", "80C: PF, PPF, ELSS, insurance, fees", ""), ("d80self", "80D: health cover, your family", ""), ("d80parents", "80D: health cover, parents", ""),
         ("parentsSenior", "Your parents are", (("1", "60 or over"), ("0", "Under 60"))), ("nps1b", "80CCD(1B): your own NPS", ""), ("e80", "80E: education loan interest", ""),
-        ("g80", "80G: donations that count", ""), ("u80", "80U, 80DD: disability", ""), ("otherDed", "Any other", ""))),
+        ("g80", "80G: donations that count", ""), ("u80", "80U, 80DD: disability", ""), ("otherDed", "Any other, such as 80DDB", "For 80DDB, take the bill up to ₹40,000, or ₹1 lakh from 60, then less what insurance paid back."))),
 )
 
 
@@ -149,7 +149,7 @@ def tax_form(name, first, extra=None):
     ex = EX[name]
     out = f'<div class="cx-g">{first}</div>'
     for key, title, fields in GROUPS:
-        b = "".join(pick(i, t, h, h[0][0]) if h else money(i, t, ex.get(i, 0)) for i, t, h in fields)
+        b = "".join(pick(i, t, h, h[0][0]) if isinstance(h, tuple) else money(i, t, ex.get(i, 0), h) for i, t, h in fields)
         out += (f'<details class="cx-fold" name="cx"><summary>{title}{slot(name, key, "em")}</summary><div class="cx-g">{b}{(extra or {}).get(key, "")}</div></details>')
     return out
 

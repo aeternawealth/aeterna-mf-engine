@@ -164,9 +164,10 @@ def ledger(rows, caption="", head=(), note=""):
         amts = amt if isinstance(amt, (tuple, list)) else (amt,)
         if kind == "less":
             amts = ["−" + a if a.startswith("₹") and a != "₹0" else a for a in amts]
-        body += f'<tr{f" class={chr(34)}{kind}{chr(34)}" if kind else ""}><th scope="row">{label}</th>' + "".join(f"<td>{a}</td>" for a in amts) + "</tr>"
+        body += f'<tr{f" class={chr(34)}{kind}{chr(34)}" if kind else ""}><th scope="row">{label}</th>' + "".join(f'<td data-h="{esc(re.sub("<[^>]+>", "", str(h)))}">{a}</td>' if len(amts) > 2 else f"<td>{a}</td>" for a, h in zip(amts, (*head[1:], *[""] * 9))) + "</tr>"
     hd = "<thead><tr>" + "".join(f'<th scope="col">{h}</th>' if h else "<td></td>" for h in head) + "</tr></thead>" if head else ""
-    return (f'<table class="kt-led">{f"<caption>{caption}</caption>" if caption else ""}{hd}<tbody>{body}</tbody></table>' + (f'<p class="kt-fine">{note}</p>' if note else ""))
+    n = max((len(r[1]) for r in rows if isinstance(r[1], (tuple, list))), default=1)      # three amounts or more: on a phone the label takes its own line
+    return (f'<table class="kt-led{f" many{' four' if n > 3 else ''}{chr(34)} style={chr(34)}--n:{n}" if n > 2 else ""}">{f"<caption>{caption}</caption>" if caption else ""}{hd}<tbody>{body}</tbody></table>' + (f'<p class="kt-fine">{note}</p>' if note else ""))
 
 
 def pair(left, right, title="", line="", id=""):
@@ -211,13 +212,15 @@ def table(head, rows, caption="", num=(), key="", fit=False, note="", cls=""):
     (three or four narrow columns). key: caption for the first column on a phone is never needed: it is the row's name.
     A row may be (cells, "cls"): "sep" draws a heavy line above, "tot" makes a total, "me" marks it yellow."""
     num = set(num)
+    plain = lambda x: re.sub("<[^>]+>", "", str(x))
+    long = len(head) > 2 and any(len(plain(x)) > 74 for r in rows for x in (r[0] if len(r) == 2 and isinstance(r[0], (tuple, list)) else r)[1:])     # sentences, not figures
     th = "".join(f'<th scope="col" role="columnheader"{" class=n" if i in num else ""}>{h or "<span class=vh>Item</span>"}</th>' for i, h in enumerate(head))
     out = ""
     for r in rows:
         r, c = r if len(r) == 2 and isinstance(r[0], (tuple, list)) else (r, "")
         tds = "".join((f'<th scope="row" role="rowheader">{x}</th>' if i == 0 else f'<td role="cell" data-h="{esc(re.sub("<[^>]+>", "", str(head[i])))}"{" class=n" if i in num else ""}>{x}</td>') for i, x in enumerate(r))
         out += f'<tr role="row"{f" class={chr(34)}{c}{chr(34)}" if c else ""}>{tds}</tr>'
-    return (f'<table class="{_c("kt-tb", "fit" if fit else "fold two" if len(head) == 2 else "fold", cls)}" role="table">{f"<caption>{caption}</caption>" if caption else ""}<thead role="rowgroup"><tr role="row">{th}</tr></thead><tbody role="rowgroup">{out}</tbody></table>'
+    return (f'<table class="{_c("kt-tb", "fit" if fit else "fold two" if len(head) == 2 else "fold long" if long else "fold", cls)}" role="table">{f"<caption>{caption}</caption>" if caption else ""}<thead role="rowgroup"><tr role="row">{th}</tr></thead><tbody role="rowgroup">{out}</tbody></table>'
             + (f'<p class="kt-fine">{note}</p>' if note else ""))
 
 
@@ -352,8 +355,16 @@ def lines(series, x, fmt=str, zero=False, mark=None):
             o += _t(R + 12, ly - 2, fmt(vs[-1]), b=True, c=INK if k != "quiet" else INK2, z=z + 2) + _t(R + 12, ly + 15, nm, z=z)
         if mark:
             i, t = mark
-            v, right = series[0][1][i], X(i) > (L + R) / 2
-            o += f'<circle cx="{X(i):.1f}" cy="{Y(v):.1f}" r="8" fill="{YEL}" stroke="{INK}" stroke-width="1.5"/>' + _t(X(i) + (-14 if right else 14), Y(v) - 14, t, "end" if right else "start", INK, True, z)
+            cx, cy, wd = X(i), Y(series[0][1][i]), len(t) * (7.6 if s else 8.2)
+            run = [(X(k), Y(v)) for _, vs, _ in series for k, v in enumerate(vs) if v is not None]
+            run += [((a + c) / 2, (b + d) / 2) for (a, b), (c, d) in zip(run, run[1:]) if 0 < c - a < 60]
+            # above or below, right or left: wherever the words cross the fewest lines and stay inside the drawing
+            def cost(p):
+                x0, base = (cx + 14 if p[0] > 0 else cx - 14 - wd), cy + p[1]
+                return sum(x0 - 4 < a < x0 + wd + 4 and base - z - 2 < b < base + 7 for a, b in run) + 999 * (x0 < L or x0 + wd > R or base - z < 0 or base > bot - 4), p[2]
+            near = 1 if cx < (L + R) / 2 else -1
+            dx, dy, _ = min(((near, -14, 0), (near, 24, 1), (-near, -14, 2), (-near, 24, 3), (near, -34, 4), (near, 42, 5), (-near, -34, 6), (-near, 42, 7)), key=cost)
+            o += f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="8" fill="{YEL}" stroke="{INK}" stroke-width="1.5"/>' + _t(cx + 14 * dx, cy + dy, t, "end" if dx < 0 else "start", INK, True, z)
         return o
     return _three(draw)
 

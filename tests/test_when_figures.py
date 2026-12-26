@@ -1,4 +1,5 @@
 """The worked figures on /when/ pages, each worked here a second way: from the rates by hand, not through the page's own code."""
+import json
 import re
 import shutil
 import sys
@@ -20,6 +21,10 @@ def page(name):
         pytest.skip("site not built")
     t = p.read_text(encoding="utf-8")
     return t[t.index("<main"):t.index("</main>")]
+
+
+def regular():
+    return {str(f["code"]) for f in json.loads((ROOT / "site/data/funds.json").read_text()) if f["plan_type"] == "Regular"}
 
 
 @node
@@ -47,7 +52,12 @@ def test_flat():
     # salary 20 lakh less 75,000: 20+40+60+65 thousand = 1,85,000. Total above 1 crore: surcharge 15% on salary tax too
     usual, extra = 185000 * 1.04, lambda g: (185000 + g * .125) * 1.15 * 1.04 - 185000 * 1.04
     assert abs(f["pay"] - extra(14000000)) <= 1 and abs(f["bonds"] - extra(9000000)) <= 1
-    assert abs(f["part"] - ((185000 + 500000) * 1.10 * 1.04 - usual)) <= 1    # total 59.25 lakh: surcharge 10%
+    # a house of 1 crore: it comes off the gain in both ways (s.82(1)(i) with s.197(3)). Indexed: 1,48,00,000 less 8,00,000 x 384/109, less 1 crore
+    idx = 14800000 - 800000 * 384 / 109
+    assert round(idx) == f["indexed"] == 11981651
+    assert abs(f["part"] - ((185000 + (idx - 10000000) * .2) * 1.10 * 1.04 - usual)) <= 1 and f["part"] == 472642     # total 59.25 lakh: surcharge 10%
+    assert f["part_way"][2].startswith("20%") and abs(f["part_way"][3] - ((185000 + 500000) * 1.10 * 1.04 - usual)) <= 1 and f["part_way"][3] == 591240
+    assert f["nil_way"][0] == 0 and idx < 12000000 and [f[k][2] for k in ("pay_way", "bond_way")] == ["12.5%"] * 2
     a, b = f["rates"]
     assert a[2:] == (1750000, round((14800000 - 800000 * 384 / 109) * .2)) and a[2] < a[3]
     assert b[2:] == (1225000, round((14800000 - 5000000 * 384 / 167) * .2)) and b[3] < b[2]
@@ -58,16 +68,36 @@ def test_flat():
 
 def test_retiring():
     m, v = W.drawdown(.4)
-    assert m[0] == "2008-01" and len(m) == len(v) and v[0] == 20000000
+    assert m[0] == "2007-12" and m[1] == "2008-01" and len(m) == len(v) and v[0] == 20000000
     # with no return at all, only the withdrawals are left: 12 months of 1 lakh, then 12 of 1.06 lakh
-    eq = W.median_months
+    eq = W.whole
     try:
-        W.median_months = lambda k: ([f"m{i}" for i in range(25)], [0.0] * 24)
+        W.whole = lambda k: ([f"m{i}" for i in range(25)], [0.0] * 24)
         W.drawdown.cache_clear()
         assert abs(W.drawdown(.4)[1][-1] - (20000000 - 1200000 - 1272000)) < 1
     finally:
-        W.median_months = eq
+        W.whole = eq
         W.drawdown.cache_clear()
+    # January 2008 comes from AMFI's NAVs of both days: shares fell by about a sixth, and the end of the month agrees with the site's own series
+    series = {k: json.loads((ROOT / f"site/data/series/{k}.json").read_text()) for k in W.JAN08}
+    for k, funds in W.JAN08.items():
+        assert {c for c, v in series[k]["nav"].items() if v[0] and c in regular()} == set(funds)
+    assert all(abs(series["flexi-cap"]["nav"][c][0] / b - 1) < 1e-4 for c, (_, b) in W.JAN08["flexi-cap"].items())
+    assert abs(W.whole("flexi-cap")[1][0] + .162145) < 1e-5 and abs(W.whole("corporate-bond")[1][0] - .016035) < 1e-5
+    # the two lines of the drawing, worked again: years of spending left
+    for first, years in ((100000, 4.4), (75000, 15.2)):
+        e, d, take = 8000000., 12000000., first
+        for k, (x, y) in enumerate(zip(W.whole("flexi-cap")[1], W.whole("corporate-bond")[1])):
+            if k and k % 12 == 0:
+                take, e, d = take * 1.06, (e + d) * .4, (e + d) * .6
+            cut = take / (e + d)
+            e, d = e * (1 - cut) * (1 + x), d * (1 - cut) * (1 + y)
+        assert abs(e + d - W.drawdown(.4, first)[1][-1]) < 1
+        if m[-1] == "2026-11":
+            assert abs((e + d) / take / 12 - years) < .05
+    # what makes it last: with rent rising like prices it is a smaller first figure; a flat pension helps less; two more years of work, both sums grown
+    assert W.lasts(100000, .08, other=30000, other_rise=.06) == W.lasts(70000, .08) == 32
+    assert (W.lasts(100000, .08), W.lasts(75000, .08), W.lasts(100000, .08, other=30000), W.lasts(112360, .08, 23328000)) == (20, 29, 25, 21)
     # years a sum lasts, by adding up the discounted withdrawals: each year costs 1.06/1.08 of the one before
     for first, r in ((60000, .07), (80000, .08), (100000, .09)):
         q, year = (1 + r) ** (-1 / 12), first * sum((1 + r) ** (-k / 12) for k in range(12))
@@ -102,3 +132,15 @@ def test_death_page_keeps_its_rules():
     assert "Nothing has to be decided this week." in t and "<mark" not in t
     assert 'href="tel:' in t and "That includes us" in t
     assert not re.search(r"\bfree\b|A\+|rating", re.sub(r'<section class="rs who">.*?</section>', "", t, flags=re.S), re.I)
+
+
+def test_what_must_be_said():
+    """facts that a family could lose money or a right without"""
+    say = lambda n: re.sub(r"\s+", " ", re.sub("<[^>]+>", "", page(n)))
+    death, sale, retiring, money = say("someone-has-died"), say("property-sold"), say("retiring"), say("money-in-the-bank")
+    assert "either or survivor" in death and "Life insurance is different." in death and "whether there was accident cover" in death
+    assert "60 or more" in sale and "You owe no advance tax" in sale and "₹4,72,642" in sale and "1.20 crore" in sale
+    assert "too much for two long lives" in retiring and "up to 80%" in retiring and "Only 60% is free of tax" in retiring
+    assert "If part of it is for a house" in money and "beat their index" not in money
+    r = W.record()
+    assert 0 < r["low"] < r["high"] < 60 and f"more than {r['high']:.0f}% a year" in money      # percent already

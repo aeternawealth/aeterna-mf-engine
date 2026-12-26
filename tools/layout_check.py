@@ -16,7 +16,7 @@ Flags, per page and width:
   half-empty   two columns where one ends and leaves more than 500px of nothing beside the other
   widow        a heading whose last line is one short word
   broken       a picture or a typeface that did not load, a script error, or "undefined", "NaN", "None" in the text
-  wide-table   a table wider than its box on desktop (people have to scroll sideways to read it)
+  wide-table   a table wider than the box it is in, at any width (a ledger of four columns on a phone)
   off-screen   an element that runs past the right edge of the screen (outside scroll boxes)
   ragged-left  a heading, paragraph or card whose left edge is off the column its siblings share
   clipped      a heading, button, label or link whose text is cut off
@@ -64,6 +64,7 @@ JS = r"""async () => {
   const vis = e => { const s = getComputedStyle(e); return s.display !== 'none' && s.visibility !== 'hidden' && !e.closest('[hidden],details:not([open]) > :not(summary)') && e.getBoundingClientRect().width > 0; };
   const inScroll = e => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (/(auto|scroll|hidden)/.test(s.overflowX)) return true; } return false; };
   const main = document.querySelector('main') || document.body;
+  for (const t of main.querySelectorAll('table')) { if (!vis(t) || inScroll(t)) continue; const p = t.parentElement, b = p.getBoundingClientRect(), s = getComputedStyle(p), edge = b.right - parseFloat(s.paddingRight) - parseFloat(s.borderRightWidth); let r = t.getBoundingClientRect().right; for (const c of t.querySelectorAll('td,th')) if (vis(c)) r = Math.max(r, c.getBoundingClientRect().right); if (r > edge + 3) say('wide-table', t.querySelector('th') || t, `${Math.round(r - edge)}px past its box`); }
   if (W > 1000) for (const t of main.querySelectorAll('.tablewrap')) if (vis(t) && t.scrollWidth > t.clientWidth + 2) say('wide-table', t.querySelector('th') || t, `${t.scrollWidth}px in ${t.clientWidth}px`);
   for (const e of main.querySelectorAll('*')) { if (!vis(e) || inScroll(e) || e.closest('.wa-float,svg')) continue; const r = e.getBoundingClientRect(); if (r.right > W + 1 && r.width < W * 3) say('off-screen', e, `right edge ${Math.round(r.right)}px`); }
   for (const e of main.querySelectorAll('h1,h2,h3,.act,button,summary,th')) { if (!vis(e)) continue; const s = getComputedStyle(e); if (s.overflow !== 'visible' || s.textOverflow === 'ellipsis') { if (e.scrollWidth > e.clientWidth + 2 && !/ellipsis/.test(s.textOverflow)) say('clipped', e, `${e.scrollWidth} > ${e.clientWidth}`); } }

@@ -76,7 +76,7 @@ def test_the_opening_carries_no_registration_line():
 
 def test_one_revision_a_month():
     wf = (ROOT / ".github" / "workflows" / "monthly.yml").read_text()
-    assert '"51 3,7,11 16-21 * *"' in wf      # rated from the 16th, live by the 20th
+    assert '"23 20,22 19 * *"' in wf      # rated just after midnight on the 20th
     assert "By 20 March, we check your funds" in text_of(render()["main"])
 
 

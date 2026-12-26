@@ -131,16 +131,16 @@ def early_kind(c):
 
 
 def due(f, months):
-    """the first check of the letters (the 16th) on or after the day it is so many months old"""
+    """the first check of the letters (the 20th) on or after the day it is so many months old"""
     a = f.get("age_years")
     if not ok(a):
         return ""
     born = date.fromisoformat(str(f.get("nav_date") or B.DATA_AS_OF)[:10]) - timedelta(days=round(a * 365.25))
     y, m = divmod(born.year * 12 + born.month - 1 + months, 12)
-    y, m = (y, m) if born.day <= 16 else divmod(y * 12 + m + 1, 12)
+    y, m = (y, m) if born.day <= 20 else divmod(y * 12 + m + 1, 12)
     now = date.fromisoformat(str(B.DATA_AS_OF)[:10])
-    if (y, m + 1, 16) <= (now.year, now.month, now.day):      # it is old enough already: the next check
-        y, m = divmod(now.year * 12 + now.month - 1 + (now.day >= 16), 12)
+    if (y, m + 1, 20) <= (now.year, now.month, now.day):      # it is old enough already: the next check
+        y, m = divmod(now.year * 12 + now.month - 1 + (now.day >= 20), 12)
     return f"{date(y, m + 1, 1):%B %Y}"
 
 
@@ -303,9 +303,9 @@ def why_letter(f, x, lead=""):
 
 
 def next_check(day):
-    """the next 16th of a month, the day the letters are looked at"""
+    """the next 20th of a month, the day the letters are looked at"""
     d = max(date.fromisoformat(day[:10]) + timedelta(days=1), date.fromisoformat(str(B.DATA_AS_OF)[:10]))
-    d = d.replace(day=16) if d.day <= 16 else (d.replace(day=1) + timedelta(days=32)).replace(day=16)
+    d = d.replace(day=20) if d.day <= 20 else (d.replace(day=1) + timedelta(days=32)).replace(day=20)
     return B.dmy(str(d))
 
 
@@ -1065,7 +1065,7 @@ def hub(cats, by, shorts, x):
         rest2 = lambda L, w: K.more(f"The other {len(L) - k} {w}", lst(L[k:]).replace("nl fd-ch", "nl two fd-ch")) if len(L) > k else ""
         month = (K.pair((f"Into A+: {len(into)}", K.fold("The largest of them", lst(into[:k]))), (f"Out of A+: {len(out)}", K.fold("The largest of them", lst(out[:k]))), f"What changed in {D.MONL[int(ch['month'][5:]) - 1]}",
                         f"On {B.dmy(ch['day'])}, {len(ch['rows'])} of {ch['both']} funds changed letter: {up} up, {dn} down. {neq} were equity funds, whose letters move often because recent months count for more. The largest funds stand first. If you hold one, a changed letter is not a call to act. Its record crossed a line, and its page says what moved.", "changes")
-                 + f'<div class="wrap fd-rest">{rest2(into, "into A+")}{rest2(out, "out of A+")}{fold}<p class="kt-fine">The reason for each equity fund’s change is on its own page. Letters are checked once a month, on the 16th, when the fund houses’ portfolios are in, and are live by the 20th.</p></div>')
+                 + f'<div class="wrap fd-rest">{rest2(into, "into A+")}{rest2(out, "out of A+")}{fold}<p class="kt-fine">The reason for each equity fund’s change is on its own page. Letters are checked once a month, on the 20th, when the fund houses’ portfolios are in, and are live by the 20th.</p></div>')
     body = top + kinds + chart + letters + gaps + month + K.nexts(WORK, METHOD, REVIEW)
     put("/mutual-funds/", "Mutual fund ratings: find yours, see why", f"{len(R)} equity, hybrid and debt funds rated after expenses, each against its own yardstick and its own kind. {ahead_n} of {len(eq)} equity funds beat their index over 3 years.", body, [], "0.9", True)
 

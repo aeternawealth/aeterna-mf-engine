@@ -1,12 +1,13 @@
-# One re-rating a month (tools/gate.py): on the first day from the 16th when the portfolios of every fund house are in, and on
-# the 19th whatever is missing, so new ratings are live by the 20th. "Fund portfolios" collects them from the 1st.
+# One re-rating a month (tools/gate.py): on the 20th, just after midnight Indian time, so new ratings are live that morning.
+# "Fund portfolios" collects from the 11th. GitHub starts jobs hours late, so there are many starts from the evening before.
 # Once a month is rated (outputs/monthly_state.json, committed with the ratings) later starts stop at once; a failed run leaves
 # no mark, so the next start tries again. A fund with no new portfolio keeps its last one, with its date.
 name: Monthly ratings
 on:
   schedule:
-    - cron: "23 20 15-20 * *"       # 01:53 IST, 16th to 21st
-    - cron: "51 3,7,11 16-21 * *"   # 09:21, 13:21, 17:21 IST
+    - cron: "7 12,14,16,18 19 * *"  # 17:37, 19:37, 21:37, 23:37 IST on the 19th
+    - cron: "23 20,22 19 * *"       # 01:53, 03:53 IST on the 20th
+    - cron: "51 3,7,11 20-22 * *"   # 09:21, 13:21, 17:21 IST, 20th to 22nd: only if none has rated yet
   workflow_dispatch:
     inputs:
       holdings_month:

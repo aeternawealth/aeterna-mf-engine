@@ -51,7 +51,7 @@ SAY = {
 }
 # the parts of a hybrid, arbitrage or debt score: (in a table, inside a sentence)
 PART = {"Return": ("Return", "its return"), "Protection": ("Holding up when markets fall", "how it held up when markets fell"), "Consistency": ("Steadiness", "its steadiness"),
-        "Cost": ("Expense ratio", "its expense ratio"), "Size": ("Size of the fund", "its size"), "Credit": ("Bad days and falls", "its bad days and falls")}
+        "Cost": ("Expense ratio", "its expense ratio"), "Size": ("Size of the fund", "its size"), "Credit": ("Bad days and falls", "how it held up on bad days")}
 
 
 def say(key, higher=True, form=0):
@@ -94,6 +94,22 @@ def num(v):
         return x if x == x else None
     except (TypeError, ValueError):
         return None
+
+
+def launched():
+    """{code: launch date} from AMFI's scheme file"""
+    if not launched.got:
+        import datetime
+        with open(ROOT / "data" / "raw" / "SchemeData.csv", encoding="utf-8", errors="replace") as fh:
+            for r in csv.DictReader(fh):
+                try:
+                    launched.got[int(r["Code"])] = datetime.datetime.strptime(r["Launch Date"].strip(), "%d-%b-%Y").date()
+                except (ValueError, AttributeError):
+                    continue
+    return launched.got
+
+
+launched.got = {}
 
 
 def places():
@@ -207,10 +223,25 @@ _WHY = [
 ]
 
 
-def reason(t):
-    """the engine's note on why a letter moved, in the words of these pages; "" when only the score is known"""
+_RUNG = ["the bottom 10%", "the bottom quarter", "the lower half", "the upper half", "the top quarter", "the top 10%"]
+
+
+def way(p):
+    """which way one part of the engine's note points: 1 up, -1 down, 0 neither (a change of the rules after a market fall)"""
+    if m := re.search(r"moved from (the .+?) to (the .+?) of the group", p):
+        a, b = _RUNG.index(m[1]), _RUNG.index(m[2])
+        return (b > a) - (b < a)
+    return 1 if re.search(r" rose within |red flag '.*' cleared", p) else -1 if re.search(r" slipped within |red flag was raised", p) else 0
+
+
+def reason(t, up):
+    """The engine's note on why a letter moved, in the words of these pages. Only what moved the same way as the letter is a reason;
+    when nothing did, the others moved. "" when there is no note."""
     if not t:
         return ""
+    t = "; ".join(p for p in t.strip().rstrip(".").split("; ") if way(p) in (0, 1 if up else -1))
+    if re.fullmatch(r"(?i)its score went from \d+ to \d+(?: \([^)]*\))?|", t):
+        return f"Other funds of its kind {'fell behind it' if up else 'moved ahead of it'}."
     s = t.strip().rstrip(".")
     s = s[0].lower() + s[1:]
     for a, b in _WHY:

@@ -373,10 +373,11 @@ def letters(rows):
     return _three(draw, ((1152, 250), (720, 240), (350, 230))) + _live([r[0] for r in rows], [("Rated", "#F2B321", v, [r[2] for r in rows])])
 
 
-def lines(series, x, fmt=str, zero=False, mark=None, at=None):
+def lines(series, x, fmt=str, zero=False, mark=None, at=None, over=False):
     """Lines over time, named at their right ends. series: [(name, [values], "main" | "quiet" | "mark")], at most four.
     x: [(position, words)] for the axis. fmt: value -> text. mark: (position, words) sets one yellow point on the first series.
-    at: the name of every position; with it the drawing answers when pointed at."""
+    at: the name of every position; with it the drawing answers when pointed at.
+    over: on a phone the names stand above the drawing, and the lines take the whole width."""
     vals = [v for _, vs, _ in series for v in vs if v is not None]
     lo, hi = (min(0, min(vals)) if zero else min(vals)), max(vals)
     n = max(len(vs) for _, vs, _ in series) - 1
@@ -385,8 +386,9 @@ def lines(series, x, fmt=str, zero=False, mark=None, at=None):
     def draw(w, h, s):
         tk = _ticks(lo, hi, 3 if s else 4)
         L = max(len(fmt(t)) for t in tk) * (7.4 if s else 8.2) + 10
-        R = w - max(max(len(nm) for nm, _, _ in series) * (7 if s else 8), max(len(fmt(vs[-1])) for _, vs, _ in series) * 9.5) - 14
-        top, bot, z = 16, h - 34, 14 if s else 15
+        up = over and s
+        R = w - 6 if up else w - max(max(len(nm) for nm, _, _ in series) * (7 if s else 8), max(len(fmt(vs[-1])) for _, vs, _ in series) * 9.5) - 14
+        top, bot, z = 16 + 22 * len(series) * up, h - 34, 14 if s else 15
         X, Y = lambda i: L + (R - L) * i / n, lambda v: bot - (bot - top) * (v - lo) / ((hi - lo) or 1)
         o = "".join(f'<path d="M{L:.0f} {Y(t):.1f}H{R:.0f}" stroke="{RULE}" stroke-width="1"/>' + _t(L - 10, Y(t) + 5, fmt(t), "end", "#55665E", z=z) for t in tk)
         for i, t in _few(x, n, s):
@@ -397,6 +399,10 @@ def lines(series, x, fmt=str, zero=False, mark=None, at=None):
             st = max(1, len(vs) // (90 if s else 260))
             pts = [(i, v) for i, v in enumerate(vs) if v is not None and (i % st == 0 or i == n)]
             o += f'<path d="M{"L".join(f"{X(i):.1f} {Y(v):.1f}" for i, v in pts)}" fill="none" stroke="{c}" stroke-width="{sw}" stroke-linejoin="round"/>'
+            if up:
+                y0 = 14 + 22 * [n for n, _, _ in series].index(nm)
+                o += f'<path d="M0 {y0 - 5}H18" stroke="{c}" stroke-width="{sw + 1}"/>' + _t(26, y0, f'{nm}: <tspan font-weight="600" fill="{INK}">{fmt(vs[-1])}</tspan>', z=z + 1)
+                continue
             o += _t(R + 12, ly - 2, fmt(vs[-1]), b=True, c=INK if k != "quiet" else INK2, z=z + 2) + _t(R + 12, ly + 15, nm, z=z)
         if mark:
             i, t = mark
@@ -593,7 +599,7 @@ def _ord(n):
 def scatter(rows, x, ys, y_zero="its index", groups=True, open_group=None, note=""):
     """Every fund on one chart. rows: [dict(name, url, tier, group, kind, x=14.2, y=(5.8, 2.1))]; x: (name of the axis, "%");
     ys: [("3 years", "ahead of its yardstick, points a year"), ("1 year", ...)]. Filter by group and kind, hover or tap for a
-    fund, click to open it, arrow keys to walk. The figures come from the table folded under it, which is all there is
+    fund, click to open it, arrow keys to walk. The figures come from the table folded above it, which is all there is
     without a script. The corners say what a place on the chart means, so nobody has to
     read the axes first. x[2], if given: the words for its two ends, else ("Calmer", "Bigger swings"). Dots past the edge of the scale are rings at the edge."""
     tr = "".join(f'<tr data-x="{r["x"]:.2f}" data-y="{"|".join("" if v is None else f"{v:.2f}" for v in r["y"])}" data-g="{esc(r.get("group", ""))}" data-k="{esc(r.get("kind", ""))}" data-t="{_K.get(r.get("tier"), "u")}">'
@@ -607,8 +613,8 @@ def scatter(rows, x, ys, y_zero="its index", groups=True, open_group=None, note=
     key = "".join(f'<span><i class="k-{k}"></i>{t}</span>' for t, k in _K.items())
     tb = f'<table class="kt-tb fit"><thead><tr><th scope="col">Fund</th><th scope="col">Rating</th>{"".join(f"<th scope=col>{y[0]}</th>" for y in ys)}<th scope="col">{x[0]}</th></tr></thead><tbody>{tr}</tbody></table>'
     return (f'<div class="kt-sc" data-scatter data-xname="{esc(x[0])}" data-xunit="{esc(x[1])}" data-xends="{esc("|".join(x[2] if len(x) > 2 else ("Calmer", "Bigger swings")))}" data-ynames="{esc("|".join(y[1] for y in ys))}" data-zero="{esc(y_zero)}" data-open="{esc(og)}">'
-            f'<div class="kt-sct">{tools}<output></output><p class="kt-key">{key}</p></div><div class="kt-scp" tabindex="0" role="application" aria-label="Chart of funds. Arrow keys move between funds, Enter opens one."></div><div class="kt-scr" aria-live="polite"></div>'
-            f'{f"<p class=kt-fine>{note}</p>" if note else ""}<details class="kt-more"><summary>The same funds as a table</summary><div>{tb}</div></details></div>')
+            f'<details class="kt-more"><summary>The same funds as a table</summary><div>{tb}</div></details><div class="kt-sct">{tools}<output></output><p class="kt-key">{key}</p></div><div class="kt-scp" tabindex="0" role="application" aria-label="Chart of funds. Arrow keys move between funds, Enter opens one."></div><div class="kt-scr" aria-live="polite"></div>'
+            f'{f"<p class=kt-fine>{note}</p>" if note else ""}</div>')
 
 
 # ================================================================ calculators

@@ -95,11 +95,11 @@ def build(B, urls):
     count = lambda n: words[n] if n < len(words) else str(n)
     listed = lambda L: ", ".join(L[:-1]) + " and " + L[-1] if len(L) > 1 else L[0]
     top = K.opening("How we rate a fund, with every year of the test",
-                    f"A letter says where a fund stands among funds of its own kind, on its record so far. In our test of the equity rules on Regular plans, {K.hl(f'{post['A+'] * 100:.0f}&nbsp;of&nbsp;every&nbsp;100')} A+ ratings were ahead of their index a year later from 2020 to 2025, and {in100(pre['A+'])} from 2018 to 2020. For all ratings together it was {in100(post['all'])} and {in100(pre['all'])}. "
+                    f"A letter is good for seeing how a fund’s record so far compares with other funds of its kind. It cannot tell you what the fund will do next, or what you should do with it. In our test of the equity rules on Regular plans, {K.hl(f'{post['A+'] * 100:.0f}&nbsp;of&nbsp;every&nbsp;100')} A+ ratings were ahead of their index a year later from 2020 to 2025, and {in100(pre['A+'])} from 2018 to 2020. For all ratings together it was {in100(post['all'])} and {in100(pre['all'])}. "
                     f"In {count(len(bad))} of the {count(len(yr))} years, {listed(bad)}, the A+ funds did worse than the rest.", "finding", "/method/",
                     facts=[("Letters checked", "Once a month, on the 16th"), ("Live on this site", "By the 20th"), ("The test covers", f"{res['funds']} funds, {res['from'][:4]} to {res['to'][:4]}"), ("Compared with", "Funds of the same kind only")])
     fam = pairs([("The same kind", "A small cap fund is compared only with small cap funds, a liquid fund only with liquid funds. Regular and Direct plans are placed apart."),
-                  ("The right yardstick", "Equity funds: the index for their kind, dividends counted. Hybrid funds: a mix of the Nifty 50 and bond funds in the proportion that kind holds. Arbitrage funds: the Nifty 50 Arbitrage index. Debt funds: the middle fund of their kind."),
+                  ("The right yardstick", "Equity funds: the index for their kind, dividends counted. Hybrid funds: a mix of the Nifty 50 and bond funds in the proportion that kind holds. Arbitrage and debt funds: the middle fund of their kind."),
                   ("After expenses", "Every return comes from the fund’s own price, after its expenses are taken out."),
                   ("A long enough record", "Three years. One year for overnight, liquid and money market funds. Until then a fund has no letter, and its page says so.")])
     s_same = K.section(fam, "What every fund is measured on", "The same four rules, whichever fund house it comes from.", "same")
@@ -116,7 +116,7 @@ def build(B, urls):
     cr = D.C.CREDIT_EVENT_DAY
     s_fi = K.section('<span id="arbitrage" class="mt-a"></span><span id="debt" class="mt-a"></span>' + K.fold("Every input, and its points", other_table()) + K.fold("The yardsticks, and the extra tests", '<div class="mt-n">'
                      f"<p><b>Hybrid.</b> The share of the Nifty 50 in each yardstick: {mixes}. The rest is bond funds, or liquid funds for equity savings.</p>"
-                     "<p><b>Arbitrage.</b> The index has no expenses, so almost no fund beats it. For an A+ a fund must have beaten the typical liquid fund after tax, for someone in the 30% slab, over both one year and three.</p>"
+                     "<p><b>Arbitrage.</b> The yardstick is the middle arbitrage fund, with both plans of every fund counted. For an A+ a fund must have beaten the typical liquid fund after tax, for someone in the 30% slab, over both one year and three.</p>"
                      f"<p><b>Debt.</b> Short debt is overnight, liquid, money market, ultra short, and ultra short to short term funds. A one-day fall far below its kind in the last five years ({abs(cr['cash']) * 100:.1f}% for short debt, {abs(cr['duration']) * 100:.1f}% for longer, {abs(cr['long']) * 100:.1f}% for the longest) keeps a fund at B or lower. Days when all government bonds fell are left out.</p>"
                      "<p><b>The expense ratio is one of the inputs</b> for hybrid, arbitrage and debt funds, as the table shows.</p></div>"), "Hybrid, arbitrage and debt funds", "Their returns sit closer together, so steadiness, falls and the expense ratio count for more.", "hybrid")
     s_let = K.section(K.table(["Letter", "Equity funds", "Hybrid, arbitrage and debt funds"],
@@ -140,7 +140,7 @@ def build(B, urls):
     s_cat = K.section(K.fold(f"In the later window A+ did better than the rest in all ten kinds. In the earlier one, worse in {count(len(worse['pre']))} of the {count(len(enough['pre']))} with enough ratings", f'<div class="mt-two">{K.table(["", "A+", "C", "Any"], [((r[0][0], *r[0][1:4]), "tot") if isinstance(r[0], tuple) else r[:4] for r in crow], num=(1, 2, 3), fit=True, caption="April 2020 to November 2025")}'
                       f'{K.table(["", "A+", "C", "Any"], [((r[0][0], *r[0][4:7]), "tot") if isinstance(r[0], tuple) else (r[0], *r[4:7]) for r in crow], num=(1, 2, 3), fit=True, caption="June 2018 to February 2020")}</div>')
                       + f'<div class="mt-n"><p>A dash means fewer than 30 ratings, too few to say. In the earlier window A+ had only {few[0][0]} among {few[0][1]} funds and {few[1][0]} among {few[1][1]} funds.</p>'
-                      f'<p>In the earlier window A+ funds did worse than the rest of their kind among {listed(worse["pre"])} funds. Those were months when the largest companies led, and the rules lean towards smaller ones.</p>'
+                      f'<p>In the earlier window A+ funds did worse than the rest of their kind among {listed(worse["pre"])} funds. Those were months when the largest companies led, and the rules lean towards smaller ones, which led in most of the years we tested.</p>'
                       f'<p>Three years after the rating, {in100(y3["A+"])} in 100 A+ ratings were ahead in the later window, against {in100(y3["all"])} for any letter. In the earlier one A+ did worse: {in100(z3["A+"])} against {in100(z3["all"])}.</p></div>', "The same test, kind by kind",
                       "Two stretches of the market. Of every 100 ratings, how many were ahead one year later.", "kinds")
     s_rule = K.section(

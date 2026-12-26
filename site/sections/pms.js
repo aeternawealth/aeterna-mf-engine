@@ -3,8 +3,10 @@
 var A=[].slice,p=document.querySelector('[data-pm-find]');if(!p)return;
 var links=A.call(document.querySelectorAll('a[data-n]')),i=p.querySelector('input'),o=p.querySelector('ul');p.hidden=false;
 i.addEventListener('input',function(){
- var q=i.value.toLowerCase().trim().split(/\s+/).filter(Boolean);o.textContent='';if(q.join('').length<2)return;
- var hit=links.filter(function(a){return q.every(function(w){return a.dataset.n.indexOf(w)>=0})});
+ var F=window.aeFind;o.textContent='';if(!F)return;var q=F.ask(i.value),from='';if(q.t.join('').length<2)return;
+ var pick=function(q,z){return links.filter(function(a){return F.fits(a.hay||(a.hay=F.hay(a.dataset.n)),q,z)})},hit=pick(q);if(!hit.length)hit=pick(q,true);
+ for(var k=0;!hit.length&&k<q.t.length;k++){hit=links.filter(function(a){return q.t[k].length>2&&F.ask(a.dataset.h).t[0]===q.t[k]});if(hit.length)from=hit[0].dataset.h}      /* no such name: that manager's strategies */
+ if(from){var w=document.createElement('li'),x=document.createElement('p');x.textContent='We have no strategy by that name. These are from '+from+'.';w.appendChild(x);o.appendChild(w)}
  hit.sort(function(a,b){return !a.dataset.t-!b.dataset.t});
  hit.slice(0,8).forEach(function(a){var l=document.createElement('li'),b=document.createElement('a'),s=document.createElement('span'),m=a.parentNode.querySelector('small');b.href=a.getAttribute('href');b.textContent=a.textContent;if(m)b.appendChild(m.cloneNode(true));
   s.textContent=(a.dataset.t?a.dataset.t+', ':'')+a.dataset.p;l.appendChild(b);l.appendChild(s);o.appendChild(l)});

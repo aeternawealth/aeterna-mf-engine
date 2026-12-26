@@ -522,7 +522,7 @@ def main():
     strat = [[s["name"], f"/pms/{s['mslug']}/{s['slug']}/", s["manager"]] for s in sorted(load("pms.json", {}).get("strategies", []), key=lambda s: -(s.get("aum") or 0))
              if page_file(f"/pms/{s['mslug']}/{s['slug']}/").exists()]
     (DIST / "data" / "search.json").write_text(json.dumps({"g": search_pages(urls, funds, strat), "p": strat,
-                                                           "f": [[f["_name"], records_word(f["category"]), f.get("amc") or "", f.get("tier") or "Unrated", f["_url"], round(f.get("aum_cr") or 0)] for f in funds]},
+                                                           "f": [[f["_name"], records_word(f["category"]), f.get("amc") or "", f.get("tier") or "Unrated", f["_url"], round(f.get("aum_cr") or 0), names.old_names(f["code"])] for f in funds], "h": names.OLD_HOUSE, "k": {records_word(c): w for c, w in names.OLD_KIND.items()}},
                                                           ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     cols = ["code", "name", "amc", "category", "plan_type", "benchmark", "tier", "score", "peer_rank", "peer_count", "nav_latest", "nav_date", "ter", "aum_cr", "ret_1M", "ret_3M", "ret_YTD", "ret_6M", "ret_1Y",
             "ret_3Y", "ret_5Y", "excess_1Y", "excess_3Y", "excess_5Y", "max_drawdown_5y", "upside_capture_3y", "downside_capture_3y", "info_ratio_3y", "alpha_3y"]

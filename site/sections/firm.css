@@ -8,10 +8,10 @@
 /* the family's page, on the sheet */
 .fm-fam{list-style:none;padding:0;margin-top:-10px}.fm-fam li{display:grid;grid-template-columns:minmax(0,15rem) 7.4rem minmax(0,1fr);gap:0 26px;padding:10px 0;border-bottom:1px solid var(--rule);align-items:baseline;line-height:1.45}.fm-fam li:last-child{border:0;padding-bottom:0}.fm-fam b{font-weight:600}.fm-fam span{text-align:right;font-variant-numeric:tabular-nums lining-nums}.fm-fam p{color:var(--ink-2);line-height:1.45}.fm-fam small{display:block;color:var(--ink-3);font-size:.95rem}
 .fm-also{margin-top:26px}
-.fm-all{font:400 clamp(1.24rem,2vw,1.62rem)/1.5 var(--serif);max-width:38em;color:var(--ink-2)}.fm-all b{font-weight:500;color:var(--ink)}
+.fm-all dt{color:var(--ink);font-weight:600}.fm-all dd{color:var(--ink-2)}
 /* our year */
 .fm-cal{margin:0;display:grid;grid-template-columns:1.35fr repeat(4,minmax(0,1fr));gap:0 34px;border-top:1px solid var(--ink)}.fm-cal div{padding-top:16px}.fm-cal dt{font:600 1.16rem/1.3 var(--sans);letter-spacing:-.01em}.fm-cal dd{margin:6px 0 0;color:var(--ink-2);line-height:1.52}
-.fm-co .kt-more{border-bottom:1px solid var(--rule)}
+.fm-dl.two{border-top:1px solid var(--ink)}@media (min-width:820px){.fm-dl.two{columns:2;column-gap:var(--gap)}.fm-dl.two div{break-inside:avoid;grid-template-columns:minmax(0,9.5rem) minmax(0,1fr)}}
 /* your money's way: three stops on one line */
 .fm-way{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.fm-way li{position:relative;padding:34px 40px 0 0}.fm-way li::before{content:"";position:absolute;left:0;right:0;top:7px;height:2px;background:#7FA898}.fm-way li:last-child::before{display:none}
 .fm-way li::after{content:"";position:absolute;left:0;top:0;width:16px;height:16px;border-radius:50%;background:#EEF4EF}.fm-way li:last-child::after{background:var(--mark)}.fm-way b{display:block;font:600 1.3rem/1.25 var(--sans);letter-spacing:-.015em}.fm-way span{display:block;margin-top:7px;max-width:22em;line-height:1.45;color:var(--ink-2)}
@@ -20,7 +20,7 @@
 .fm-st{align-items:start!important}.fm-st .fm-chat{align-self:stretch}
 .fm-four{margin:38px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:0 36px;border-top:1px solid var(--ink)}.fm-four div{padding:12px 0 13px;border-bottom:1px solid var(--rule)}.fm-four dt{color:var(--ink-3);font-size:.92rem}.fm-four dd{margin:1px 0 0;font-weight:560;line-height:1.35}
 .fm-chat{margin:0;background:#0B4A3C;border-radius:3px;padding:34px 28px 22px;display:flex;flex-direction:column;justify-content:space-between;gap:24px}.fm-chat>div{display:grid;gap:14px}.fm-chat p{width:fit-content;max-width:86%;padding:13px 17px 14px;font-size:1.06rem;line-height:1.42;color:#10221C;background:#CFE6DA;border-radius:15px 15px 2px 15px;justify-self:end}.fm-chat p.us{background:#FBFDFB;border-radius:15px 15px 15px 2px;justify-self:start}.fm-chat figcaption{color:#B5CDC2;font-size:.92rem}
-.fm-say{list-style:none;padding:0;border-top:1px solid var(--ink);display:grid;grid-template-columns:1fr 1fr;gap:0 56px}.fm-say li{border-bottom:1px solid var(--rule)}.fm-say a{display:block;height:100%;padding:18px 0 19px;color:inherit;text-decoration:none}.fm-say b{display:block;font:560 1.3rem/1.25 var(--sans);letter-spacing:-.016em;color:var(--teal);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em;text-decoration-color:#9DB8AC}.fm-say span{display:block;margin-top:5px;color:var(--ink-2);line-height:1.45}
+.fm-say{list-style:none;padding:0;border-top:1px solid var(--ink);display:grid;grid-template-columns:1fr 1fr;gap:0 var(--gap)}.fm-say li{border-bottom:1px solid var(--rule)}.fm-say a{display:block;height:100%;padding:18px 0 19px;color:inherit;text-decoration:none}.fm-say b{display:block;font:560 1.3rem/1.25 var(--sans);letter-spacing:-.016em;color:var(--teal);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em;text-decoration-color:#9DB8AC}.fm-say span{display:block;margin-top:5px;color:var(--ink-2);line-height:1.45}
 @media (hover:hover){.fm-say a:hover b{text-decoration-color:currentColor}}
 .fm-fwd{margin-top:24px}
 /* how we are paid */
@@ -42,3 +42,16 @@ html:not(.js) .fm-mk .kt-in{display:none}
 .fm-nb{white-space:nowrap}
 .fm-end{height:clamp(56px,7vw,96px)}
 @media (max-width:819px){#check details,#next details,#steps details{display:none}}
+.kt-mar.row.three{grid-template-columns:repeat(3,minmax(0,1fr))}@media (max-width:819px){.kt-mar.row.three{grid-template-columns:minmax(0,1fr)}}
+.kt-o1.has{align-items:start}.kt-o1.has .kt-of{margin-top:.5rem}.kt-hd p,.kt-ah p,.kt-say,.kt-of dd{text-wrap:balance}@media (max-width:819px){.kt-o1.has .kt-of{margin-top:0}}
+/* what we never ask for: beside the steps on a wide screen, after them on a narrow one */
+@media (max-width:72rem){.kt-spine:has(.fm-never) .kt-rail{order:1;margin:28px 0 0}.kt-spine:has(.fm-never) .kt-rail details{display:none}}
+/* contact: the choices end on one line, and on a phone every button and list takes the width */
+.fm-mk .kt-f{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}.fm-mk .kt-f select{width:100%;max-width:none;min-height:48px}
+@media (max-width:819px){.fm-mk .kt-f{grid-template-columns:minmax(0,1fr);gap:8px}.fm-out a.act{width:100%;justify-content:center;text-align:center}}
+@media (max-width:480px){.kt-o .kt-go .act{width:100%;justify-content:center;text-align:center}}
+/* sources and method end together: the longer list takes the wide column, in two */
+@media (min-width:820px){.kt-src:has(>div:first-child ul)>div:first-child{order:2}.kt-src ul{columns:2;column-gap:var(--gap)}.kt-src li{break-inside:avoid}}
+main{text-wrap:pretty}.kt-nx span,.kt-ang span{text-wrap:balance}
+.kt-ab:has(>.kt-tb:first-child),.kt-ab:has(>.kt-led:first-child){border-top:0;padding-top:4px}
+@media (max-width:819px){.fm-dl.two a[href^="tel:"],.fm-dl.two a[href^="mailto:"]{display:inline-block;padding:12px 0;margin:-10px 0 -12px}}

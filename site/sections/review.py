@@ -20,6 +20,7 @@ import kit as K
 import nav
 import owner_facts as OF
 from kit import inr
+from sections import when as W
 
 HERE = Path(__file__).resolve().parent
 PAGE, SAMPLE, FAMILY = "/invest/portfolio-review/", "/invest/portfolio-review/sample/", "/invest/portfolio-review/family-page/"
@@ -121,6 +122,7 @@ def sheet(n, title, body, notes=(), foot="", found=""):
     if found:
         body = f'<details class="rv-fold" open><summary><span>{found}</span></summary>{body}</details>'
     s = K.sheet(title, body, notes, f"<small>Page {n}</small>", foot, id=f"p{n}")
+    s = W.rowed(s)
     for i in range(1, len(notes) + 1):
         s = s.replace(f'id="s{i}"', f'id="p{n}n{i}"').replace(f'href="#s{i}"', f'href="#p{n}n{i}"')
     return s
@@ -146,8 +148,8 @@ def seven(f):
 
 def p1(f):
     rows = "".join(f'<li><p>{w}</p><div><b>{a}</b><span>{b} <a href="#p{p}">Page {p}</a></span></div></li>' for w, a, b, p in seven(f))
-    b = (f'<p class="rv-l">Anil and Kavita, you own fourteen investments, worth {inr(f["total"])}. Seven need something done in 2027. {K.hl("The other seven should be left alone.")}</p>'
-         f'<p>We read every purchase in every folio, and the papers you photographed. If you do all seven on these dates, there is no tax to pay on the gains. Nothing is done until you say yes, and you can say yes to some and no to others.{K.ref(1)}</p>'
+    b = (f'<div class="rv-66"><p class="rv-l">Anil and Kavita, you own fourteen investments, worth {inr(f["total"])}. Seven need something done in 2027. {K.hl("The other seven should be left alone.")}</p>'
+         f'<p>We read every purchase in every folio, and the papers you photographed. If you do all seven on these dates, there is no tax to pay on the gains. Nothing is done until you say yes, and you can say yes to some and no to others.{K.ref(1)}</p></div>'
          f'<ol class="rv-seven">{rows}</ol>')
     return sheet(1, PAGES[0], b, ("The whole review is on its first page. A husband or wife who reads only this one can still decide.", "Every line has its date, its reason and its tax. The page named beside it shows the working.",
                                          "Nothing has to be decided today. The first date that matters is 31 March, when the tax year closes."),
@@ -157,7 +159,7 @@ def p1(f):
 def p2(f):
     def group(title, d, extra, mark=""):
         rows = [((title + mark, "", inr(sum(d.values()))), "tot")]
-        return rows + [(f"{k}<small>{extra[k]}</small>" if k in extra else k, WHO[k], inr(v)) for k, v in d.items()]
+        return rows + [(f"<span class=rv-nm>{k}</span><small>{extra[k]}</small>" if k in extra else k, WHO[k], inr(v)) for k, v in d.items()]
     ex = {"Savings account": f"{inr(EMERGENCY)} for emergencies, {inr(CALL)} for the AIF, {inr(f['invest'])} to invest", "Fixed deposit": f"Matures {day(FD_DAY)}", "Government company bond 1": f"Returns the money {day(BOND_DAY)}",
           "Equity PMS 1": "Ahead of its index over three years, after fees, as its manager reports" + K.ref(2), "Private credit AIF 1": "₹1,00,00,000 promised, ₹80,00,000 paid in, ₹45,00,000 already returned", "Provident fund (PPF)": "Opened in 2014-15",
           "Tax Saver Fund 1": "Locked in until February 2028"}
@@ -173,9 +175,9 @@ def p3(f):
     r = f["reach"]
     bars = K.bars([("Within days<small>Savings, and every fund that is not locked</small>", r["days"], inr(r["days"])), ("Within weeks<small>The PMS, once its manager turns it into cash</small>", r["weeks"], inr(r["weeks"])),
                    ("On a date in 2027<small>The deposit and the bond</small>", r["dated"], inr(r["dated"])), ("Later<small>The AIF, the PPF and the tax saver</small>", r["locked"], inr(r["locked"]))])
-    b = (f'<h4>If you needed the money{K.ref(1)}</h4>{bars}<h4>If the market fell</h4><p>About {inr(round(f["in_shares"], -5))} of what you own is in shares.{K.ref(2)} From the end of January to the end of March 2020, Indian shares fell {f["fall20"] * 100:.0f}%.{K.ref(3)} '
+    b = (f'<div class="rv-66"><div><h4>If you needed the money{K.ref(1)}</h4>{bars}</div><div><h4>If the market fell</h4><p>About {inr(round(f["in_shares"], -5))} of what you own is in shares.{K.ref(2)} From the end of January to the end of March 2020, Indian shares fell {f["fall20"] * 100:.0f}%.{K.ref(3)} '
          f'The same fall today would take {K.hl(f"about {inr(round(f['drop'], -5))}")} off this page. In 2020 the market was back by {f["back20"]}. In 2008 it fell further, {f["fall08"] * 100:.0f}% in eleven months, and took until {f["back08"]}.</p>'
-         f"<p>Your emergency money and the AIF’s instalment are both in the bank, so you would not have to redeem anything in a month like that. You told us you could sit through such a fall if you knew this beforehand.</p>")
+         f"<p>Your emergency money and the AIF’s instalment are both in the bank, so you would not have to redeem anything in a month like that. You told us you could sit through such a fall if you knew this beforehand.</p></div></div>")
     return sheet(3, PAGES[2], b, ("Before we suggest any fund we ask three things: what the money is for, when you need it, and how large a fall you could sit through. Your answers are kept with the review.",
                                   "Seven-tenths of Hybrid Fund 1 counts as shares, and all of the PMS and the equity funds.", "The Nifty 500 index with dividends, at month ends. Source: NSE Indices. Between two month ends it fell further than this."),
                  found=f"{inr(r['days'])} within days. A fall like 2020 would take about {inr(round(f['drop'], -5))}.")
@@ -193,8 +195,8 @@ def p4(f):
             ("Corporate Bond Fund 1", "corp", "+0.4", do("Keep"), "Suits money needed in 2030."))
     t = K.table(("Fund", "Our rating", "Lead a year", "What we would do"), [(f"{n}<small>{inr(v(n))}</small>", rank(f, k).replace("</b>", "</b>" + K.ref(1), 1) if not i else rank(f, k), x + (K.ref(2) if not i else ""), f"{m} {w}") for i, (n, k, x, m, w) in enumerate(rows)], num=(2,), cls="rv-funds")
     tier, r, n = f["ranks"]["large1"]
-    b = (t + f'<p><b>One new fund.</b> The money from {FUND}, and {inr(10_000)} of each week’s {inr(WEEKLY)}, goes to Large Cap Fund 1{f", rated {tier}, {HP.ordinal(r)} of {n}" if r else f", rated {tier}"}. It is from a fund house you do not have yet, so no single house decides your result.</p>'
-         f'<p><b>Our house rule.</b> New money goes only to funds rated A+ and A. A fund rated B is held. A fund rated C is looked at for leaving, when the tax and the dates allow.{K.ref(3)}</p>')
+    b = (t + f'<div class="rv-66"><p><b>One new fund.</b> The money from {FUND}, and {inr(10_000)} of each week’s {inr(WEEKLY)}, goes to Large Cap Fund 1{f", rated {tier}, {HP.ordinal(r)} of {n}" if r else f", rated {tier}"}. It is from a fund house you do not have yet, so no single house decides your result.</p>'
+         f'<p><b>Our house rule.</b> New money goes only to funds rated A+ and A. A fund rated B is held. A fund rated C is looked at for leaving, when the tax and the dates allow.{K.ref(3)}</p></div>')
     return sheet(4, PAGES[3], b, ("Letters and ranks compare a fund only with its own kind. The number of funds in each kind is the real one, from this month’s ratings.",
                                   "Points a year ahead of its own index over three years, after expenses. For the bond fund, ahead of the typical fund of its kind.",
                                   f"What the letters mean, and how we tested them: {nav.link('/method/', 'How we rate')}"),
@@ -202,9 +204,9 @@ def p4(f):
 
 
 def p5(f):
-    b = (f'<p>We lay the portfolios side by side and count how much two funds share. {K.hl("₹43 of every ₹100")} in {FUND} is money you have already put in the same companies through Flexi Cap Fund 1.{K.ref(1)}</p>'
-         + K.bars([(n, v, f"{v}%") for n, v in SHARED], mark=0)
-         + "<p>Two funds of different names can be one decision made twice. After this change you hold six equity and hybrid funds, and each has its own job.</p>")
+    b = (f'<div class="rv-48"><div><p>We lay the portfolios side by side and count how much two funds share. {K.hl("₹43 of every ₹100")} in {FUND} is money you have already put in the same companies through Flexi Cap Fund 1.{K.ref(1)}</p>'
+         "<p>Two funds of different names can be one decision made twice. After this change you hold six equity and hybrid funds, and each has its own job.</p></div>"
+         + K.bars([(n, v, f"{v}%") for n, v in SHARED], mark=0) + "</div>")
     real = f"This is common. Take the five largest large cap funds and the five largest flexi cap funds in India: a typical pair shares {f['shared']:.0f}% of its portfolio. We worked that out from the fund houses’ latest monthly portfolios." if f.get("shared") else "This is common between large cap and flexi cap funds."
     return sheet(5, PAGES[4], b, (real,),
                  found=f"₹43 of every ₹100 in {FUND} is in companies you already own.")
@@ -216,7 +218,7 @@ def p6(f):
                    + [(("Together", inr(sum(c for _, c, _ in LOTS)), inr(sum(v for *_, v in LOTS)), inr(sum(v - c for _, c, v in LOTS)), ""), "tot")], num=(1, 2, 3), cls="rv-lots")
     ways = K.bars([("Redeem it all today", tx["now"], inr(tx["now"])), (f"Redeem it all on {day(tx['from'], False)} or after", tx["year_old"], inr(tx["year_old"])), ("Part before 31 March, the rest after", 0, "₹0")], mark=2)
     parts = K.table(("What to redeem", day(FIRST_PART), day(SECOND_PART)), (("About how much", inr(round(f["part1"], -3)), inr(round(f["part2"], -3))), ("Gain in it", inr(HP.TAX["equity"]["ltcg_exempt"]), inr(f["gain2"])), ("Tax year", "2026-27", "2027-28"), ("Free of tax that year", inr(125_000), inr(125_000)), (("Tax", "₹0", "₹0"), "tot")), num=(1, 2), fit=True)
-    b = (f"<p><b>{FUND}, in Kavita’s name.</b> Three purchases, and each has its own tax.{K.ref(1)}</p>" + lots + f"<h4>Three ways to leave, and the tax on each</h4>{ways}<p>Leaving today would also cost an exit load of about {inr(f['load'])}, 1% on the units that are not yet a year old.{K.ref(2)}</p><h4>How we would do it</h4><p>The oldest units leave first, so the first part is small and carries most of the gain.{K.ref(3)}</p>{parts}")
+    b = (f"<p><b>{FUND}, in Kavita’s name.</b> Three purchases, and each has its own tax.{K.ref(1)}</p>" + lots + f"<div class=rv-66><div><h4>Three ways to leave, and the tax on each</h4>{ways}<p>Leaving today would also cost an exit load of about {inr(f['load'])}, 1% on the units that are not yet a year old.{K.ref(2)}</p></div><div><h4>How we would do it</h4><p>The oldest units leave first, so the first part is small and carries most of the gain.{K.ref(3)}</p>{parts}</div></div>")
     return sheet(6, PAGES[5], b, ("The name on the folio decides this. Kavita has no other equity gains this year. In Anil’s name it would not work: his PMS uses his free amount with its own trades.",
                                   "The scheme’s own document sets the exit load. We read it for each fund. 1% within a year is common for equity funds.",
                                   "We work it out again on the day, at that day’s price. If the rules change in the Budget, the plan changes, and we tell you."),
@@ -226,9 +228,9 @@ def p6(f):
 
 def p7(f):
     rows = [(k, inr(v)) for k, v in HP.DATED.items()] + [("Together today", inr(f["dated"]), "sum"), ("By June 2030, growing 5% a year after tax", inr(round(f["college"], -4))), ("What you asked for", inr(COLLEGE_NEED)), ("Still to find", inr(round(f["short"], -4)), "total")]
-    b = (f"<p>Tara is 14. You asked for {inr(COLLEGE_NEED)} by June 2030, enough to begin the course.</p>" + K.ledger(rows)
+    b = (f'<div class="rv-66"><div><p>Tara is 14. You asked for {inr(COLLEGE_NEED)} by June 2030, enough to begin the course.</p>'
          + f'<p>You may not need to put aside anything new for it.{K.ref(1)} A PPF account runs for 15 years, and Kavita opened hers in 2014-15. {K.hl("It should be free around the time the fees fall due.")} It holds {inr(HP.YEARS["Provident fund (PPF)"])} today, more than enough for the gap.{K.ref(2)}</p>'
-         f"<p>The deposit and the bond both come back in 2027, almost three years early. If nothing is decided, they will lie in the savings account. We will ask you in July, a month before the first.</p>")
+         f"<p>The deposit and the bond both come back in 2027, almost three years early. If nothing is decided, they will lie in the savings account. We will ask you in July, a month before the first.</p></div><div>" + K.ledger(rows) + "</div></div>")
     return sheet(7, PAGES[6], b, ("5% is an assumption to plan with. No one can promise it. We work this page out again every June.", "Ask the bank to print the exact maturity date in the passbook. If it falls after June 2030, we find the gap from your savings, and we have three years to do it."),
                  found=f"{inr(COLLEGE_NEED)} needed, about {inr(round(f['short'], -4))} still to find. The PPF may cover it.")
 
@@ -241,7 +243,7 @@ def p8(f):
             ("Government company bond 1", "Paper certificate in Papa’s steel almirah", "Photograph it, and write down where it is kept.", "Anil"),
             ("Fixed deposit", "Receipt found, renewal instruction not known", "Ask the bank not to renew it unasked.", "Kavita, at the bank"))
     b = (K.table(("Investment", "What we found", "To put right", "Who does it"), rows, cls="rv-papers")
-         + f"<p>The other holdings are in order: a nominee is named, KYC is complete, and the statements reach you.</p><p><b>One bank holds {inr(HP.KEPT['Savings account'])}.</b> Deposit insurance covers ₹5,00,000 for each depositor in each bank.{K.ref(2)} The balance falls as the money is invested and the AIF is paid. By September it is down to {inr(EMERGENCY)}.</p>")
+         + f"<div class=rv-66><p>The other holdings are in order: a nominee is named, KYC is complete, and the statements reach you.</p><p><b>One bank holds {inr(HP.KEPT['Savings account'])}.</b> Deposit insurance covers ₹5,00,000 for each depositor in each bank.{K.ref(2)} The balance falls as the money is invested and the AIF is paid. By September it is down to {inr(EMERGENCY)}.</p></div>")
     return sheet(8, PAGES[7], b, ("This page is for the one who does not handle the money. Could Kavita find everything from it alone? That is our test.", "Principal and interest together. Money in joint names is counted apart from money in one name. Source: DICGC, read 25 December 2026."),
                  found="Six papers to put right. One nominee is missing.")
 
@@ -262,7 +264,7 @@ def p10(f):
              ("Tax Saver Fund 1", "It cannot be redeemed before February 2028."), ("Corporate Bond Fund 1", "It is for a date in 2030, and it suits that date."), ("Equity PMS 1", "Nothing is due. We read the manager’s report each month and keep its figures on your page."),
              ("Provident fund (PPF)", "It is safe where it is, and it may close the gap for college. Page 7."))
     b = ('<p class="rv-l">Leaving something alone is also a decision, so it has a reason too.</p><dl class="rv-left">' + "".join(f"<div><dt>{a}</dt><dd>{t}</dd></div>" for a, t in items) + "</dl>"
-         "<h4>What we need from you</h4><p>A yes, a no or a not yet against each of the seven lines on page 1. We go through them together, on a call or at our office." + K.ref(2) + "</p>")
+         "<div class=rv-need><h4>What we need from you</h4><p>A yes, a no or a not yet against each of the seven lines on page 1. We go through them together, on a call or at our office." + K.ref(2) + "</p></div>")
     return sheet(10, PAGES[9], b, ("Changing a fund has a price: tax, exit load, and days out of the market. A review that changes everything should make you ask why.", "No is a good answer. We write it down with your reason, and look at it again in June."),
                  "A made-up family, and made-up funds. This is an example of our work and not a suggestion to purchase or redeem anything.")
 
@@ -281,7 +283,7 @@ def entry(f):
 
 def sample(B, urls, f):
     toc = '<nav class="rv-toc" aria-label="Pages of the review"><ol>' + "".join(f'<li><a href="#p{i}">{t}</a></li>' for i, t in enumerate(PAGES, 1)) + "</ol></nav>"
-    b = K.opening("A whole review, ten pages.", "A made-up family. Funds are numbered, not named, and every figure is an example. It is the family from our home page: fourteen investments, two people, and a daughter who starts college in 2030.", "question", SAMPLE,
+    b = K.opening("A whole review, ten pages.", "This is what you receive, from the first page to the last. The family is made up. Funds are numbered, not named, and every figure is an example. It is the family from our home page: fourteen investments, two people, and a daughter who starts college in 2030.", "question", SAMPLE,
                   actions=K.say(WA_SAMPLE, "Ask for yours"), facts=(("Written for", "Anil, 48, and Kavita, 46"), ("Prepared", day(PREPARED)), ("Reading time", "About ten minutes")), figure=toc)
     b += p1(f) + p2(f) + p3(f) + p4(f) + p5(f) + p6(f) + p7(f) + p8(f) + p9(f) + p10(f)
     b += nav.when(FAMILY, K.aside("There is a second document", f'<p>The review says what to do. The family page says what there is, where it lives and who to call, for the person who does not handle the money. {nav.link(FAMILY, "Open a sample family page")}</p>'))

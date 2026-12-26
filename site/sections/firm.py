@@ -17,6 +17,7 @@ import kit as K
 import nav
 import owner_facts as OF
 import shell as SH
+from sections import when as W
 
 ARN_FROM, ARN_TO, REG_READ = date(2025, 1, 6), date(2028, 1, 5), "25 December 2026"
 AMFI = "https://www.amfiindia.com/locate-distributor"
@@ -64,11 +65,11 @@ def d(x):
     return f"{x.day} {x.strftime('%B %Y')}"
 
 
-def register(B):
-    """how to check us, beside what AMFI's page answers"""
+def register(B, also=""):
+    """how to check us, beside what AMFI's page answers. also: a line under the three steps"""
     row = dl([("ARN", "317889"), ("ARN Holder’s Name", "AETERNA WEALTH PRIVATE LIMITED"), ("ARN Valid From", ARN_FROM.strftime("%d %b %Y")), ("ARN Valid Till", ARN_TO.strftime("%d %b %Y")), ("City", "New Delhi, 110029")], "fm-row")
     return (f'<div class="fm-reg"><div><ol class="fm-how"><li>Open {out(AMFI, "AMFI’s register")}. AMFI is the mutual fund industry’s own association, and it keeps the list of everyone allowed to distribute funds.</li>'
-            "<li>Type <b>317889</b> in the search box.</li><li>One line comes back. The name and the dates should match the ones here.</li></ol></div>"
+            "<li>Type <b>317889</b> in the search box.</li><li>One line comes back. The name and the dates should match the ones here.</li></ol>" + also + "</div>"
             f'<div class="fm-ans"><p>What the register answers</p>{row}<p class="kt-fine">Read on {REG_READ}. An ARN is a distributor’s registration number.</p></div></div>')
 
 
@@ -85,8 +86,8 @@ def family_page():
     if total != sum(H.values()) or len(funds) != 8:      # seven funds, one of them in two folios
         raise SystemExit("the family page on /about/ does not match site/home_page.py")
     body = '<ul class="fm-fam">' + "".join(f"<li><b>{n}</b><span>{K.inr(v)}</span><p>{w}{f'<small>{x}</small>' if x else ''}</p></li>" for n, v, w, x in rows) + "</ul>"
-    return K.sheet("Everything the family owns" + K.ref(1), body, ("Fourteen investments, from apps, a bank and a steel almirah. Now there is one total.", "What to do, on which date, and what the tax will be. Nothing happens until you say yes.", "The gaps in the paperwork, found before anyone needs them."),
-                   K.inr(total), foot="A made-up family. Funds are numbered, not named, and every figure is an example. " + nav.link(SAMPLE, "Read their whole review", missing="drop"), heading="This is what you get from us.", id="page")
+    return W.rowed(K.sheet("Everything the family owns" + K.ref(1), body, ("Fourteen investments, from apps, a bank and a steel almirah. Now there is one total.", "What to do, on which date, and what the tax will be. Nothing happens until you say yes.", "The gaps in the paperwork, found before anyone needs them."),
+                   K.inr(total), foot="A made-up family. Funds are numbered, not named, and every figure is an example. " + nav.link(SAMPLE, "Read their whole review", missing="drop"), heading="This is what you get from us.", id="page"))
 
 
 def put(B, urls, path, title, desc, body, og="og-firm.png", **kw):
@@ -116,27 +117,28 @@ def about(B, urls):
                             ("How we are paid", nav.link("/how-we-are-paid/", "By commission. No separate fee")), ("After you write", nav.link("/start/", "A reply within one working day"))])
     L = nav.link
     body += family_page()
-    body += K.section(register(B) + f'<p class="fm-also">You can also read {L("/method/", "how we rate a fund")} and {L("/editorial-policy/", "where our numbers come from")}.</p>', "Check us in half a minute.", "Do the same with anyone who offers to look after your money.", id="check")
+    body += K.section(register(B, f'<p class="fm-also">You can also read {L("/method/", "how we rate a fund")} and {L("/editorial-policy/", "where our numbers come from")}.</p>'), "Check us in half a minute.", "Do the same with anyone who offers to look after your money.", id="check")
     body += people()
-    body += K.section(f"""<p class="fm-all"><b>{L("/mutual-funds/", "Mutual funds")}</b>, every folio in every name. <b>{L("/invest/pms/", "PMS")} and {L("/invest/aifs/", "AIFs")}</b>, when they do something your funds do not.
-        <b>{L("/invest/bonds/", "Bonds")} and deposits</b>, and what each is for once it comes back. <b>The cash</b> that has been lying in savings by accident. <b>{L("/income-tax/", "The tax")}</b> on all of it.
-        <b>The paperwork</b>: KYC, nominees, a changed bank account, {L("/when/someone-has-died/", "units to be claimed")}. And <b>the memory</b>: what you hold, and why, written so that anyone at home could pick it up tomorrow.</p>""", "Hand all of it to one office.")
+    body += K.section(dl([(L("/mutual-funds/", "Mutual funds"), "Every folio, in every name."), (f'{L("/invest/pms/", "PMS")} and {L("/invest/aifs/", "AIFs")}', "When they do something your funds do not."),
+                          (f'{L("/invest/bonds/", "Bonds")} and deposits', "And what each is for once it comes back."), ("The cash", "That has been lying in savings by accident."), (L("/income-tax/", "The tax"), "On all of it."),
+                          ("The paperwork", f'KYC, nominees, a changed bank account, {L("/when/someone-has-died/", "units to be claimed")}.'), ("The memory", "What you hold, and why, written so that anyone at home could pick it up tomorrow.")], "fm-dl two fm-all"), "Hand all of it to one office.")
     when = (("Every month", f"We read the figures of {K._group(len(B.FUNDS))} funds and {K._group(pms)} PMS strategies. {K.hl('By the 20th')}, each fund you hold is checked against our latest ratings."),
             ("January to March", "Which gains to take free of tax before 31 March, and what is better left until April."), ("April to July", "Last year’s gains go into your return. We look at them with you."),
             ("June", "The yearly review. We go through everything with you, and write it down again."), ("December", "A shorter check: what has changed, and what is worth doing before 31 March."))
     body += K.section('<dl class="fm-cal">' + "".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a, b in when) + "</dl>", "Our year, for your money", "Most months need nothing from you. The work goes on.")
     body += K.pair(("Come to us if", ["The family’s money is in six places and no one has the whole list.", "A property is sold, someone retires, or a large sum comes in.", "You want the reason, and the tax, before you say yes."]),
                    ("We say no to", ["Tips on shares, and quick trades.", "A promise of returns. Nobody can keep one.", "Insurance as an investment."]), "Whom we suit", id="who-we-suit")
-    body += K.consequence("Your money never passes through us.", "It makes this journey without us.",
-                          '<ol class="fm-way"><li><b>Your bank</b><span>You approve each payment yourself.</span></li><li><b>The fund house, manager or platform</b><span>It invests the money, and sends you the statement.</span></li>'
-                          "<li><b>Your own name</b><span>What you hold stays yours, and so does the page we write.</span></li></ol>")
     photo = ""
     if OF.OFFICE_PHOTO:
         shutil.copy(B.S / OF.OFFICE_PHOTO[0], B.DIST / OF.OFFICE_PHOTO[0])
         photo = f'<img class="fm-ph" src="/{OF.OFFICE_PHOTO[0]}" alt="{K.esc(OF.OFFICE_PHOTO[1])}" loading="lazy">'
-    body += K.section(photo + K.more("The company: name, registration, office and hours", dl([("Name", B.ORG["name"]), ("Incorporated", OF.INCORPORATED), ("CIN", OF.CIN), ("Registered office", OF.REGISTERED_OFFICE),
+    body += K.section(photo + dl([("Name", B.ORG["name"]), ("Incorporated", OF.INCORPORATED), ("CIN", OF.CIN), ("Registered office", OF.REGISTERED_OFFICE),
                                                ("Registration", f"AMFI-registered Mutual Fund Distributor, <span class=fm-nb>ARN-317889</span>, valid from {d(ARN_FROM)} to {d(ARN_TO)}"), ("Office", R["office"]), ("Hours", "Monday to Saturday, 10 am to 7 pm"),
-                                               ("Phone and WhatsApp", R["call"]), ("Email", R["mail"])])), cls="fm-co")
+                                               ("Phone and WhatsApp", R["call"]), ("Email", R["mail"])], "fm-dl two"), "The company", "Name, registration, office and hours.", "company")
+    body += K.consequence("Your money never passes through us.", "It makes this journey without us.",
+                          '<ol class="fm-way"><li><b>Your bank</b><span>You approve each payment yourself.</span></li><li><b>The fund house, manager or platform</b><span>It invests the money, and sends you the statement.</span></li>'
+                          "<li><b>Your own name</b><span>What you hold stays yours, and so does the page we write.</span></li></ol>")
+    body += K.nexts(("/calculators/", "Calculators", "Put in your own sum and your own date."), ("/method/", "How we rate", "The rules, and where they could be wrong."), ("/invest/portfolio-review/", "Your review, in writing", "What to send us, and what comes back."))
     put(B, urls, "/about/", "About us: who we are and how to check us", "One team in New Delhi for a family’s investments, wealth and tax. The page you get, our year, whom we suit, and how to check our registration, ARN-317889.", body, pr="0.9", ld=(B.ORG_LD,))
 
 
@@ -171,7 +173,7 @@ def start(B, urls):
         dict(when="After that", title="You decide", body="<p>There is no last date for an answer.</p>", ways=[
             ("We look after it from here", "<p>You approve every order yourself, on your own phone. Each month we check your funds. Each June we write the review again, and in December we do a shorter check.</p>"),
             ("You keep the review", "<p>Act on it yourself, or on part of it, or put it in a drawer. It is yours, and we send no bill.</p>")])],
-        "Five steps, and you can stop at any of them.", rail='<div><h4>What we never ask for</h4><ul><li>An OTP</li><li>A bank password or a card number</li><li>Money in our own account</li><li>A decision the same day</li></ul></div>', name="The five steps", id="steps")
+        "Five steps, and you can stop at any of them.", rail='<div class="fm-never"><h4>What we never ask for</h4><ul><li>An OTP</li><li>A bank password or a card number</li><li>Money in our own account</li><li>A decision the same day</li></ul></div>', name="The five steps", id="steps")
     body += K.section(K.qa([
         ("Is it too little, or too untidy?", "Untidy is normal, and sorting it is our part. Tell us the rough sum in your first message, and we will tell you what we would do first."),
         ("Do I have to move everything to you?", f"No. It can stay where it is, Direct plans too. {L('/how-we-are-paid/#direct', 'What we do with them')}"),
@@ -182,6 +184,7 @@ def start(B, urls):
     ]), "What people ask before they write")
     send = "https://wa.me/?text=" + __import__("urllib.parse", fromlist=["quote"]).quote(f"This is the office I told you about. It says what happens when we message them: {B.SITE}/start/")
     body += K.section(starters(B) + f'<p class="fm-fwd">Deciding this with someone at home? {out(send, "Send them this page")}.</p>', "Which of these sounds like you?", "Tap one. WhatsApp opens with the words already written. Change them, then send.", id="say")
+    body += K.nexts((STATEMENT, "Get your statement", "Four steps, and it is free."), ("/how-we-are-paid/", "How we are paid", "Who pays us, and where you can see it."), (SAMPLE, "Read a whole review", "Ten pages, for a made-up family."))
     put(B, urls, "/start/", "What happens when you message us", "An office in New Delhi that looks after families’ investments and tax. A reply in one working day, a talk, a written review. What we ask, and what we never ask.", body, "og-start.png", pr="0.9")
 
 
@@ -223,6 +226,7 @@ def paid(B, urls):
     body += K.sources([(f"AMFI: commission paid to distributors, {yr}", c["url"], "Our own addition of every line, 25 December 2026"), (SEBI_MF[0], SEBI_MF[1], "Paras 11.5 (commission), 15.7.4 (your statement), 15.9.1 (leaving)"),
                        (CODE[0], CODE[1], "Para 6.1 (changing distributor), code of conduct 4(c) and 4(f)"), (SEBI_PMS[0], SEBI_PMS[1], "Paras 2.4.1.2 and 2.4.1.3")],
                       method=f"The average is all the commission in AMFI’s table divided by all the average assets in it. The table covers the distributors large enough to be listed, and {yr} is the latest year AMFI has put up.")
+    body += K.nexts((STATEMENT, "Get your statement", "Four steps. It lists every fund you hold."), ("/method/", "How we rate", "Commission is not one of the rules."), ("/start/", "When you message us", "Five steps, and you can stop at any of them."))
     put(B, urls, "/how-we-are-paid/", "How we are paid, and where you can see it", "Our pay is a commission from the fund house on Regular plans. You pay no separate fee. What decides a suggestion, and where your statement prints the sum.", body, pr="0.8")
 
 
@@ -248,14 +252,22 @@ def contact(B, urls):
         ("Living abroad?", (OF.TAKES_NRI and "Tell us which country, and an hour that suits you.") or "Tell us which country, and we will tell you whether we can help."),
         ("Something went wrong?", f"Tell us first. We reply within two working days. {L('/grievances/', 'Whom to write to, and who comes next')}"),
         ("Finding this site hard to use?", "Tell us which page and what happened, by phone, WhatsApp or email, and we will give you the same information another way.")]), "If you are looking for something else")
-    body += K.nexts(None, ("/about/", "Who we are, and how to check us", "Our registration, our work, and whom we turn away."), ("/start/", "What happens after you message", "Five steps, and you can stop at any of them."))
+    body += K.nexts((STATEMENT, "Get your statement", "The one paper worth having ready."), ("/about/", "Who we are, and how to check us", "Our registration, our work, and whom we turn away."), ("/start/", "What happens after you message", "Five steps, and you can stop at any of them."))
     ld = {**B.ORG_LD, "openingHoursSpecification": {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], "opens": "10:00", "closes": "19:00"}}
     put(B, urls, "/contact/", "Contact us: WhatsApp, phone or our office", f"Talk to Aeterna Wealth on WhatsApp or phone, {R['phone']}, by email, or at our office in Safdarjung Enclave, New Delhi. We reply within one working day.", body, pr="0.8", ld=(ld,))
 
 
 # ---------------------------------------------------------------- the policy pages: a reading column, and one home for each legal line
+CALC = lambda why: ("/calculators/", "Calculators", why)
+PAID = ("/how-we-are-paid/", "How we are paid", "Who pays us, and where you can see it.")
+NEXT = {"/disclosures/": (CALC("Put in your own sum and your own date."), PAID, ("/method/", "How we rate", "The rules behind each letter.")),
+        "/editorial-policy/": (CALC("They run on the same figures and rules."), ("/method/", "How we rate", "The rules behind each letter."), ("/about/", "About us", "Who we are, and how to check us.")),
+        "/privacy/": ((STATEMENT, "Get your statement", "What to send, and how to send its password."), ("/start/", "When you message us", "What we ask for, and what we never ask."), ("/grievances/", "Grievances", "Whom to write to if something went wrong.")),
+        "/terms/": (CALC("They use the figures you enter."), ("/editorial-policy/", "Our sources", "Where each figure comes from."), ("/disclosures/", "Disclosures", "What we are registered as, and what we earn."))}
+
+
 def policy(B, urls, path, h1, line, parts, desc, title=None, pr="0.3", extra=""):
-    body = K.opening(h1, line, "answer", path, meta=f"Last updated {UPDATED}.") + K.reading(parts) + extra
+    body = K.opening(h1, line, "answer", path, meta=f"Last updated {UPDATED}.") + K.reading(parts) + extra + K.nexts(*NEXT[path])
     put(B, urls, path, title or nav.name(path), desc, body, pr=pr)
 
 
@@ -318,6 +330,7 @@ def policies(B, urls):
         dict(when="If it is still open", title="Online dispute resolution", body=f"<p>You can go to conciliation, and then arbitration, at {out('https://smartodr.in', 'smartodr.in')}.</p>")],
         "Four steps, in this order.", name="Who comes next", id="next")
     body += K.aside("Who we are", dl([("Name", B.ORG["name"]), ("Registration", "AMFI-registered Mutual Fund Distributor, <span class=fm-nb>ARN-317889</span>"), ("Office", R["office"])]))
+    body += K.nexts(("/about/#check", "Check our registration", "Half a minute, on AMFI’s own register."), ("/privacy/", "Privacy", "What we keep about you, and for how long."), ("/contact/", "Contact", "WhatsApp, phone, email or our office."))
     put(B, urls, "/grievances/", "Grievances: if something went wrong", "How to complain to Aeterna Wealth, how soon we reply, and who to go to next: the fund house, SEBI SCORES, and online dispute resolution.", body, pr="0.3")
 
     # privacy

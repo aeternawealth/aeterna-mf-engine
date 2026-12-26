@@ -668,7 +668,7 @@ def hub(B, urls):
         + K.aside("The order is the same every time", "<p><b>What is it, and whose?</b> The same ₹50 lakh can owe a lot of tax or none, depending on where it came from and whose name it belongs to.</p>"
                   "<p><b>What has a date?</b> The tax, the fee, the claim, the notice period. We write them down first.</p><p><b>Where does it wait?</b> Somewhere dull and safe, until the first two are answered.</p>"
                   "<p><b>Then, what is it for?</b> By now the sum left to invest is smaller and clearer than the one that arrived. Choosing funds is the short part.</p>", "Four questions, and investing is the last.")
-        + K.pair(("What we do", ["Go through the tax and the dates with you, before any money moves.", "Arrange mutual funds, portfolio managers and AIFs, when there is a reason to.", "Look at deposits, bonds, policies and property along with them, so that nothing is left out."]),
+        + K.pair(("What we do", ["Go through the tax and the dates with you, before any money moves.", "Arrange mutual funds, portfolio managers, AIFs and bonds, when there is a reason to.", "Look at deposits, policies and property along with them, so that nothing is left out."]),
                  ("Who else you may need", ["A lawyer, for a deed, a will or a dispute.", "Whoever files your return, to confirm the tax.", "Your bank, for the account, the locker and the claim at its counter."]),
                  "Who does what")
         + B.trust_box("/income-tax/"))

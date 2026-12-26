@@ -119,10 +119,10 @@ def about(B, urls):
     body += K.section(register(B) + f'<p class="fm-also">You can also read {L("/method/", "how we rate a fund")} and {L("/editorial-policy/", "where our numbers come from")}.</p>', "Check us in half a minute.", id="check")
     body += people()
     body += K.section(f"""<p class="fm-all"><b>{L("/mutual-funds/", "Mutual funds")}</b>, every folio in every name. <b>{L("/invest/pms/", "PMS")} and {L("/invest/aifs/", "AIFs")}</b>, when they do something your funds do not.
-        <b>{L("/invest/bonds/", "Bonds")} and deposits</b>, and what each is for once it comes back. <b>The cash</b> that has been lying in savings by accident. <b>{L("/income-tax/", "The tax")}</b> on all of it, with the gains sheet for whoever files your return.
+        <b>{L("/invest/bonds/", "Bonds")} and deposits</b>, and what each is for once it comes back. <b>The cash</b> that has been lying in savings by accident. <b>{L("/income-tax/", "The tax")}</b> on all of it.
         <b>The paperwork</b>: KYC, nominees, a changed bank account, {L("/when/someone-has-died/", "units to be claimed")}. And <b>the memory</b>: what you hold, and why, written so that anyone at home could pick it up tomorrow.</p>""", "Hand all of it to one office.")
     when = (("Every month", f"We read the figures of {K._group(len(B.FUNDS))} funds and {K._group(pms)} PMS strategies. {K.hl('By the 20th')}, each fund you hold is checked against our latest ratings."),
-            ("January to March", "Which gains to take free of tax before 31 March, and what is better left until April."), ("April to July", "Last year’s gains, worked out for whoever files your return."),
+            ("January to March", "Which gains to take free of tax before 31 March, and what is better left until April."), ("April to July", "Last year’s gains go into your return. We look at them with you."),
             ("June", "The yearly review. We go through everything with you, and write it down again."), ("December", "A shorter check: what has changed, and what is worth doing before 31 March."))
     body += K.section('<dl class="fm-cal">' + "".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a, b in when) + "</dl>", "Our year, for your money", "Most months need nothing from you. The work goes on.")
     body += K.pair(("Come to us if", ["The family’s money is in six places and no one has the whole list.", "A property is sold, someone retires, or a large sum comes in.", "You want the reason, and the tax, before you say yes."]),

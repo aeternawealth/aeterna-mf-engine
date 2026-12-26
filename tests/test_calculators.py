@@ -72,6 +72,51 @@ def test_how_long_it_lasts():
         near(path[-1], end["left"] / 1.06 ** 30, 1)
 
 
+def test_monthly_income_puts_the_real_record_first():
+    v = opening()["income"]
+    a, late, none = views([("income", v), ("income", {**v, "w": 150000}), ("income", {**v, "y": 40})])
+    want = R.last_hist(3e7, 125000, 6, .5, 7, 2, 30)[:len(R.X) - 1 - 360 + 1]
+    assert len(want) == 23 and sum(w[0] is None for w in want) == 20
+    s = text(a["sent"])
+    assert s.index("20 of 23") < s.index("assumption") < s.index("195 of 382") and a["short"] == "Lasted in 20 of 23 real starts"
+    assert "No start since 1995 has" in text(none["sent"]) and "Real years" not in none["led"] and "Real years" in late["led"]
+
+
+def test_retirement_when_savings_are_enough():
+    v = opening()["retire"]
+    for h, grown in ((50000000, "₹20,88,62,408"), (20000000, "₹8,35,44,963")):
+        g = views([("retire", {**v, "h": h})])[0]
+        assert grown in g["led"] and "Left over" in g["led"] and "gets there" in g["sent"], h
+
+
+def test_goal_opens_at_a_return_that_fits_the_date():
+    v = {k: x for k, x in opening()["goal"].items() if k != "r"}
+    near_, five, far, own = views([("goal", {**v, "gy": 2029, "gm": 10}), ("goal", {**v, "gy": 2030, "gm": 11}), ("goal", {**v, "gy": 2038}), ("goal", {**v, "gy": 2029, "gm": 10, "r": 10})])
+    assert "return is 6%" in text(near_["note"]) and "because" in near_["note"] and "return is 7%" in text(five["note"]) and not far["note"]
+    assert "Try 6%" in text(own["note"])
+    assert node("[1,12,35,36,59,60,144].map(CX.goalRate)") == [6, 6, 6, 7, 7, 10, 10]
+    low = views([("goal", {**v, "gy": 2038, "r": 3})])[0]
+    assert "Return 1% a year lower" in low["more"]          # it never drops under 2%, so it says by how much it did
+
+
+def test_prepaying_one_sum_is_set_against_one_sum():
+    v = {**opening()["prepay"], "m": 0, "o": 1000000}
+    g = views([("prepay", v)])[0]
+    L = node("C.prepayLevel({P:5e6,rate:8,years:15,extra:0,once:1e6,r:10})")
+    H = [R.X[t + 180] / R.X[t] for t in range(len(R.X) - 180)]
+    assert f"Of the {len(H)} stretches of 15 years" in g["past"] and f"since 1995, {sum(h > (1 + L / 100) ** 15 for h in H)} earned" in g["past"]
+    assert "today" in text(views([("prepay", {**v, "o": 5000000})])[0]["sent"])
+
+
+def test_small_things_said_plainly():
+    o = opening()
+    b, w, t, s = views([("bond", {**o["bond"], "c": 0}), ("wait", {**o["wait"], "m": 18}), ("tax", {**o["tax"], "employerNPS": 200000}), ("sip", o["sip"])])
+    assert "in 1 payment<" in b["led"] and "twelve months" in w["sent"] and "basic pay too" in t["tips"] and "highest start" in s["draw"]
+    from sections import calculators as P
+    src = Path(P.__file__).read_text(encoding="utf-8") + json.dumps([b, w, t, s])
+    assert not re.search(r"\b[Bb]est\b", src)
+
+
 def test_deposit_or_fund():
     for c in ((1e6, 5, 6.75, 7, .312, .312), (1e6, 5, 6.75, 6.75, .312, 0), (5e6, 3, 7.25, 7, .312, .208), (5e6, 10, 6.75, 7, .39, .312)):
         g = node(f"C.fd(...{json.dumps(c)})")

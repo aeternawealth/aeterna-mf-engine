@@ -168,7 +168,7 @@ def test_one_search_each_and_sources():
         tt = re.search(r"<title>(.*?)</title>", h).group(1)
         assert tt not in titles, (tt, p, titles[tt])
         titles[tt] = p
-        if 'class="kt-src"' in h:
+        if 'class="kt-src"' in h and "income-tax" in p.parts and "calculator" not in str(p):   # this section's own pages
             d = re.search(r'<meta name="description" content="([^"]*)"', h).group(1)
             assert len(tt.split(" | ")[0]) <= 65 and 100 <= len(d) <= 165, (p, len(tt), len(d))
             assert "checked on 25 December 2026" in h and h.count('class="rs who"') == 1

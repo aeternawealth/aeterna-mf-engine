@@ -604,8 +604,8 @@ def scatter(rows, x, ys, y_zero="its index", groups=True, open_group=None, note=
     key = "".join(f'<span><i class="k-{k}"></i>{t}</span>' for t, k in _K.items())
     tb = f'<table class="kt-tb fit"><thead><tr><th scope="col">Fund</th><th scope="col">Rating</th>{"".join(f"<th scope=col>{y[0]}</th>" for y in ys)}<th scope="col">{x[0]}</th></tr></thead><tbody>{tr}</tbody></table>'
     return (f'<div class="kt-sc" data-scatter data-xname="{esc(x[0])}" data-xunit="{esc(x[1])}" data-xends="{esc("|".join(x[2] if len(x) > 2 else ("Calmer", "Bigger swings")))}" data-ynames="{esc("|".join(y[1] for y in ys))}" data-zero="{esc(y_zero)}" data-open="{esc(og)}">'
-            f'<div class="kt-sct">{tools}<output></output></div><div class="kt-scp" tabindex="0" role="application" aria-label="Chart of funds. Arrow keys move between funds, Enter opens one."></div><div class="kt-scr" aria-live="polite"></div>'
-            f'<p class="kt-key">{key}</p>{f"<p class=kt-fine>{note}</p>" if note else ""}<details class="kt-more"><summary>The same funds as a table</summary><div>{tb}</div></details></div>')
+            f'<div class="kt-sct">{tools}<output></output><p class="kt-key">{key}</p></div><div class="kt-scp" tabindex="0" role="application" aria-label="Chart of funds. Arrow keys move between funds, Enter opens one."></div><div class="kt-scr" aria-live="polite"></div>'
+            f'{f"<p class=kt-fine>{note}</p>" if note else ""}<details class="kt-more"><summary>The same funds as a table</summary><div>{tb}</div></details></div>')
 
 
 # ================================================================ calculators

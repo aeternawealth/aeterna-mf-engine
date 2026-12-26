@@ -9,7 +9,7 @@ import closings
 import kit as K
 import nav
 from sections import products as P
-from sections.funds import key_up, standing
+from sections.funds import standing
 
 B = None
 GROUPS = (("Large and multi cap", "large-and-multi-cap", "Larger companies, or a mix of sizes"), ("Mid and small cap", "mid-and-small-cap", "Smaller companies, wider swings"),
@@ -247,7 +247,6 @@ def hub(D, S, G, urls):
     pts = [dict(name=name(s), url=url(s), tier=s["tier"], group=s["peer_group"], x=s["m"]["vol"], y=(lead(s), s["apmi"]["r1y"] - s["yr"]["r1y"] if ok(s["apmi"].get("r1y"), s["yr"].get("r1y")) else None))
            for g in ("Large and multi cap", "Mid and small cap") for s in G[g] if ok(lead(s), s["m"].get("vol"))]
     chart = K.scatter(pts, ("How much its value swings", "%"), [("3 years", "ahead of its index, points a year"), ("1 year", "ahead of its index over the year, points")]).replace("<th scope=\"col\">Fund</th>", '<th scope="col">Strategy</th>').replace("The same funds as a table", "The same strategies as a table").replace("Chart of funds. Arrow keys move between funds", "Chart of strategies. Arrow keys move between them")
-    chart = key_up(chart)
     sp = [(g, P.pms_spread(g)) for g, _, _ in GROUPS[:2]]
     apart = K.table(["₹50 lakh became", "Weakest tenth, at most", "The middle", "Strongest tenth, at least"], [(g, P.lakh(x["low"]), P.lakh(x["mid"]), K.hl(P.lakh(x["top"])) if k == 0 else P.lakh(x["top"])) for k, (g, x) in enumerate(sp)], num=(1, 2, 3), cls="pm-ap", note="After fees, over the three years to " + upto + ". Strategies that closed on the way are not in the count.")
     nr = sorted((s for s in S if s.get("tier") not in RATED), key=lambda s: name(s).lower())

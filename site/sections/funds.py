@@ -68,12 +68,6 @@ def crore(v):
     return B.cr(v).replace(" cr", " crore")
 
 
-def key_up(chart):
-    """what the colours of kit.scatter mean, beside its buttons instead of under the chart"""
-    k = re.search(r'<p class="kt-key">.*?</p>', chart).group(0)
-    return chart.replace(k, "", 1).replace("<output></output></div>", f"<output></output>{k}</div>", 1)
-
-
 def med(v):
     v = sorted(x for x in v if ok(x))
     return (v[len(v) // 2] + v[(len(v) - 1) // 2]) / 2 if len(v) >= 5 else None
@@ -443,7 +437,7 @@ def fund_returns(f, x):
     yh = "Middle fund" if mid else "Index" if yard_short(f) == "its index" else "Yardstick"
     midh = [] if mid else ["Middle fund"]
     tb = K.table(["Over", "Fund", yh, "Against", *midh, "Place"], rows, num=range(1, 7), fit=True, cls="fd-ret" + ("" if mid else " six"),
-                 note=f"Returns for three and five years are a year. Regular plan, growth, to {B.dmy(B.DATA_AS_OF)}, after the fund’s own expenses, before your tax and any exit load.{' An index has no expenses.' if yard_short(f) == 'its index' else ''} Source: AMFI and NSE Indices. Different plans have a different expense structure. Past performance may or may not be sustained in future.")
+                 note=f"Returns for three and five years are a year. Regular plan, growth, to {B.dmy(f.get('nav_date') or B.DATA_AS_OF)}, after the fund’s own expenses, before your tax and any exit load.{' An index has no expenses.' if yard_short(f) == 'its index' else ''} Source: AMFI and NSE Indices. Different plans have a different expense structure. Past performance may or may not be sustained in future.")
     fig, v, y, ends = "", x.nav, x.yard, None
     monthly_ = y is not None and (arb_ or y is not x.tri.get(f.get("benchmark")))
     if v and y:
@@ -866,8 +860,8 @@ def hub(cats, by, shorts, x):
             rows.append(dict(name=split_name(f["_name"])[0], url=f["_url"], tier=f["tier"], group=G3[B.asset_class(f["category"])], kind=cap1(kind_word(f["category"])), x=abs(f["max_drawdown_3y"]) * 100,
                              y=tuple(f[k] * 100 if ok(f.get(k)) else None for k in ("excess_3Y", "excess_1Y", "excess_5Y"))))
     rows.sort(key=lambda r: (list(G3.values()).index(r["group"]), r["kind"], r["name"].lower()))
-    chart = K.wide("Every rated fund, on one chart", key_up(K.scatter(rows, ("Deepest fall in three years", "%"), [("3 years", "ahead of its yardstick, points a year"), ("1 year", "ahead of its yardstick, points"), ("5 years", "ahead of its yardstick, points a year")], "its yardstick",
-                                                               note=f"{len(rows)} funds, after expenses, to {B.dmy(B.DATA_AS_OF)}. Each is measured against its own yardstick: its index, a mix of the Nifty 50 and bond funds, or the middle fund of its kind. An open ring lies beyond the edge of the chart. Funds that closed are missing, which flatters the picture. Past performance may or may not be sustained in future.")),
+    chart = K.wide("Every rated fund, on one chart", K.scatter(rows, ("Deepest fall in three years", "%"), [("3 years", "ahead of its yardstick, points a year"), ("1 year", "ahead of its yardstick, points"), ("5 years", "ahead of its yardstick, points a year")], "its yardstick",
+                                                               note=f"{len(rows)} funds, after expenses, to {B.dmy(B.DATA_AS_OF)}. Each is measured against its own yardstick: its index, a mix of the Nifty 50 and bond funds, or the middle fund of its kind. An open ring lies beyond the edge of the chart. Funds that closed are missing, which flatters the picture. Past performance may or may not be sustained in future."),
                    "Each dot is a fund. Above the line, it beat its yardstick. Further right, it fell deeper on the way.", "chart")
     T = RESULT["windows"]
     letters = K.section(K.table(["Letter", "Funds", "2020 to 2025", "2018 to 2020"],
@@ -900,6 +894,20 @@ def hub(cats, by, shorts, x):
     put("/mutual-funds/", "Mutual fund ratings: find yours, see why", f"{len(R)} equity, hybrid and debt funds rated after expenses, each against its own yardstick and its own kind. {ahead_n} of {len(eq)} equity funds beat their index over 3 years.", body, [], "0.9", True)
 
 
+def same_day(f, bench):
+    """Some fund houses publish a day late. The lead shown then ends the index on the fund's own last price day, as the fund's chart
+    does; the letters are the engine's and are not touched."""
+    d0, d1, ix = str(f.get("nav_date") or "")[:10], str(B.DATA_AS_OF)[:10], f.get("benchmark")
+    if not d0 or d0 >= d1 or yard_short(f) == "the middle fund" or f["category"] in D.C.HYBRID_COMPOSITE or f["category"] == "Arbitrage" or not (v := daily(bench[0].get(ix), bench[1].get(ix))):
+        return
+    k = (lambda t: [z for q, z in v if q <= date.fromisoformat(t)][-1])
+    k = k(d0) / k(d1)
+    for h, n in (("1M", 1), ("3M", 1), ("6M", 1), ("1Y", 1), ("3Y", 3), ("5Y", 5)):
+        r, x = f.get("ret_" + h), f.get("excess_" + h)
+        if ok(r, x):
+            f["excess_" + h] = r - ((1 + r - x) * k ** (1 / n) - 1)
+
+
 # ================================================================ all of it
 def build(b, urls):
     global B, URLS, RELEASE, RESULT
@@ -917,6 +925,8 @@ def build(b, urls):
     bond, liquid = D.middle(series(rated("Corporate Bond") + rated("Banking & PSU"))), D.middle(series(rated("Liquid")))
     base, ch, shorts = Ctx(), D.changes(B.FUNDS), {}
     base.tri, base.navs, base.recent, base.sent, base.bench = tri, nav, {}, set(), [saved(n).get("tri", {}) for n in ("bench", "recent-bench")]
+    for f in B.FUNDS:
+        same_day(f, base.bench)
     base.P, base.Q, base.months, base.changes = D.places(), D.parts(), months, ch
     base.was, base.day, base.day_before = (ch["was"], ch["day"], ch["day_before"]) if ch else ({}, str(B.DATA_AS_OF), "")
 

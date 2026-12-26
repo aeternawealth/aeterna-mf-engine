@@ -33,7 +33,7 @@ function begin(box){
  var c=box.dataset,A,Y,O=null,oname='',per,nav=false,sel=null,pick=null,still=box.querySelector('.fx-still');
  Promise.all([get('/data/fund/'+c.code+'.json'),c.index?get('/data/fund/index-'+c.index+'.json').catch(function(){return null}):null]).then(function(r){
   A=line(r[0]);Y=r[0].y?line({m:r[0].y,d:r[1]&&r[1].d}):null;if(A.length<8)return;
-  var last=A[A.length-1][0],span=(last-A[0][0])/DAY,P=PER.filter(function(p){return !p[2]||span>=p[2]*30.4-6});per=(P.filter(function(p){return p[0]==='5Y'})[0]||P.filter(function(p){return p[0]==='3Y'})[0]||P[P.length-1])[0];
+  var last=A[A.length-1][0],span=(last-A[0][0])/DAY,P=PER.filter(function(p){return !p[2]||span>=p[2]*30.4-6});per=(P.filter(function(p){return p[0]===(c.per||'5Y')})[0]||P.filter(function(p){return p[0]==='3Y'})[0]||P[P.length-1])[0];
   var ui=d.createElement('div');ui.className='fx-ui';
   ui.innerHTML='<div class="fx-top"><div class="kt-seg fx-per" role="group" aria-label="Period">'+P.map(function(p){return'<button type="button" data-p="'+p[0]+'"><span class="w">'+p[1]+'</span><span class="n">'+p[0]+'</span></button>'}).join('')+'</div>'+
    '<div class="kt-seg fx-view" role="group" aria-label="Show"><button type="button" data-v="0">₹10 lakh put in</button><button type="button" data-v="1">Price (NAV)</button></div></div>'+
@@ -46,10 +46,11 @@ function begin(box){
    if(Y&&!c.index&&p[2]&&p[2]>3)from=Date.UTC(new Date(from).getUTCFullYear(),new Date(from).getUTCMonth(),0);       /* a month-end yardstick: begin where it has a figure */
    if(O&&O[0][0]>from)from=O[0][0];if(!p[2]&&Y&&Y[0][0]>from)from=Y[0][0];
    return Math.max(from,A[0][0])}
-  function cut(L,from,sp){var i=before(L,from),S=L.slice(Math.max(0,i));if(sp>1200)S=S.filter(function(q,k){return k===0||k===S.length-1||new Date(q[0]).getUTCMonth()!==new Date(S[k+1][0]).getUTCMonth()});
+  function cut(L,from,sp){var i=before(L,from),S=L.slice(Math.max(0,i),before(L,last)+1);   /* nothing later than the fund's own last price */
+   if(sp>1200)S=S.filter(function(q,k){return k===0||k===S.length-1||new Date(q[0]).getUTCMonth()!==new Date(S[k+1][0]).getUTCMonth()});
    else if(sp>400)S=S.filter(function(q,k){return k===0||k===S.length-1||Math.floor((q[0]/DAY+4)/7)!==Math.floor((S[k+1][0]/DAY+4)/7)});return S}
   function draw(){
-   var W=Math.max(280,plot.clientWidth),ph=W<620,H=ph?300:400,from=range(),sp=(last-from)/DAY,z=ph?13:14.5,L=[{n:'This fund',c:'#0B4A3C',w:3,S:cut(A,from,sp)}];
+   var W=Math.max(280,plot.clientWidth),ph=W<620,H=ph?300:400,from=range(),sp=(last-from)/DAY,z=ph?14:14.5,L=[{n:'This fund',c:'#0B4A3C',w:3,S:cut(A,from,sp)}];
    if(Y&&!nav){var yi=before(Y,from),yc=cut(Y,from,sp);if(yi>=0&&yc.length>2)L.push({n:c.bench,c:'#7C8E85',w:2,S:yc})}
    if(O&&!nav)L.push({n:oname,c:'#B9770B',w:2.5,S:cut(O,from,sp)});
    L.forEach(function(l){l.b=l.S[0][1];l.f=function(v){return nav?v:1e6*v/l.b}});

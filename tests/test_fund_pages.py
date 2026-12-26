@@ -74,7 +74,14 @@ def test_fifteen_funds_match_the_data():
         d = 2 if f.get("tax") == "debt" and "Hybrid" not in f["category"] or f["category"] == "Arbitrage" else 1
         assert f"{pc(f['ret_3Y'], d)} a year over three years" in t, nm
         side = "ahead of" if f["excess_3Y"] > 0 else "behind"
-        if abs(f["excess_3Y"]) >= .5 * 10 ** (-2 - d):
+        # a fund house a day late: the page ends the index on the fund's own last price day, so its lead is not the file's
+        late = str(f["nav_date"])[:10] < max(str(z["nav_date"])[:10] for z in funds().values() if z.get("nav_date"))
+        if late:
+            num = lambda z: float(z.replace("\u2212", "-").rstrip("%"))
+            for r in re.findall(r'<th scope="row"[^>]*>(?:1 year|3 years|5 years)</th>.*?</tr>', raw):
+                v = [z for z in re.findall(r"[+\u2212-]?\d+\.\d+%?", re.sub(r"<[^>]+>", " ", r))]
+                assert len(v) < 3 or abs(num(v[0]) - num(v[1]) - num(v[2])) <= 1.6 * 10 ** -d, (nm, v)
+        elif abs(f["excess_3Y"]) >= .5 * 10 ** (-2 - d):
             assert re.search(rf"{abs(f['excess_3Y']) * 100:.{d}f} points? a year {side}", t), nm
         for k, lab in (("1Y", "1 year"), ("3Y", "3 years"), ("5Y", "5 years")):
             row = re.search(rf'<th scope="row"[^>]*>{lab}</th>.*?</tr>', raw)

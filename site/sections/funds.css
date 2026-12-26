@@ -38,7 +38,7 @@
 /* the front page: a kind's name stands over its list, and the list runs in two columns */
 #kinds .kt-ang:last-child{padding-bottom:0!important}@media (min-width:820px){#kinds .kt-ang{grid-template-columns:minmax(0,1fr);gap:4px;padding:26px 0 30px}#kinds .kt-ang ul{columns:2;column-gap:var(--gap)}#kinds .kt-ang li{break-inside:avoid}}
 @media (min-width:820px){.nl.two{columns:2;column-gap:var(--gap)}.nl.two li{break-inside:avoid}}
-.kt-sct .kt-key{margin:0 0 0 auto}@media (max-width:819px){.kt-sct .kt-key{margin:0;flex:1 1 100%}}
+
 .fx-still{min-height:0}.fx{min-height:548px}@media (max-width:719px){.fx{min-height:512px}}
 @media (max-width:639px){.fd-all,.fd-th a{display:inline-block;padding:12px 0}.who p:first-child a{display:inline}.who p + p a{padding:11px 0}}
 .kt-pts .kt-more{margin-top:10px;border-bottom:0}.kt-pts .kt-more summary{min-height:44px;font-weight:400}

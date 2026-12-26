@@ -4,7 +4,7 @@
 .fd-two{display:grid;grid-template-columns:var(--col);gap:20px var(--gap);align-items:start;margin:36px 0 0;padding-top:26px;border-top:1px solid var(--ink)}
 .fd-l{font:600 clamp(5.4rem,13vw,10rem)/.8 var(--sans);letter-spacing:-.06em;padding-top:4px}.fd-two:has(.fd-at){grid-template-rows:auto 1fr}.fd-at{grid-row:span 2}.fd-two .kt-fine{grid-column:2;margin:0}.fd-no{font:560 clamp(1.9rem,3.2vw,2.7rem)/1.05 var(--sans);letter-spacing:-.03em}
 .fd-pl{margin-top:30px;font:400 1.24rem/1.45 var(--serif);max-width:17em;text-wrap:balance}.fd-dt{margin-top:14px;color:var(--ink-3);font-size:.98rem;line-height:1.55}
-.fd-two dl{margin:0}.fd-two dl div{display:grid;grid-template-columns:9.4rem minmax(0,1fr);gap:4px 24px;padding:0 0 18px}.fd-two dl div + div{padding-top:18px;border-top:1px solid var(--rule)}.fd-two dt{color:var(--ink-3);padding-top:.28em}.fd-two dd{margin:0;font:400 clamp(1.16rem,1.7vw,1.4rem)/1.42 var(--serif);max-width:33em;text-wrap:pretty}
+.fd-two dl{margin:0}.fd-two dl>div{display:grid;grid-template-columns:9.4rem minmax(0,1fr);gap:4px 24px;padding:0 0 18px}.fd-two dl>div + div{padding-top:18px;border-top:1px solid var(--rule)}.fd-two dt{color:var(--ink-3);padding-top:.28em}.fd-two dd{margin:0;font:400 clamp(1.16rem,1.7vw,1.4rem)/1.42 var(--serif);max-width:33em;text-wrap:pretty}
 .fd-led tbody th{font-weight:400}.fd-led .tot th{font-weight:640}
 .fd-p{margin-top:22px!important;max-width:42em;line-height:1.6}.fd-p,.fd-lead{text-wrap:pretty}.fd-lead{font:400 1.24rem/1.5 var(--serif);max-width:38em}
 #returns .kt-dr + *,#returns .fd-p + .kt-tb{margin-top:34px}#returns .kt-more{margin-top:20px}
@@ -25,7 +25,7 @@
 .kt-bars b{white-space:nowrap}
 @media (max-width:819px){
  .fd-two:has(.fd-at){grid-template-rows:auto}.fd-at{grid-row:auto}.fd-two .kt-fine{grid-column:1}
- .fd-two{grid-template-columns:minmax(0,1fr);gap:22px;margin-top:24px;padding-top:22px}.fd-two dl div{grid-template-columns:minmax(0,1fr)}.fd-two dt{padding:0}
+ .fd-two{grid-template-columns:minmax(0,1fr);gap:22px;margin-top:24px;padding-top:22px}.fd-two dl>div{grid-template-columns:minmax(0,1fr)}.fd-two dt{padding:0}
  .fd-l{font-size:5rem}.fd-end,.fd-rule{grid-template-columns:minmax(0,1fr)}.fd-gap{margin-top:40px}
  .fd-ho li{grid-template-columns:minmax(0,1fr) 3.4rem;gap:4px 14px}.fd-ho i{grid-column:1/-1;grid-row:2;height:8px}.fd-g{margin-top:52px!important}
 }
@@ -45,3 +45,16 @@
 #history .kt-fold{margin-top:22px}
 
 @media (max-width:719px){.fx-plot svg text{font-size:14px}}
+.fd-nav{margin-top:6px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.fd-key{margin:0 0 16px;font-size:.98rem;line-height:1.4}.fd-key a{color:var(--ink-2)}
+.fd-sort{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 24px;color:var(--ink-3)}.fd-sort[hidden]{display:none}.fd-q .fd-sort{display:none}.fd-sort .n{display:none}
+.fd-lt thead th{position:sticky;top:var(--under,76px);z-index:2;background:var(--paper);box-shadow:0 1px 0 var(--ink);padding-top:10px}.fd-lt[data-by]:not([data-by=score]) .nw>*{border-top:1px solid var(--rule)}
+.fd-lt[data-by=y1] .c1,.fd-lt[data-by=y3] .c3,.fd-lt[data-by=y5] .c5,.fd-lt[data-by=fall] .cf{color:var(--ink);font-weight:600}
+.fd-over>*{border-bottom:0!important;padding-bottom:2px!important}.fd-let .fd-over th{width:auto;text-align:right;white-space:normal}
+.fd-ret thead .fd-two2{white-space:normal;max-width:11rem}
+@media (max-width:719px){.fd-sort .w{display:none}.fd-sort .n{display:inline}.fd-sort button{padding:0 11px}
+ .fd-lt[data-by=y1] .c1,.fd-lt[data-by=y5] .c5,.fd-lt[data-by=fall] .cf{display:table-cell!important}.fd-lt[data-by=y1] .ca,.fd-lt[data-by=y5] .ca,.fd-lt[data-by=fall] .ca{display:none}}
+@media (max-width:639px){.fd-ret.with tr>:nth-child(n+5){display:none}.fd-ret.with thead .fd-two2{max-width:7.5rem;font-size:.86rem}}
+.fd-st{margin-top:10px;max-width:19em}.fd-sc{margin-top:10px;max-width:19em}.fd-sc b{font-weight:640}
+.fd-two dd>p + p{margin-top:12px}.fd-two dd .kt-more{margin-top:16px;font:400 1rem/1.45 var(--sans)}.fd-two dd .kt-more .kt-fine{margin:14px 0 0}.fd-two .fd-led + .kt-fine{margin-top:14px}
+.fd-two dd .kt-more:last-child{border-bottom:0;margin-bottom:-6px}

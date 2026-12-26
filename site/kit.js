@@ -67,7 +67,7 @@ all('[data-scatter]').forEach(function(el){
  function kinds(){if(!sel)return;var K={};P.forEach(function(p){if(!g||p.g===g)K[p.k]=1});sel.innerHTML='<option value="">Every kind</option>'+Object.keys(K).sort().map(function(k){return '<option>'+esc(k)+'</option>'}).join('');kind=''}
  function quant(a,q){a=a.slice().sort(function(x,y){return x-y});return a[Math.max(0,Math.min(a.length-1,Math.round(q*(a.length-1))))]}
  function draw(){
-  var W=box.clientWidth,H=W<560?Math.round(W*1.12)+32:Math.min(560,Math.round(W*.46))+32,ph=W<560,L=ph?34:52,R=W-8,top=ph?44:34,bot=H-(ph?98:94),r=ph?4.5:5.5,z=ph?14:15,ends=el.dataset.xends.split('|');
+  if(!box.clientWidth)return;var W=box.clientWidth,H=W<560?Math.round(W*1.12)+32:Math.min(560,Math.round(W*.46))+32,ph=W<560,L=ph?34:52,R=W-8,top=ph?44:34,bot=H-(ph?98:94),r=ph?4.5:5.5,z=ph?14:15,ends=el.dataset.xends.split('|');
   V=P.filter(function(p){return(!g||p.g===g)&&(!kind||p.k===kind)&&p.y[yi]!=null});if(!V.length){box.innerHTML='';info.innerHTML='<span>No fund here has that long a record.</span>';cnt.textContent='';return}
   var xs=V.map(function(p){return p.x}),ys=V.map(function(p){return p.y[yi]}),few=V.length<60,x0=quant(xs,few?0:.005),x1=quant(xs,few?1:.985),y0=Math.min(0,quant(ys,few?0:.01)),y1=Math.max(0,quant(ys,few?1:.99)),px=(x1-x0||1)*.05,py=(y1-y0||1)*.08;x0=Math.max(0,x0-px);x1+=px;y0-=py;y1+=py;
   var X=function(v){return L+(R-L)*(Math.max(x0,Math.min(x1,v))-x0)/(x1-x0)},Y=function(v){return bot-(bot-top)*(Math.max(y0,Math.min(y1,v))-y0)/(y1-y0)},tick=function(a,b,n){var s=Math.pow(10,Math.floor(Math.log10((b-a)/n)));s*=[1,2,2.5,5,10].filter(function(k){return(b-a)/(s*k)<=n})[0];var o=[];for(var v=Math.ceil(a/s)*s;v<=b+1e-9;v+=s)o.push(+v.toFixed(6));return o};
@@ -85,7 +85,7 @@ all('[data-scatter]').forEach(function(el){
  box.addEventListener('click',function(e){var p=near(e);if(!p)return;if(window.PointerEvent&&e.pointerType&&e.pointerType!=='mouse')pick(p);else location.href=p.u});
  box.addEventListener('keydown',function(e){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();var i=V.indexOf(cur);pick(V[Math.max(0,Math.min(V.length-1,i+(e.key==='ArrowRight'?1:-1)))])}else if(e.key==='Enter'&&cur)location.href=cur.u});
  all('.kt-seg button',el).forEach(function(b){b.addEventListener('click',function(){all('button',b.parentNode).forEach(function(x){x.setAttribute('aria-pressed',x===b)});if('group' in b.dataset){g=b.dataset.group;kinds()}else yi=+b.dataset.y;draw()})});
- if(sel)sel.addEventListener('change',function(){kind=sel.value;draw()});var w=0;kinds();draw();addEventListener('resize',function(){if(box.clientWidth!==w){w=box.clientWidth;draw()}})});
+ if(sel)sel.addEventListener('change',function(){kind=sel.value;draw()});var w=box.clientWidth;kinds();draw();new ResizeObserver(function(){if(box.clientWidth!==w){w=box.clientWidth;draw()}}).observe(box)});
 /* ---- detail that folds on a phone. A link to something inside opens it, and so does printing */
 (function(){var f=all('.kt-fold');if(!f.length)return;var m=matchMedia('(max-width:639px)');function set(){f.forEach(function(x){x.open=!m.matches})}
 function to(id){var s=id&&d.getElementById(id);if(!s)return;var o=s.closest('.kt-fold');if(o)o.open=true;all('.kt-fold',s.closest('section')||s).slice(0,1).forEach(function(x){x.open=true})}

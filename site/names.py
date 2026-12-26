@@ -1,5 +1,8 @@
 """Tidy display names: funds from AMFI's file (nice) and holdings from fund houses' portfolios (clean_name)."""
+import csv
+import functools
 import re
+from pathlib import Path
 
 ACR = {"SBI", "ICICI", "HDFC", "UTI", "DSP", "LIC", "HSBC", "PGIM", "ITI", "JM", "IDBI", "BNP", "ELSS", "ESG", "PSU", "MNC",
        "IT", "US", "ETF", "FOF", "BSE", "NSE", "TRI", "AMC", "BOI", "IDFC", "PSE", "CPSE", "BFSI", "REIT", "REITS", "II", "III",
@@ -80,3 +83,35 @@ CAT_SAY.update({"Overnight": "Money lent for one day at a time.", "Liquid": "Loa
 
 def cat_word(c):
     return {"ELSS": "tax-saving (ELSS)", "Banking & PSU": "banking and PSU"}.get(c, c.replace("/", " and ").replace(" & ", " and ").lower())
+
+
+# what SEBI called these kinds before 2026: many people, and many statements, still do
+OLD_KIND = {"Ultra Short Term": "ultra short duration", "Ultra Short to Short Term": "low duration", "Short Term": "short duration", "Medium Term": "medium duration", "Medium to Long Term": "medium to long duration",
+            "Long Term": "long duration", "Dynamic Term": "dynamic bond", "Floating Rate": "floater floating interest", "Gilt 10-Year Constant Maturity": "10 year gilt constant duration", "Balanced Advantage": "dynamic asset allocation"}
+
+
+@functools.lru_cache(1)
+def _old():
+    """data/manual/old_names.csv: the names each scheme code has carried since January 2021. Read from AMFI's scheme file of December
+    2026 and from the dated scheme lists in the casparser-isin package (MIT licence, by codereverser), January 2021 to June 2026.
+    last_seen: the last of those lists that still printed the name; empty where the name came through
+    the same ISIN, when a merger gave the scheme a new code (L&T to HSBC, IDBI to LIC). Slips in spelling were left out."""
+    out = {}
+    with open(Path(__file__).resolve().parents[1] / "data" / "manual" / "old_names.csv", encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            out.setdefault(int(r["code"]), []).insert(0, r["old_name"])
+    return out
+
+
+def old_names(code):
+    """the names a scheme had before, the latest first"""
+    return _old().get(int(code), [])
+
+
+# a house's own earlier name, as it still stands in the older schemes of AMFI's list (data/raw/SchemeData.csv), and one short form
+OLD_HOUSE = {"Nippon India Mutual Fund": "reliance", "Bandhan Mutual Fund": "idfc", "Invesco Mutual Fund": "religare", "PGIM India Mutual Fund": "dhfl pramerica", "Franklin Templeton Mutual Fund": "templeton", "Aditya Birla Sun Life Mutual Fund": "absl"}
+
+
+def find_words(f, kind=""):
+    """everything a fund answers to when its name is typed: today's name, the old ones, the house and the kind"""
+    return " ".join([f["name"], *old_names(f["code"]), f.get("amc") or "", OLD_HOUSE.get(f.get("amc"), ""), kind, OLD_KIND.get(f["category"], "")]).lower()

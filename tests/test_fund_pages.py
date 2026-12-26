@@ -226,7 +226,7 @@ def unpack(z):
 
 
 def test_hybrid_and_debt_charts_land_on_the_engines_three_year_figures():
-    from datetime import date
+    from datetime import date, timedelta
     F, seen, kinds, D = funds(), 0, set(), DIST / "data" / "fund"
     last = max(str(f["nav_date"])[:10] for f in F.values() if f.get("nav_date"))
     at = lambda L, d: [v for t, v in L if t <= d][-1]
@@ -237,6 +237,7 @@ def test_hybrid_and_debt_charts_land_on_the_engines_three_year_figures():
         fund, yard = (unpack(json.loads((D / n).read_text(encoding="utf-8"))["d"]) for n in (f"{c}.json", f"index-kind-{slug(f['category'])}.json"))
         z = date.fromisoformat(f["nav_date"][:10])
         a = z.replace(year=z.year - 3)
+        a -= timedelta(days=max(0, a.weekday() - 4))      # the engine measures from a working day
         near = lambda L: sum(1 for t, _ in L if a <= t <= z)
         assert near(yard) > 100 and near(fund) > 100, (f["name"], "both lines day by day or week by week")
         g = lambda L: (at(L, z) / at(L, a)) ** (1 / 3) - 1

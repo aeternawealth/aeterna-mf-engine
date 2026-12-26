@@ -209,6 +209,7 @@ def compute_metrics(u: pd.DataFrame, navs: dict, tri: pd.DataFrame, as_of: pd.Ti
                 continue
             m["bench_type"] = "TRI"
             m.update(horizon_metrics(nav, tri[bname].dropna(), as_of))
+        nav = nav[nav.index <= as_of] if (nav.index <= as_of).any() else nav      # liquid funds publish ahead over holidays: the price shown is the one of the day shown
         m["nav_latest"] = float(nav.iloc[-1])
         if len(nav) > 1:
             m["nav_prev"] = float(nav.iloc[-2]); m["nav_prev_date"] = nav.index[-2]

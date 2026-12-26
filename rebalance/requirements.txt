@@ -1,4 +1,7 @@
 # extra packages for the rebalance tool (run_rebalance.py); the data pipeline does not need them
-casparser>=1.4
+casparser>=1.5.1                  # 1.5.0 could drop gold bonds and hide whole accounts
+openpyxl>=3.1
 PyYAML>=6
 pytest>=8
+cryptography>=42                 # run_family.py --lock
+pypdf>=5                         # run_family.py --lock: the password on the PDF

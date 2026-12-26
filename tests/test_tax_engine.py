@@ -39,10 +39,10 @@ def test_hra():
 
 
 def test_slab_page_matches_engine():
-    import tax_pages as TP
+    import tax_facts as TF
     eng = _run("const T=require('./site/tax_engine.js');console.log(JSON.stringify(T.TAXRULES))")
-    assert [[hi, round(r * 100)] for hi, r in eng["newSlabs"]] == [[hi, r] for lo, hi, r in TP.NEW]
-    assert [[hi, round(r * 100)] for hi, r in eng["oldSlabs"]["60-79"]] == [[hi, r] for lo, hi, r in TP.OLD["60 to 79 (senior citizen)"]]
+    assert [[hi, round(r * 100)] for hi, r in eng["newSlabs"]] == [[hi, r] for lo, hi, r in TF.NEW]
+    assert [[hi, round(r * 100)] for hi, r in eng["oldSlabs"]["60-79"]] == [[hi, r] for lo, hi, r in TF.OLD["60-79"]]
 
 
 ADV = [  # (tax after TDS, paid per window [to 15 Jun, to 15 Sep, to 15 Dec, to 15 Mar], options, expected interest)

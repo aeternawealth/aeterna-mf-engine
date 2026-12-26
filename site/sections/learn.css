@@ -1,0 +1,16 @@
+/* Know-how (site/sections/learn.py). Prefix: lr- */
+.lr-two{display:grid;grid-template-columns:var(--half);gap:28px var(--gap);align-items:start}
+.lr-two .kt-fine{margin-top:12px}.lr-two>div:last-child p{max-width:36em}
+.lr-t3 td{width:36%}.lr-t3 th:first-child{width:28%}.lr-t4 td{width:25%}
+.lr-kinds th:first-child{width:52%;font-weight:400}.lr-kinds b{font-weight:600}
+.kt-ab>p + :not(p),.kt-ab>:not(p) + p{margin-top:22px}
+.lr-read{max-width:44em}.lr-read p + p{margin-top:14px}
+.lr-letter ol{margin:14px 0 0;padding-left:1.3em;display:grid;gap:12px}
+/* every guide has the smaller of the two title sizes: the answer comes first */
+.kt-o-question:has(.kt-meta) h1{font-size:var(--h1s);line-height:1.08;letter-spacing:-.024em}
+@media (max-width:819px){.lr-two{grid-template-columns:minmax(0,1fr)}.lr-t3 td,.lr-t3 th:first-child,.lr-t4 td,.lr-kinds th:first-child{width:auto}}
+.lr-cols{columns:2;column-gap:48px}.lr-cols p{line-height:1.6;break-inside:avoid;text-wrap-style:pretty}
+@media (max-width:819px){.lr-cols{columns:1}}
+.lr-say{max-width:46rem;line-height:1.6;margin-bottom:26px}.kt-dr + .lr-cols{margin-top:26px}.kt-o + .kt-s-one,.kt-s + .kt-s-one{padding-top:var(--sec)}
+
+@media (min-width:640px){.kt-paper.has .kt-tb thead th:first-child{width:36%}}

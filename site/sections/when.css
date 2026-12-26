@@ -1,0 +1,94 @@
+/* When something happens (site/sections/when.py). Prefix: wh- */
+/* the page for a family after a death: no yellow, two equal buttons, two sheets of A4 */
+.wh-quiet{--mark:#CFE0D6}
+.wh-quiet .kt-go .act{min-width:9.5rem}
+main:has(.wh-quiet) + .ask-band .go a:first-child{background:#EEF4EF;color:#10221C}
+.ask-band p a{color:inherit}
+.wh-dates tbody th{width:13rem;white-space:nowrap}.wh-dates td{max-width:44em}
+.wh-who td{width:39%}.wh-who th{width:22%}
+@media (max-width:819px){.wh-who td,.wh-who th,.wh-dates tbody th{width:auto}}
+.wh-no{align-self:center;font-weight:560}.wh-quiet .kt-meta{font-size:1.02rem;color:var(--ink-2)}
+.wh-quiet .kt-mar li{font-size:1.06rem;line-height:1.52;color:var(--ink)}.wh-quiet .kt-fine,.wh-quiet .kt-sheet footer{font-size:1rem;color:var(--ink-2)}
+.wh-paper{display:none}.wh-quiet .kt-sheet tbody th{white-space:nowrap}
+.kt-s-nx:not(:has(li)){display:none}
+@page{size:A4;margin:9mm 11mm}
+@media print{
+ html:has(.wh-quiet){font-size:11.6px}body:has(.wh-quiet),body:has(.wh-quiet) #main{padding:0!important;margin:0!important}
+ .wh-quiet .kt-s-src,.wh-quiet .who,.wh-quiet .kt-s-nx,.wh-quiet #ask,.wh-quiet .cr,.wh-quiet .kt-meta,.wh-quiet .kt-sheet svg,body:has(.wh-quiet) .ft,body:has(.wh-quiet) .hdr{display:none!important}
+ .wh-quiet .wrap{padding:0;max-width:none}.wh-quiet .kt-o{padding-top:0}.wh-quiet .kt-s{padding-top:17px}
+ .wh-quiet h1{font-size:25px;line-height:1.1;margin:0}.wh-quiet .kt-o h1 + .kt-say{margin-top:5px;font-size:13px;max-width:none}
+ .wh-quiet .kt-of{display:grid;grid-template-columns:repeat(3,1fr);gap:0 18px;margin-top:8px}.wh-quiet .kt-of div{padding:4px 0}
+ .wh-quiet .kt-o1.has{display:block}.wh-quiet .kt-s h2{font-size:16px;max-width:none}.wh-quiet .kt-s h3{font-size:12.5px;margin:0 0 3px}
+ .wh-quiet .kt-hd{display:block;margin-bottom:5px}.wh-quiet .kt-hd p{font-size:11.6px;margin-top:2px;max-width:none}
+ .wh-quiet .kt-tb,.wh-quiet .kt-tb.fold{display:table;width:100%;font-size:11.4px;line-height:1.32}
+ .wh-quiet .kt-tb.fold thead{display:table-header-group;position:static;width:auto;height:auto;clip-path:none;overflow:visible}
+ .wh-quiet .kt-tb.fold tbody{display:table-row-group}.wh-quiet .kt-tb.fold tr{display:table-row;break-inside:avoid}
+ .wh-quiet .kt-tb.fold tr>*,.wh-quiet .kt-tb.fold tbody th{display:table-cell;font-size:11.4px;padding:3px 12px 3px 0;border-bottom:1px solid #CBD5CE;vertical-align:top}
+ .wh-quiet .kt-tb.fold td::before{content:none}.wh-quiet .kt-tb.fit th,.wh-quiet .kt-tb.fit td{padding:3px 8px 3px 0}
+ .wh-quiet .kt-paper,.wh-quiet .kt-paper.has{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0}
+ .wh-quiet .kt-sheet{box-shadow:none;padding:7px 12px;margin:0;transform:none}.wh-quiet .kt-sheet>header{padding:0 0 3px;margin:0}.wh-quiet .kt-sheet footer{padding:3px 0 0;font-size:10px}
+ .wh-quiet .kt-mar{padding:0;margin:0}.wh-quiet .kt-mar li,.wh-quiet .kt-mar li + li{position:static;padding:0 0 2px;margin:0;font-size:11.2px;line-height:1.3;transform:none;grid-template-columns:14px 1fr}
+ .wh-quiet .kt-fine{font-size:10px;line-height:1.35;margin-top:3px}.wh-quiet .kt-s p{line-height:1.36}.wh-quiet .kt-s p + p{margin-top:4px}
+ .wh-quiet .kt-s-aside .wrap{display:grid;grid-template-columns:150px 1fr;gap:16px}.wh-quiet .kt-ab{padding:0;max-width:none;font-size:11.6px}.wh-quiet .kt-ab p{max-width:none;font-size:11.4px}.wh-quiet .kt-fine{font-size:10px!important}
+ .wh-quiet .kt-pair{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;padding:0}.wh-quiet .kt-pair>div{padding:0;border:0}.wh-quiet .kt-pts li{padding:2.5px 0;font-size:11.4px;line-height:1.32}
+ .wh-quiet .kt-pair::before,.wh-quiet .kt-pair::after{content:none}.wh-quiet .kt-s{break-inside:auto}.wh-quiet .kt-s-aside,.wh-quiet .kt-s-pair{break-inside:avoid}
+ .wh-quiet .kt-tb.fold tr>*,.wh-quiet .kt-tb.fold tbody th{font-size:11px;line-height:1.24;padding:2px 10px 2px 0}.wh-quiet .kt-tb.wh-who td{width:45%}.wh-quiet .kt-tb.wh-who tbody th{width:13%;white-space:normal}
+ .wh-quiet .kt-s{padding-top:12px}.wh-quiet .kt-pts li{font-size:11px;line-height:1.25;padding:2px 0}.wh-quiet .kt-sheet{padding:5px 12px}.wh-quiet .kt-tb.fit th,.wh-quiet .kt-tb.fit td{padding:1.5px 8px 1.5px 0}
+ .wh-quiet .wh-cols{columns:2;column-gap:24px}.wh-quiet .wh-cols p{font-size:11.2px;line-height:1.3!important;margin:0 0 4px!important}
+ .wh-paper{display:block;margin-top:14px;font-size:10.5px}
+}
+
+/* a table with its explanation: words in four columns, table in eight. Long text in two or three columns. No word alone on a last line */
+.wh-side{display:grid;grid-template-columns:var(--col);gap:26px var(--gap);align-items:start}.wh-side h3{margin-bottom:10px}.wh-side p{line-height:1.58}
+.wh-cols{columns:2;column-gap:var(--gap)}.wh-cols p{break-inside:avoid;line-height:1.6;margin:0 0 16px!important}
+.wh-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px var(--gap)}.wh-three p{margin:0!important;padding-top:14px;border-top:1px solid var(--ink);line-height:1.58}
+.kt-o1.has{align-items:start}.kt-o1.has .kt-of{margin-top:.5rem}
+.kt-hd p,.kt-ah p,.kt-say,.kt-of dd,.kt-dr figcaption{text-wrap:balance}
+@media (max-width:819px){.wh-side,.wh-three{grid-template-columns:minmax(0,1fr)}.wh-cols{columns:1}.wh-three p{padding-top:12px;border-color:var(--rule)}.kt-o1.has .kt-of{margin-top:0}}
+
+/* money in the bank */
+.wh-kind tbody th{width:24%}
+.wh-two{display:grid;grid-template-columns:var(--half);gap:32px var(--gap);align-items:start}
+.kt-s-act{padding-top:56px}
+@media (max-width:819px){.wh-kind tbody th{width:auto}.wh-two{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:820px){.wh-two.flip>:first-child{order:2}}
+
+/* a property. On a phone: the four choices and their tax, then the working behind a fold */
+.wh-was{margin-top:26px;font-size:1.06rem;line-height:1.5}.wh-four{display:none}.wh-heirs{margin-top:30px}
+@media (max-width:639px){.wh-four{display:block;margin-bottom:22px}.wh-four ul{list-style:none;padding:0;margin:18px 0 0;border-top:1px solid var(--ink)}.wh-four li{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--rule)}.wh-four b{white-space:nowrap;font-weight:600}
+ .wh-ways.kt-tb.long td:not(:last-child){padding:2px 0 2px 41%}.wh-ways.kt-tb.long td:not(:last-child)::before{float:left;width:92%;max-width:8.4rem;margin-left:-69.5%}.wh-ways.kt-tb.long td:last-child::before{content:none}}
+.wh-find{margin-top:26px;padding-top:16px;border-top:1px solid var(--ink);font-size:.98rem;line-height:1.5}
+.wh-two.rev{margin-bottom:44px}.wh-ways th:first-child{width:24%}.wh-ways td:last-child{width:30%}
+@media (max-width:819px){.wh-ways th:first-child,.wh-ways td:last-child{width:auto}}
+
+/* leaving a bank */
+.kt-sheet button.wh-copy{font:560 .98rem/1.2 var(--sans);letter-spacing:0;color:var(--teal);background:none;border:1px solid var(--teal);border-radius:3px;min-height:44px;padding:0 16px;cursor:pointer}.wh-copy:active{background:#DCE8E1}
+.kt-paper.has:has(.wh-why){align-items:start}@media (min-width:60.01rem){.kt-paper .wh-why h3{padding-top:40px}}.wh-why h3{padding:14px 0 12px;margin-bottom:14px;border-bottom:1px solid var(--ink)}.wh-why .kt-mar{padding:0}.wh-why .kt-mar li:last-child{padding-bottom:0}
+@media (max-width:60rem){.wh-why{margin-top:22px}}@media (max-width:480px){.kt-sheet>header:has(.wh-copy){flex-wrap:wrap}.kt-sheet>header:has(.wh-copy) h3{flex-basis:70%}.kt-sheet>header:has(.wh-copy) b{width:100%}.wh-copy{width:100%}}
+.kt-sheet>ol{margin:14px 0;padding-left:1.4em}.kt-sheet>ol li{padding:5px 0;line-height:1.5}
+
+/* the front page */
+.kt-s-say{padding-top:44px}.wh-say{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}
+.wh-say a{display:grid;grid-template-columns:var(--half);gap:4px var(--gap);align-items:baseline;padding:21px 0 22px;border-bottom:1px solid var(--rule);color:inherit;text-decoration:none}
+.wh-say b{font:400 clamp(1.4rem,2.5vw,2rem)/1.22 var(--serif);letter-spacing:-.012em}.wh-say span{color:var(--ink-2);line-height:1.45}
+@media (hover:hover){.wh-say a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.16em}}
+/* the whole row is the link */
+.wh-due tbody tr{position:relative}.wh-due a::after{content:"";position:absolute;inset:0}.wh-due tbody tr:active{background:#DCE8E1}
+@media (hover:hover){.wh-due tbody tr:hover a{text-decoration-thickness:2px}}
+.wh-due tbody th{width:15rem}.wh-due td:last-child{width:12rem}
+@media (max-width:639px){.wh-due.kt-tb td::before{content:none}.wh-due.kt-tb td{padding-left:0}}
+@media (max-width:819px){.wh-say a{grid-template-columns:minmax(0,1fr);padding:17px 0 18px}.wh-due tbody th,.wh-due td:last-child{width:auto}}
+
+/* the less urgent sections: whole on a wide screen and on paper, one line on a phone. A browser too old for ::details-content shows the line everywhere */
+.wh-later>summary{cursor:pointer;list-style:none;position:relative;margin:0 var(--gut);padding:17px 34px 17px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--rule)}
+.wh-later>summary::-webkit-details-marker{display:none}.wh-later>summary b{display:block;font-size:1.22rem;font-weight:600;line-height:1.25;letter-spacing:-.01em}.wh-later>summary span{display:block;margin-top:5px;color:var(--ink-2);line-height:1.45}
+.wh-later>summary::after{content:"";position:absolute;right:6px;top:25px;width:9px;height:9px;border-right:2px solid var(--teal);border-bottom:2px solid var(--teal);transform:rotate(45deg)}.wh-later[open]>summary::after{transform:translateY(5px) rotate(225deg)}
+.kt-s + .wh-later,.kt-o + .wh-later,.kt-dark + .wh-later{margin-top:44px}
+@supports selector(::details-content){@media print,(min-width:820px){.wh-later>summary{display:none}.wh-later::details-content{content-visibility:visible;display:block;height:auto}.wh-later{margin-top:0!important}}}
+@media screen and (max-width:819px){.wh-later>.kt-s{padding-top:14px}.wh-later>.kt-s h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.wh-later>.kt-s-src h2{position:static;width:auto;height:auto;clip-path:none}}
+/* a property: on a phone and a tablet the dates come before the papers to find */
+@media (max-width:72rem){.kt-spine:has(.wh-find) .kt-rail{order:1;margin:28px 0 0}.kt-spine:has(.wh-find) .kt-rail details{display:none}}
+/* sources and method end together: the longer list takes the wide column, in two */
+
+main{text-wrap:pretty}.kt-nx span,.kt-ang span{text-wrap:balance}
+@media (max-width:819px){.kt-say{text-wrap:pretty}}

@@ -7,7 +7,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "site"))
-import build_pages as P  # noqa: E402
+import names as P  # noqa: E402
 from engine import ingest  # noqa: E402
 
 

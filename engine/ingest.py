@@ -161,7 +161,7 @@ def build_universe(navall: pd.DataFrame) -> pd.DataFrame:
     u = u[~((u["category"] == "Index Fund") & debt_like)]
     u["plan_type"] = u["plan"].str.contains("direct", case=False).map({True: "Direct", False: "Regular"})
     u["asset_class"] = u["category"].map(C.ASSET_CLASS).fillna("Equity")
-    u["tax"] = u["category"].map(C.TAX_CLASS).fillna("equity")
+    u["tax"] = [C.tax_class(c, n) for c, n in zip(u["category"], u["name"])]
     # pairing key so Direct and Regular of the same scheme sit side by side
     base = (u["name"].str.replace(r"(?i)\b(direct|regular)\s*plan\b", "", regex=True)
             .str.replace(r"(?i)[\s-]*\bcash option\b", "", regex=True)      # ICICI Money Market's Regular plan

@@ -6,21 +6,21 @@ than 12 months old.
 from datetime import date
 
 # ------------------------------------------------------------------ tax (Finance (No. 2) Act 2024, rates from 23 Jul 2024)
-TAX_CHECKED = date(2026, 11, 12)
+TAX_CHECKED = date(2026, 12, 25)
 TAX = {
     "cess": 0.04,                         # health and education cess on the tax
     "equity": {                           # equity-oriented funds (65%+ Indian equity), incl. arbitrage and ELSS
-        "lt_days": 365,                   # held MORE than 12 months = long term
+        "lt_days": 365, "lt_years": 1,     # held MORE than 12 calendar months = long term (tax.long_term_from)
         "stcg": 0.20, "ltcg": 0.125,
         "ltcg_exempt": 125_000,           # per financial year, across all equity gains
         "grandfather_date": date(2018, 1, 31),   # cost = max(cost, min(NAV on this date, sale price)) for units bought on or before it
     },
     "debt": {                             # 65%+ debt: bought on/after 1 Apr 2023 -> slab whatever the holding period
         "slab_from": date(2023, 4, 1),
-        "lt_days": 730, "ltcg_old": 0.125,       # units bought before 1 Apr 2023, held > 24 months
+        "lt_days": 730, "lt_years": 2, "ltcg_old": 0.125,       # units bought before 1 Apr 2023, held > 24 months
     },
     "other": {                            # neither (e.g. 35-65% equity hybrids, gold, international FoFs)
-        "lt_days": 730, "ltcg": 0.125,    # held > 24 months; otherwise slab
+        "lt_days": 730, "lt_years": 2, "ltcg": 0.125,    # held > 24 months; otherwise slab
     },
 }
 
@@ -41,7 +41,7 @@ EXIT_LOAD_BY_CATEGORY = {
     "Gilt": {"pct": 0.0, "days": 0},
     "Equity Savings": {"pct": 0.01, "days": 90},
 }
-ELSS_LOCK_DAYS = 3 * 365
+ELSS_LOCK_YEARS = 3            # calendar years from each purchase (tax.elss_free_on)
 
 # ------------------------------------------------------------------ risk profile
 PROFILES = ["conservative", "moderate", "aggressive", "very_aggressive"]

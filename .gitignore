@@ -3,6 +3,7 @@ data/nav/
 data/nav_dead/
 data/raw/tri.csv
 data/raw/NAVAll.txt
+data/raw/ssd/
 # raw AMC portfolio files (100+ MB a month); parsed results are kept
 data/holdings/*/*/
 data/holdings_inbox/

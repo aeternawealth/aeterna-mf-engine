@@ -37,6 +37,17 @@ REVERSE_IF = {
 }
 
 
+
+def inr(x) -> str:
+    """₹ with Indian digit grouping: ₹7,36,500"""
+    n = round(float(x))
+    sign, d = ("-" if n < 0 else ""), str(abs(n))
+    if len(d) > 3:
+        head, tail = d[:-3], d[-3:]
+        head = ",".join([head[max(0, i - 2):i] for i in range(len(head), 0, -2)][::-1])
+        d = f"{head},{tail}"
+    return f"{sign}₹{d}"
+
 @dataclass
 class Client:
     name: str = ""
@@ -147,30 +158,10 @@ def _sale(h: Holding, value: float, on: date, client: Client, exempt_left: float
     return sc, lo, hi
 
 
-def build(port: Portfolio, client: Client, on: date | None = None) -> Plan:
-    on = on or port.as_of
-    profile = client.profile
-    years = (client.target_year - on.year) if client.target_year else None
-    warnings = list(port.warnings)
+def judge(port: Portfolio, client: Client) -> list:
+    """a verdict on each holding (add, hold, stop, exit or deploy) with its reasons: the keep / add / review rules of
+    docs/rebalance_principles.md, shared by build() and the family page (family/)"""
     total = port.value
-
-    # ------------------------------------------------------------ target shape
-    eq = glide(years, profile)
-    target = {b: eq * w for b, w in C.EQUITY_MIX[profile].items()}
-    non_eq_bucket = "parked" if (years is not None and years <= 3) or client.slab >= 0.20 else "debt"
-    target[non_eq_bucket] = target.get(non_eq_bucket, 0) + (1 - eq)
-    if client.goal != "growth" and years is not None and years < 0:
-        warnings.append("The goal year has passed; the plan treats the money as needed now.")
-
-    def shares(values: dict) -> dict:
-        t = sum(values.values()) or 1
-        return {k: v / t for k, v in values.items() if v > 0}
-
-    cur_val: dict = {}
-    for h in port.holdings:
-        cur_val[h.bucket] = cur_val.get(h.bucket, 0) + h.value
-    current = shares(cur_val)
-
     # ------------------------------------------------------------ verdict on each holding
     verdicts = []
     held_eq = [h for h in port.holdings if h.bucket in C.EQUITY_BUCKETS + ["thematic"]]
@@ -214,6 +205,63 @@ def build(port: Portfolio, client: Client, on: date | None = None) -> Plan:
             if v.action != "add":
                 v.reasons.append(("R3", f"one of {len(live)} funds in the {C.BUCKET_LABEL[b].lower()} sleeve: merge into fewer funds"))
                 v.action = "exit"
+    return verdicts
+
+
+def ok_overlap(row, picked, overlap=None) -> bool:
+    for p in picked:
+        o = (overlap or D.overlap)(row["pair_key"], p["pair_key"])
+        if o is not None and o > C.OVERLAP_HIGH:
+            return False
+    return True
+
+
+def pick_held(verdicts: list, need, overlap=None) -> tuple[dict, list, set]:
+    """held funds that may take new money in the buckets `need`: rated A/A+, best score first, one per fund house, a second
+    fund in a bucket only when its overlap with the first is known to be low. Returns (bucket -> funds, all funds, houses)."""
+    chosen: dict = {}
+    picked_all, used_amc = [], set()
+    held_good = [v.h.fund for v in verdicts if v.action == "add" and v.h.bucket in need]
+    held_good.sort(key=lambda f: -(_num(f.get("score")) or 0))
+    for f in held_good:
+        b = f["bucket"]
+        picks = chosen.setdefault(b, [])
+        if len(picks) >= C.MAX_FUNDS_PER_BUCKET or f["amc"] in used_amc:
+            continue
+        if picks and (overlap or D.overlap)(f["pair_key"], picks[0]["pair_key"]) is None:
+            continue
+        if ok_overlap(f, picked_all, overlap):
+            picks.append(f)
+            picked_all.append(f)
+            used_amc.add(f["amc"])
+    return chosen, picked_all, used_amc
+
+
+def build(port: Portfolio, client: Client, on: date | None = None) -> Plan:
+    on = on or port.as_of
+    profile = client.profile
+    years = (client.target_year - on.year) if client.target_year else None
+    warnings = list(port.warnings)
+    total = port.value
+
+    # ------------------------------------------------------------ target shape
+    eq = glide(years, profile)
+    target = {b: eq * w for b, w in C.EQUITY_MIX[profile].items()}
+    non_eq_bucket = "parked" if (years is not None and years <= 3) or client.slab >= 0.20 else "debt"
+    target[non_eq_bucket] = target.get(non_eq_bucket, 0) + (1 - eq)
+    if client.goal != "growth" and years is not None and years < 0:
+        warnings.append("The goal year has passed; the plan treats the money as needed now.")
+
+    def shares(values: dict) -> dict:
+        t = sum(values.values()) or 1
+        return {k: v / t for k, v in values.items() if v > 0}
+
+    cur_val: dict = {}
+    for h in port.holdings:
+        cur_val[h.bucket] = cur_val.get(h.bucket, 0) + h.value
+    current = shares(cur_val)
+
+    verdicts = judge(port, client)
 
     # ------------------------------------------------------------ exits: cost and timing (exemption used in order)
     exempt_left = max(0.0, C.TAX["equity"]["ltcg_exempt"] - client.ltcg_used)
@@ -244,12 +292,12 @@ def build(port: Portfolio, client: Client, on: date | None = None) -> Plan:
                 # FIFO sells the oldest units first: sell those now, the rest once every lot is past its cost steps
                 part, plo, phi = _sale(h, mu * h.nav, on, client, exempt_left)
                 v.sell_now = mu * h.nav
-                v.when = (f"now for ₹{mu * h.nav:,.0f} (units over a year old; cost ₹{phi['tax'] + part.load:,.0f}); "
-                          f"the remaining ₹{h.value - mu * h.nav:,.0f} on or after {later:%d %b %Y}, when its tax and exit load fall "
-                          f"(selling it all today would cost ₹{v.cost_high:,.0f})")
+                v.when = (f"now for {inr(mu * h.nav)} (units over a year old; cost {inr(phi['tax'] + part.load)}); "
+                          f"the remaining {inr(h.value - mu * h.nav)} on or after {later:%d %b %Y}, when its tax and exit load fall "
+                          f"(selling it all today would cost {inr(v.cost_high)})")
                 exempt_left = max(0.0, exempt_left - plo["exempt_used"])
             else:
-                v.when = f"on or after {later:%d %b %Y}, when its tax and exit load fall (selling today would cost ₹{v.cost_high:,.0f})"
+                v.when = f"on or after {later:%d %b %Y}, when its tax and exit load fall (selling today would cost {inr(v.cost_high)})"
         elif broken:
             v.when = "now (all units are already long-term)"
         else:
@@ -281,32 +329,11 @@ def build(port: Portfolio, client: Client, on: date | None = None) -> Plan:
 
     # fund choice per bucket
     fdf = D.funds()
-    chosen: dict = {}
-
-    def ok_overlap(row, picked):
-        for p in picked:
-            o = D.overlap(row["pair_key"], p["pair_key"])
-            if o is not None and o > C.OVERLAP_HIGH:
-                return False
-        return True
 
     # 1) funds already held and rated A/A+, best score first, one per fund house (a house style shows up across its
     #    funds), a second fund in a sleeve only when its overlap with the first is known to be low;
     # 2) sleeves still empty take the best-rated eligible fund not yet held.
-    picked_all, used_amc = [], set()
-    held_good = [v.h.fund for v in verdicts if v.action == "add" and v.h.bucket in need]
-    held_good.sort(key=lambda f: -(_num(f.get("score")) or 0))
-    for f in held_good:
-        b = f["bucket"]
-        picks = chosen.setdefault(b, [])
-        if len(picks) >= C.MAX_FUNDS_PER_BUCKET or f["amc"] in used_amc:
-            continue
-        if picks and D.overlap(f["pair_key"], picks[0]["pair_key"]) is None:
-            continue
-        if ok_overlap(f, picked_all):
-            picks.append(f)
-            picked_all.append(f)
-            used_amc.add(f["amc"])
+    chosen, picked_all, used_amc = pick_held(verdicts, need)
     for b in sorted(need, key=lambda b: -need[b]):
         if chosen.get(b):
             continue
@@ -445,7 +472,7 @@ def build(port: Portfolio, client: Client, on: date | None = None) -> Plan:
             continue
         lo, hi = exit_cost.get(b, (0, 0))
         cost = "nothing: it is done with new money" if hi < 1 else (
-            f"about ₹{lo:,.0f}" if abs(hi - lo) < 1 else f"₹{lo:,.0f} to ₹{hi:,.0f} in tax and exit loads, depending on purchase dates")
+            f"about {inr(lo)}" if abs(hi - lo) < 1 else f"{inr(lo)} to {inr(hi)} in tax and exit loads, depending on purchase dates")
         horizon = "no fixed date" if years is None else f"{years} years to the goal"
         theses.append({
             "bucket": b,

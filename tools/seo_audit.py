@@ -20,8 +20,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 D = ROOT / "site" / "dist"
 SITE = "https://aeternawealth.com"
-KEY_PAGES = ["/", "/mutual-funds/", "/mutual-funds/small-cap/", "/mutual-funds/holding/", "/income-tax/calculator/",
-             "/income-tax/advance-tax-calculator/", "/calculators/sip/", "/compare/", "/mutual-funds/what-funds-bought-sold/"]
+KEY_PAGES = ["/", "/mutual-funds/", "/mutual-funds/small-cap/", "/income-tax/calculator/",
+             "/income-tax/advance-tax-calculator/", "/calculators/sip/", "/pms/", "/invest/"]
 out = []
 
 

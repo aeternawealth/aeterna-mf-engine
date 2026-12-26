@@ -1,5 +1,49 @@
 # SEO log (newest first). One entry per daily run.
 
+## 2026-12-26 (old addresses let go; staging)
+- Owner: why keep the old addresses? Now 655 with no matching page (stocks held, fund houses, comparisons, insights, market tables) answer
+  404 instead of a redirect to the ratings page, which Google treats as a soft 404 anyway. `LET_GO` in `site/build_site.py`.
+- The old WordPress Google tag (GT-NCHTJ2LD) is out of the site (owner): nothing of it loads. The new property, made by the owner the same day, is G-7CKTN2N3GW (`site/site_config.json`).
+- Index funds are back as pages of facts, without ratings (owner agreed): 290 fund pages, 49 index pages and the list, at the live addresses; all 634 live
+  index-fund addresses open or redirect. Pages of funds under a year old are noindex.
+- 1,575 addresses whose subject still has a page keep their 301 (Direct plan to the same fund, moved calculators and tax pages, PMS to the ratings).
+
+## 2026-12-26 (what Google may see when the new site goes live; staging)
+- Found by comparing with the live site: the new build kept 1,120 fund pages, 23 category pages and all PMS strategy pages noindex, 1,484 of them at an
+  address the live site shows Google today. Going live would have hidden them, on top of about 2,570 addresses that are removed and redirected.
+- Changed: `site/index_release.json` lists every one of those that is a category page or has a letter, and PMS pages now read the same file. Pages with no letter stay noindex.
+  Not a bulk addition of pages: every address is already in the live sitemap, and the total falls from 4,112 to about 1,480.
+- Fund page titles say "NAV, returns and rating" again, as on the live site.
+- No Search Console export was available. When there is one, read Pages for the last 3 months and check the addresses that were let go.
+
+## 2026-12-26 (tax pages rewritten, branch ov-tax)
+- /income-tax/, /income-tax/slabs-fy-2026-27/, /income-tax/deductions/ and its sixteen pages rewritten at the same addresses. New, one search each: capital-gains, property,
+  interest-dividends-tds, dates-and-returns, gifts-and-inheritance, nri. No old address is removed.
+- Law read in the Income-tax Act, 2025 and the Finance Act, 2026; the 1961 section numbers people search for stand beside the new ones.
+- `site/tax_facts.py` holds the dated facts with a day to read each again; `tools/audit.py` (T1) fails after it. Figures: `tests/test_tax_pages.py`.
+- A second reader's 29 points checked against the Acts and corrected the same day: 80DDB after insurance, the old regime lost with a late return, 31 December as the last day for a refund, the Capital Gains Account date, and others (tests/test_tax_pages.py, `test_what_the_checker_found`).
+
+## 2026-12-25 (staging: the whole site rebuilt)
+- Owner's decision: start from a blank sheet; no old page has to stay. About 4,100 pages become 1,686: active funds (Regular plan),
+  categories, discretionary PMS strategies, tax, four calculators, nine guides, the firm. Comparisons, stock and fund-house pages,
+  insights, index-fund and Direct-plan pages are gone, each with a 301 to the nearest page (about 1,300 plain rules, a few with *).
+- `tools/seo_guard.py`: the trust box is now required on /mutual-funds/ and /income-tax/ (the /compare/ and /insights/ prefixes no
+  longer exist). Every other protection is unchanged.
+- Structured data names the firm only, not its founders. Ratings are revised once a month, on the 16th.
+- After it goes live: submit the new sitemap in Search Console and watch "Page with redirect" and the indexed count for four weeks.
+
+## 2026-12-25 (home page, fourth design: on staging only, not published)
+- The home page is rebuilt on `staging` for the owner to look at: "Nothing you hold changes without a reason", a sample
+  written review, its year, its tax worked three ways, the five reasons, what was measured this month. Not on `main`.
+- Kept: the title ("Aeterna Wealth: mutual funds, bonds and tax for your family"), canonical, Open Graph, the
+  organisation and website structured data (publishingPrinciples, ARN), one printed question as FAQPage. New meta
+  description, without "chartered accountant" (owner's wording rule for this page). llms.txt's opening line follows it.
+- No new page type and no new URL. Every link on the page is a real, direct, indexable page; tools/link_audit.py now
+  also checks the home page's own one-line header (Fund records, Tax, Guides, About).
+- To watch if it is published: the home page's own footer is short (nine links). The site's full footer and menu stay
+  in the page for the app's other views but are not shown on the home view, so their links to categories and
+  calculators carry less weight from the home page than before. /mutual-funds/ and /income-tax/ are one click away.
+
 ## 2026-11-30 (home page head; phone layout)
 - Home page: the app's font preloads and stylesheet sat at the top of <body> (the head was closed before them). Title,
   description, canonical, robots and structured data were already inside <head>, so Google read them; the rest now

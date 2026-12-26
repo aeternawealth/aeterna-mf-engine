@@ -13,8 +13,8 @@ Data checks (outputs/latest/rankings.csv, latest holdings):
   D4  categories with no A+ fund, and A+ counts per category
   D5  share of funds whose rating changed since the saved monthly snapshot (large swings need a reason)
   D6  rated funds with a stale NAV
-Page checks (site/dist, served locally, phone 390px and desktop 1280px, dark and light):
-  P1  elements still invisible after scrolling the whole page (stuck fade-ins, hidden cards)
+Page checks (site/dist, served locally, phone 390px and desktop 1280px):
+  P1  elements still invisible after scrolling the whole page (the home page's papers and a chart's pointer line are hidden by design)
   P2  horizontal overflow of the page body
   P3  overlapping chart labels (SVG text boxes that intersect)
   P4  'nan', 'NaN', 'undefined', 'None' or '[object' in visible text
@@ -24,9 +24,11 @@ Data completeness and sanity (added 23 Nov 2026, after 20 schemes were found mis
   C2  an impossible return (a liquid fund down, an equity fund down 50% in a year): FAIL
   C3  a fund with enough history (3 years; 1 for index funds) shown as not rated
   C4  a portfolio matched to a scheme of a different category (a Midcap sheet on a Flexi Cap fund): FAIL
+  C9  an early letter above A, beside a full letter, or on a fund too young or too old for one
   C5  one scheme split in two on the site (Direct and Regular under different names)
   C6  a fund page title in capitals or with stray characters
   C7  a large active fund (Rs 3,000 cr+) with no portfolio, or one two months old
+  T1  a tax fact past the day by which somebody had to open the source again (site/tax_facts.py): FAIL
 """
 from __future__ import annotations
 
@@ -146,6 +148,11 @@ def completeness_checks():
            and (f.get("age_years") or 0) >= (1 if f.get("category") == "Index Fund" else 3)]
     if unr:
         say("CHECK", "C3", f"{len(unr)} plans with enough history shown as not rated, e.g. " + "; ".join(f"{f['name']} ({f['plan_type']})" for f in unr[:6]))
+    # C9: an early letter is for a young fund only, never above A, and never beside a full one
+    for f in funds:
+        t = f.get("early_tier")
+        if t and (t not in ("A", "B", "C") or f.get("tier") in ("A+", "A", "B", "C") or not .5 <= (f.get("age_years") or 0) < 3.2):
+            say("FAIL", "C9", f"early letter where none belongs: {f['name']} ({f['plan_type']}) early {t}, {f.get('tier')}, {f.get('age_years')} years")
     # C4
     hm = sorted(p.name for p in (ROOT / "data" / "holdings").glob("20??-??") if (p / "_mapping_report.csv").exists())
     if hm:
@@ -201,7 +208,7 @@ PAGE_JS = r"""async () => {
   const out = {hidden: [], overflow: document.documentElement.scrollWidth > innerWidth + 1, overlap: [], text: []};
   for (const e of document.querySelectorAll('main *')) {
     const cs = getComputedStyle(e), b = e.getBoundingClientRect();
-    if (cs.opacity === '0' && b.height > 30 && cs.visibility !== 'hidden' && !e.closest('[hidden]')) out.hidden.push((e.className || e.tagName) + '');
+    if (cs.opacity === '0' && b.height > 30 && cs.visibility !== 'hidden' && !e.closest('[hidden],.slips,.gr')) out.hidden.push((e.className || e.tagName) + '');
   }
   for (const svg of document.querySelectorAll('main svg')) {
     const t = [...svg.querySelectorAll('text')].filter(x => x.textContent.trim()).map(x => [x.getBoundingClientRect(), x.textContent.trim()]);
@@ -213,9 +220,11 @@ PAGE_JS = r"""async () => {
   // P6 ragged right: a block that stops well short of the column its siblings use (left-aligned, not in a grid/flex row)
   out.short = [];
   for (const e of document.querySelectorAll('main p, main .card, main .note, main .lede, main .tablewrap, main figure, main .ss')) {
-    const par = e.parentElement; if (!par || e.closest('header,footer,nav,[hidden],.hero-top,.prose,details,.ddmenu')) continue;
-    const ps = getComputedStyle(par); if (/(flex|grid)/.test(ps.display)) continue;
+    const par = e.parentElement; if (!par || e.closest('header,footer,nav,[hidden],.hero-top,.prose,details,[data-measure],.tx,.ro,.qa,.who,.rs-n,.rs-l,.fine,.most,.lt-n,.lu-c,.rs-h')) continue;   // data-measure: a paragraph held to a reading width on purpose (the home page and the inner pages' text classes: about 66 characters a line)
+    const ps = getComputedStyle(par); if (/(flex|grid)/.test(ps.display) || ps.columnCount !== 'auto' || ps.columnWidth !== 'auto') continue;   // and text set in columns
     const cs = getComputedStyle(e); if (cs.display === 'inline' || cs.position === 'absolute' || cs.textAlign === 'center' || cs.marginLeft !== '0px' && cs.marginLeft === cs.marginRight) continue;
+    const mw = parseFloat(cs.maxWidth) / parseFloat(cs.fontSize);   // a paragraph set to a reading width in the style sheet (22 to 42 em, about 45 to 85 characters) and filling it is meant to stop there
+    if (e.tagName === 'P' && mw >= 22 && mw <= 42 && e.getBoundingClientRect().width >= parseFloat(cs.maxWidth) - 2) continue;
     const col = par.clientWidth - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight), b = e.getBoundingClientRect();
     if (col < 600 || b.width < 40 || (e.tagName === 'P' && (e.innerText || '').length < 120)) continue;
     if (b.width < col * 0.85) out.short.push((e.className || e.tagName) + ' ' + Math.round(b.width) + '/' + Math.round(col) + 'px: ' + (e.innerText || '').trim().slice(0, 50).replace(/\s+/g, ' '));
@@ -227,10 +236,10 @@ PAGE_JS = r"""async () => {
 
 
 def pick_pages():
-    pages = ["/", "/mutual-funds/", "/calculators/", "/ratings-update/", "/invest/", "/portfolio-check/", "/mutual-funds/dynamic-term/canara-robeco-dynamic-term-fund-direct/",
-             "/mutual-funds/mid-cap/", "/mutual-funds/small-cap/top-rated/", "/compare/hdfc-flexi-cap-fund-vs-parag-parikh-flexi-cap-fund/", "/mutual-funds/liquid/", "/mutual-funds/amc/", "/insights/", "/invest/mutual-funds/", "/pms/", "/calculators/sip/",
-             "/pms/ratings/equity/", "/pms/stallion-asset/stallion-asset-core-fund/", "/pms/how-pms-returns-are-measured/", "/aif/",
-             "/insights/category-returns-by-year/", "/insights/fund-choice-gap/", "/about/", "/method/", "/#ratings", "/#compare"]
+    pages = ["/", "/mutual-funds/", "/mutual-funds/mid-cap/", "/mutual-funds/liquid/", "/mutual-funds/sectoral-thematic/", "/pms/", "/pms/stallion-asset/stallion-asset-core-fund/", "/aif/", "/invest/",
+             "/invest/portfolio-review/", "/invest/bonds/", "/income-tax/", "/income-tax/calculator/", "/income-tax/advance-tax-calculator/", "/income-tax/capital-gains/", "/income-tax/property/", "/income-tax/slabs-fy-2026-27/", "/income-tax/interest-dividends-tds/", "/income-tax/dates-and-returns/",
+             "/income-tax/gifts-and-inheritance/", "/income-tax/nri/", "/income-tax/deductions/", "/income-tax/deductions/section-80c/", "/calculators/", "/calculators/sip/",
+             "/calculators/goal/", "/calculators/monthly-income/", "/learn/", "/learn/capital-gains-tax-on-mutual-funds/", "/about/", "/contact/", "/method/", "/disclosures/"]
     f = json.loads((ROOT / "site" / "data" / "funds.json").read_text()) if (ROOT / "site" / "data" / "funds.json").exists() else []
     urls = json.loads((DIST / "data" / "fund-urls.json").read_text()) if (DIST / "data" / "fund-urls.json").exists() else {}
     flagged = [x for x in f if x.get("flags") and str(x["code"]) in urls][:3]
@@ -262,18 +271,17 @@ def page_checks():
             except Exception:
                 b = p.chromium.launch(executable_path=str(exe.resolve()), args=["--headless", "--no-sandbox"])   # a pre-installed browser
             for path in pick_pages():
-                for w, theme in ((390, "dark"), (1280, "light")):
+                for w in (390, 1280):
                     pg = b.new_page(viewport={"width": w, "height": 900})
                     errs = []
                     pg.on("pageerror", lambda e: errs.append(str(e)[:120]))
-                    pg.add_init_script(f"try{{localStorage.setItem('aw-theme','{theme}')}}catch(e){{}}")
                     try:
                         pg.goto(f"http://localhost:{port}{path}", wait_until="networkidle", timeout=30000)
                         res = pg.evaluate(PAGE_JS)
                     except Exception as e:
                         say("FAIL", "P0", f"{path} ({w}px) did not load: {str(e)[:100]}")
                         pg.close(); continue
-                    tag = f"{path} ({w}px {theme})"
+                    tag = f"{path} ({w}px)"
                     if res["hidden"]:
                         say("FAIL", "P1", f"{tag}: invisible after scrolling: {', '.join(sorted(set(res['hidden']))[:4])}")
                     if res["overflow"]:
@@ -308,8 +316,21 @@ def history_checks():
             say("FAIL", "H2", f"{top:.0%} of reasons say 'top 10% of the group': the percentile scale is probably wrong")
 
 
+def tax_checks():
+    """T1: the tax pages stand on facts with a date by which they must be read again"""
+    sys.path.insert(0, str(ROOT / "site"))
+    import tax_facts as T
+    from datetime import date, timedelta
+    for what, where, by in T.stale():
+        say("FAIL", "T1", f"{what}: due to be read again by {by:%d %B %Y} ({where}). Open the source, correct site/tax_facts.py, move the day")
+    for what, where, by in T.stale(date.today() + timedelta(days=21)):
+        if by >= date.today():
+            say("CHECK", "T1", f"{what}: read again by {by:%d %B %Y} ({where})")
+
+
 def main():
     data_checks()
+    tax_checks()
     completeness_checks()
     history_checks()
     if "--no-browser" not in sys.argv and DIST.exists():

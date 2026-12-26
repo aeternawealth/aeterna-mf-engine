@@ -21,6 +21,169 @@ def test_fifo_consumes_oldest_first():
     assert lots[0].units == pytest.approx(5) and lots[0].cost == pytest.approx(120)
 
 
+def _tx(d, units, amount, nav, ty):
+    return {"date": d, "units": units, "amount": amount, "nav": nav, "type": ty}
+
+
+def _lots(lots):
+    return [(l.date, round(l.units, 3), round(l.units * l.cost, 2)) for l in lots]
+
+
+def test_sip_bounce_reversal_cancels_its_own_purchase():
+    """A bounced SIP instalment is reversed a few days later. The reversal undoes that instalment, not the oldest lot.
+
+    2 Jan 2024 buy 100 u @ 10 = 1,000; 5 Feb 2024 SIP 50 u @ 12 = 600; 9 Feb 2024 reversal -50 u, -600;
+    5 Mar 2024 SIP 40 u @ 15 = 600.
+    Right: lots 2 Jan (100 u, 1,000) and 5 Mar (40 u, 600): 140 units costing 1,000 + 600 = 1,600.
+    The old code took the 50 units out of the 2 Jan lot: 2 Jan (50 u, 500), 5 Feb (50 u, 600), 5 Mar (40 u, 600),
+    the same 140 units but costing 1,700, with a lot dated on a purchase that never happened."""
+    w = []
+    lots = T.lots_fifo([
+        _tx(date(2024, 1, 2), 100, 1000, 10, "PURCHASE"),
+        _tx(date(2024, 2, 5), 50, 600, 12, "PURCHASE_SIP"),
+        _tx(date(2024, 2, 9), -50, -600, 12, "REVERSAL"),
+        _tx(date(2024, 3, 5), 40, 600, 15, "PURCHASE_SIP"),
+    ], warnings=w)
+    assert _lots(lots) == [(date(2024, 1, 2), 100, 1000), (date(2024, 3, 5), 40, 600)]
+    assert sum(l.units * l.cost for l in lots) == pytest.approx(1600)
+    assert w == []                                   # an exact match needs no warning
+
+
+def test_purchase_reversal_after_dividend_reinvestment():
+    """The reversal follows an IDCW reinvestment. The nearest earlier row (the reinvestment, 10 u) does not match the
+    reversal's units and amount; the 15 Mar purchase (100 u, 2,500) does, so that is the one cancelled.
+
+    Right: 10 Jan 2023 (200 u, 4,000) and 20 Mar 2024 reinvestment (10 u, 250).
+    Old code: 10 Jan 2023 (100 u, 2,000), 15 Mar 2024 (100 u, 2,500), 20 Mar 2024 (10 u, 250)."""
+    lots = T.lots_fifo([
+        _tx(date(2023, 1, 10), 200, 4000, 20, "PURCHASE"),
+        _tx(date(2024, 3, 15), 100, 2500, 25, "PURCHASE"),
+        _tx(date(2024, 3, 20), 10, 250, 25, "DIVIDEND_REINVEST"),
+        _tx(date(2024, 3, 22), -100, -2500, 25, "REVERSAL"),
+    ])
+    assert _lots(lots) == [(date(2023, 1, 10), 200, 4000), (date(2024, 3, 20), 10, 250)]
+
+
+def test_partial_purchase_reversal():
+    """Part of a purchase is reversed (80 of 200 units, at the same NAV 12.5). The purchase lot shrinks; the older lot is
+    untouched.
+
+    1 Apr 2024 buy 300 u @ 10 = 3,000; 1 Jun 2024 buy 200 u @ 12.5 = 2,500; 4 Jun 2024 reversal -80 u, -1,000.
+    Right: 1 Apr (300 u, 3,000) and 1 Jun (200 - 80 = 120 u, 2,500 - 1,000 = 1,500, still 12.5 a unit)."""
+    w = []
+    lots = T.lots_fifo([
+        _tx(date(2024, 4, 1), 300, 3000, 10, "PURCHASE"),
+        _tx(date(2024, 6, 1), 200, 2500, 12.5, "PURCHASE"),
+        _tx(date(2024, 6, 4), -80, -1000, 12.5, "REVERSAL"),
+    ], warnings=w)
+    assert _lots(lots) == [(date(2024, 4, 1), 300, 3000), (date(2024, 6, 1), 120, 1500)]
+    assert lots[1].cost == pytest.approx(12.5)
+    assert len(w) == 1 and "partial" in w[0].lower()
+
+
+def test_redemption_reversal_restores_the_sold_units():
+    """A rejected redemption is reversed. Both rows drop out, so the later redemption is matched FIFO as if the first never
+    happened.
+
+    1 Jan 2022 buy 100 u @ 10; 1 Jan 2023 buy 100 u @ 20; 1 Mar 2025 redeem 60 u; 3 Mar 2025 reversal +60 u;
+    1 Apr 2025 redeem 120 u: 100 u from the 2022 lot, 20 u from the 2023 lot.
+    Right: one lot, 1 Jan 2023, 80 u costing 80 x 20 = 1,600.
+    Old code: the reversal became a new lot (3 Mar 2025, 60 u @ 30) and the lots left were 2023 (20 u) and 2025 (60 u)."""
+    lots = T.lots_fifo([
+        _tx(date(2022, 1, 1), 100, 1000, 10, "PURCHASE"),
+        _tx(date(2023, 1, 1), 100, 2000, 20, "PURCHASE"),
+        _tx(date(2025, 3, 1), -60, -1800, 30, "REDEMPTION"),
+        _tx(date(2025, 3, 3), 60, 1800, 30, "REVERSAL"),
+        _tx(date(2025, 4, 1), -120, -3840, 32, "REDEMPTION"),
+    ])
+    assert _lots(lots) == [(date(2023, 1, 1), 80, 1600)]
+
+
+def test_unmatched_reversal_is_flagged_not_guessed_silently():
+    """No purchase matches the reversal by units and amount or by NAV: it is taken from the nearest earlier purchase
+    with enough units, at that purchase's own cost per unit, and a warning says the lot dates need checking."""
+    w = []
+    lots = T.lots_fifo([
+        _tx(date(2024, 1, 1), 100, 1000, 10, "PURCHASE"),
+        _tx(date(2024, 2, 1), 50, 600, 12, "PURCHASE"),
+        _tx(date(2024, 2, 9), -30, -450, 15, "REVERSAL"),
+    ], warnings=w)
+    assert _lots(lots) == [(date(2024, 1, 1), 100, 1000), (date(2024, 2, 1), 20, 240)]
+    assert len(w) == 1 and "check" in w[0].lower()
+
+
+def test_reversal_of_purchase_on_the_same_day():
+    lots = T.lots_fifo([
+        _tx(date(2024, 1, 1), 100, 1000, 10, "PURCHASE"),
+        _tx(date(2024, 5, 6), 40, 600, 15, "PURCHASE_SIP"),
+        _tx(date(2024, 5, 6), -40, -600, 15, "REVERSAL"),
+    ])
+    assert _lots(lots) == [(date(2024, 1, 1), 100, 1000)]
+
+
+# ------------------------------------------------------------------ reading a CAS
+def _demat(mfs, equities=()):
+    return {"statement_period": {"from": "01-Nov-2026", "to": "30-Nov-2026"}, "file_type": "NSDL",
+            "investor_info": {"name": "Sample Investor", "email": "", "address": "", "mobile": ""},
+            "accounts": [{"name": "NSDL Demat Account", "type": "NSDL", "dp_id": "IN300000", "client_id": "10000000",
+                          "folios": 0, "balance": "0", "owners": [{"name": "Sample Investor", "PAN": "ABCDE1234F"}],
+                          "equities": list(equities), "mutual_funds": list(mfs), "bonds": []}],
+            "nps": None, "parse_warnings": []}
+
+
+def test_demat_cas_reads_fund_holdings_with_a_clear_warning():
+    """An NSDL/CDSL CAS lists holdings in accounts[], not folios[]. It used to come back as 0 holdings with no warning."""
+    from rebalance import cas
+    d = _demat([{"name": "PARAG PARIKH FLEXI CAP FUND - DIRECT PLAN - GROWTH", "isin": "INF879O01027", "amfi": "122639",
+                 "balance": "100.000", "nav": "90.0000", "value": "9000.00", "avg_cost": "60.0000", "total_cost": "6000.00"},
+                {"name": "SAMPLE LIQUID FUND - GROWTH", "isin": "INF000TEST09", "balance": "2.000", "nav": "3000.0000",
+                 "value": "6000.00"}],
+               equities=[{"name": "SAMPLE LTD", "isin": "INE000A01010", "num_shares": "10", "price": "100", "value": "1000"}])
+    p = cas.portfolio_from_casparser(d)
+    assert len(p.holdings) == 2 and p.pan_masked == "ABCDE****F" and p.as_of == date(2026, 11, 30)
+    h = p.holdings[0]
+    assert h.units == pytest.approx(100) and h.value == pytest.approx(9000) and h.invested == pytest.approx(6000)
+    assert not h.exact_lots and len(h.lots) == 1 and h.lots[0].date is None and h.lots[0].cost == pytest.approx(60)
+    text = " ".join(p.warnings)
+    assert "demat CAS" in text and "no purchase dates" in text and "CAMS" in text
+    assert "1 share" in text                                 # shares listed in the demat CAS are named, not dropped silently
+    assert "SAMPLE LIQUID FUND" in text and "no purchase cost" in text
+
+
+def test_demat_cas_without_funds_is_refused_with_what_to_send():
+    from rebalance import cas
+    with pytest.raises(ValueError, match="(?s)NSDL demat CAS.*detailed CAS.*inception"):
+        cas.portfolio_from_casparser(_demat([], equities=[{"name": "X", "isin": "INE000A01010", "num_shares": "1",
+                                                            "price": "1", "value": "1"}]))
+
+
+def test_summary_cas_says_so():
+    from rebalance import cas
+    d = {"statement_period": {"from": "01-Jan-1990", "to": "30-Nov-2026"}, "cas_type": "SUMMARY", "file_type": "CAMS",
+         "investor_info": {"name": "Sample Investor"},
+         "folios": [{"folio": "1", "amc": "A", "PAN": "ABCDE1234F", "schemes": [
+             {"scheme": "Sample Flexi Cap Fund - Regular Plan - Growth", "isin": "INF000TEST01", "open": "0", "close": "10",
+              "valuation": {"date": "2026-11-30", "nav": "50", "value": "500", "cost": "300"}, "transactions": []}]}]}
+    p = cas.portfolio_from_casparser(d)
+    assert len(p.holdings) == 1 and p.holdings[0].lots[0].cost == pytest.approx(30)
+    text = " ".join(p.warnings)
+    assert "summary CAS" in text and "carried in from before" not in text
+
+
+def test_cas_with_no_units_left_warns():
+    from rebalance import cas
+    d = {"statement_period": {"from": "01-Jan-1990", "to": "30-Nov-2026"}, "cas_type": "DETAILED", "file_type": "CAMS",
+         "investor_info": {"name": "Sample Investor"}, "folios": []}
+    p = cas.portfolio_from_casparser(d)
+    assert p.holdings == [] and any("no units" in w.lower() for w in p.warnings)
+
+
+def test_unknown_cas_shape_is_refused():
+    from rebalance import cas
+    with pytest.raises(ValueError):
+        cas.portfolio_from_casparser({"statement_period": {"to": "30-Nov-2026"}})
+
+
 def test_short_and_long_term_split():
     lots = [T.Lot(TODAY - timedelta(days=500), 10, 100), T.Lot(TODAY - timedelta(days=100), 10, 100)]
     sc = T.sell(lots, 20, TODAY, 150, cls="equity", category="Flexi Cap")

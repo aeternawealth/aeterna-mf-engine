@@ -9,10 +9,8 @@ Read first: `AGENTS.md` (site messaging, publishing protocol), `docs/seo/strateg
 `docs/seo/log.md`. This skill sets the quality bar; `seo-daily` is the routine that ships the work.
 
 ## Where we stand (update when it changes)
-- About 3,950 pages built, about 3,640 in the sitemap. Page types and their generators:
-  fund pages and category pages (`site/build_site.py`), fund houses and comparisons (`site/build_pages.py`),
-  stock-holding pages `/mutual-funds/holding/<stock>/` (`site/stock_pages.py`), market data (`site/market_pages.py`),
-  top lists (`site/top_pages.py`), tax (`site/tax_pages.py`), guides (`site/learn_pages.py`).
+- About 2,060 pages built, about 1,760 in the sitemap. Page types and their generators: fund and category
+  pages (`site/sections/funds.py`), PMS strategies (`site/sections/pms.py`); a page is noindex unless `site/index_release.json` lists it.
 - Search Console (26 Nov 2026): about 1,130 pages "Discovered - currently not indexed". **Google is rationing this
   site.** More pages now dilutes it further. The lever is making existing pages better and more trusted, not more.
 
@@ -57,7 +55,7 @@ Console, then extend. Never publish thousands of new URLs in one deploy.
 A page type or page with no impressions after 3 months: improve it once (title, summary, links), then
 `noindex,follow` (still useful to visitors) or merge with a redirect. Pruning is logged in `docs/seo/log.md` with the
 Search Console evidence. Current noindex set: `NOINDEX_PATHS` in `site/build_site.py` plus the less-compared
-comparison pairs (`site/build_pages.py`).
+comparison pairs (removed Jan 2027).
 
 ## Ideas that pass the gate (backlog candidates; check demand first)
 - Stock pages: "mutual funds that bought <stock> in <month>" sections, not separate pages.

@@ -5,6 +5,7 @@ public data. The weights below are the "house view" and are meant to be
 reviewed against the walk-forward backtest (backtest.py) each quarter.
 """
 import json
+import re
 import os
 from pathlib import Path
 
@@ -91,6 +92,23 @@ DEBT_LONG = {"Long Term", "Medium to Long Term", "Dynamic Term", "Gilt", "Gilt 1
 TAX_CLASS = {"Arbitrage": "equity", "Aggressive Hybrid": "equity", "Balanced Advantage": "equity", "Equity Savings": "equity",
              "Multi Asset Allocation": "other", "Balanced Hybrid": "other", "Conservative Hybrid": "debt"}
 TAX_CLASS.update({c: "debt" for c in DEBT_CATEGORIES})   # debt funds: gains taxed at the slab rate, however long held
+# Funds that invest mainly in shares listed abroad are not equity-oriented for tax (65%+ must be in Indian listed
+# equity), whatever their AMFI category: since 23 Jul 2024 they are taxed like 'other' (12.5% after 24 months, slab
+# rate before). AMFI files them under Index Funds or Sectoral/Thematic, so the category alone labels them 'equity'.
+# Dec 2026: NASDAQ 100, S&P 500, US Bluechip, Taiwan, Japan, Asian and international equity funds were shown as equity.
+# A fund that mixes Indian and overseas shares (e.g. "India Domestic & World") is left to its category.
+OVERSEAS_EQUITY_NAME = re.compile(
+    r"nasdaq|s&p 500|\bus\b|u\.s\.|taiwan|japan|china|hang seng|\basian\b|\basia\b|international|global|world|overseas"
+    r"|europe|emerging market|nyse|fang", re.I)
+MIXED_INDIA_NAME = re.compile(r"india domestic", re.I)
+
+
+def tax_class(category: str, name: str) -> str:
+    """How a fund's gains are taxed: 'equity', 'other' or 'debt'."""
+    cls = TAX_CLASS.get(category, "equity")
+    if cls == "equity" and OVERSEAS_EQUITY_NAME.search(name or "") and not MIXED_INDIA_NAME.search(name or ""):
+        return "other"
+    return cls
 # Three master categories for the site: every category maps to one
 ASSET_CLASS = {c: "Hybrid" for c in ["Arbitrage", "Aggressive Hybrid", "Balanced Advantage", "Equity Savings",
                                      "Multi Asset Allocation", "Balanced Hybrid", "Conservative Hybrid"]}   # everything else (equity categories, equity index funds) -> "Equity"

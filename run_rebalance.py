@@ -55,7 +55,10 @@ def main():
     pw = None
     if str(stmt).lower().endswith(".pdf"):
         pw = os.environ.get("CAS_PASSWORD") or getpass.getpass("CAS password: ")
-    port = cas.read(stmt, pw)
+    try:
+        port = cas.read(stmt, pw)
+    except ValueError as e:                 # e.g. a demat CAS with no fund units: the message says what to send instead
+        sys.exit(f"{stmt}: {e}")
     fields = set(P.Client.__dataclass_fields__)
     client = P.Client(**{k: v for k, v in cfg.items() if k in fields and v is not None})
     plan = P.build(port, client)

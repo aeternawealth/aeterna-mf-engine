@@ -225,12 +225,13 @@ def table(head, rows, caption="", num=(), key="", fit=False, note="", cls=""):
 
 
 def answers(groups):
-    """The contents page whose right edge holds the answers. groups: [(heading, [(address, question, answer), ...])].
+    """The contents page whose right edge holds the answers. groups: [(heading, [(address, question, answer), ...])];
+    a third part, one line with the finding, folds that group's list under it on a phone.
     A row shows only if its page is in the build, a group only if one of its rows does."""
     out = ""
-    for h, rows in groups:
+    for h, rows, *line in groups:
         li = "".join(nav.when(p, f"<li>{nav.link(p, f'<b>{q}</b><i></i><span>{a}</span>')}</li>") for p, q, a in rows)
-        out += nav.when("|".join(r[0] for r in rows), f'<div class="kt-ang"><h3>{h}</h3><ul>{li}</ul></div>')
+        out += nav.when("|".join(r[0] for r in rows), f'<div class="kt-ang"><h3>{h}</h3>{fold(line[0], f"<ul>{li}</ul>") if line else f"<ul>{li}</ul>"}</div>')
     return f'<div class="kt-ans">{out}</div>'
 
 
@@ -247,6 +248,12 @@ def qa(items):
 def more(label, body):
     """a fold, closed: long tables and rare cases. Never a warning, a cost, a tax rule or a source."""
     return f'<details class="kt-more"><summary>{label}</summary><div>{body}</div></details>'
+
+
+def fold(finding, body):
+    """Secondary detail that stands open on a wide screen and folds on a phone under one line that gives its finding. Without a
+    script it stays open. Never a warning, a cost, a tax rule or a source."""
+    return f'<details class="kt-fold" open><summary><span>{finding}</span></summary>{body}</details>'
 
 
 def plate(amount, what, facts, checked="", source=""):

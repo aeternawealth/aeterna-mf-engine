@@ -116,7 +116,7 @@ def about(B, urls):
     body = K.opening("We look after what a family owns, and the tax on it.",
                      "We are one team, in New Delhi. We put all of it on one page, say what needs doing and by when, and then see that it is done.",
                      "question", "/about/", actions=K.say(CLOSING[0][4], "Talk to us") + f'<a href="tel:{R["tel"]}">Call {R["phone"]}</a>',
-                     facts=[("Where", "Safdarjung Enclave, New Delhi"), ("Registered", '<a class="fm-nb" href="#check">ARN-317889</a>, with AMFI'),
+                     facts=[("Where", "Safdarjung Enclave, New Delhi"), ("To begin with us", "No minimum"), ("Registered", '<a class="fm-nb" href="#check">ARN-317889</a>, with AMFI'),
                             ("How we are paid", nav.link("/how-we-are-paid/", "By commission. No separate fee")), ("After you write", nav.link("/start/", "A reply within one working day"))])
     L = nav.link
     body += people()
@@ -135,7 +135,7 @@ def about(B, urls):
     if OF.OFFICE_PHOTO:
         shutil.copy(B.S / OF.OFFICE_PHOTO[0], B.DIST / OF.OFFICE_PHOTO[0])
         photo = f'<img class="fm-ph" src="/{OF.OFFICE_PHOTO[0]}" alt="{K.esc(OF.OFFICE_PHOTO[1])}" loading="lazy">'
-    body += K.section(photo + dl([("Name", B.ORG["name"]), ("Incorporated", OF.INCORPORATED), ("CIN", OF.CIN), ("Registered office", OF.REGISTERED_OFFICE),
+    body += K.section(photo + dl([("Name", B.ORG["name"]), ("Directors", OF.DIRECTORS), ("Incorporated", OF.INCORPORATED), ("CIN", OF.CIN), ("Registered office", OF.REGISTERED_OFFICE),
                                                ("Registration", f"AMFI-registered Mutual Fund Distributor, <span class=fm-nb>ARN-317889</span>, valid from {d(ARN_FROM)} to {d(ARN_TO)}"), ("Office", R["office"]), ("Hours", "Monday to Saturday, 10 am to 7 pm"),
                                                ("Phone and WhatsApp", R["call"]), ("Email", R["mail"])], "fm-dl two"), "The company", "Name, registration, office and hours.", "company")
     body += K.consequence("Your money never passes through us.", "It makes this journey without us.",
@@ -165,7 +165,7 @@ def start(B, urls):
             '<p class="kt-say">We are Aeterna Wealth, an office in New Delhi that looks after families’ investments and the tax on them. Here is what happens, before you send a word.</p>'
             f'<div class="kt-go">{K.say(hello, "Message us on WhatsApp")}<a href="tel:{R["tel"]}">Call {R["phone"]}</a></div>'
             + dl([("Who replies", OF.WHO_REPLIES or "Our own team, within one working day"), ("Registered", f"<span class=fm-nb>ARN-317889</span>, with AMFI. {L('/about/#check', 'Check us in half a minute')}"), ("What you pay us", f"Nothing for the call or the review. {L('/how-we-are-paid/', 'How we are paid')}"),
-                  ("Where we are", "Safdarjung Enclave, New Delhi")], "fm-four")
+                  ("The least you can begin with", "We have no minimum")], "fm-four")
             + f'</div><figure class="fm-chat"><div>{chat}</div><figcaption>An example. The family is made up.</figcaption></figure></div>')
     body += K.spine([
         dict(when="First", now=True, title="A reply within one working day", body="<p>Three questions: what the money is for, when you need it, and where it is today. Answer them in a line each, or say that you would rather talk.</p>"),
@@ -178,7 +178,7 @@ def start(B, urls):
             ("You keep the review", "<p>Act on it yourself, or on part of it, or put it in a drawer. It is yours, and we send no bill.</p>")])],
         "Five steps, and you can stop at any of them.", rail='<div class="fm-never"><h4>What we never ask for</h4><ul><li>An OTP</li><li>A bank password or a card number</li><li>Money in our own account</li><li>A decision the same day</li></ul></div>', name="The five steps", id="steps")
     body += K.section(K.qa([
-        ("Is it too little, or too untidy?", "Untidy is normal, and sorting it is our part. Tell us the rough sum in your first message, and we will tell you what we would do first."),
+        ("Is it too little, or too untidy?", "It is not too little. We have no minimum, and a first monthly investment is a good place to begin. Only PMS and AIFs have one, set by SEBI. Untidy is normal too, and sorting it is our part."),
         ("Do I have to move everything to you?", f"No. It can stay where it is, Direct plans too. {L('/how-we-are-paid/#direct', 'What we do with them')}"),
         ("Will you keep calling?", "Tell us how you like to be reached: WhatsApp, phone or email. If you would rather not hear from us, say so."),
         ("Who sees my papers?", f"Only the people here who are working on them. We do not discuss one family with another. {L('/privacy/', 'What we keep, and for how long')}"),
@@ -237,7 +237,7 @@ def paid(B, urls):
 def contact(B, urls):
     R, L = reach(B), nav.link
     first = "Hello Aeterna, we would like to talk about our family’s investments."
-    body = K.opening("Talk to us.", "Tell us what you hold, or that it is all in a savings account. We reply within one working day.", "question", "/contact/",
+    body = K.opening("Talk to us.", "Tell us what you hold, or that it is all in a savings account. There is no minimum. We reply within one working day.", "question", "/contact/",
                      actions=K.say(first, "Start on WhatsApp") + f'<a href="tel:{R["tel"]}">Call {R["phone"]}</a>',
                      facts=[("Phone and WhatsApp", R["call"]), ("Email", R["mail"]), ("Office", "B-5/7, Safdarjung Enclave, New Delhi"), ("Hours", "Monday to Saturday, 10 am to 7 pm")])
     pick = lambda i, label, opts: K.choice(i, label, [(v, t) for t, v in opts], opts[0][1])

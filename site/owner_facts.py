@@ -12,6 +12,7 @@ GRIEVANCE_NAME = None        # the person who answers complaints (footer, /griev
 GRIEVANCE_PHONE = None       # if not the office number
 GRIEVANCE_EMAIL = None       # if not contact@
 RUN_BY = ("Harshit Aggarwal", "a Chartered Accountant")   # owner, 26 Dec 2026: may be named. On /about/ only: one line of text, no photograph
+DIRECTORS = "Harshit Aggarwal and Shantnu Singh Sangwan"   # owner, 26 Dec 2026. Only in the company's details on /about/
 TEAM_SIZE = None             # "six" : how many people work here
 TEAM_WORK = ()               # what each does, without names: ("reads the funds and writes the reviews", ...)
 TEAM_EXPERIENCE = None       # one sentence, for example "Between us, ... years with ..."

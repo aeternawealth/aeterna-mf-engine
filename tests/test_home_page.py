@@ -91,7 +91,8 @@ def test_words_on_every_page():
         if u == "/about/":          # the one page that says who runs the firm, once
             who = "Aeterna Wealth is run by {}, {}.".format(*OF.RUN_BY)
             assert t.count(who) == 1
-            t = t.replace(who, "")
+            assert t.count(OF.DIRECTORS) == 1
+            t = t.replace(who, "").replace(OF.DIRECTORS, "")
         m = re.search(BANNED, t) or re.search(r"\bnan\b|\bundefined\b|\[object|\bNone\b|—| · ", t)
         if not m:
             m = next((x for x in re.finditer(SALE, t, re.I) if not re.search(SALE_OF, t[max(0, x.start() - 90):x.end() + 90], re.I)), None)

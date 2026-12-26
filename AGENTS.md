@@ -180,6 +180,6 @@ boxes. Light only: there is no night mode. Archivo for names, headings and figur
 - **Home page story:** one page, three jobs, then March, June and December (26 Dec 2026: most of 18 role-played readers found seven months too long). Do not add steps.
 - **Headings:** no full stop, unless the heading is two sentences (`bare_heading` in `build_site.py`).
 - **Words:** the firm speaks as "we" or "our team" and names no person, except one line on `/about/` saying who runs
-  the firm (`owner_facts.RUN_BY`, no photograph); never "signed"; review or redeem, never sell ("sell" only for
+  the firm (`owner_facts.RUN_BY`, no photograph) and the two directors in the company's details there; never "signed"; review or redeem, never sell ("sell" only for
   a property, a business or an employer's shares); purchase,
   never buy; no em dashes or middle dots. `tests/test_home_page.py` checks every built page.

@@ -138,9 +138,9 @@ def seven(f):
     return (("January", "Join the two folios of Flexi Cap Fund 1", "The same SIP was started on two apps. One is enough.", 8),
             ("January", "Name a nominee on Hybrid Fund 1", "It was left blank.", 8),
             ("From 4 February", f"Invest {inr(f['invest'])} of the savings, {inr(WEEKLY)} each Thursday", "It has waited since the flat was sold.", 9),
-            ("19 March and 5 April", f"Redeem {FUND}, in two parts", f"It trails its index, and repeats what you own. In two parts the tax is ₹0, against {inr(f['tax']['now'])} today.", 6),
+            ("19 March and 5 April", f"Redeem {FUND}, in two parts", f"It trails its index, and repeats what you own. In two parts the tax is ₹0, against {inr(f['tax']['now'])} today.{K.ref(2)}", 6),
             ("May", f"Pay the AIF’s last instalment, {inr(CALL)}", "Set it aside now, in the bank.", 2),
-            ("July", "Decide where the fixed deposit goes", f"It matures on {day(FD_DAY, False)}. College comes three years later.", 7),
+            ("July", "Decide where the fixed deposit goes", f"It matures on {day(FD_DAY, False)}. College comes three years later.{K.ref(3)}", 7),
             ("September", "Put the bond’s money towards college", f"{inr(HP.DATED['Government company bond 1'])} comes back on {day(BOND_DAY, False)}.", 7))
 
 
@@ -149,18 +149,19 @@ def p1(f):
     b = (f'<p class="rv-l">Anil and Kavita, you own fourteen investments, worth {inr(f["total"])}. Seven need something done in 2027. {K.hl("The other seven should be left alone.")}</p>'
          f'<p>We read every purchase in every folio, and the papers you photographed. If you do all seven on these dates, there is no tax to pay on the gains. Nothing is done until you say yes, and you can say yes to some and no to others.{K.ref(1)}</p>'
          f'<ol class="rv-seven">{rows}</ol>')
-    return sheet(1, PAGES[0], b, ("The whole review is on its first page. A husband or wife who reads only this one can still decide.",),
+    return sheet(1, PAGES[0], b, ("The whole review is on its first page. A husband or wife who reads only this one can still decide.", "Every line has its date, its reason and its tax. The page named beside it shows the working.",
+                                         "Nothing has to be decided today. The first date that matters is 31 March, when the tax year closes."),
                  f"Prepared {day(PREPARED)}. Values as on {day(VALUED)}, from your statements. They move every day.")
 
 
 def p2(f):
-    def group(title, d, extra):
-        rows = [((title, "", inr(sum(d.values()))), "tot")]
+    def group(title, d, extra, mark=""):
+        rows = [((title + mark, "", inr(sum(d.values()))), "tot")]
         return rows + [(f"{k}<small>{extra[k]}</small>" if k in extra else k, WHO[k], inr(v)) for k, v in d.items()]
     ex = {"Savings account": f"{inr(EMERGENCY)} for emergencies, {inr(CALL)} for the AIF, {inr(f['invest'])} to invest", "Fixed deposit": f"Matures {day(FD_DAY)}", "Government company bond 1": f"Returns the money {day(BOND_DAY)}",
-          "Equity PMS 1": "Ahead of its index over three years, after fees, as its manager reports", "Private credit AIF 1": "₹1,00,00,000 promised, ₹80,00,000 paid in, ₹45,00,000 already returned", "Provident fund (PPF)": "Opened in 2014-15",
+          "Equity PMS 1": "Ahead of its index over three years, after fees, as its manager reports" + K.ref(2), "Private credit AIF 1": "₹1,00,00,000 promised, ₹80,00,000 paid in, ₹45,00,000 already returned", "Provident fund (PPF)": "Opened in 2014-15",
           "Tax Saver Fund 1": "Locked in until February 2028"}
-    b = K.table(("", "Held by", "Value"), group("Kept ready", HP.KEPT, ex) + group("For college, June 2030", HP.DATED, ex) + group("For the years ahead", HP.YEARS, ex) + [(("Everything", "", inr(f["total"])), "tot")], num=(2,), fit=True, cls="rv-all")
+    b = K.table(("", "Held by", "Value"), group("Kept ready", HP.KEPT, ex, K.ref(1)) + group("For college, June 2030", HP.DATED, ex) + group("For the years ahead", HP.YEARS, ex) + [(("Everything" + K.ref(3), "", inr(f["total"])), "tot")], num=(2,), fit=True, cls="rv-all")
     pool = f"More than half of the page, {round((HP.YEARS['Equity PMS 1'] + HP.YEARS['Private credit AIF 1']) / f['total'] * 100)}%, is with two managers: one PMS and one AIF."
     return sheet(2, PAGES[1], b, ("Every rupee has a job before we discuss any fund. The job decides where money may sit. A fund’s rating comes after that.",
                                   f"{pool} We state it and keep both on your page. Marks such as Keep and Review are for mutual funds only.",
@@ -257,12 +258,12 @@ def p9(f):
 
 
 def p10(f):
-    items = (("Flexi Cap Fund 1", "It is doing what it is there for. The weekly amount joins it, and nothing is redeemed."), ("Mid Cap Fund 1", "Enough of it already. A good fund does not need more money only because it is good."), ("Small Cap Fund 1", "Rated B this month. A middle letter is no reason to pay tax and leave."),
+    items = (("Flexi Cap Fund 1", "It is doing what it is there for. The weekly amount joins it, and nothing is redeemed."), ("Mid Cap Fund 1", "Enough of it already. A good fund does not need more money only because it is good."), ("Small Cap Fund 1", "Rated B this month. A middle letter is no reason to pay tax and leave." + K.ref(1)),
              ("Tax Saver Fund 1", "It cannot be redeemed before February 2028."), ("Corporate Bond Fund 1", "It is for a date in 2030, and it suits that date."), ("Equity PMS 1", "Nothing is due. We read the manager’s report each month and keep its figures on your page."),
              ("Provident fund (PPF)", "It is safe where it is, and it may close the gap for college. Page 7."))
     b = ('<p class="rv-l">Leaving something alone is also a decision, so it has a reason too.</p><dl class="rv-left">' + "".join(f"<div><dt>{a}</dt><dd>{t}</dd></div>" for a, t in items) + "</dl>"
-         "<h4>What we need from you</h4><p>A yes, a no or a not yet against each of the seven lines on page 1. We go through them together, on a call or at our office.</p>")
-    return sheet(10, PAGES[9], b, ("Changing a fund has a price: tax, exit load, and days out of the market. A review that changes everything should make you ask why.",),
+         "<h4>What we need from you</h4><p>A yes, a no or a not yet against each of the seven lines on page 1. We go through them together, on a call or at our office." + K.ref(2) + "</p>")
+    return sheet(10, PAGES[9], b, ("Changing a fund has a price: tax, exit load, and days out of the market. A review that changes everything should make you ask why.", "No is a good answer. We write it down with your reason, and look at it again in June."),
                  "A made-up family, and made-up funds. This is an example of our work and not a suggestion to purchase or redeem anything.")
 
 

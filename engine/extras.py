@@ -151,15 +151,17 @@ def fetch_aum_monthend(universe: pd.DataFrame, log=print, today: date | None = N
                         break
                     except Exception:
                         data = []
-                rows += [(x.get("schemeName"), x.get("dailyAUM"), x.get("navDate")) for x in data]
-        rows = [r for r in rows if r[2] == d.strftime("%d-%b-%Y")]
+                rows += data
+        rows = [x for x in rows if x.get("navDate") == d.strftime("%d-%b-%Y")]
         if len(rows) > 500:
+            from .fund_facts import save_performance   # riskometer, benchmark and returns arrive in the same answer
+            save_performance(rows)
             break
         d -= pd.Timedelta(days=1)
     else:
         log("  Month-end AUM: no data")
         return None, None
-    a = pd.DataFrame(rows, columns=["name", "aum_cr", "date"])
+    a = pd.DataFrame([(x.get("schemeName"), x.get("dailyAUM")) for x in rows], columns=["name", "aum_cr"])
     a["aum_cr"] = pd.to_numeric(a["aum_cr"], errors="coerce")
     a["k"] = a["name"].map(_aum_key)
     a = a.dropna(subset=["aum_cr"]).drop_duplicates("k", keep=False).set_index("k")

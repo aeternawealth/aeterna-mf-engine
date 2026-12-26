@@ -1,0 +1,114 @@
+
+== rows both rate: candidate | candidate letters without house check | v8_like
+  all pick 1y                             0.018    0.018    0.134
+  all beat index 1y                       0.639    0.636    0.666
+  all beat peers 1y                       0.468    0.480    0.533
+  all over peers 1y                       0.009    0.005    0.016
+  all A minus C 1y                        0.007    0.003    0.030
+  all pick 3y                             0.117    0.117    0.290
+  all beat index 3y                       0.715    0.721    0.807
+  all beat peers 3y                       0.499    0.514    0.625
+  all over peers 3y                       0.007    0.007    0.017
+  all A minus C 3y                        0.012    0.012    0.032
+  all pick 5y                             0.120    0.120    0.251
+  all beat index 5y                       0.658    0.676    0.731
+  all beat peers 5y                       0.516    0.539    0.601
+  all over peers 5y                       0.004    0.004    0.010
+  all A minus C 5y                        0.008    0.009    0.020
+  2011-12 pick 1y                        -0.113   -0.113    0.053
+  2011-12 beat index 1y                   0.513    0.510    0.559
+  2011-12 beat peers 1y                   0.425    0.429    0.501
+  2011-12 over peers 1y                  -0.006   -0.010    0.006
+  2011-12 A minus C 1y                   -0.018   -0.022    0.017
+  2011-12 pick 3y                         0.078    0.078    0.327
+  2011-12 beat index 3y                   0.733    0.705    0.808
+  2011-12 beat peers 3y                   0.512    0.491    0.636
+  2011-12 over peers 3y                   0.006    0.003    0.019
+  2011-12 A minus C 3y                    0.009    0.006    0.036
+  2011-12 pick 5y                         0.119    0.119    0.322
+  2011-12 beat index 5y                   0.712    0.725    0.785
+  2011-12 beat peers 5y                   0.531    0.535    0.613
+  2011-12 over peers 5y                   0.004    0.004    0.014
+  2011-12 A minus C 5y                    0.008    0.008    0.026
+  2013-14 pick 1y                         0.131    0.131    0.204
+  2013-14 beat index 1y                   0.765    0.762    0.772
+  2013-14 beat peers 1y                   0.512    0.531    0.566
+  2013-14 over peers 1y                   0.023    0.019    0.026
+  2013-14 A minus C 1y                    0.033    0.029    0.042
+  2013-14 pick 3y                         0.151    0.151    0.257
+  2013-14 beat index 3y                   0.696    0.736    0.805
+  2013-14 beat peers 3y                   0.486    0.538    0.615
+  2013-14 over peers 3y                   0.008    0.011    0.016
+  2013-14 A minus C 3y                    0.016    0.019    0.028
+  2013-14 pick 5y                         0.121    0.121    0.189
+  2013-14 beat index 5y                   0.603    0.628    0.677
+  2013-14 beat peers 5y                   0.500    0.543    0.590
+  2013-14 over peers 5y                   0.003    0.004    0.006
+  2013-14 A minus C 5y                    0.009    0.010    0.013
+  worst start year over peers 1y         -0.021   -0.027   -0.003
+  years ahead of peers                      3/4      3/4      3/4
+  A kept 1m                               0.956    0.955    0.725
+  A kept 6m                               0.771    0.774    0.515
+  A kept 12m                              0.656    0.655    0.442
+  letter changes a fund a year            1.276    1.518    4.753
+  share rated A+ or A                     0.240    0.320    0.317
+  rows rated                               7123     7123     7123
+
+== own rows: candidate | candidate letters without house check | v8_like
+  all pick 1y                             0.018    0.018    0.144
+  all beat index 1y                       0.639    0.636    0.673
+  all beat peers 1y                       0.468    0.480    0.540
+  all over peers 1y                       0.009    0.005    0.016
+  all A minus C 1y                        0.007    0.003    0.030
+  all pick 3y                             0.117    0.117    0.295
+  all beat index 3y                       0.715    0.721    0.808
+  all beat peers 3y                       0.499    0.514    0.623
+  all over peers 3y                       0.007    0.007    0.018
+  all A minus C 3y                        0.012    0.012    0.033
+  all pick 5y                             0.120    0.120    0.248
+  all beat index 5y                       0.658    0.676    0.729
+  all beat peers 5y                       0.516    0.539    0.597
+  all over peers 5y                       0.004    0.004    0.011
+  all A minus C 5y                        0.008    0.009    0.020
+  2011-12 pick 1y                        -0.113   -0.113    0.083
+  2011-12 beat index 1y                   0.513    0.510    0.576
+  2011-12 beat peers 1y                   0.425    0.429    0.518
+  2011-12 over peers 1y                  -0.006   -0.010    0.007
+  2011-12 A minus C 1y                   -0.018   -0.022    0.018
+  2011-12 pick 3y                         0.078    0.078    0.341
+  2011-12 beat index 3y                   0.733    0.705    0.817
+  2011-12 beat peers 3y                   0.512    0.491    0.637
+  2011-12 over peers 3y                   0.006    0.003    0.021
+  2011-12 A minus C 3y                    0.009    0.006    0.037
+  2011-12 pick 5y                         0.119    0.119    0.332
+  2011-12 beat index 5y                   0.712    0.725    0.790
+  2011-12 beat peers 5y                   0.531    0.535    0.612
+  2011-12 over peers 5y                   0.004    0.004    0.016
+  2011-12 A minus C 5y                    0.008    0.008    0.026
+  2013-14 pick 1y                         0.131    0.131    0.199
+  2013-14 beat index 1y                   0.765    0.762    0.769
+  2013-14 beat peers 1y                   0.512    0.531    0.561
+  2013-14 over peers 1y                   0.023    0.019    0.025
+  2013-14 A minus C 1y                    0.033    0.029    0.043
+  2013-14 pick 3y                         0.151    0.151    0.254
+  2013-14 beat index 3y                   0.696    0.736    0.799
+  2013-14 beat peers 3y                   0.486    0.538    0.609
+  2013-14 over peers 3y                   0.008    0.011    0.015
+  2013-14 A minus C 3y                    0.016    0.019    0.029
+  2013-14 pick 5y                         0.121    0.121    0.173
+  2013-14 beat index 5y                   0.603    0.628    0.669
+  2013-14 beat peers 5y                   0.500    0.543    0.582
+  2013-14 over peers 5y                   0.003    0.004    0.006
+  2013-14 A minus C 5y                    0.009    0.010    0.013
+  worst start year over peers 1y         -0.021   -0.027   -0.001
+  years ahead of peers                      3/4      3/4      3/4
+  A kept 1m                               0.956    0.955    0.720
+  A kept 6m                               0.771    0.774    0.515
+  A kept 12m                              0.656    0.655    0.442
+  letter changes a fund a year            1.276    1.518    4.769
+  share rated A+ or A                     0.240    0.320    0.307
+  rows rated                               7123     7123     7896
+
+EXAM FAILED
+each leg alone, rows both rate: mom +0.127/+0.178/+0.124; style -0.042/-0.046/-0.036; value -0.117/-0.137/-0.121; small +0.097/+0.252/+0.256
+3y pick by start year: 2011: +0.059 v +0.309, 2012: +0.096 v +0.344, 2013: +0.099 v +0.130, 2014: +0.201 v +0.379

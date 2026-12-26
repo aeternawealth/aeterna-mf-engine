@@ -51,6 +51,13 @@ def day(d, year=True):
     return HP.long_date(d) if year else f"{d.day} {HP.MONTHS[d.month - 1]}"
 
 
+def tax_now():
+    """the home page's three ways to leave Large Cap Fund 2, as they would be paid: with the cess"""
+    t, gain, pay = HP.TAX["equity"], HP.GAIN_LT + HP.GAIN_ST, lambda x: round(x * (1 + HP.TAX["cess"]))
+    over = lambda g: max(0, g - t["ltcg_exempt"]) * t["ltcg"]
+    return {"now": pay(HP.GAIN_ST * t["stcg"] + over(HP.GAIN_LT)), "year_old": pay(over(gain)), "two_parts": pay(over(min(gain, t["ltcg_exempt"])) + over(gain - t["ltcg_exempt"])), "from": HP.tax_example()["from"]}
+
+
 def all_holdings():
     return {**HP.KEPT, **HP.DATED, **HP.YEARS}
 
@@ -58,7 +65,7 @@ def all_holdings():
 def figures(funds=(), hold=None, n500=None, pms=None):
     """every number the sample prints that is not simply written down above"""
     H, t = all_holdings(), HP.TAX["equity"]
-    f = {"total": sum(H.values()), "n": len(H), "who": {}, "tax": HP.tax_example()}
+    f = {"total": sum(H.values()), "n": len(H), "who": {}, "tax": tax_now()}
     for k, v in H.items():
         f["who"][WHO[k]] = f["who"].get(WHO[k], 0) + v
     f["in_shares"] = round(sum(H[k] for k in ("Equity PMS 1", "Flexi Cap Fund 1", "Flexi Cap Fund 1, folio 2", FUND, "Mid Cap Fund 1", "Small Cap Fund 1", "Tax Saver Fund 1")) + H["Hybrid Fund 1"] * HYBRID_SHARES)
@@ -166,7 +173,8 @@ def p2(f):
     return sheet(2, PAGES[1], b, ("Every rupee has a job before we discuss any fund. The job decides where money may sit. A fund’s rating comes after that.",
                                   f"{pool} We state it and keep both on your page. Marks such as Keep and Review are for mutual funds only.",
                                   "Not on this page yet: Anil’s provident fund from work, and your insurance. Send the last slip and the policy names, and we add them."),
-                 f"In Anil’s name {inr(f['who']['Anil'])}, in Kavita’s {inr(f['who']['Kavita'])}, in both names {inr(f['who']['Both'])}.")
+                 f"In Anil’s name {inr(f['who']['Anil'])}, in Kavita’s {inr(f['who']['Kavita'])}, in both names {inr(f['who']['Both'])}.",
+                 found=f"Fourteen investments, {inr(f['total'])}, and what each one is for.")
 
 
 def p3(f):
@@ -198,7 +206,8 @@ def p4(f):
     return sheet(4, PAGES[3], b, ("Letters and ranks compare a fund only with its own kind. The number of funds in each kind is the real one, from this month’s ratings.",
                                   "Points a year ahead of its own index over three years, after expenses. For the bond fund, ahead of the typical fund of its kind.",
                                   f"What the letters mean, and how we tested them: {nav.link('/method/', 'How we rate')}"),
-                 "Three-year figures here are made up, like the family. Past performance may or may not be sustained in future.")
+                 "Three-year figures here are made up, like the family. Past performance may or may not be sustained in future.",
+                 found="One fund to add to, one to leave, five to keep, and the reason for each.")
 
 
 def p5(f):
@@ -220,7 +229,7 @@ def p6(f):
     return sheet(6, PAGES[5], b, ("The name on the folio decides this. Kavita has no other equity gains this year. In Anil’s name it would not work: his PMS uses his free amount with its own trades.",
                                   "The scheme’s own document sets the exit load. We read it for each fund. 1% within a year is common for equity funds.",
                                   "We work it out again on the day, at that day’s price. If the rules change in the Budget, the plan changes, and we tell you."),
-                 f"Equity funds: 20% on units held up to 12 months, 12.5% after that, with the first ₹1,25,000 of long-term gain free each tax year. Income-tax Act, 2025, sections 196 and 198. Before the 4% cess. Checked {day(HP.TAX_CHECKED)}.",
+                 f"Equity funds: 20% on units held up to 12 months, 12.5% after that, with the first ₹1,25,000 of long-term gain free each tax year. Income-tax Act, 2025, sections 196 and 198. The tax shown includes the 4% cess. Checked {day(HP.TAX_CHECKED)}.",
                  found=f"{inr(tx['now'])} if you leave today. ₹0 in two parts.")
 
 
@@ -254,7 +263,8 @@ def p9(f):
             ("December", "A shorter check: what has changed, and what is worth doing before 31 March.", "you"))
     b = (f'<ol class="rv-year">' + "".join(f'<li class="{c}"><b>{d}</b><span>{t}</span></li>' for d, t, c in rows) + "</ol>"
          f'<p class="rv-key"><i></i>You hear from us, or we need you</p><p>Every month, by the 20th, we also check each fund against the new ratings. If one needs a decision, we tell you.{K.ref(2)}</p>')
-    return sheet(9, PAGES[8], b, (f"Why {WEEKS} parts? The market could fall the week after {inr(f['invest'])} went in. In parts, no single day decides the price. It could also rise while you wait. That is the cost of it.", "Most months nothing needs doing."))
+    return sheet(9, PAGES[8], b, (f"Why {WEEKS} parts? The market could fall the week after {inr(f['invest'])} went in. In parts, no single day decides the price. It could also rise while you wait. That is the cost of it.", "Most months nothing needs doing."),
+                 found="Twelve lines, January to December, and the days when we need you.")
 
 
 def p10(f):
@@ -264,7 +274,8 @@ def p10(f):
     b = ('<p class="rv-l">Leaving something alone is also a decision, so it has a reason too.</p><dl class="rv-left">' + "".join(f"<div><dt>{a}</dt><dd>{t}</dd></div>" for a, t in items) + "</dl>"
          "<div class=rv-need><h4>What we need from you</h4><p>A yes, a no or a not yet against each of the seven lines on page 1. We go through them together, on a call or at our office." + K.ref(2) + "</p></div>")
     return sheet(10, PAGES[9], b, ("Changing a fund has a price: tax, exit load, and days out of the market. A review that changes everything should make you ask why.", "No is a good answer. We write it down with your reason, and look at it again in June."),
-                 "A made-up family, and made-up funds. This is an example of our work and not a suggestion to purchase or redeem anything.")
+                 "A made-up family, and made-up funds. This is an example of our work and not a suggestion to purchase or redeem anything.",
+                 found="The seven to leave as they are, each with its reason.")
 
 
 def entry(f):

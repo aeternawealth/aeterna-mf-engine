@@ -64,7 +64,7 @@ _p("/method/", "How we rate", "The rules, and every year of the test", "method m
 _p("/income-tax/", "Tax", "Rates, dates, and what to keep", "tax income tax itr return tax year 2026-27 income-tax act 2025")
 _p("/income-tax/capital-gains/", "Tax on investments", "Funds, shares, bonds and gold", "capital gains ltcg stcg tax shares stocks mutual fund gold sgb crypto long term short term set off loss carry forward buyback reit invit")
 _p("/income-tax/property/", "Tax on a flat or land", "The gain, and the four deadlines", "property flat house land plot sold sell sale capital gains indexation 54 54f 54ec 194ia tds home reinvest")
-_p("/income-tax/nri/", "Tax for NRIs", "What is deducted, and refunded", "nri non resident dubai abroad nre nro tds refund dtaa residency rnor returning oci")
+_p("/income-tax/nri/", "Tax for NRIs", "What is deducted, and refunded", "nri non resident live abroad parents in india dubai abroad nre nro tds refund dtaa residency rnor returning oci")
 _p("/income-tax/gifts-and-inheritance/", "Gifts and inheritance", "Mostly not taxed. The later gain is", "gift inheritance will parents wife children minor clubbing huf inherited stamp duty relative nominee died death")
 _p("/income-tax/foreign-shares-and-esops/", "Foreign shares, RSUs, ESOPs", "Taxed twice, reported every year", "rsu esop espp us stocks foreign shares schedule fa form 67 vesting perquisite black money employer stock")
 _p("/income-tax/notices/", "A notice from the department", "Most are a mismatch. Each has a date", "notice 143 139 148 ais tis 26as mismatch demand intimation defective scrutiny income tax letter message")

@@ -66,6 +66,20 @@ def test_flat():
     assert 9000000 * .125 < 9000000 * .2
 
 
+@node
+def test_parents_flat():
+    f = W.parents()
+    # 1.5 crore less 2 lakh of costs less 12 lakh, its value on 1 April 2001 (not the 4 lakh paid in 1994)
+    assert f["gain"] == 15000000 - 200000 - 1200000 == 13600000 and f["paid"] < f["cost"]
+    # long term: 12.5%. Salary 20 lakh less 75,000 is 1,85,000 of tax; total income above 1 crore, so surcharge 15% on all of it; cess 4%
+    assert f["tax"] == round((185000 + 13600000 * .125) * 1.15 * 1.04 - 185000 * 1.04) == 2062060
+    # the other way: 12 lakh x 384/100 = 46,08,000 of cost, 20% of 1,01,92,000. From 2022 (index 331) the cost rises less, so the tax is higher
+    assert f["plain"] == 1700000 and f["indexed"] == (14800000 - 4608000) * .2 == 2038400
+    assert f["plain"] < f["indexed"] < f["indexed_2022"] == round((14800000 - 1200000 * 384 / 331) * .2)
+    t = page("property-sold")
+    assert "46.08" in t and all(x in t for x in ('href="#inherited"', 'id="inherited"', "₹20,62,060", "₹20,38,400", "₹1,26,78,140"))      # 1.5 crore - 2 lakh - 21,21,860
+
+
 def test_retiring():
     m, v = W.drawdown(.4)
     assert m[0] == "2007-12" and m[1] == "2008-01" and len(m) == len(v) and v[0] == 20000000
@@ -130,7 +144,7 @@ def test_every_page_has_its_own_words():
 def test_death_page_keeps_its_rules():
     t = page("someone-has-died")
     assert "Nothing has to be decided this week" in t and "<mark" not in t
-    assert 'href="tel:' in t and "That includes us" in t
+    assert "WhatsApp us" in t and "You will not be asked to decide anything" in t and 'href="tel:' in t and "That includes us" in t
     assert not re.search(r"\bfree\b|A\+|rating", re.sub(r'<section class="rs who">.*?</section>', "", t, flags=re.S), re.I)
 
 

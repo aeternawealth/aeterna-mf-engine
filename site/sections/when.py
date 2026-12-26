@@ -22,13 +22,13 @@ WA_DEATH = "Hello Aeterna, my husband has died and I do not know what we have."
 
 CLOSING = (
     ("/when/someone-has-died/", "Would it help to talk it through?",
-     f'Send this, or call <a href="tel:{TEL}">{PHONE}</a>. You will not be asked to decide anything.', "Write to us", WA_DEATH, None),
+     f'Send this, or call <a href="tel:{TEL}">{PHONE}</a>. You will not be asked to decide anything.', "WhatsApp us", WA_DEATH, None),
     ("/when/money-in-the-bank/", "Before you say yes to anyone, tell us where it came from.",
      "We go through what to keep for tax, by which date, and how long the rest can wait. We do not discuss one family with another.", "Tell us what has come",
      "Hello Aeterna, ₹____ has come into my account from ____. What should I keep for tax?", None),
     ("/when/property-sold/", "Is there a date for the deed?",
      "Tell us the price, the year it was purchased and the day of the deed. We go through both ways of working out the tax with you, and which dates are yours.", "Send us the figures",
-     "Hello Aeterna, we are letting a property go. Price ₹____, purchased in ____ for ₹____. The deed is on ____.", None),
+     "Hello Aeterna, we are selling a property. Price ₹____, purchased in ____ for ₹____. The deed is on ____.", None),
     ("/when/retiring/", "What do you spend in a month?", "Send that, what you have, and any pension or rent. We talk through which money pays for which year.", "Send three figures",
      "Hello Aeterna, I am retiring in ____. We will have about ₹____ and need ₹____ a month.", None),
     ("/when/leaving-your-bank/", "You can ask without moving anything.", "Tell us who has your funds now. We tell you what would move, what would stay, and what to check on the way.", "Ask what it involves",
@@ -54,9 +54,9 @@ def tax(**p):
     return engine(f"T.txCompute({json.dumps(p)},'new').payable")
 
 
-def later(finding, html):
+def later(finding, html, title=""):
     """a whole section that a phone folds under its title and one line; on a wide screen and on paper it is simply the section (when.css)"""
-    title = re.search(r"<h2[^>]*>(.*?)</h2>", html, re.S)[1]
+    title = title or re.search(r"<h2[^>]*>(.*?)</h2>", html, re.S)[1]
     return f'<details class="wh-later"><summary><b>{title}</b><span>{finding}</span></summary>{html}</details>'
 
 
@@ -77,7 +77,7 @@ def three_crore():
     return f
 
 
-CII = {2003: 109, 2010: 167, 2026: 384}       # cost inflation index, financial year beginning April
+CII = {2001: 100, 2003: 109, 2010: 167, 2022: 331, 2026: 384}       # cost inflation index, financial year beginning April
 
 
 @lru_cache
@@ -101,6 +101,18 @@ def flat():
     c["march"] = c["pay"] - c["tds"]
     c["late"] = engine(f"T.txAdvance({c['march']},[0,0,0,0,0],{{gains:[0,0,0,{c['march']},0]}}).interest")
     c["rates"] = [rates(c["price"] - c["spent"], cost, y) for y, cost in ((2003, 800000), (2010, 5000000))]
+    return c
+
+
+@lru_cache
+def parents():
+    """a flat that was the parents': purchased in 1994 for 4 lakh, worth 12 lakh on 1 April 2001, left to a daughter in 2022. Price, costs of the
+    sale, deed and salary as in flat(). Her cost is the 2001 value, and the years count from 1994, so the gain is long term"""
+    c = dict(price=15000000, spent=200000, paid=400000, cost=1200000)
+    c["gain"] = c["price"] - c["spent"] - c["cost"]
+    c["tax"] = tax(salary=2000000, ltcgOther=c["gain"]) - tax(salary=2000000)
+    _, _, c["plain"], c["indexed"] = rates(c["price"] - c["spent"], c["cost"], 2001)
+    c["indexed_2022"] = rates(c["price"] - c["spent"], c["cost"], 2022)[3]
     return c
 
 
@@ -269,28 +281,28 @@ def died(B, urls):
     body = (
         '<div class="wh-quiet">'
         + K.opening("Nothing has to be decided this week.", "We are sorry. If someone in your family has died, the money will wait for you. A few papers have a date. Here are those dates, who asks for which paper, and what you can leave alone.",
-                    "question", p, actions=call() + K.say(WA_DEATH, "Write to us"),
+                    "question", p, actions=call() + K.say(WA_DEATH, "WhatsApp us") + "<p class=wh-no>You will not be asked to decide anything.</p>",
                     facts=(("Has a date", "The death certificate, any accident cover, and later his tax return"), ("To begin", "One bank statement and one phone call"), ("Can wait", "Every decision about where the money goes")),
                     meta="We have written “his” and “he”. The rules are the same for a wife, a mother or a child.")
         + K.wide("What does have a date", dates, id="dates")
         + find
         + later("Open this when you are ready to claim. A nominee needs few papers. Without one, the amount decides.", K.section(who, "Who asks for which paper", "Two questions decide it: is there a nominee or a survivor clause, and how much is held there. Look in the passbook or on the deposit receipt for the words “either or survivor”. Every office asks for the death certificate.", "papers", "wide", "wh-p2"))
         + later("₹9 lakh each at two fund houses needs fewer papers than ₹18 lakh at one.", K.wide("The limit is counted at each place, not on the total", each, "It can save a family one certificate.", "each"))
-        + K.pair(("A nominee", ["Is the person the bank or fund house pays.", "Holds bank money, funds and shares for the heirs. RBI and SEBI both say so in as many words. At a bank, that goes for a joint holder who survives too.", "<b>Life insurance is different.</b> When the nominee is a wife, husband, parent or child, the Insurance Act gives the money itself to that person. Courts have not agreed on what the other heirs may then ask for. See a lawyer before you divide it or give it up."]),
+        + later("In bank accounts, funds and shares, a nominee receives and the heirs own.", K.pair(("A nominee", ["Is the person the bank or fund house pays.", "Holds bank money, funds and shares for the heirs. RBI and SEBI both say so in as many words. At a bank, that goes for a joint holder who survives too.", "<b>Life insurance is different.</b> When the nominee is a wife, husband, parent or child, the Insurance Act gives the money itself to that person. Courts have not agreed on what the other heirs may then ask for. See a lawyer before you divide it or give it up."]),
                  ("The heirs", ["Own what he left. Who they are depends on his will or, without one, on the law your family follows.", "Joint holders come first: a nominee is paid only when every joint holder has died.", "If the family does not agree, a lawyer comes before any form. We cannot settle that, and neither can the bank."]),
-                 "In bank accounts, funds and shares, a nominee receives and the heirs own", id="nominee")
-        + K.section('<div class="wh-cols">'
+                 "In bank accounts, funds and shares, a nominee receives and the heirs own", id="nominee"), "The nominee, and the heirs")
+        + later("One last return, up to the day he died. Life insurance and what you inherit are not taxed.", K.section('<div class="wh-cols">'
                   "<p><b>His last return.</b> It covers his income up to the day he died. An heir files it, after registering on the income tax site as his representative with his PAN, the death certificate and proof of being an heir.</p>"
                   "<p><b>After that day</b> the income belongs to whoever now owns the money, and goes in their return.</p>"
                   "<p><b>Not taxed:</b> life insurance paid because of a death, and what you inherit. When you redeem his funds one day, the tax is worked out from his purchase price and his purchase date, so keep his old statements.</p>"
-                  "<p><b>One caution.</b> His unpaid tax is paid out of what he left. An heir who gives it all away while tax is still due can be asked for it personally, up to the value given away. Settle his tax first, then divide.</p></div>" + tax_foot(), "His tax, and yours", id="tax")
+                  "<p><b>One caution.</b> His unpaid tax is paid out of what he left. An heir who gives it all away while tax is still due can be asked for it personally, up to the value given away. Settle his tax first, then divide.</p></div>" + tax_foot(), "His tax, and yours", id="tax"))
         + K.pair(("Leave alone for now", ["His funds and shares. Transfer them first. What to keep is a later question.", "The bank account his income comes into. Once it is closed, money sent to it goes back.", "His card, PIN and net banking, even to pay his bills. The claim is the way to that money.", "A loan you were about to clear, until the lender says whether his life was insured.", "Dividing jewellery, cash or property, until you know what he owed."]),
                  ("Say no to", ["Anyone who asks for an OTP, a PIN or a password. That includes us.", "Anyone who says it must be decided this week. That includes us.", "A form with blanks in it.", "A new policy or fund offered at the counter where you came to claim. From 1 January 2027 RBI requires a commercial bank to have your clear consent, and it may not make one product a condition of another.", "A caller who wants a fee to release his money."]),
                  "What to leave alone, and who to refuse", id="refuse")
         + K.section(K.qa([("What we do", "We look at his mutual funds with you: which fund houses hold them, who is named, and what each one asks for. You can ask us about the rest of this page too. If you want to talk about where the money goes after that, you tell us when."),
                           ("What needs somebody else", "Wills, disputes and court papers need a lawyer. Bank, insurance and post office claims are made by the family at their counters. The table above says what to carry."),
                           ("Accounts nobody remembers", 'RBI’s <a href="https://udgam.rbi.org.in" target="_blank" rel="noopener">UDGAM</a> site searches many banks for deposits nobody has claimed. MITRA, on the MF Central site, does the same for mutual fund accounts left untouched for ten years.')]), "What we can do, and what we cannot", id="ask")
-        + K.sources((("RBI, settlement of claims of deceased customers of banks, Directions 2025", "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12901&Mode=0", f"26 September 2025, {READ}"),
+        + later("RBI, SEBI, IRDAI and the Income-tax Act, with the day we read each.", K.sources((("RBI, settlement of claims of deceased customers of banks, Directions 2025", "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12901&Mode=0", f"26 September 2025, {READ}"),
                      ("SEBI, transmission of securities, circular of 23 July 2026", "https://www.sebi.gov.in/sebi_data/attachdocs/jul-2026/1784869499027.pdf", READ),
                      ("IRDAI, master circular on protection of policyholders’ interests", "https://irdai.gov.in/document-detail?documentId=5625829", f"5 September 2024, {READ}"),
                      ("RBI, how banks may offer other companies’ products", "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13485&Mode=0", f"15 June 2026, {READ}"),
@@ -300,7 +312,7 @@ def died(B, urls):
                      ("RBI, questions on the UDGAM site", "https://www.rbi.org.in/Scripts/FAQDisplay.aspx?Id=166", READ),
                      ("Government of Delhi, registration of births and deaths", "https://des.delhi.gov.in/des/frequently-asked-questions-faq", READ),
                      ("Income-tax Act, 2025: sections 73, 263 and 302, Schedule II", "https://www.incometaxindia.gov.in/", READ)),
-                    method="The rules for banks, funds, shares and tax we have read in the original. The senior citizens’ scheme and PPF lines come from the scheme’s own notification and State Bank of India’s published answers. We found no official page we could open for provident fund and employer’s insurance amounts, so we print none.")
+                    method="The rules for banks, funds, shares and tax we have read in the original. The senior citizens’ scheme and PPF lines come from the scheme’s own notification and State Bank of India’s published answers. We found no official page we could open for provident fund and employer’s insurance amounts, so we print none."), "Sources, and how we worked it out")
         + K.nexts(("/calculators/capital-gains-tax/", "Tax on a gain", "For the day you redeem something he left."), ("/learn/nominee-or-heir/", "Is a nominee an heir?", "What to set up now, so that the next person has less to do."),
                   ("/income-tax/gifts-and-inheritance/", "Gifts and inheritance", "What is taxed later, when something he left is redeemed or sold as property."))
         + B.trust_box("/income-tax/")
@@ -319,6 +331,7 @@ def money(B, urls):
     p, f, r, R, pm = "/when/money-in-the-bank/", three_crore(), record(), K.inr, pms_spread()
     kinds = K.table(["Where it came from", "What is taxed", "First thing to do"], [
         ("A business, sold whole", "The price less its net worth, worked out by the tax rules. 12.5% if you ran it for more than three years.", "Ask who will work out the net worth. A report on it has to be filed."),
+        ("Shares of your own private company, sold", "The price less what the shares cost you. 12.5% if you held them for more than 24 months, your slab rate if less. The ₹1,25,000 a year that is free on listed shares does not apply.", "Get the fair value of the shares in writing. If your price is below it, the tax is worked out on that value."),
         ("A customer paid a large bill", "Only your profit on it. Suppliers, salaries and GST come out first.", "List what is owed out of it. Much of it may already be spoken for."),
         ("A flat or land was sold", "The gain, usually at 12.5%.", nav.link("/when/property-sold/", "The dates start from the day of the deed")),
         ("A dividend from your own company", "All of it, at your slab rate.", "Check the tax the company took off before paying."),
@@ -346,7 +359,7 @@ def money(B, urls):
         K.opening("The money has come. Let it sit for a week.", "First find out what kind of money it is, and what tax it owes. Then give it a safe place to wait. Where it should go comes third, whoever is calling.",
                   "said", p, actions=K.say(WA_MONEY, "Tell us what has come") + call("Or call today", ""),
                   slips=(K.slip("₹3,00,00,000 credited to your account, 18 December", "stub"), K.slip("Sir, a special rate for you, only till Friday."), K.slip("Is all of this mine?", "note")))
-        + K.wide("What kind of money is it?", kinds, "Seven kinds of money look the same in a bank statement. The tax on them runs from nothing to more than a third of the whole.")
+        + K.wide("What kind of money is it?", kinds, "Eight kinds of money look the same in a bank statement. The tax on them runs from nothing to more than a third of the whole.")
         + later("The name on the account decides who is taxed: you, your company or the HUF.", K.section(f'<div class="wh-three">{whose}</div>', "Whose money is it?", "The name on the account decides who is taxed, and in whose name it can be invested.", "whose"))
         + K.sheet("A printing business, sold whole on 18 December 2026", led, notes=(
             "Assets less loans came to ₹60 lakh on that day. Machines go in at their value for tax, and any revaluation is left out, so this can differ from the balance sheet. A report on it has to be filed. He had run the business since 2009, so the gain is long term. The price is assumed to be no lower than the value the tax rules give the business.",
@@ -364,7 +377,7 @@ def money(B, urls):
                  ("What to ask anyone who calls, us included", ["What are you paid if I say yes, and by whom?", "If I need the money in six months, what do I get back?", "Who owes me this money, if something goes wrong?", "Will you put that in writing?"]),
                  "Three bankers have called", id="calls"))
         + later("The employer has already taken the tax. ₹8.26 lakh reaches the bank.", K.section('<div class="wh-side"><div>' "<p>She earns ₹28 lakh, and the bonus takes her to ₹40 lakh. The tax has gone before the money arrives, so nothing more is due in March unless she has other income. If the family has no reserve, six months of spending comes first. An expensive loan comes next. What is left can go in over a year.</p></div><div>" + bonus + "</div></div>" + tax_foot(), "A smaller one: a bonus of ₹12 lakh", "Here the bank entry is already after tax."))
-        + K.sources((("Income-tax Act, 2025, with the Finance Act, 2026: sections 2(40), 77, 86, 99, 197, 403 to 408, 424 and 425", "https://www.incometaxindia.gov.in/", READ),
+        + K.sources((("Income-tax Act, 2025, with the Finance Act, 2026: sections 2(40), 2(101), 72, 77, 79, 86, 99, 197, 403 to 408, 424 and 425", "https://www.incometaxindia.gov.in/", READ),
                      ("Deposit Insurance and Credit Guarantee Corporation, questions and answers", "https://www.dicgc.org.in/faqs", READ),
                      ("RBI, how banks may offer other companies’ products", "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13485&Mode=0", f"15 June 2026, {READ}"),
                      ("Our own ratings of liquid funds and portfolio managers", "/method/", f"data to {B.dmy(B.DATA_AS_OF)}")),
@@ -377,16 +390,16 @@ def money(B, urls):
 
 
 # ================================================================ a property
-# Who opens it: an owner with a purchaser found, or the deed just done. The worry: how much goes in tax, and which date is missed first.
+# Who opens it: an owner with a buyer found, or the deed just done. The worry: how much goes in tax, and which date is missed first.
 # After a minute they know the tax is on the gain, the ways to handle it, and which date is theirs.
-WA_PROPERTY = "Hello Aeterna, we are letting a property go. Price ₹____, purchased in ____ for ₹____. The deed is on ____."
+WA_PROPERTY = "Hello Aeterna, we are selling a property. Price ₹____, purchased in ____ for ₹____. The deed is on ____."
 
 
 def prop(B, urls):
     p, f, R = "/when/property-sold/", flat(), K.inr
     (y1, c1, a1, b1), (y2, c2, a2, b2) = f["rates"]
     steps = [
-        dict(when="15 January 2027", title="The deed", now=True, body=f"<p>The purchaser keeps back 1% for tax and pays you the rest: {R(f['tds'])} on ₹1.5 crore. It must show against your PAN. This applies from a price of ₹50 lakh, or a registered value of ₹50 lakh.</p>"),
+        dict(when="15 January 2027", title="The deed", now=True, body=f"<p>The buyer keeps back 1% for tax and pays you the rest: {R(f['tds'])} on ₹1.5 crore. It must show against your PAN. This applies from a price of ₹50 lakh, or a registered value of ₹50 lakh.</p>"),
         dict(when="15 March 2027", title="Advance tax", body=f"<p>For a deed on 15 January the whole tax is due by this date: {R(f['march'])}, after the 1%. If you will use bonds or a house, decide before this date and pay on what is left. <b>If you are 60 or more and have no business income, skip this date.</b></p>"),
         dict(when="15 July 2027", title="Bonds, six months from the deed", body="<p>Up to ₹50 lakh of the gain, in bonds of NHAI, REC or another issuer the government has named. The money is locked for five years.</p>"),
         dict(when="31 July 2027", title="Your return", body="<p>If the money is for a house you have not found yet, whatever is unspent goes into a capital gains account at a bank by this date, before you file. Leave it in your savings account and the relief is lost.</p>"),
@@ -406,20 +419,35 @@ def prop(B, urls):
         ("16 December to 15 March", "<b>15 March.</b>"),
         ("16 to 31 March", "<b>31 March.</b>")], cls="wh-kind")
     led = K.ledger([("Price of the flat", R(f["price"]), ""), ("Broker and legal cost of the sale", R(f["spent"]), "less"), ("What it cost in 2003", R(f["cost"]), "less"), ("Gain", R(f["gain"]), "total")])
+    h = parents()
+    four = ('<div class="wh-four"><p>A flat in Dwarka, purchased in 2003 for ₹8 lakh. The owner is 52 and salaried. What he does with the gain, and the tax:</p><ul>'
+            + "".join(f"<li><span>{n}</span><b>{R(f[k][0])}</b></li>" for n, k in (("Pays the tax", "pay_way"), ("₹50 lakh in the bonds", "bond_way"), ("A house for ₹1 crore", "part_way"), ("A house for ₹1.20 crore or more", "nil_way")))
+            + "</ul><p class=kt-fine>The two lines with a house follow our reading of the law. Have whoever files your return confirm it before you choose the house.</p></div>")
+    keep = K.ledger([("Price of the flat", R(f["price"]), ""), ("Broker and legal cost of the sale", R(f["spent"]), "less"), ("Tax, if he only pays it", R(f["pay"]), "less"), ("What is his to keep", R(f["price"] - f["spent"] - f["pay"]), "total")])
+    led3 = K.ledger([("Price of the flat", R(h["price"]), ""), ("Broker and legal cost of the sale", R(h["spent"]), "less"), ("Its value on 1 April 2001", R(h["cost"]), "less"), ("Gain", R(h["gain"]), "sum"), ("Tax at 12.5%", R(h["tax"]), "total")])
     low = lambda a, b: (R(a) + (" (lower)" if a < b else ""), R(b) + (" (lower)" if b < a else ""))
     two = K.table(["Purchased", "12.5% of the plain gain", "20% after raising the cost for inflation"], [
         (f"In {y1}, for {K.words(c1)}", *low(a1, b1)), (f"In {y2}, for {K.words(c2)}", *low(a2, b2))], num=(1, 2),
         note="Same price, same costs, before surcharge and cess. The price index was 109 in 2003-04 and 167 in 2010-11, and is 384 this year. Only for residents, on property acquired before 23 July 2024. For everyone else it is 12.5%.")
     body = (
         K.opening("A flat is being sold. How much of it do you keep?", "Most of it. The tax is on the gain, not on the price, and bonds or another house can bring it down. Six dates follow the deed. Which of them is yours depends on the day of the deed and on your age.",
-                  "answer", p, actions=K.say(WA_PROPERTY, "Tell us about the property"), meta="Property held for more than 24 months. If you held it for less, the gain is taxed at your slab rate and there is no relief for bonds or a house.")
+                  "answer", p, actions=K.say(WA_PROPERTY, "Tell us about the property"), meta="Property held for more than 24 months. If you held it for less, the gain is taxed at your slab rate and there is no relief for bonds or a house.",
+                  figure='<p class="wh-was"><b>Was it your parents’ flat?</b> Your cost is what they paid, or its value on 1 April 2001 if they had it before then. <a href="#inherited">See one worked out</a></p>')
         + K.spine(steps, "Six dates, starting with the deed", "Here the deed is on 15 January 2027. Four of the six move with yours. 15 March and 31 July follow the tax year.", rail=find, name="The dates")
         + K.wide("Your deed, and the day the tax is due", when, "Look for your line. For many who have retired, it is the first.", "due")
-        + K.section('<div class="wh-two rev"><div><p>A flat in Dwarka, purchased in 2003. Its owner is 52 and earns a salary of ₹20 lakh, and his employer takes care of the tax on that.</p><p>Four things he can do with the gain are below. The law lets him work out the tax in two ways and pay the lower. The tax shown is what the flat adds to his year, with surcharge and cess.</p></div><div>' + led + "</div></div>" + ways, "₹1.5 crore, worked four ways", "He need not choose only one. Bonds and a house can be used together.", "worked", "goes")
+        + K.section(four + K.fold("The gain, the rates, and what each one asks", '<div class="wh-two rev"><div><p>A flat in Dwarka, purchased in 2003. Its owner is 52 and earns a salary of ₹20 lakh, and his employer takes care of the tax on that.</p><p>Four things he can do with the gain are below. The law lets him work out the tax in two ways and pay the lower. The tax shown is what the flat adds to his year, with surcharge and cess.</p></div><div>' + led + "</div></div>" + ways), "₹1.5 crore, worked four ways", "He need not choose only one. Bonds and a house can be used together.", "worked", "goes")
+        + K.section(f'<div class="wh-two flip"><div>{keep}</div><div><p>The tax waits too, until 15 March: in a deposit that ends before that day. Nothing else has to be decided this month.</p>'
+                    f'<p>At any one bank only ₹5 lakh is insured, so the rest can wait in more than one place: a deposit, a Treasury bill, a liquid fund.</p><p>{nav.link("/when/money-in-the-bank/#wait", "Where it can wait safely")}</p></div></div>', "What is left, and where it can wait", id="left")
+        + later(f"The same price, a cost from 2001, and tax of {R(h['tax'])}.", K.section(f'<div class="wh-two rev"><div><p>A father purchased a flat in 1994 for {K.words(h["paid"])}. On 1 April 2001 it was worth {K.words(h["cost"])}. He left it to his daughter in 2022, and she is selling it now, at the same price and on the same day as the flat above.</p>'
+                    f'<p>Her cost is the value in 2001, because he had the flat before then. It cannot be more than the registered value of that day. His years count as hers, so the gain is long term although she has had the flat for less than five years.</p>'
+                    f'<p>The 20% way raises {K.words(h["cost"])} to {K.words(h["cost"] * CII[2026] // CII[2001])}, 384 over 100. Before surcharge and cess it comes to {R(h["indexed"])}, against {R(h["plain"])} at 12.5%. Counted only from 2022, it is higher still. She pays 12.5%.</p></div><div>{led3}'
+                    '<p class="kt-fine">She earns a salary of ₹20 lakh, like the owner above. Tax with surcharge and cess. Income-tax Act, 2025, sections 72, 73 and 197.</p></div></div>'
+                    '<p class="wh-heirs"><b>Did it come to two or three of you?</b> Each has a share of the gain, a return, and a ₹50 lakh limit for bonds. Papers to find: their deed, the will or the family’s settlement, and a registered valuer’s report of the value in 2001.</p>',
+                    "If it was your parents’ flat", "The same sum, with an older cost.", "inherited"))
         + K.consequence("Nobody reminds you of 15 March.", f"He is 52, so it applies to him. If he misses it and pays in July with his return, the interest on this flat is {R(f['late'])}.",
                         "<p>Gains after 15 December are due with the last instalment of advance tax. Pay in full by then, or at the latest by 31 March, and the earlier instalments are forgiven. After that, interest runs on all of them.</p>", "Income-tax Act, 2025, sections 408, 424 and 425. Worked for the owner who pays the tax. Section 403(3) spares a resident of 60 or more with no business income.")
         + later("For a flat of 2003 the plain way is lower. For one of 2010 it is the other.", K.aside("Two ways to work out the tax. You pay the lower", two, "An old purchase is not always better off with the inflation route. The size of the rise decides."))
-        + K.pair(("Before the deed", ["Compare the price with the registered value. If that value is more than 110% of your price, you are taxed on it, whatever you were paid.", "Take the money through the bank, before or on the day of the agreement, so that the agreement’s date can count.", "If it came to you by will or as a gift, your cost is what the earlier owner paid, with later improvements. If it has been in the family since before April 2001, its value on 1 April 2001 can be used.", "If the flat has two real owners, each has a gain, a return and a ₹50 lakh limit for bonds.", "If the owner lives abroad, the purchaser has to keep back far more than 1%. Tell us before the deed."]),
+        + K.pair(("Before the deed", ["Compare the price with the registered value. If that value is more than 110% of your price, you are taxed on it, whatever you were paid.", "Take the money through the bank, before or on the day of the agreement, so that the agreement’s date can count.", "If it came to you by will or as a gift, your cost is what the earlier owner paid, with later improvements. If it has been in the family since before April 2001, its value on 1 April 2001 can be used.", "If the flat has two real owners, each has a gain, a return and a ₹50 lakh limit for bonds.", "If the owner lives abroad, the buyer has to keep back far more than 1%. Tell us before the deed."]),
                  ("After it", ["Keep the gain apart from the rest of the money, in its own deposit.", "Money that will become a house within two years stays out of shares and equity funds. The date is fixed; the market is not.", "Check that the 1% has reached your tax account before you file.", "If you use bonds, do it in the first five months. The last week is when forms go wrong."]),
                  "Easy to get right, costly to forget")
         + later("The house rule looks at the whole price, not only the gain.", K.section('<div class="wh-three">' "<p>The house rule changes. For anything other than a house, the law looks at the whole price and asks how much of <em>that</em> went into a home.</p>"
@@ -427,14 +455,14 @@ def prop(B, urls):
                   "<p>You lose this one if you already own more than one other house on that day, or if you purchase a second new house within two years, or build one within three.</p></div>" + tax_foot(), "If it was land or a shop", "A smaller case, and a different sum."))
         + later("Your return, the deed and the bonds each need somebody else.", K.section(K.qa([("What we do", "We go through this page with you, with your own figures and dates, and look after what is left to invest."),
                           ("What others do", "Whoever files your return confirms the tax. A lawyer for the deed. Your bank for the capital gains account. The bond issuer, directly or through your bank or broker, for the tax-saving bonds. Bond rates change, so ask on the day.")]), "Who does what"))
-        + K.sources((("Income-tax Act, 2025: sections 72, 73, 78, 82, 85, 86, 197, 393, 403, 408 and 425", "https://www.incometaxindia.gov.in/", READ),
+        + K.sources((("Income-tax Act, 2025: sections 2(101), 72, 73, 78, 82, 85, 86, 197, 393, 403, 408 and 425", "https://www.incometaxindia.gov.in/", READ),
                      ("Finance Act, 2026: return dates, section 66", "https://www.incometaxindia.gov.in/", READ),
                      ("Gazette, cost inflation index for 2026-27: 384", "https://egazette.gov.in/WriteReadData/2026/274522.pdf", f"15 July 2026, {READ}"),
-                     ("Gazette, cost inflation index for earlier years: 109 and 167", "https://egazette.gov.in/WriteReadData/2017/176464.pdf", f"5 June 2017, {READ}")),
+                     ("Gazette, cost inflation index for earlier years: 100, 109 and 167", "https://egazette.gov.in/WriteReadData/2017/176464.pdf", f"5 June 2017, {READ}")),
                     method="The tax is the owner’s whole tax for the year with the gain, less his tax without it, from the engine behind our calculators. The 20% way uses the cost raised by the price index. In each row the relief comes off the gain in both ways, and the lower tax is shown.")
-        + K.nexts(("/calculators/property-sale/", "Letting a property go", "Your price, your year of purchase, your dates."),
+        + K.nexts(("/calculators/property-sale/", "Tax when a property is sold", "Your price, your year of purchase, your dates."),
                   ("/income-tax/property/", "Tax on a flat or land", "The rates, the relief and the forms, rule by rule."),
-                  ("/when/money-in-the-bank/", "Where the money waits", "What is insured, what is not, and what to ask who calls."))
+                  ("/income-tax/nri/", "The owner lives abroad", "What the buyer has to keep back, and how it is refunded."))
         + B.trust_box("/income-tax/"))
     K.put(B, urls, p, "Property sale: the tax, the dates, and what you keep", "A ₹1.5 crore flat worked four ways: pay the tax, use bonds, or purchase another house. Six dates that start with the deed, and which of them is yours.", body)
 
@@ -575,7 +603,7 @@ def company(B, urls):
     p, R, f = "/when/company-shares/", K.inr, shares()
     fresh = ("<h3>Why the new ones carry so little gain</h3><p>Tax comes twice, on two days. When shares vest, their value that day is added to your salary and taxed. That value then becomes your cost.</p>"
              "<p>So shares that vested last month have almost no gain left to tax, whatever they were worth when they were promised. The old ones carry years of it.</p>"
-             "<p>A simple habit follows: on each vesting day, decide about that lot. Letting it go then costs little or no further tax.</p>")
+             "<p>A simple habit follows: on each vesting day, decide about that lot. Selling it then costs little or no further tax.</p>")
     half = K.table(["If the share halves", "The family has", "It has lost"], [
         ("₹1 crore of ₹1.6 crore is in it", "₹1.1 crore", "31% of everything"),
         ("₹24 lakh of ₹1.6 crore is in it", "₹1.48 crore", "8% of everything")], num=(1, 2), note="And if the company is in trouble, the salary may be too.")
@@ -586,13 +614,13 @@ def company(B, urls):
         ("Listed abroad", "24 months", "12.5%, with no ₹1.25 lakh", "Your slab rate"),
         ("Not listed anywhere", "24 months", "12.5%, with no ₹1.25 lakh", "Your slab rate")], cls="wh-kind")
     body = (
-        K.opening("Most of what you own is one company.", "It pays your salary, and it holds your savings. You need not leave it. You need to decide how much of the family’s money it should hold, and let the rest go a little at a time.",
+        K.opening("Most of what you own is one company.", "It pays your salary, and it holds your savings. You need not leave it. You need to decide how much of the family’s money it should hold, and sell the rest a little at a time.",
                   "question", p, actions=K.say(WA_SHARES, "Ask about your shares"), facts=(("First", "Work out the share of the whole"), ("Often the lowest tax", "The newest shares, not the oldest"), ("Every year", "List foreign shares in your return")))
         + K.aside("See the size of it", half, "Add up everything except the house you live in.")
         + K.statement(f"If your company gave you this money today as cash, would you put all of it into one share?", "Whatever your answer, holding on is the same decision, made quietly every year.")
-        + K.section(f'<div class="wh-side"><div>{fresh}</div><div>{led}</div></div>', "Which shares go first", "Most people begin with the oldest, because the rate is lower. The rate is only half of it. The gain is the other half.", "lots", "cost")
+        + K.section(f'<div class="wh-side"><div>{fresh}</div><div>{led}</div></div>', "Which shares to sell first", "Most people begin with the oldest, because the rate is lower. The rate is only half of it. The gain is the other half.", "lots", "cost")
         + K.wide("Where the shares are listed decides the date", kinds, "Look up yours before you fix a day.")
-        + K.pair(("What a plan looks like", ["A limit, as a share of everything you own, written down by both of you.", "Each new lot: kept if you are under the limit, let go if you are over.", "The old lots over two or three tax years, so that one year does not carry it all.", "Days when your company does not allow you to deal, marked in the diary first."]),
+        + K.pair(("What a plan looks like", ["A limit, as a share of everything you own, written down by both of you.", "Each new lot: kept if you are under the limit, sold if your employer’s shares are already over it.", "The old lots over two or three tax years, so that one year does not carry it all.", "Days when your company does not allow you to deal, marked in the diary first."]),
                  ("What catches people", ["Foreign shares go in the return every year, even in a year you do nothing. The list runs from January to December.", "Shares promised but not vested are not yours yet. Leave them out of the total.", "A loan taken to pay the tax at vesting, with the shares as the hope of repayment.", "Gains after 15 December. The tax on them is due by 15 March.", "Shares of American companies. If the holder dies with more than $60,000 of them, the family has to file an estate tax return in the United States, even if nobody lives there."]),
                  "Decide once, in writing", id="plan")
         + K.section(K.qa([("Will you tell me if the share will rise?", "No. Nobody can, and we do not have a view on your employer. This page is about how much, in what order, and what comes after."),
@@ -606,7 +634,7 @@ def company(B, urls):
                   ("/income-tax/capital-gains/", "Tax on investments", "The rate for each kind of share, and how long you must hold it."),
                   ("/when/money-in-the-bank/", "Once the money is in the bank", "What it owes, and where it waits."))
         + B.trust_box("/income-tax/"))
-    K.put(B, urls, p, "When most of your money is in your employer’s shares", "RSUs and ESOPs that have become most of what a family owns: how to see the size, which shares to let go first, the tax worked out, and the yearly list.", body)
+    K.put(B, urls, p, "When most of your money is in your employer’s shares", "RSUs and ESOPs that have become most of what a family owns: how to see the size, which shares to sell first, the tax worked out, and the yearly list.", body)
 
 
 # ================================================================ studying abroad
@@ -658,12 +686,13 @@ def study(B, urls):
 def hub(B, urls):
     p, today = "/when/", date.today()
     say = (("/when/money-in-the-bank/", "A large sum has come, and three bankers have called.", "find out what tax it owes, and by which date."),
-           ("/when/property-sold/", "The flat is being sold, and the deed is next month.", "agree the 1% that the purchaser keeps back, before the deed."),
+           ("/when/property-sold/", "The flat is being sold, and the deed is next month.", "agree the 1% that the buyer keeps back, before the deed."),
            ("/when/retiring/", "My last salary is in March.", "write down what you spend in a month."),
            ("/when/leaving-your-bank/", "Our bank manager has changed again.", "ask five questions. You may not need to move."),
            ("/when/company-shares/", "Nearly everything we have is my company’s shares.", "work out the share of the whole."),
            ("/when/studying-abroad/", "She wants to study abroad.", "put the fee dates in the diary, and count back three years."),
-           ("/when/someone-has-died/", "My father has died, and I do not know what he had.", "nothing has to be decided this week. Ask for one bank statement."))
+           ("/when/someone-has-died/", "My father has died, and I do not know what he had.", "nothing has to be decided this week. Ask for one bank statement."),
+           ("/income-tax/nri/", "I live abroad, and my parents are here.", "see what is deducted from money in India, and how it comes back."))
     li = "".join(nav.when(u, f'<li>{nav.link(u, f"<b>{q}</b><span>First: {a}</span>")}</li>') for u, q, a in say)
     due = [(date(2027, 3, 15), "Tax on a gain made after 15 December, unless you are 60 or more with no business income", "/when/money-in-the-bank/", "A large sum"), (date(2027, 3, 31), "The same, for a gain made after 15 March", "/when/property-sold/", "A property"),
            (date(2027, 4, 1), "A new year’s limit for sending money abroad", "/when/studying-abroad/", "Studying abroad"), (date(2027, 7, 31), "The return, and the bank account for a gain not yet spent on a house", "/when/property-sold/", "A property")]
@@ -681,7 +710,7 @@ def hub(B, urls):
                  "Who does what")
         + K.nexts(("/calculators/", "Calculators", "Put in your own sum and your own date."), ("/how-we-are-paid/", "How we are paid", "Who pays us, and where you can see it."), ("/start/", "When you message us", "Five steps, and you can stop at any of them."))
         + B.trust_box("/income-tax/"))
-    K.put(B, urls, p, "When something happens: a sum, a sale of property, a retirement, a death", "Start with the line that sounds like your family: money has come, a flat is going, a last salary, a change of bank, or a death. What to do first in each.", body)
+    K.put(B, urls, p, "When something happens: a sum, a sale of property, a retirement, a death", "Start with the line that sounds like your family: money has come, a flat is being sold, a last salary, a change of bank, or a death. What to do first in each.", body)
 
 
 def build(b, urls):

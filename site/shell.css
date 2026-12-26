@@ -59,7 +59,7 @@
 .moff{margin-top:14px!important}.moff a,.moff b{font:560 1.12rem/1.3 var(--sans);letter-spacing:-.01em}.moff a{display:inline-block;font-size:1.5rem;letter-spacing:-.025em}
 .find1 button{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 16px 0 13px;border:1px solid #8FA398;border-radius:8px;background:#fff;color:#42544C;font:400 1rem/1 var(--sans);cursor:text;white-space:nowrap}
 @media (min-width:1200px){
- .mfind,.mfoot,.mg summary{display:none}
+ .mfind,.mhelp,.mfoot,.mg summary{display:none}
  .menu{padding:26px var(--in,18px) 0;max-height:calc(100svh - 96px);overflow:auto;overscroll-behavior:contain}
  .hdr:not(.stuck) .menu{left:50%;right:auto;width:min(1188px,100% - 40px);transform:translateX(-50%);border-radius:14px;top:80px;box-shadow:0 26px 60px -14px rgb(0 0 0/.55)}
  .mg{display:none}.mg.on{display:block}
@@ -75,6 +75,7 @@
  .mopen,.mopen body{overflow:hidden}
  .open .menu{display:flex;flex-direction:column;height:calc(100dvh - 100% - 24px);height:calc(100dvh - 86px)}
  .hdr:not(.stuck).open{background:#FCFDFC;color:#10221C}.hdr:not(.stuck).open + .dim{display:none}.hdr:not(.stuck) .menu{height:calc(100dvh - 72px)}
+ .mhelp{display:block;flex:none;margin:0 var(--in,var(--gut)) 6px;padding:11px 0;font:500 1rem/1.3 var(--sans)}
  .mfind{display:flex;align-items:center;gap:12px;flex:none;margin:12px var(--in,var(--gut)) 10px;min-height:52px;padding:0 15px;border:1px solid #8FA398;border-radius:8px;background:#fff;color:#42544C;font:400 1.05rem/1 var(--sans);text-align:left}
  .mgs{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 var(--in,var(--gut)) 20px}
  .mg{border-top:1px solid #DCE5DF}.mg:first-child{border-top:0}

@@ -84,7 +84,7 @@ def header(wa, home=False, path=""):
             f'<a class="lg" {_a(CLIENT_LOGIN)} target="_blank" rel="noopener">Client login</a>'
             f'<a class="talk" {_a(wa)} target="_blank" rel="noopener">Talk to us</a>'
             f'<button class="mbtn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu">{LIST}{CLOSE}</button></div>'
-            f'<div class="menu" id="menu"><button class="mfind" type="button" data-srch>{FIND}Find a page or a fund</button><div class="mgs">{groups}</div>'
+            f'<div class="menu" id="menu"><button class="mfind" type="button" data-srch>{FIND}Find a page or a fund</button><a class="mhelp" href="/when/someone-has-died/">Someone in the family has died</a><div class="mgs">{groups}</div>'
             f'<div class="mfoot"><a class="m1" {_a(wa)} target="_blank" rel="noopener">WhatsApp</a><a href="tel:+918595993600">Call</a><a {_a(CLIENT_LOGIN)} target="_blank" rel="noopener">Client login</a></div></div></header><div class="dim"></div>')
 
 
@@ -96,7 +96,7 @@ def footer(org, social=()):
     e = html.escape
     name = lambda u: "LinkedIn" if "linkedin" in u else "Instagram" if "instagram" in u else "X" if "x.com" in u else "YouTube" if "youtube" in u else u
     soc = "".join(f'<a href="{e(u)}" target="_blank" rel="noopener me">{name(u)}</a>' for u in social)
-    cols, seen = "", {m[2] for m in nav.MENU} | {"/disclosures/"}
+    cols, seen = "", ({m[2] for m in nav.MENU} - {"/about/"}) | {"/disclosures/"}
     for key, label, front, groups, _ in nav.MENU:
         # the first of each group in turn, up to eight, then the front page that lists the rest: the menu holds every one
         mine = [p for i in range(9) for _, _, ps in groups for p in ps[i:i + 1] if nav.resolve(p) and p not in seen]

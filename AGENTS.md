@@ -177,5 +177,6 @@ boxes. Light only: there is no night mode. Archivo for names, headings and figur
   390 and 1280 wide, before they are shown. A drawing must be understood in three seconds: line, bars or table, the point in yellow.
 - **Home page story:** one page, three jobs, then March, June and December (26 Dec 2026: most of 18 role-played readers found seven months too long). Do not add steps.
 - **Headings:** no full stop, unless the heading is two sentences (`bare_heading` in `build_site.py`).
-- **Words:** the firm speaks as "we" or "our team" and names no person; never "signed"; review or redeem, never sell; purchase,
+- **Words:** the firm speaks as "we" or "our team" and names no person; never "signed"; review or redeem, never sell ("sell" only for
+  a property, a business or an employer's shares); purchase,
   never buy; no em dashes or middle dots. `tests/test_home_page.py` checks every built page.

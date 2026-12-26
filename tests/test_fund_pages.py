@@ -134,6 +134,16 @@ def test_the_method_page_shows_every_year_and_the_engine_weights():
     assert [float(x) for x in re.findall(r">([\d.]+)<", row)] == [lead(c) for c in ("Flexi Cap", "Large & Mid Cap", "Mid Cap", "Small Cap", "Focused")]
 
 
+def test_the_test_counts_regular_plans_and_never_prints_a_share_of_a_few():
+    res = json.loads((ROOT / "site" / "method_results.json").read_text(encoding="utf-8"))
+    assert res["plans"] == "Regular"
+    for v in res["kinds"].values():
+        for w in v.values():
+            assert all((w[k] is None) == (w["n"][k] < 30) for k in (*RATED, "all"))
+    small = text(DIST / "mutual-funds" / "small-cap" / "index.html")
+    assert "June 2018 and February 2020 – – " in small and "fewer than 30 ratings" in small
+
+
 def test_no_sentence_blames_or_praises_the_expense_ratio():
     for p in pages().values():
         assert not re.search(r"What (?:lifts|holds)[^.]*expense", text(p)), p

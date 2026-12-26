@@ -536,7 +536,7 @@ def fund_page(f, x):
     p1, p2 = 100 - RESULT["windows"]["post"]["A+"] * 100, 100 - RESULT["windows"]["pre"]["A+"] * 100
     cannot = ["When you purchased it, what the tax would be, and what else you hold. Those decide more than the letter does.",
               "Whether it is a good fund. It is too early to say, and a strong first year is not a record." if not rated else
-              "What it will do next. The letter describes the record up to the day it was checked." + (f" In our own test of the equity rules, between {round(p1, -1):.0f} and {round(p2, -1):.0f} in 100 funds rated A+ were behind their index a year later." if fam == "Equity" else " The rules for this kind of fund have not been tested month by month on past years."),
+              "What it will do next. The letter describes the record up to the day it was checked." + (f" In our own test of the equity rules, {p1:.0f} of every 100 A+ ratings from 2020 to 2025 were behind their index a year later, and {p2:.0f} from 2018 to 2020." if fam == "Equity" else " The rules for this kind of fund have not been tested month by month on past years."),
               "Who runs it, and whether that has changed. We do not track fund managers. The fund house’s monthly factsheet names them."]
     if fam == "Equity" and not x.hold:
         cannot.append(f"What it owns. We could not read a portfolio for this fund this month. {e(house(f))} publishes it on its own website every month.")
@@ -663,12 +663,13 @@ def weights_ledger(c):
 
 def tested(c):
     """what the test found for this kind, both windows; equity only"""
-    b = TEST["categories"].get(c)
+    b = RESULT["kinds"].get(c)
     if not b:
         return ""
-    row = lambda k, lab: (lab, *(f"{b[k]['tiers'][t] * 100:.0f}" if t in b[k]["tiers"] else "–" for t in RATED), f"{b[k]['all_1y'] * 100:.0f}")
-    return K.table(["Rated between", "A+", "A", "B", "C", "All"], [row("pre", "June 2018 and February 2020"), row("post", "April 2020 and October 2025")], caption="Of every 100 ratings of this kind, how many were ahead of the index a year later", num=(1, 2, 3, 4, 5), fit=True, cls="fd-test",
-                   note="The rules were applied to past months using only what was known then. They were chosen after seeing this history, so expect less of the future than the table shows.")
+    row = lambda k, lab: (lab, *("–" if b[k][t] is None else f"{b[k][t] * 100:.0f}" for t in (*RATED, "all")))
+    few = " A dash means fewer than 30 ratings, too few to say." if any(b[k][t] is None for k in ("pre", "post") for t in RATED) else ""
+    return K.table(["Rated between", "A+", "A", "B", "C", "All"], [row("pre", "June 2018 and February 2020"), row("post", "April 2020 and November 2025")], caption="Of every 100 ratings of this kind, how many were ahead of the index a year later", num=(1, 2, 3, 4, 5), fit=True, cls="fd-test",
+                   note=f"Regular plans.{few} The rules were applied to past months using only what was known then. They were chosen after seeing this history, so expect less of the future than the table shows.")
 
 
 def category_page(c, fs, groups, x):
@@ -778,7 +779,7 @@ def hub(cats, by, shorts, x):
                                 [(f"{tier_mark(t)}<small>{w}</small>", str(n[t]), f"{T['post'][t] * 100:.0f}", f"{T['pre'][t] * 100:.0f}") for t, w in
                                  (("A+", "Among the leaders of its kind on what we measure"), ("A", "Ahead of most of its kind"), ("B", "In the middle, or held there for a reason its page gives"), ("C", "Behind most of its kind on what we measure"))]
                                 + [(("Any letter", str(len(R)), f"{T['post']['all'] * 100:.0f}", f"{T['pre']['all'] * 100:.0f}"), "tot")], num=(1, 2, 3), fit=True, cls="fd-let",
-                                note="The last two columns are our own test, on equity funds: of every 100 ratings in those years, how many were ahead of their index a year later. In the earlier years the letters below A+ hardly told funds apart. The hybrid and debt rules have no such test yet. <a href=\"/method/#results\">Every year of the test</a>"),
+                                note="The last two columns are our own test, on Regular plans of equity funds: of every 100 ratings in those years, how many were ahead of their index a year later. In the earlier years the letters below A+ hardly told funds apart. The hybrid and debt rules have no such test yet. <a href=\"/method/#results\">Every year of the test</a>"),
                         "What the letters mean", "A fund is compared only with funds of its own kind, by the same rules for every fund house.", "letters")
     sp = [(kind_word(c), g) for c in W.READ if c in by and (g := gap([f for f in by[c] if f.get("tier") in RATED]))]
     sp.sort(key=lambda r: r[1]["lo"] - r[1]["hi"])
@@ -802,10 +803,9 @@ def hub(cats, by, shorts, x):
 
 # ================================================================ all of it
 def build(b, urls):
-    global B, URLS, RELEASE, TEST, RESULT
+    global B, URLS, RELEASE, RESULT
     B, URLS = b, urls
     RELEASE = set(json.loads((B.S / "index_release.json").read_text(encoding="utf-8"))["pages"])
-    TEST = json.loads((B.S / "model_backtest.json").read_text(encoding="utf-8"))
     RESULT = json.loads((B.S / "method_results.json").read_text(encoding="utf-8"))
     urls[:] = [u for u in urls if not u[0].startswith("/mutual-funds/")]       # the old pages at these addresses are replaced one for one
     by = {}

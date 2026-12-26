@@ -9,6 +9,7 @@ import closings
 import kit as K
 import nav
 from sections import products as P
+from sections.funds import key_up, standing
 
 B = None
 GROUPS = (("Large and multi cap", "large-and-multi-cap", "Larger companies, or a mix of sizes"), ("Mid and small cap", "mid-and-small-cap", "Smaller companies, wider swings"),
@@ -34,6 +35,7 @@ def sg(v, d=1):
 
 
 def firm(s):
+    s = re.sub(r"\bL(?:mi|imi?|im|mt)ted\b", "Limited", s).replace("Interrmediates", "Intermediates")       # slips in the source, put right on the page
     t = re.sub(r"(?i)\s*\(formerly.*?\)|\b(private|pvt\.?|public) (limited|ltd\.?)\b|\b(llp|limited|ltd\.?)\b", "", s).strip(" ,.")
     return " ".join(w.upper() if w.upper() in ("ICICI", "HDFC", "UTI", "SBI", "NJ", "PMS", "LIC", "ASK", "JM", "IIFL", "DSP", "PGIM", "BNP") else w for w in t.split())
 
@@ -48,6 +50,10 @@ def yard(s):
     y = re.sub(r" \+ 0% .*|^0% [^+]*\+ ", "", y)
     y = y.replace("median high-quality bond fund", "typical high-quality bond fund")
     return ("a " + y if s["group"] == "Debt" else "the " + y if " + " not in y else "a mix of " + y.replace(" + ", " and ").replace("100% ", "")), "its yardstick"
+
+
+def crore(v):
+    return B.cr(v).replace(" cr", " crore")
 
 
 def ahead(v, noun):
@@ -152,10 +158,12 @@ def strategy(D, s, peers, dup, urls):
     rows, n = [], len(peers)
     grp = (s.get("peer_group") or s.get("style_group") or s["group"])
     if t:
-        rows.append(("Now", f"{K.hl(f'{K._ord(s["place"])} of {n}')} rated {e(grp.lower())} strategies, by this month’s score."))
+        st = standing(s["place"], n)
+        rows.append(("If you hold it", (f"{st} by this month’s score. " if st else "") + {"C": "A C is not an instruction to leave. Look first at the tax, and at the exit load in your agreement.", "B": "A B is not an instruction either way. Look first at what this money is for, and when you will need it."}.get(
+            t, f"An {t} is not an instruction to add to it. Look first at what else you hold, and when you will need this money.")))
     else:
         why = "It has the record. Its first rating comes at the next quarterly review." if s.get("pending") else (str(s.get("why_unrated") or "Its record is too short, or it is too small, to judge fairly").rstrip(".") + ".")
-        rows.append(("Not rated", e(why)))
+        rows.append(("Why not", e(why)))
     if ok(A.get("r3y")):
         rows.append(("Over three years", f"{pc(A['r3y'])} a year after fees" + (f", {ahead(d, e(y))}." if ok(d) else ".")))
     elif ok(A.get("r1y")):
@@ -164,9 +172,10 @@ def strategy(D, s, peers, dup, urls):
         rows.append(("Held at B", e(s["flag"].replace("Assets shrinking: c", "C").rstrip(".")) + "."))
     elif t in ("A+", "A") and ok(d) and d <= 0:
         rows.append(("Its letter", f"It dates from the {P.month(D['review'])} review. Letters are looked at again at the next one, with figures to {P.month(D['next_review'])}."))
-    big = f'<p class="pm-l g-{CLS[t]}"><span class="vh">Rated </span>{t}</p>' if t else ""
-    top = (f'<div class="wrap kt-o pm-o"><nav class="cr" aria-label="You are here">{nav.link("/pms/", "All PMS ratings")}</nav><h1>{e(nm)}</h1><p class="pm-sub">{e(grp)}, from {e(house)}{f", {B.cr(s["aum"])}" if ok(s.get("aum")) else ""}</p>'
-           f'<div class="pm-two{"" if t else " no"}">{big}<dl>' + "".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a, b in rows) + f'</dl><p class="kt-fine">{P.NOT_VERIFIED.format(P.month(D["as_of"]))} It is not a forecast or a recommendation.</p></div></div>')
+    big = (f'<div class="pm-at"><p class="pm-l g-{CLS[t]}"><span class="vh">Rated </span>{t}</p><p class="pm-pl">{K.hl(f'{K._ord(s["place"])} of {n}')} rated {e(grp.lower())} strategies</p>'
+           f'<p class="pm-dt">Letter set on figures to {P.month(D["review"])}<br>Next review: figures to {P.month(D["next_review"])}</p></div>' if t else f'<p class="pm-no">Not rated{" yet" if s.get("pending") or re.search("record|months|short|small|crore", str(s.get("why_unrated") or "record")) else ""}</p>')
+    top = (f'<div class="wrap kt-o pm-o"><nav class="cr" aria-label="You are here">{nav.link("/pms/", "All PMS ratings")}</nav><h1>{e(nm)}</h1><p class="pm-sub">{e(grp)}, from {e(house)}{f", {crore(s["aum"])}" if ok(s.get("aum")) else ""}</p>'
+           f'<div class="pm-two">{big}<dl>' + "".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a, b in rows) + f'</dl><p class="kt-fine">{P.NOT_VERIFIED.format(P.month(D["as_of"]))} It is not a forecast or a recommendation.</p></div></div>')
     rt = [(lab, pc(A[k]), pc(Y[k]) if ok(Y.get(k)) else "–", sg(A[k] - Y[k]) if ok(Y.get(k)) else "–") for k, lab in (("r1y", "1 year"), ("r2y", "2 years, a year"), ("r3y", "3 years, a year"), ("r5y", "5 years, a year")) if ok(A.get(k))]
     Yn = "Index" if s["group"] == "Equity" else "Yardstick"
     tbl = K.table(["Period", "This strategy", Yn, "Difference"], rt, num=(1, 2, 3), fit=True, cls="pm-rt") if rt else ""
@@ -200,9 +209,9 @@ def strategy(D, s, peers, dup, urls):
         i = s["place"] - 1
         part = peers[max(0, min(i - 2, n - 5)):][:5]
         near = "<div><h3>Beside it, by score</h3><ul class='nl pm-nl'>" + "".join(f'<li{" class=me" if q is s else ""}>' + (f"<b>{e(name(q))}</b>" if q is s else f'<a href="{url(q)}">{e(name(q))}</a>') + letter(q["tier"]) + "</li>" for q in part) + "</ul></div>"
-    fx = [("Portfolio manager", e(house)), ("Size", B.cr(s["aum"]) if ok(s.get("aum")) else ""), ("Monthly record", f"{len(s['months'])} of {span} months, from {since}" if span != len(s["months"]) else f"From {since}"), ("Measured against", e(y[0].upper() + y[1:]) if y else "")]
-    dl = '<div><h3>The plain facts</h3><dl class="pm-fx">' + "".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a, b in fx if b) + "</dl></div>"
-    also = K.section(f'<div class="pm-end">{near}{dl}</div>', id="facts")
+    fx = [("Portfolio manager", e(house)), ("Size", crore(s["aum"]) if ok(s.get("aum")) else ""), ("Monthly record", f"{len(s['months'])} of {span} months, from {since}" if span != len(s["months"]) else f"From {since}"), ("Measured against", e(y[0].upper() + y[1:]) if y else "")]
+    dl = '<div>' + ('<h3>The plain facts</h3>' if near else "") + '<dl class="pm-fx">' + "".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a, b in fx if b) + "</dl></div>"
+    also = K.section(f'<div class="pm-end{"" if near else " no"}">{near}{dl}</div>', "Its neighbours, and the facts" if near else "The plain facts", id="facts")
     row = (path, "Thinking about this one?", "Tell us the sum, what it is for, and what you already hold. We look at whether it adds something to that.", "Ask us about it",
            f"Hello Aeterna, we are looking at {nm} from {house}. The sum is ₹____, and it is for ____.", ("/invest/pms/", "How a PMS works"))
     title = f"{nm}, {house}" if dup else nm
@@ -210,7 +219,7 @@ def strategy(D, s, peers, dup, urls):
     desc = f"{head}: " + (f"rated {t}, {K._ord(s['place'])} of {n} in its group. " if t else "not rated yet. ") + (f"{pc(A['r3y'])} a year over three years, after fees. " if ok(A.get("r3y")) else "") + "Its record, falls and the points behind its score."
     B.NOINDEX_PATHS.add(path)
     closings.TABLE.append(row)
-    K.put(B, urls, path, f"{head} PMS: rating and returns", desc, f'<div class="pm">{top}{ret}{why}{falls}{also}</div>' + K.nexts(None, ("/invest/pms/", "How a PMS works", "Fees, tax, and what we ask before we bring you a name."), ("/pms/", "All PMS ratings", "Every strategy, in its group.")), "0.4")
+    K.put(B, urls, path, f"{head} PMS: rating and returns", desc, f'<div class="pm">{top}{ret}{why}{falls}{also}</div>' + K.nexts(None, ("/invest/pms/", "How a PMS works", "Fees, tax, and what we ask you first."), ("/pms/", "All PMS ratings", "Every strategy, in its group.")), "0.4")
     closings.TABLE.pop()
 
 
@@ -238,11 +247,12 @@ def hub(D, S, G, urls):
     pts = [dict(name=name(s), url=url(s), tier=s["tier"], group=s["peer_group"], x=s["m"]["vol"], y=(lead(s), s["apmi"]["r1y"] - s["yr"]["r1y"] if ok(s["apmi"].get("r1y"), s["yr"].get("r1y")) else None))
            for g in ("Large and multi cap", "Mid and small cap") for s in G[g] if ok(lead(s), s["m"].get("vol"))]
     chart = K.scatter(pts, ("How much its value swings", "%"), [("3 years", "ahead of its index, points a year"), ("1 year", "ahead of its index over the year, points")]).replace("<th scope=\"col\">Fund</th>", '<th scope="col">Strategy</th>').replace("The same funds as a table", "The same strategies as a table").replace("Chart of funds. Arrow keys move between funds", "Chart of strategies. Arrow keys move between them")
+    chart = key_up(chart)
     sp = [(g, P.pms_spread(g)) for g, _, _ in GROUPS[:2]]
     apart = K.table(["₹50 lakh became", "Weakest tenth, at most", "The middle", "Strongest tenth, at least"], [(g, P.lakh(x["low"]), P.lakh(x["mid"]), K.hl(P.lakh(x["top"])) if k == 0 else P.lakh(x["top"])) for k, (g, x) in enumerate(sp)], num=(1, 2, 3), cls="pm-ap", note="After fees, over the three years to " + upto + ". Strategies that closed on the way are not in the count.")
     nr = sorted((s for s in S if s.get("tier") not in RATED), key=lambda s: name(s).lower())
     names = K.more(f"The {len(nr)} not rated yet", '<ul class="nl two">' + "".join(f'<li><a href="{url(s)}" data-n="{e((name(s) + " " + firm(s["manager"])).lower())}" data-t="" data-p="Not rated">{e(name(s))}</a></li>' for s in nr) + "</ul>")
-    find = '<div class="pm-find" data-pm-find hidden><label><span class="vh">Type a strategy or a manager</span><input type="search" autocomplete="off" placeholder="Type a strategy or a manager"></label><ul aria-live="polite"></ul></div>'
+    find = '<div class="pm-find" data-pm-find hidden><label><svg class="ic" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg><span class="vh">Type a strategy or a manager</span><input type="search" autocomplete="off" placeholder="Type a strategy or a manager"></label><ul aria-live="polite"></ul></div>'
     body = (
         '<div class="pm">' + K.opening("Find the manager worth your ₹50 lakh.", f"India’s portfolio managers run {D['n_all']:,} strategies. We measure them after fees, each against the index it follows most closely, and rate those with a long enough record.", "question", "/pms/", actions=find,
                   facts=[("Money with portfolio managers", f"₹{D['aum_all'] / 1e5:.2f} lakh crore"), ("Strategies you can look up", str(len(S))), ("Rated", str(n_rated)), ("Figures to", upto)])
@@ -252,7 +262,7 @@ def hub(D, S, G, urls):
         + K.aside("How a letter is earned", "<p>Seventy points of every hundred are for skill: the lead over the index, how steady it was, and whether it showed in both halves of the record. Thirty are for care: how little was lost when markets fell.</p>"
                   f"<p>To be rated, a strategy needs a reported three-year return, at least 24 monthly figures and ₹100 crore. It stays until it falls below ₹75 crore. Letters are set four times a year; the next review uses figures to {P.month(D['next_review'])}. {nav.link('/method/#pms', 'How we rate')}</p>{names}", id="how")
         + K.aside("Where the figures come from", f'<p>{P.NOT_VERIFIED.format(upto)}</p><p>A rating describes the record so far. It is not a forecast or a recommendation. The source is the monthly reports of APMI, the association of portfolio managers.</p>', id="source")
-        + K.nexts(None, ("/invest/pms/", "How a PMS works", "Fees, tax, and what we ask before we bring you a name."), ("/learn/pms-vs-mutual-funds/", "A PMS, or more mutual funds?", "The same money both ways.")) + "</div>")
+        + K.nexts(None, ("/invest/pms/", "How a PMS works", "Fees, tax, and what we ask you first."), ("/learn/pms-vs-mutual-funds/", "A PMS, or more mutual funds?", "The same money both ways.")) + "</div>")
     K.put(B, urls, "/pms/", "PMS ratings and returns in India, after fees", f"{n_rated} portfolio management strategies rated after fees, each against the index it follows. Look up a manager, see the strongest records, and how far apart they are.", body, "0.9")
 
 

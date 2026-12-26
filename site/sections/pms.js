@@ -20,3 +20,9 @@ function say(){A.call(sc.querySelectorAll('output,.kt-scr span')).forEach(functi
  var v=sc.querySelector('svg');if(v)A.call(v.querySelectorAll('text')).forEach(function(t){var w=v.viewBox.baseVal.width,b=t.getBBox();if(b.x+b.width>w+1&&t.getAttribute('text-anchor')==='middle')t.setAttribute('x',w-b.width/2)})}
 if(sc&&window.MutationObserver){new MutationObserver(say).observe(sc,{childList:true,subtree:true});say()}
 })();
+/* site/kit.js writes "Ahead of ..." and "Behind ..." over the dots of its chart: here they stand above the plot and under it, clear of them */
+(function(){
+var box=document.querySelector('[data-scatter] .kt-scp');if(!box||!window.MutationObserver)return;
+function clear(){var v=box.querySelector('svg');if(!v||v.dataset.o)return;v.dataset.o=1;var add=32,h=+v.getAttribute('height'),w=v.viewBox.baseVal.width,T=[].slice.call(v.querySelectorAll('text')),H=T.filter(function(t){return t.classList.contains('halo')});
+ H.forEach(function(t){if(/^Ahead/.test(t.textContent))t.setAttribute('y',16);else{var bot=+t.getAttribute('y')+8;T.forEach(function(x){var y=+x.getAttribute('y');if(x!==t&&y>bot+10)x.setAttribute('y',y+add)});t.setAttribute('y',bot+27);v.setAttribute('height',h+add);v.setAttribute('viewBox','0 0 '+w+' '+(h+add))}})}
+new MutationObserver(clear).observe(box,{childList:true});clear()})();

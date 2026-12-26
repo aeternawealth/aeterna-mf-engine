@@ -465,7 +465,9 @@ def falls(vals, x, fmt=str, name="", least=.15, names=None, at=None):
     def draw(w, h, s):
         z = 14 if s else 15
         lg = math.log
-        tk = [m * 10 ** e for e in range(-2, 12) for m in (1,) if lo_v <= m * 10 ** e <= hi_v] or _ticks(lo_v, hi_v, 3)
+        room = (h - (136 if s else 112)) / (lg(hi_v / lo_v) or 1)      # as many round sums as leave space for words between their rules
+        round_ = ([m * 10 ** e for e in range(-2, 12) for m in ms if lo_v <= m * 10 ** e <= hi_v] for ms in ((1, 1.5, 2, 3, 5, 7), (1, 2, 5), (1,)))
+        tk = next((t for t in round_ if len(t) > 1 and all(room * lg(b / a) >= 64 for a, b in zip(t, t[1:]))), None) or [10 ** e for e in range(-2, 12) if lo_v <= 10 ** e <= hi_v] or _ticks(lo_v, hi_v, 3)
         L, R = max(len(fmt(t)) for t in tk) * (7.4 if s else 8.2) + 10, w - max(len(fmt(vals[-1])) * 9.4, len(name) * (7 if s else 8)) - 14
         X, Y = lambda i: L + (R - L) * i / n, lambda v: h - 84 - (h - (136 if s else 112)) * lg(v / lo_v) / lg(hi_v / lo_v)
         R = w - 4 if s else R
@@ -473,11 +475,15 @@ def falls(vals, x, fmt=str, name="", least=.15, names=None, at=None):
         for i, t in (x if not s or len(x) < 5 else x[::2]):
             o += _t(X(i), h - 8, t, "start" if i == 0 else "end" if i == n else "middle", "#55665E", z=z)
         for a, _, b, _ in big:
-            e = n if b is None else b
-            low = "L".join(f"{X(i):.1f} {min(Y(vals[a]), Y(vals[i])) if i == e and b else Y(vals[i]):.1f}" for i in range(a, e + 1))
-            o += f'<path d="M{low}V{Y(vals[a]):.1f}H{X(a):.1f}Z" fill="{YEL}"/>'
+            top, end = Y(vals[a]), X(n)
+            if b:                                  # the yellow stops where the line crosses the old high, not at the month after
+                y0, y1 = Y(vals[b - 1]), Y(vals[b])
+                end = X(b - 1) + (X(b) - X(b - 1)) * ((y0 - top) / (y0 - y1) if y0 > y1 else 1)
+            low = "L".join(f"{X(i):.1f} {Y(vals[i]):.1f}" for i in range(a, b or n + 1))
+            o += f'<path d="M{low}L{end:.1f} {top:.1f}H{X(a):.1f}Z" fill="{YEL}"/>'
         o += f'<path d="M{"L".join(f"{X(i):.1f} {Y(v):.1f}" for i, v in enumerate(vals))}" fill="none" stroke="{TEAL}" stroke-width="{2 if s else 2.5}" stroke-linejoin="round"/>'
-        o += _t(R + 12, Y(vals[-1]) - 2, fmt(vals[-1]), b=True, c=INK, z=z + 2) + _t(R + 12, Y(vals[-1]) + 15, name, z=z) if not s else _t(R, Y(vals[-1]) - 32, fmt(vals[-1]), "end", INK, True, z + 2) + _t(R, Y(vals[-1]) - 15, name, "end", z=z)
+        over = min([Y(vals[-1])] + [Y(vals[a]) for a, _, b, _ in big if b is None])      # on a phone the name of the line stands above it, and above the yellow of a fall that has not ended
+        o += _t(R + 12, Y(vals[-1]) - 2, fmt(vals[-1]), b=True, c=INK, z=z + 2) + _t(R + 12, Y(vals[-1]) + 15, name, z=z) if not s else _t(R, over - 26, fmt(vals[-1]), "end", INK, True, z + 2) + _t(R, over - 9, name, "end", z=z)
         # The words of a fall go under the line, as near its low as they fit: never on the line, an axis rule or each other. The deepest
         # chooses first. A fall with no room keeps its depth alone, then nothing: the table has them all.
         put, end = [], (R + 6 if not s else R, Y(vals[-1]) - 20, w, Y(vals[-1]) + 22)

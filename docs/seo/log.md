@@ -1,5 +1,9 @@
 # SEO log (newest first). One entry per daily run.
 
+## 2026-12-27 (/ulta/, one reel's download page; staging)
+- `/ulta/`: the free 2027 saving calendar (PDF) for the reel "Mummy ka Ulta Niyam", linked from the Instagram bio. Noindex and out of the menu and
+  sitemap on purpose: no new page type while indexing is rationed. No form. Download clicks are the GA4 event `calendar_download`.
+
 ## 2026-12-26 (old addresses let go; staging)
 - Owner: why keep the old addresses? Now 655 with no matching page (stocks held, fund houses, comparisons, insights, market tables) answer
   404 instead of a redirect to the ratings page, which Google treats as a soft 404 anyway. `LET_GO` in `site/build_site.py`.

@@ -11,7 +11,6 @@ data/holdings/*/*.xls*
 data/holdings/*/*.zip
 # local/test leftovers
 outputs/20*/rankings.json
-outputs/20*/dashboard.html
 # the same table as rankings.csv, and a view of outputs/rating_history.csv.gz
 outputs/20*/rankings.xlsx
 outputs/20*/rating_history.json

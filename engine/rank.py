@@ -362,7 +362,7 @@ DISPLAY_COLS = ["code", "name", "amc", "asset_class", "tax", "bench_label", "cat
 
 
 def data_meta(holdings_month=None, tri_date=None):
-    """Dataset-level 'as of' labels shown in the dashboard."""
+    """Dataset-level 'as of' labels for the website."""
     rd = lambda f: (C.MANUAL / f).read_text().strip() if (C.MANUAL / f).exists() else None
     return {"nav_source": "AMFI daily NAV (via mfapi.in)", "tri_date": str(tri_date)[:10] if tri_date is not None else None,
             "holdings_month": holdings_month, "aum_period": rd("aum.period.txt"), "mcap_period": rd("amfi_mcap.period.txt"),
@@ -381,7 +381,7 @@ def write_outputs(out: pd.DataFrame, folder, holdings_top=None, meta=None):
     with pd.ExcelWriter(folder / "rankings.xlsx") as xw:
         for cat, g in o.groupby("category"):
             g.to_excel(xw, sheet_name=cat.replace("/", "-")[:31], index=False)
-    # compact JSON for the dashboard
+    # compact JSON for site/build_data.py
     j = o.replace([np.inf, -np.inf], np.nan).astype(object).where(o.notna(), None)
     recs = []
     for r in j.to_dict("records"):

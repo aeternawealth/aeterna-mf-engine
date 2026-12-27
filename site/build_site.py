@@ -169,7 +169,8 @@ def analytics_head():
                 "else if(/^tel:/i.test(h))K('phone_click',{page:location.pathname});"
                 "else if(/^mailto:/i.test(h))K('email_click',{page:location.pathname});"
                 "else if(/\\/invest\\/portfolio-review\\//.test(h))K('review_click',{page:location.pathname});"
-                "else if(/centricity/i.test(h))K('client_login_click',{});},true);"
+                "else if(/centricity/i.test(h))K('client_login_click',{});"
+                "else if(/ulta-calendar.*\\.pdf$/.test(h))K('calendar_download',{file:h,page:location.pathname});},true);"
                 "document.addEventListener('submit',function(ev){K('generate_lead',{form:(ev.target&&ev.target.id)||'form',page:location.pathname})},true)"
                 "})();</script>")
     return out
@@ -226,7 +227,8 @@ def fit_desc(d, n=158):
 
 
 # legal pages stay linked from every footer but out of search, so Google's sitelinks for the brand show the useful pages
-NOINDEX_PATHS = {"/privacy/", "/terms/", "/grievances/", "/disclosures/", "/404.html"}
+NOINDEX_PATHS = {"/privacy/", "/terms/", "/grievances/", "/disclosures/", "/404.html",
+                 "/ulta/"}     # /ulta/ is one reel's download page (sections/ulta.py)
 
 
 def head(title, desc, path, extra_ld=(), og_type="website"):

@@ -654,7 +654,7 @@ def write_machine_files(urls, cats, funds, as_of, all_funds, moved):
         "  Strict-Transport-Security: max-age=31536000; includeSubDomains\n"
         "  Cross-Origin-Opener-Policy: same-origin\n"
         + tracker.HEADERS +
-        "/assets/*\n  Cache-Control: public, max-age=3600\n"
+        "/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n"      # every address carries its version (?v=, or the folder of pdf.js)
         "/data/*\n  Cache-Control: public, max-age=300\n"
         "/og.png\n  Cache-Control: public, max-age=86400\n"
         "/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n"

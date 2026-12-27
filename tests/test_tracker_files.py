@@ -137,3 +137,31 @@ def test_the_journey_from_entries():
 def test_our_price_list_gives_way_to_the_statement():
     got = core('''const n=24,s={u:100,p:10,day:"2009-12-20",cost:0,loose:0,tx:[["2008-02-05",1000,100,""]]};const good=T.real(s,Array.from({length:n+1},(_,t)=>10+t*.05),n,23.8),bad=T.real(s,Array.from({length:n+1},()=>47),n,23.8);return [good.own,good.now,bad.own,bad.now]''')
     assert got == [False, pytest.approx(1120), True, 1000]
+
+
+def test_holdings_without_dates_are_drawn_from_one_answer():
+    """the rough entries cost exactly what was paid and make exactly the units held; a year that cannot be right moves back; a cost that fits no price draws nothing"""
+    got = core('''const n=120,now=120.8,p=Array.from({length:n+1},(_,t)=>10*Math.pow(1.01,t)),s=(u,cost,q)=>({u,p:q||p[n],day:"2018-01-20",cost,loose:u,tx:[]});
+      const sum=(g,i)=>g&&g.reduce((a,t)=>a+t[i],0),own=(cost,avg)=>s(cost/avg,cost);
+      const a=T.guess(own(6e4,22),60,p,n,now),b=T.guess(own(6e4,12),100,p,n,now),c=T.guess(own(6e4,5),60,p,n,now),d=T.guess(s(100,1e4,250),84,null,n,now),e=T.guess(s(100,0,250),84,null,n,now);
+      return {a:[sum(a,1),sum(a,2)*22,a[0][0]],b:[sum(b,1),sum(b,2)*12,b[0][0]],c,d:[sum(d,1),sum(d,2),d[0][0]],e}''')
+    assert got["a"] == [pytest.approx(6e4), pytest.approx(6e4), "2013-01-15"]
+    assert got["b"][:2] == [pytest.approx(6e4), pytest.approx(6e4)] and got["b"][2] < "2010-12"
+    assert got["c"] is None and got["e"] is None
+    assert got["d"] == [pytest.approx(1e4), pytest.approx(100), "2015-01-15"]
+
+
+def test_a_statement_that_begins_in_the_middle_keeps_what_was_paid():
+    """100 units there at the start, had for 1,000 and worth 3,000 that day; 600 more goes in, a tenth is redeemed. Put in is 1,600, never 3,600"""
+    got = core('''const n=24,p=Array.from({length:n+1},()=>30),tx=[["2009-01-01",0,100,"o"],["2009-03-05",600,20,""],["2009-06-05",-360,-12,""]];
+      const s=c=>({u:108,p:30,day:"2009-12-20",cost:c,loose:0,tx}),h=T.real(s(1440),p,n,23.8),m=T.real(s(0),p,n,23.8);return [T.sum(h.into),T.sum(h.flow),T.sum(m.into)]''')
+    assert got == [pytest.approx(1600), pytest.approx(3240), pytest.approx(3600)]
+
+
+def test_the_error_report_gives_nothing_away():
+    t = core('''const L=[{page:1,y:700,it:[{x:20,s:"MEERA TESTWALA"},{x:300,s:"PAN: ABCDE1234F KYC: OK"}]},{page:1,y:690,it:[{x:20,s:"Email Id: meera@example.com"},{x:75,s:"PPFG-Parag Parikh Flexi Cap Fund - ISIN: INF879O01019"},{x:340,s:"1,23,456.78"}]}];
+      return R.report(L,{kind:"cas",rows:1,bad:0,from:"x",to:"y",funds:[{isin:"INF879O01019",tx:[1],open:0,whole:true,nav:86.98,cost:0,value:0}]})''')
+    body = t.split("\n\n", 1)[1]
+    for word in ("MEERA", "TESTWALA", "meera", "ABCDE", "1234", "Parag", "879", "86.98", "456"):
+        assert word not in t
+    assert "PAN: XXXXX9999X KYC: OK" in body and "9,99,999.99" in body

@@ -248,7 +248,16 @@ def build(B, urls):
     B.EXTRA = {**B.EXTRA, "js": f'<script src="/assets/tracker-core.js?v={v}" defer></script>' + B.EXTRA["js"]}
     L = nav.link
     stage = ('<section class="tk-stage" id="journey"><div class="wrap"><div class="tk-top"><h1>See your money’s whole journey</h1><p class="tk-lead">Everything the family owns, from the first rupee to today, on one page.</p></div>'
-             '<div id="tk-stage" aria-live="off"><p class="tk-wait">Drawing the journey. If nothing appears, this page needs JavaScript to be on in your browser.</p></div></div></section><div id="tk-rest"></div>')
+             # the top of the page is here from the first moment, word for word as tracker.js draws it; someone with a list of their own is told it is opening
+             '<div id="tk-stage" aria-live="off"><div class="tk-first"><div class="tk-row"><div class="tk-who"><button type="button" aria-pressed="true">Family</button>'
+             + "".join(f'<button type="button" aria-pressed="false">{x["name"]}</button>' for x in FAMILY["people"]) +
+             '</div><div class="tk-seg"><button type="button" aria-pressed="true">Mutual funds</button><button type="button" aria-pressed="false">Everything</button></div><button type="button" class="tk-eye">Hide amounts</button></div>'
+             '<div class="tk-drop"><p><b>Give it your statements</b><span>Mutual funds, demat, broker files, the whole family’s, all at once. Your net worth sheet builds itself.</span></p>'
+             '<button type="button" class="tk-b y" data-files>Choose your files</button><button type="button" class="tk-q" data-add>Where do I get them?</button></div>'
+             '<p class="tk-ex">Until then, here is a made-up family with made-up funds, in the real market.</p></div>'
+             '<p class="tk-wait">Drawing the journey.<noscript> This page needs JavaScript to be on in your browser.</noscript></p></div>'
+             "<script>try{if(localStorage.getItem('aeterna.tracker.v1')){document.querySelector('.tk-first').remove();document.querySelector('.tk-wait').textContent='Opening your sheet.'}}catch(e){}</script>"
+             '</div></section><div id="tk-rest"></div>')
     how = K.aside("How the sums are done", (
         "<p>Your statement gives every purchase, its day and its units. The page adds them up, checks each balance against the one the statement prints, and follows the units to the newest price. The index gets exactly the same rupees in the same months, with its dividends counted.</p>"
         "<p>Money moved from one fund to another is counted once. Income paid to you is counted as taken out. For a fund you type in, we know the month and not the day, so a figure can differ a little from your statement. The statement is right.</p>"
@@ -278,5 +287,8 @@ def build(B, urls):
         assert counter in t
         t = t.replace(counter, "")                      # no visitor counter where a family's list is open
     t = re.sub(r'<meta name="theme-color"[^>]*>', '<meta name="theme-color" content="#0B4A3C">', t, count=1)
+    serif = '<link rel="preload" href="/fonts/newsreader.v1.woff2" as="font" type="font/woff2" crossorigin>'
+    assert serif in t
+    t = t.replace(serif, "".join(f'<link rel="preload" href="/data/t/{x}.json" as="fetch" crossorigin>' for x in ("last", "sample", "base")))      # the figures come before the second typeface
     t = t.replace("</head>", f'<link rel="manifest" href="{PATH}app.webmanifest"><meta name="apple-mobile-web-app-title" content="Aeterna"><meta name="mobile-web-app-capable" content="yes"></head>', 1)
     f.write_text(t, encoding="utf-8")

@@ -50,6 +50,19 @@ T.switches=function(lists){var out=[],days=function(d){return Date.parse(d)/864e
  return lists.map(function(l){return l.map(function(t){if(t[3]!=='s'||!(t[2]>0))return t;var m=out.filter(function(o){var k=days(t[0])-days(o[0]);return k>0&&k<=7&&Math.abs(-o[1]-t[1])<=Math.max(10,t[1]*.02)})[0];return m?[m[0],t[1],t[2],'s']:t})})};
 /* prices known only on the days of the entries: a steady line between them */
 T.path=function(a,n,now){a=a.slice().sort(function(p,q){return p[0]-q[0]});var out=[],j=0;if(!a.length)return new Array(n+1).fill(0);for(var t=0;t<=n;t++){var x=t===n?now:t+1;while(j<a.length-1&&a[j+1][0]<=x)j++;var p=a[j],q=a[j+1];out.push(x<=p[0]||!q?p[1]:p[1]*Math.pow(q[1]/p[1],(x-p[0])/(q[0]-p[0])))}return out};
+/* a holding whose file has no dates: what was paid, and the month its owner remembers as the beginning. The money is taken to have gone in a little every month.
+   Where we have the fund's own prices, early or late months weigh more, until the same rupees make exactly the units held. Null when nothing fits */
+T.guess=function(s,from,price,n,now){if(!(s.cost>0&&s.u>0&&s.p>0))return null;var a=Math.max(0,Math.min(from,n)),k=[],L,t,find=function(f,lo,hi){var x=f(lo),y=f(hi);if(!(x*y<=0))return null;for(var i=0;i<80;i++){var m=(lo+hi)/2;if(f(m)*x<=0)hi=m;else{lo=m}}return(lo+hi)/2};
+ if(price&&(price[n]==null||Math.abs(price[s.day?Math.min(n,Math.floor(place(s.day,now))):n]/s.p-1)>.25))price=null;if(price)a=Math.max(a,T.first(price));var begin=function(x){a=x;k=[];for(t=a;t<=n;t++)k.push(t);L=k.length};begin(a);
+ var out=function(w,p){var W=w.reduce(function(q,x){return q+x},0);return k.map(function(t,i){var c=s.cost*w[i]/W;return[T.name(t)+'-15',c,c/p[i],'']})},units=function(w,p){return out(w,p).reduce(function(q,x){return q+x[2]},0)};
+
+ if(L===1&&!price)return[[T.name(a)+'-15',s.cost,s.u,'']];
+ var tilt=function(z){return k.map(function(_,i){return Math.exp(z*(i/Math.max(1,L-1)-.5))})};
+ /* memory is kind: if the average price was never seen since that year, it began earlier. The latest year that fits is taken; if none does, nothing is drawn */
+ if(price){for(var f=T.first(price);;){var P=k.map(function(t){return deal(price,t)||price[t]}),z=find(function(z){return units(tilt(z),P)-s.u},-40,40);if(z!=null)return out(tilt(z),P);if(a<=f)return null;begin(Math.max(f,a-3))}}
+ var road=function(g){return k.map(function(_,i){return s.p*Math.exp(g*(1-i/(L-1)))})},g=find(function(g){return units(tilt(0),road(g))-s.u},-9,9);return g==null?null:out(tilt(0),road(g))};
+/* a statement that begins in the middle: what the units already there had cost, so that the average cost at the end is the one it prints. Null when it prints none */
+T.opening=function(s,tx){if(!(s.cost>0)||!tx.length||tx[0][3]!=='o')return null;var run=function(c0){var u=0,c=0;tx.forEach(function(t,i){if(t[2]<0){c*=u>0?Math.max(0,1+t[2]/u):0}else if(!i)c+=c0;else if(t[3]!=='d'&&t[3]!=='p'&&t[3]!=='x')c+=Math.max(0,t[1]);u+=t[2]});return c},a=run(0),k=run(1)-a,c=k>1e-6?(s.cost-a)/k:0;return c>0?c:null};
 /* s: what the files say {u units now, p price, day, tx, loose}. price: our own month ends for this fund, or null. now: months since January 2008 to the newest price day */
 T.real=function(s,price,n,now){var z=function(){return new Array(n+1).fill(0)},h={value:z(),flow:z(),into:z(),out:z(),sw:z(),units:s.u,cash:[]},tx=s.tx,a=[],k=[];
  tx.forEach(function(t){if(t[1]&&t[2]&&t[3]!=='o')a.push([place(t[0],now),Math.abs(t[1]/t[2])])});if(s.p>0)a.push([s.day?place(s.day,now):now,s.p]);
@@ -60,8 +73,8 @@ T.real=function(s,price,n,now){var z=function(){return new Array(n+1).fill(0)},h
  if(!tx.length){h.undated=true;h.value[n]=0;return h}
  if(s.loose>0)tx=[[tx[0][0],0,s.loose,'o']].concat(tx);
  var have=tx.reduce(function(q,t){return q+t[2]},0);if(have-s.u>Math.max(.01,.002*s.u))tx=tx.concat([[s.day||T.name(n)+'-28',0,s.u-have,'g']]);
- var du=z();tx.forEach(function(t){var x=place(t[0],now),m=Math.min(n,Math.floor(x)),c=t[1],q=t[3];if(q==='d'||q==='p'&&!c)c=0;else if(q==='p')c=-Math.abs(c);else if(!c||q==='o'||q==='g'){var i=price&&deal(price,m);c=t[2]*(i||T.path(a,0,x)[0]||0)}
-  du[m]+=t[2];if(!c)return;h.flow[m]+=c;h.cash.push([x/12,c]);if(q==='s')h.sw[m]+=c;else if(q==='r'?c<0:c>0)h.into[m]+=c;else h.out[m]-=c});
+ var old=T.opening(s,tx),du=z();tx.forEach(function(t){var x=place(t[0],now),m=Math.min(n,Math.floor(x)),c=t[1],q=t[3];if(q==='d'||q==='p'&&!c)c=0;else if(q==='p')c=-Math.abs(c);else if(!c||q==='o'||q==='g'){var i=price&&deal(price,m);c=t[2]*(i||T.path(a,0,x)[0]||0)}
+  du[m]+=t[2];if(q==='o'&&old!=null&&t===tx[0]){h.into[m]+=old;h.began=true;h.flow[m]+=c;h.cash.push([x/12,c]);return}if(!c)return;h.flow[m]+=c;h.cash.push([x/12,c]);if(q==='s')h.sw[m]+=c;else if(q==='r'?c<0:c>0)h.into[m]+=c;else h.out[m]-=c});
  var u=0;for(var t=0;t<n;t++){u+=du[t];if(Math.abs(u)<5e-4)u=0;h.value[t]=Math.max(0,u)*P[t]}h.value[n]=h.now;return h};
 /* the yearly return on exact days */
 T.rate=function(cash,value,now){return T.xirr(null,value,now,null,cash.map(function(c){return[Math.max(0,now-c[0]),c[1]]}))};

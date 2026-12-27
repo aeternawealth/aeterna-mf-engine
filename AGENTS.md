@@ -184,6 +184,9 @@ boxes. Light only: there is no night mode. Archivo for names, headings and figur
   what a statement shows. `tracker_files.js` reads them in the browser with PDF.js (`site/sections/pdfjs/`), checks each balance against
   the printed one, and says in plain words what it could not read. A file is never uploaded, a PAN never read out, a password never kept.
   `tests/test_tracker_files.py` compares it with casparser on made-up statements (`tests/statement_kit.py`).
+  A broker file alone is enough: `FROM` names the broker by its column heads, one broker's newer file replaces its older one, and two
+  brokers add up. Holdings without dates get one question (the year they began) and a rough line, marked as rough. The first figure shown
+  is everything in their files, never a part of it. "Something wrong here?" makes a layout report with every name and number blanked out.
 - **The frame:** `site/build_site.py` (redirects, search, sitemap, llms), `shell.py` + `shell.css` (bar, footer, closing band), `pages.css`
   (base), `names.py`, `tax_facts.py` (dated tax figures, once) and `tax_rules.py` (the deductions), `home/` + `home_page.py`. `old_paths.txt` lists old
   addresses that need a redirect. Calculator sums: `calc.js`, `tax_engine.js`.

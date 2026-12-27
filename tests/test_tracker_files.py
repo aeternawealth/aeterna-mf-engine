@@ -165,3 +165,25 @@ def test_the_error_report_gives_nothing_away():
     for word in ("MEERA", "TESTWALA", "meera", "ABCDE", "1234", "Parag", "879", "86.98", "456"):
         assert word not in t
     assert "PAN: XXXXX9999X KYC: OK" in body and "9,99,999.99" in body
+
+
+BROKERS = '''const inf="INE009A01021",now=(...r)=>{const f=r.map(x=>R.facts(R.table(x))[0].list).flat();let o=f[0];f.slice(1).forEach(y=>{o=R.blend(o,y)});const s=R.settle(o);return [s.u,s.p,s.cost,s.loose]};
+  const zh=["Symbol","ISIN","Sector","Quantity Available","Quantity Discrepant","Quantity Long Term","Quantity Pledged (Margin)","Quantity Pledged (Loan)","Average Price","Previous Closing Price","Unrealized P&L"],
+   z=["INFY",inf,"IT","60","0","60","40","0","1400","1500","10000"],sheet=[["Client ID","X"],["Equity Holdings Statement as on 2026-12-24"],zh,z],console_=[sheet,[["Mutual Funds"]],sheet];
+  const ups=[[["ISIN","Scrip Name","Current Qty","Free Qty","Freeze Qty","Pledge Qty","Rate","Valuation"],[inf,"INFOSYS LTD","50","30","0","20","1500","75000"]]];
+  const kite=[[["Instrument","Qty.","Avg. cost","LTP","Invested","Cur. val"],["INFY","100","1400","1500","140000","150000"]]];
+  const book=[[["symbol","isin","trade_date","exchange","segment","series","trade_type","auction","quantity","price","trade_id","order_id","order_execution_time"],["INFY",inf,"2024-01-05","NSE","EQ","EQ","buy","false","100","1400","1","2","x"],["NIFTYFUT","","2024-01-05","NSE","FO","","buy","false","50","21000","1","2","x"]]];
+  const angel=[[["Scrip/Contract","Buy/Sell","Buy Price","Sell Price","Quantity","IPFT Charges","Segment","Date"],["INFOSYS LTD","Buy","1400","0","100","0","Equity","05-01-2024"],["INFOSYS LTD","Sell","0","1500","20","0","Equity","05-06-2024"]]];
+  const dhan=[[["Date","Scrip Name","Buy Qty.","Buy Value","Sell Qty.","Sell Value","Oth. Charges"],["05-01-2024","INFOSYS LTD","100","140000","20","30000","0"]]];'''
+
+
+def test_every_broker_file_counts_each_share_once():
+    got = core(BROKERS + '''return {console:now(console_),day:R.table(console_).to,upstox:now(ups),kite:now(kite),book:now(book),fo:R.table(book).rows.length,angel:now(angel).slice(0,2),dhan:now(dhan).slice(0,2),
+      same:now(console_,kite),two:now(console_,ups),mixed:now(book,ups),pair:now(book,console_)}''')
+    assert got["console"] == [100, 1500, 140000, 100] and got["day"] == "2026-12-24"    # three sheets, one holding, pledged shares in
+    assert got["upstox"] == [50, 1500, 0, 50]                                            # all of them, not the free ones
+    assert got["kite"][0] == 100 and got["book"][0] == 100 and got["fo"] == 1            # a future is not a share
+    assert got["angel"] == [80, 1500] and got["dhan"] == [80, 1500]
+    assert got["same"][0] == 100                                                         # Kite and Console are one account
+    assert got["two"][0] == 150 and got["mixed"] == [150, 1500, 0, 50]                   # two brokers add up
+    assert got["pair"] == [100, 1500, 140000, 0]                                         # one broker's trades explain its holdings

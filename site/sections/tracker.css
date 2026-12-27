@@ -98,3 +98,4 @@ html.tk-lockd{overflow:hidden}.tk-dlg{border:0;padding:0;background:#FBFDFB;colo
 @media (prefers-reduced-motion:no-preference){.tk-svg.in svg{animation:tk-in 1.1s cubic-bezier(.3,.6,.3,1)}@keyframes tk-in{from{clip-path:inset(-20px 100% 0 0)}to{clip-path:inset(-20px -20px 0 0)}}}
 .tk-none .tk-q{display:block;margin-top:8px}
 .tk-rp{font-size:.94rem;margin-top:4px;min-height:44px}.tk-pre{max-height:220px;overflow:auto;background:#EEF2EE;border-radius:4px;padding:12px;font:14px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.tk-br{margin:0}.tk-br div{padding:12px 0;border-top:1px solid var(--line,#d9e0da)}.tk-br dt{font-weight:600}.tk-br dd{margin:2px 0 0}.tk-br dd b{font-weight:600}

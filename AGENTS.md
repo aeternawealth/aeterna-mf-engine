@@ -177,6 +177,9 @@ boxes. Light only: there is no night mode. Archivo for names, headings and figur
   charts); it is registered in `site/nav.py` (menu, footer, search and breadcrumbs read it; nothing links to a page that is not in the
   build); its closing band is in `site/closings.py`; facts only the owner can give are in `site/owner_facts.py`, printed only once filled.
   The gallery (`KIT=1`, `/kit/`) is never published.
+- **Portfolio tracker** (`/portfolio-tracker/`, `site/sections/tracker*`): the visitor's list stays in their own browser. The page has no visitor
+  counter and its own strict headers; price lists are fetched by category, never by fund. The sums are in `tracker_core.js`, checked against
+  Python in `tests/test_tracker.py`. Its example family and funds are made up; never put a real fund or client in it.
 - **The frame:** `site/build_site.py` (redirects, search, sitemap, llms), `shell.py` + `shell.css` (bar, footer, closing band), `pages.css`
   (base), `names.py`, `tax_facts.py` (dated tax figures, once) and `tax_rules.py` (the deductions), `home/` + `home_page.py`. `old_paths.txt` lists old
   addresses that need a redirect. Calculator sums: `calc.js`, `tax_engine.js`.

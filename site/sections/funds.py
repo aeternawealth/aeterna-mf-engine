@@ -29,6 +29,7 @@ CLOSING = (
      "Ask us about your funds", "Hello Aeterna, we hold some mutual funds and would like them looked at together.", ("/invest/portfolio-review/", "What the review covers")),
 )
 WORK = ("/calculators/capital-gains-tax/", "What the tax would be", "Put in what you paid and what it is worth. It works out both sides of the date.")
+TRACK = ("/portfolio-tracker/", "What yours has become", "Say what you put in, and when. See its whole journey, beside its index.")
 METHOD = ("/method/", "How we rate, and the test", "The rules for each kind of fund, and every year of the test, the poor ones too.")
 REVIEW = ("/invest/portfolio-review/", "All your funds, read together", "Dates, tax and overlap: what a page about one fund cannot see.")
 
@@ -804,7 +805,7 @@ def fund_page(f, x):
     head = "The funds on either side of it" if i is not None and n > 7 else "Its group, by score"
     also = K.section(f'<div class="fd-end"><div>{K.fold(head, f"<h3>{head}</h3>{nb}")}</div><div><h3>The plain facts</h3>{dl}</div></div>' if near else dl, "Its neighbours, and the facts" if near else "The plain facts", "", "facts")
     owns = fund_owns(f, x)
-    body = fund_opening(f, x) + fund_returns(f, x) + before(f.get("tax"), c, f) + owns + fund_falls(f, x) + fund_history(f, x) + limits + also + K.nexts(WORK, METHOD, REVIEW)
+    body = fund_opening(f, x) + fund_returns(f, x) + before(f.get("tax"), c, f) + owns + fund_falls(f, x) + fund_history(f, x) + limits + also + K.nexts(TRACK, METHOD, REVIEW)
     n3 = f" {pc(f['ret_3Y'])} a year over 3 years, {against(f['excess_3Y'], yard_short(f), '')}." if ok(f.get("ret_3Y"), f.get("excess_3Y")) else ""
     desc = f"Rated {f['tier']}, {B._ord(f['peer_rank'])} of {n} {group_word(f)}.{n3} Why, how it fell, and what to check." if rated else f"{short} has an early {f['early_tier']}. What that rests on, how far to trust it, and the facts." if f.get("early_tier") else f"{short} is not rated yet. Why, what it has done so far, and the facts."
     row = (path, "Do you hold this fund?", "What this page means for you depends on when you purchased it, the tax, and what else you hold. Send us the statement and we read all of it together.", "Ask us about it",

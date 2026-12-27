@@ -641,6 +641,7 @@ def write_machine_files(urls, cats, funds, as_of, all_funds, moved):
            "img-src 'self' data: https://*.google-analytics.com https://www.googletagmanager.com https://stats.g.doubleclick.net https://www.google.com https://www.google.co.in; "
            "connect-src 'self' https://script.google.com https://script.googleusercontent.com https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://stats.g.doubleclick.net https://www.google.com; "
            "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests")
+    from sections import tracker      # its page may send nothing out
     (DIST / "_headers").write_text(
         "/*\n"
         f"  Content-Security-Policy: {csp}\n"
@@ -650,6 +651,7 @@ def write_machine_files(urls, cats, funds, as_of, all_funds, moved):
         "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()\n"
         "  Strict-Transport-Security: max-age=31536000; includeSubDomains\n"
         "  Cross-Origin-Opener-Policy: same-origin\n"
+        + tracker.HEADERS +
         "/assets/*\n  Cache-Control: public, max-age=3600\n"
         "/data/*\n  Cache-Control: public, max-age=300\n"
         "/og.png\n  Cache-Control: public, max-age=86400\n"

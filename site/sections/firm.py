@@ -345,7 +345,7 @@ def policies(B, urls):
 
     # privacy
     policy(B, urls, "/privacy/", "What we keep about you, and for how long.", "Only what you send us, and only for the work you asked for.", [
-        ("receive", "What we receive", P("What you send us by WhatsApp, phone or email: your name, contact details, message, and any statement you choose to share.", "This website has no upload form and no sign-up. What you type into a calculator, or choose on the contact page, stays in your browser.")),
+        ("receive", "What we receive", P("What you send us by WhatsApp, phone or email: your name, contact details, message, and any statement you choose to share.", "This website has no upload form and no sign-up. What you type into a calculator, or choose on the contact page, stays in your browser.", "The same is true of the portfolio tracker. Your list is kept in your own browser, that page counts no visits, and we see your list only if you send it to us.")),
         ("use", "What we use it for", P("To answer you, to write your review and your family’s page, to carry out what you ask us to, and to meet our legal duties, such as KYC when you invest.")),
         ("statements", "Statements", P("We open them only to do the work you asked for. We keep an enquiry for up to 3 years. Client records are kept as long as the law requires. You can ask us to delete your papers.")),
         ("sees", "Who else sees it", P("Fund houses, their registrars, managers and platforms, when you invest and only as needed. Companies that run our email, messaging, hosting and visitor counts. An authority, when the law requires it.", "We never give your data to anyone for money, and this site shows no ads.")),

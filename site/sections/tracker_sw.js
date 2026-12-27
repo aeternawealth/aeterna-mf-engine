@@ -1,0 +1,10 @@
+/* lets /portfolio-tracker/ open without a signal: the newest copy when there is one, the last one kept when there is not.
+   It keeps the site's own files only, one version of each. A family's list is in the page's storage, never here. */
+var BOX='aeterna-tracker-2';
+self.addEventListener('install',function(){self.skipWaiting()});
+self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x.indexOf('aeterna-tracker-')===0&&x!==BOX}).map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});
+function keep(box,req,r){var u=new URL(req.url||req,location.origin).href;return box.matchAll(u,{ignoreSearch:true}).then(function(){return box.keys(u,{ignoreSearch:true})}).then(function(old){return Promise.all(old.filter(function(q){return q.url!==u}).map(function(q){return box.delete(q)}))}).then(function(){return box.put(u,r)})}
+self.addEventListener('fetch',function(e){var u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
+ e.respondWith(caches.open(BOX).then(function(box){return fetch(e.request).then(function(r){if(r.ok&&r.type==='basic')e.waitUntil(keep(box,e.request,r.clone()));return r},function(){return box.match(u.href).then(function(r){return r||Response.error()})})}))});
+/* the first visit loads its files before this worker is awake: the page then sends their addresses */
+self.addEventListener('message',function(e){if(!e.data||!Array.isArray(e.data.keep))return;e.waitUntil(caches.open(BOX).then(function(box){return Promise.all(e.data.keep.filter(function(x){return new URL(x,location.origin).origin===location.origin}).map(function(x){return box.match(x).then(function(h){return h||fetch(x).then(function(r){if(r.ok)return keep(box,x,r)},function(){})})}))}))});

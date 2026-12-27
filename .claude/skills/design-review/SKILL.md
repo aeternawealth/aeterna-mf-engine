@@ -87,6 +87,7 @@ what carries it now, and report each removal on its own with its reason.
 | B grey on one page, olive on the next | The reader learns the colours twice | One set: `--d-ap` to `--d-c` in `pages.css` |
 | A list of the steps directly above the steps (phone) | The same words twice on one screen | Folded; the papers to find stay open |
 | Notes laid over messages so words are hidden | Untidy by accident, not by intent | Tilted, with air between them (the home page's opening is the one exception, and approved) |
+| Company names cut mid-word inside small blocks (tracker) | A cut name reads as a fault | A name is printed whole or not at all; the list beside it has every name |
 
 Add a row whenever something new is refused.
 

@@ -180,6 +180,10 @@ boxes. Light only: there is no night mode. Archivo for names, headings and figur
 - **Portfolio tracker** (`/portfolio-tracker/`, `site/sections/tracker*`): the visitor's list stays in their own browser. The page has no visitor
   counter and its own strict headers; price lists are fetched by category, never by fund. The sums are in `tracker_core.js`, checked against
   Python in `tests/test_tracker.py`. Its example family and funds are made up; never put a real fund or client in it.
+  It fills itself from files dropped in together (CAMS/KFintech, NSDL and CDSL statements, broker Excel or CSV); nobody is asked to type
+  what a statement shows. `tracker_files.js` reads them in the browser with PDF.js (`site/sections/pdfjs/`), checks each balance against
+  the printed one, and says in plain words what it could not read. A file is never uploaded, a PAN never read out, a password never kept.
+  `tests/test_tracker_files.py` compares it with casparser on made-up statements (`tests/statement_kit.py`).
 - **The frame:** `site/build_site.py` (redirects, search, sitemap, llms), `shell.py` + `shell.css` (bar, footer, closing band), `pages.css`
   (base), `names.py`, `tax_facts.py` (dated tax figures, once) and `tax_rules.py` (the deductions), `home/` + `home_page.py`. `old_paths.txt` lists old
   addresses that need a redirect. Calculator sums: `calc.js`, `tax_engine.js`.

@@ -88,6 +88,7 @@ what carries it now, and report each removal on its own with its reason.
 | A list of the steps directly above the steps (phone) | The same words twice on one screen | Folded; the papers to find stay open |
 | Notes laid over messages so words are hidden | Untidy by accident, not by intent | Tilted, with air between them (the home page's opening is the one exception, and approved) |
 | Company names cut mid-word inside small blocks (tracker) | A cut name reads as a fault | A name is printed whole or not at all; the list beside it has every name |
+| A tracker filled by typing each fund, amount and month | Nobody types hundreds of entries | Files first: every statement dropped in at once, read on the page; typing only for what has no statement |
 
 Add a row whenever something new is refused.
 

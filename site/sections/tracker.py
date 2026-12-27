@@ -3,21 +3,26 @@
 Who opens it: someone with funds in three or four places who has never seen them together. After a minute they should know what
 they put in, what it became, and what they really own underneath.
 
-- Nothing typed here reaches us. There is no account. The page loads no visitor counter, and its own rule (HEADERS, put into _headers by
+- It fills itself from files (owner, 27 Dec 2026: nobody types hundreds of entries): the CAMS and KFintech statement, the NSDL or CDSL one,
+  and a broker's tables, dropped in together. tracker_files.js reads them in the browser, with Mozilla's pdf.js (pdfjs/, served by us) for PDFs.
+  Typing is for what has no statement: a flat, gold, a loan.
+- Nothing in it reaches us. There is no account. The page loads no visitor counter, and its own rule (HEADERS, put into _headers by
   build_site.py) stops the browser from sending anything to anyone. Price lists are fetched by category, never by fund, so
   even the request does not say what someone holds.
-- Sums: tracker_core.js (no page in it; tests/test_tracker.py checks it against Python). Page: tracker.js. Data: data/t/, written here.
+- Sums: tracker_core.js (no page in it; tests/test_tracker.py checks it against Python; tests/test_tracker_files.py checks the reader against casparser). Page: tracker.js. Data: data/t/, written here.
 - The example family and its funds are made up: each fund runs near the middle fund of a real category and holds 45 of the companies
   that category owns. Never a real fund's name."""
 import hashlib
 import json
 import re
 import statistics
+from pathlib import Path
 
 import kit as K
 import names
 import nav
 
+ROOT = Path(__file__).resolve().parents[2]
 PATH = "/portfolio-tracker/"
 ORDER = 70
 file_ = lambda c: re.sub(r"[^a-z0-9]+", "-", c.lower()).strip("-")      # a category's file name, as site/build_series.py writes it
@@ -41,8 +46,8 @@ FAMILY = {"v": 1, "people": [{"id": "p1", "name": "Rajiv"}, {"id": "p2", "name":
     {"id": "i", "kind": "pf", "name": "Provident fund", "own": ["p1"], "value": 1800000, "cost": 350000, "on": "2013-04"},
     {"id": "j", "kind": "deposit", "name": "Fixed deposit", "own": ["p2"], "value": 620000, "cost": 500000, "on": "2023-08"},
     {"id": "k", "kind": "loan", "name": "Home loan", "own": ["p1", "p2"], "value": 4200000}]}
-CLOSING = ((PATH, "Rather not type it all in?", "Send us the one statement that lists every fund in your name. Our team reads it and writes back what we find, free.", "Ask for a review",
-            "Hello Aeterna, I would rather send my statement than type everything in. Please write a review for us.", ("/invest/portfolio-review/#statement", "How to get the statement")),)
+CLOSING = ((PATH, "Rather have someone read it for you?", "Send us the one statement that lists every fund in your name. Our team reads it and writes back what we find, free.", "Ask for a review",
+            "Hello Aeterna, I would like to send my statement. Please write a review for us.", ("/invest/portfolio-review/#statement", "How to get the statement")),)
 
 
 def trim(v):
@@ -126,8 +131,25 @@ def sample(B, series, funds, company, hold, key):
     return {"nav": nav_, "last": last, "w": inside, "funds": {c: [n, cat] for c, (cat, n, _) in SAMPLE.items()}, "state": FAMILY}
 
 
+def isins(funds):
+    """what a statement calls a thing -> what we call it. own: {ISIN: our code}. like: {ISIN: code of the growth plan of the same fund}, for the options
+    we keep no prices for. sym: {NSE symbol: ISIN}, for the broker files that print symbols only"""
+    import csv
+    import pandas as pd
+    code = {str(f["code"]) for f in funds}
+    with open(ROOT / "data" / "raw" / "SchemeData.csv", encoding="utf-8", errors="replace") as fh:
+        rows = [(r[1].strip(), r[2].strip().lower(), "D" if re.search(r"\bdirect\b", r[5], re.I) else "R", re.findall(r"INF[0-9A-Z]{8}\d", r[-1])) for r in list(csv.reader(fh))[1:]]
+    own = {i: c for c, _n, _p, ii in rows if c in code for i in ii}
+    twin = {(n, p): c for c, n, p, _ in rows if c in code}
+    like = {i: twin[n, p] for _c, n, p, ii in rows if (n, p) in twin for i in ii if i not in own}
+    m = pd.read_excel(ROOT / "data" / "manual" / "amfi_mcap.xlsx", header=1)
+    sym = {str(s).strip(): str(i).strip() for s, i in zip(m["NSE Symbol"], m["ISIN"]) if re.fullmatch(r"IN[A-Z0-9]{10}", str(i).strip()) and re.search("[A-Z]", str(s))}
+    assert len(own) > .97 * len(code) and len(sym) > 1500, f"ISINs for {len(own)} of {len(code)} funds, {len(sym)} symbols"
+    return {"own": own, "like": like, "sym": sym}
+
+
 def data(B):
-    """data/t/: base (index levels, the falls), last (the newest prices, daily), funds (the list to search), nav-<category>, weights, sample"""
+    """data/t/: base (index levels, the falls), last (the newest prices, daily), funds (the list to search), nav-<category>, weights, isin, sample"""
     from family.lookthrough import company_key
     from sections.calculators import market
     out = B.DIST / "data" / "t"
@@ -179,6 +201,7 @@ def data(B):
         W[pairs[p]] = [n for i, x in w.items() for n in (i, round(x * 100))]
     put("weights", {"c": [[k, *v] for k, v in company.items()], "w": W, "month": B.json_meta["holdings_month"]})
     put("last", {"day": B.LAST["as_of"], "nav": {c: v[1] for c, v in B.LAST["nav"].items()}, "tri": {k: v[1] for k, v in B.LAST["tri"].items()}})
+    put("isin", isins(funds))
     put("base", {"n": len(months), "tri": tri, "falls": falls(m500)})
     put("sample", sample(B, series, funds, company, hold, company_key))
     return rows, W, months
@@ -197,29 +220,36 @@ def build(B, urls):
     B.json_meta = json.loads((B.S / "data" / "meta.json").read_text(encoding="utf-8"))
     rows, W, months = data(B)
     app(B)
-    core = (B.S / "sections" / "tracker_core.js").read_text(encoding="utf-8")
+    core = "\n".join((B.S / "sections" / f).read_text(encoding="utf-8") for f in ("tracker_core.js", "tracker_files.js"))
+    lib = B.DIST / "assets" / "pdf-4.10.38"              # its version is in its address: a new one gets a new folder, here and in tracker.js
+    lib.mkdir(parents=True, exist_ok=True)
+    for f in (B.S / "sections" / "pdfjs").iterdir():
+        (lib / f.name).write_bytes(f.read_bytes())
     v = hashlib.sha1(core.encode()).hexdigest()[:10]
     (B.DIST / "assets" / "tracker-core.js").write_text(core, encoding="utf-8")
     B.EXTRA = {**B.EXTRA, "js": f'<script src="/assets/tracker-core.js?v={v}" defer></script>' + B.EXTRA["js"]}
     L = nav.link
-    stage = ('<section class="tk-stage" id="journey"><div class="wrap"><div class="tk-top"><h1>See your money’s whole journey</h1><p class="tk-lead">Every fund, for everyone in the family, from the first rupee to today.</p></div>'
+    stage = ('<section class="tk-stage" id="journey"><div class="wrap"><div class="tk-top"><h1>See your money’s whole journey</h1><p class="tk-lead">Everything the family owns, from the first rupee to today, on one page.</p></div>'
              '<div id="tk-stage" aria-live="off"><p class="tk-wait">Drawing the journey. If nothing appears, this page needs JavaScript to be on in your browser.</p></div></div></section><div id="tk-rest"></div>')
     how = K.aside("How the sums are done", (
-        "<p>You tell the page how much you put in and when. It takes each fund’s own price for every month since then, works out the units, and follows them to the newest price. The index gets exactly the same rupees in the same months, with its dividends counted.</p>"
-        "<p>We know the month, not the day, so a figure can differ a little from your statement. The statement is right.</p>"
+        "<p>Your statement gives every purchase, its day and its units. The page adds them up, checks each balance against the one the statement prints, and follows the units to the newest price. The index gets exactly the same rupees in the same months, with its dividends counted.</p>"
+        "<p>Money moved from one fund to another is counted once. Income paid to you is counted as taken out. For a fund you type in, we know the month and not the day, so a figure can differ a little from your statement. The statement is right.</p>"
         f"<p>What sits inside each fund comes from the portfolio its fund house publishes every month. {len(W):,} funds are open to look into today, and amounts in companies are close, not exact, because managers trade between two portfolios.</p>"
         f"<p>{L('/editorial-policy/', 'Where our figures come from')}</p>"), id="how")
     where = K.aside("Where your list is kept", (
-        "<p>On this phone or computer, in this browser, and nowhere else. There is no account, and we cannot see it. This page counts no visits and is not allowed to send anything out.</p>"
+        "<p>On this phone or computer, in this browser, and nowhere else. Your files are read here too: they are not uploaded, and neither the files nor their passwords are kept. There is no account, and we cannot see any of it. This page counts no visits and is not allowed to send anything out.</p>"
         "<p>It leaves only if you send it: a backup you save, a list you copy, or a question you ask us on WhatsApp. If you clear the browser or lose the phone without a backup, we cannot bring it back.</p>"))
     qa = K.section(K.qa((
         ("Is it free?", "Yes. There is nothing to pay and nothing to unlock."),
-        ("Do I need my statement?", "No. The amount and the month of each SIP or lump sum are enough. Your bank’s SMS or the fund’s app will have them."),
+        ("Which files does it read?", "The CAMS and KFintech mutual fund statement, the NSDL and CDSL demat statement, and holdings or trades from Zerodha, Groww, Upstox, Kuvera and most other brokers, as PDF, Excel or CSV. Choose them all together."),
+        ("Do I have to type anything?", "Only what no statement shows, such as a flat, gold or a loan. Funds, shares and bonds come out of the files."),
+        ("What happens when I have a newer statement?", "Drop it in. The page adds what is new and counts nothing twice."),
+        ("Is it safe to choose my statement here?", "The file is opened by this page, on your own phone or computer. The page is not allowed to send anything anywhere, so the statement, the password and your PAN stay with you."),
         ("Can I follow the whole family?", "Yes. Give each thing an owner, or two when it is held jointly. A joint holding is counted once in the family’s total."),
-        ("What else can I add?", "Shares, deposits, provident fund, gold, a flat or land, bonds, PMS and AIFs, insurance, cash, and loans. You type what they are worth, because no public price list covers them."),
+        ("What else can I add?", "Deposits, provident fund, gold, a flat or land, PMS and AIFs, insurance, cash, and loans. You type what they are worth, because no statement or price list covers them."),
         ("Can I keep it on my phone like an app?", "Yes. Use Keep it, above, and it opens from its own icon, even without a signal."),
         ("How does Aeterna earn from this?", f"It does not, from the page. If you later invest through us, fund houses pay us a commission. {L('/how-we-are-paid/', 'How we are paid')}"))), "Questions people ask", id="questions")
-    desc = "Follow every mutual fund and SIP from the first rupee: what you put in, what it became, the same money in the Nifty 500, and the companies you own inside. For one person or a family. No login."
+    desc = "Drop in your CAS, demat and broker files and your net worth sheet builds itself: every SIP from the first rupee, the same money in the Nifty 500, and the companies you own inside. No login."
     ld = ({"@context": "https://schema.org", "@type": "WebApplication", "name": "Aeterna portfolio tracker", "url": B.SITE + PATH, "applicationCategory": "FinanceApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript",
            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"}, "provider": {"@id": B.SITE + "/#org"}},)
     K.put(B, urls, PATH, "Portfolio tracker: mutual funds, SIPs and net worth", desc, stage + how + where + qa, pr="0.9", ld=ld, freq="daily")

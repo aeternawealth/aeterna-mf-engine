@@ -1,0 +1,139 @@
+"""The reader behind the file drop on /portfolio-tracker/, on made-up statements laid out like the real ones (statement_kit.py).
+Mutual fund statements are read a second time by casparser, an independent reader; every entry must be the same in both."""
+import json
+import subprocess
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("reportlab")
+from statement_kit import cams, depository, sip, summary  # noqa: E402
+
+HERE = Path(__file__).parent
+SECTIONS = HERE.parents[0] / "site" / "sections"
+FLEXI, LARGE, SMALL, BOND = "INF879O01019", "INF179K01608", "INF204K01HY3", "INF109K01SK0"
+SHARES = [("INE002A01018", "RELIANCE INDUSTRIES LIMITED", 120, 1402.5), ("INE040A01034", "HDFC BANK LIMITED", 200, 1001.35), ("INE009A01021", "INFOSYS LIMITED", 1, 1500.0)]
+
+
+def read(path, password=""):
+    r = subprocess.run(["node", str(HERE / "read_statement.mjs"), str(path), password], capture_output=True, text=True, timeout=90)
+    assert r.returncode == 0, r.stderr[-800:]
+    return json.loads(r.stdout.splitlines()[-1])
+
+
+def core(js):
+    r = subprocess.run(["node", "-e", f"const T=require({json.dumps(str(SECTIONS / 'tracker_core.js'))}),R=require({json.dumps(str(SECTIONS / 'tracker_files.js'))});console.log(JSON.stringify((()=>{{{js}}})()))"], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+def funds():
+    a = lambda y, m: round(20 * 1.012 ** ((y - 2016) * 12 + m), 4)
+    b = lambda y, m: round(500 * 1.01 ** ((y - 2016) * 12 + m), 3)
+    c = lambda y, m: round(60 * 1.013 ** ((y - 2020) * 12 + m), 4)
+    one = lambda p, d, text, amt: (d, text, amt, round(amt / p(d.year, d.month), 3), p(d.year, d.month))
+    return [
+        dict(amc="PPFAS Mutual Fund", folio="1234567 / 0", code="PPFG", name="Parag Parikh Flexi Cap Fund - Regular Plan Growth", isin=FLEXI, nav=86.98, cost=5e5,
+             rows=sip(a, 60, 10000) + [one(a, date(2021, 2, 3), "Redemption - ELECTRONIC PAYMENT", -50000.0), (date(2021, 2, 3), "*** STT Paid ***", .5, None, None)]),
+        dict(amc="HDFC Mutual Fund", folio="7654321 / 44", code="H02", name="HDFC Flexi Cap Fund - Regular Plan - Growth", isin=LARGE, nav=2198.147, wrap=True,
+             rows=[one(b, date(2018, 3, 1), "Purchase - Online", 1e7), one(b, date(2018, 4, 2), "SIP Purchase", 5000.0), one(b, date(2018, 4, 6), "SIP Purchase - Rejection - Payment not received", -5000.0),
+                   one(b, date(2022, 4, 29), "Switch Out - To Nippon India Small Cap Fund Growth Plan with a long tail INZ1", -4e5)]),
+        dict(amc="Nippon India Mutual Fund", folio="40123456789 / 0", code="RSCF GPGP", name="Nippon India Small Cap Fund - Growth Plan", isin=SMALL, nav=180.88,
+             rows=[one(c, date(2022, 5, 2), "Switch In - From HDFC Flexi Cap", 4e5), one(c, date(2022, 6, 5), "Lateral Purchase", 199990.0)]),
+        dict(amc="ICICI Prudential Mutual Fund", folio="999 / 12", code="P11", name="ICICI Prudential Corporate Bond Fund - Monthly IDCW", isin=BOND, nav=10.41, open=5000,
+             rows=[(date(2023, 1, 5), "IDCW Reinvestment @ Rs. 0.2 per unit", 1234.5, 120.0, 10.2875), (date(2023, 4, 5), "IDCW Payout @ 0.5 per unit", 600.0, None, None)])]
+
+
+@pytest.mark.parametrize("kfin", [False, True])
+def test_every_entry_is_the_one_casparser_reads(tmp_path, kfin):
+    casparser = pytest.importorskip("casparser")
+    p = tmp_path / "cas.pdf"
+    held = cams(p, "secret", "MEERA TESTWALA", funds(), kfin=kfin)
+    got, ref = read(p, "secret")["read"], casparser.read_cas_pdf(str(p), "secret")
+    theirs = [s for f in ref.folios for s in f.schemes]
+    assert len(got["funds"]) == len(theirs) == len(held) and got["bad"] == 0
+    for a, b, (isin, units, value) in zip(got["funds"], theirs, held):
+        assert (a["isin"], a["name"], a["close"], a["value"], a["whole"]) == (isin, b.scheme, units, value, True) and b.isin == isin
+        assert [(t[0], t[1], t[2]) for t in a["tx"] if t[2]] == [(str(t.date), float(t.amount), float(t.units)) for t in b.transactions if t.units is not None]
+    kinds = {k: sum(t[3] == k for f in got["funds"] for t in f["tx"]) for k in "srdpx"}
+    assert kinds == {"s": 2, "r": 1, "d": 1, "p": 1, "x": 60}
+
+
+def test_the_reader_never_hands_over_a_pan(tmp_path):
+    cams(tmp_path / "c.pdf", "secret", "MEERA TESTWALA", funds())
+    depository(tmp_path / "n.pdf", "secret", "MEERA TESTWALA", SHARES, [], [])
+    for f in ("c.pdf", "n.pdf"):
+        t = json.dumps(read(tmp_path / f, "secret"))
+        assert "ABCDE1234F" not in t and "ABXXXXXX4F" not in t
+
+
+@pytest.mark.parametrize("cdsl", [False, True])
+def test_a_demat_statement(tmp_path, cdsl):
+    folios = [(FLEXI, "Parag Parikh Flexi Cap Fund - Regular Plan", "1234567", 20104.921, 40.0, 86.98), (LARGE, "HDFC Flexi Cap Fund - Growth", "7654321", 1156.979, 900.0, 2198.147)]
+    tot = depository(tmp_path / "e.pdf", "PAN", "MEERA TESTWALA", SHARES, [("INF204KB17I5", "NIPPON INDIA ETF GOLD BEES", 150.0, 102.99)], folios, [("INE020B08DF6", "REC LIMITED 7.5 NCD", 10.0, 1000.0)], cdsl=cdsl)
+    r = read(tmp_path / "e.pdf", "PAN")["read"]
+    assert r["bad"] == 0 and r["agrees"] and r["to"] == "2026-11-30" and r["name"] == "MEERA TESTWALA"
+    assert r["total"] == pytest.approx(sum(tot), abs=.02) and len(r["held"]) == 7, "the list of November's trades is not a holding"
+    by = {h["isin"]: h for h in r["held"]}
+    assert (by["INE009A01021"]["u"], by["INE009A01021"]["p"], by["INE009A01021"]["name"]) == (1, 1500, "INFOSYS LIMITED")
+    assert by[LARGE]["folio"] and by[LARGE]["c"] == pytest.approx(1156.979 * 900, abs=.01) and not by["INF204KB17I5"]["folio"]
+
+
+def test_the_short_statement(tmp_path):
+    summary(tmp_path / "s.pdf", "x", "MEERA TESTWALA", [(FLEXI, "Parag Parikh Flexi Cap Fund - Regular Plan", "91234567", 20104.921, 40.0, 86.98), (LARGE, "HDFC Fund - Series 12", "7654321", 1156.979, 900.0, 2198.147)])
+    r = read(tmp_path / "s.pdf", "x")["read"]
+    assert r["kind"] == "summary" and r["agrees"] and r["to"] == "2026-12-24"
+    assert [(h["isin"], h["u"], h["c"], h["name"]) for h in r["held"]] == [(FLEXI, 20104.921, 804196.84, "Parag Parikh Flexi Cap Fund - Regular Plan"), (LARGE, 1156.979, 1041281.1, "HDFC Fund - Series 12")]
+
+
+def test_broker_files(tmp_path):
+    openpyxl = pytest.importorskip("openpyxl")
+    (tmp_path / "z.csv").write_text("symbol,isin,trade_date,exchange,segment,series,trade_type,auction,quantity,price,trade_id,order_id,order_execution_time\n"
+                                    "HDFCBANK,INE040A01034,2022-04-05,NSE,EQ,EQ,buy,false,100,1500.0,3,3,x\nHDFCBANK,INE040A01034,2023-04-05,NSE,EQ,EQ,sell,false,20,1600.0,4,4,x\n")
+    (tmp_path / "u.csv").write_text('Trade Date,Trade Time,Scrip Name,ISIN,Exchange,Segment,Side,Quantity,Price,Trade Value,Trade Num\n05-04-2022,10:00,INFOSYS,INE009A01021,NSE,EQ,Buy,10,"1,500.00","15,000.00",1\n')
+    (tmp_path / "g.csv").write_text('Name,A Person\n,\nStock name,Symbol,ISIN,Type,Quantity,Value,Exchange,Exchange Order Id,Execution date and time,Order status\n'
+                                    'Infosys Ltd,INFY,INE009A01021,BUY,10,"15,000.00",NSE,1,05-04-2022 10:12 AM,Executed\nInfosys Ltd,INFY,INE009A01021,BUY,10,"15,000.00",NSE,2,06-04-2022 10:12 AM,Cancelled\n')
+    (tmp_path / "k.csv").write_text('"Instrument","Qty.","Avg. cost","LTP","Invested","Cur. val","P&L","Net chg.","Day chg."\n"INFY",10,1400,1500,14000,15000,1000,7,0\n"",,,,14000,15000,1000,"",""\n')
+    w = openpyxl.Workbook()
+    for r in ([], ["", "Symbol", "ISIN", "Quantity Available", "Average Price", "Previous Closing Price"], ["", "RELIANCE", "INE002A01018", 120, 1100.5, 1402.5]):
+        w.active.append(r)
+    w.save(tmp_path / "h.xlsx")
+    one = lambda f: read(tmp_path / f)
+    z = one("z.csv")["facts"][0]["list"][0]
+    assert z["now"]["u"] == 80 and z["now"]["tx"] == [["2022-04-05", 150000, 100, ""], ["2023-04-05", -32000, -20, ""]]
+    assert one("u.csv")["facts"][0]["list"][0]["now"]["tx"] == one("g.csv")["facts"][0]["list"][0]["now"]["tx"] == [["2022-04-05", 15000, 10, ""]], "a cancelled order is not a purchase"
+    k = one("k.csv")["read"]["rows"]
+    assert len(k) == 1 and (k[0]["sym"], k[0]["u"], k[0]["v"], k[0]["c"]) == ("INFY", 10, 15000, 14000)
+    h = one("h.xlsx")["facts"][0]["list"][0]["now"]
+    assert (h["u"], h["p"], h["cost"]) == (120, 1402.5, 132060)
+    (tmp_path / "n.csv").write_text("a,b\n1,2\n")
+    assert one("n.csv")["read"]["kind"] == "none"
+
+
+def test_nothing_is_counted_twice():
+    a = '{isin:"%s",name:"F",tx:{cas:[["2020-01-05",1000,10,""],["2020-02-05",1000,10,""],["2020-02-05",1000,10,""]]},held:{cas:[30,110,"2020-02-28",0]}}' % FLEXI
+    later = '{isin:"%s",name:"F",tx:{cas:[["2020-02-01",0,10,"o"],["2020-02-05",1000,10,""],["2020-02-05",1000,10,""],["2020-03-05",1000,9,""]]},held:{cas:[39,112,"2020-03-31",0]}}' % FLEXI
+    demat = '{isin:"%s",name:"F",tx:{},held:{f:[39,112,"2020-03-31",0]}}' % FLEXI
+    got = core(f"const s=[{a},{later},{demat}],on=l=>{{const q=R.settle(l.reduce(R.blend));return [q.u,q.tx,q.loose]}};return [on([s[0],s[0]]),on(s),on([s[2],s[1],s[0]])]")
+    assert got[0][0] == 30 and len(got[0][1]) == 3
+    want = [["2020-01-05", 1000, 10, ""], ["2020-02-05", 1000, 10, ""], ["2020-02-05", 1000, 10, ""], ["2020-03-05", 1000, 9, ""]]
+    assert got[1] == [39, want, 0] and got[2] == [39, want, 0], "in any order the files are dropped"
+
+
+def test_a_split_is_not_new_money():
+    q = core('return R.settle({isin:"INE040A01034",name:"X",tx:{b1:[["2020-01-05",1000,10,""]]},held:{d:[50,30,"2026-11-30",0]}})')
+    assert q["u"] == 50 and q["tx"] == [["2020-01-05", 1000, 50, ""]] and q["loose"] == 0
+
+
+def test_the_journey_from_entries():
+    """a switch over a month end leaves no hole and is not new money; an undone purchase never happened; income paid out is money out"""
+    out = core('''const n=28,now=27.9,a={u:50,p:20,day:"2010-04-20",cost:0,loose:0,tx:[["2009-01-05",1000,100,""],["2009-02-05",500,50,""],["2009-02-07",-500,-50,"r"],["2009-06-29",-600,-50,"s"],["2009-08-01",40,0,"p"]]},
+      b={u:60,p:12,day:"2010-04-20",cost:0,loose:0,tx:[["2009-07-02",600,60,"s"]]};const L=T.switches([a.tx,b.tx]);a.tx=L[0];b.tx=L[1];
+      const A=T.real(a,null,n,now),B=T.real(b,null,n,now),S=T.add([A,B],n);return {into:T.sum(S.into),out:T.sum(S.out),end:S.value[n],dip:S.value[17]/S.value[16],undated:T.real({u:5,p:10,day:"",cost:3,loose:5,tx:[]},null,n,now).undated}''')
+    assert out["into"] == pytest.approx(1000) and out["out"] == pytest.approx(40) and out["end"] == pytest.approx(50 * 20 + 60 * 12) and out["dip"] > .97 and out["undated"] is True
+
+
+def test_our_price_list_gives_way_to_the_statement():
+    got = core('''const n=24,s={u:100,p:10,day:"2009-12-20",cost:0,loose:0,tx:[["2008-02-05",1000,100,""]]};const good=T.real(s,Array.from({length:n+1},(_,t)=>10+t*.05),n,23.8),bad=T.real(s,Array.from({length:n+1},()=>47),n,23.8);return [good.own,good.now,bad.own,bad.now]''')
+    assert got == [False, pytest.approx(1120), True, 1000]

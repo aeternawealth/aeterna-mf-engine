@@ -37,7 +37,34 @@ T.steady=function(x,n){var v=new Array(n+1).fill(0),f=new Array(n+1).fill(0),a=x
  a=Math.max(a,0);f[a]=c;for(var t=a;t<=n;t++)v[t]=n===a?x.value:c*Math.pow(x.value/c,(t-a)/(n-a));return{value:v,flow:f}};
 
 /* into and out: what went in and what came out, each holding by itself, so the total is the sum of the rows */
-T.add=function(rows,n){var z=function(){return new Array(n+1).fill(0)},v=z(),f=z(),i=z(),o=z();rows.forEach(function(r){for(var t=0;t<=n;t++){v[t]+=r.value[t];f[t]+=r.flow[t];if(r.flow[t]>0)i[t]+=r.flow[t];else o[t]-=r.flow[t]}});return{value:v,flow:f,into:i,out:o}};
+T.add=function(rows,n){var z=function(){return new Array(n+1).fill(0)},v=z(),f=z(),i=z(),o=z(),w=z();rows.forEach(function(r){for(var t=0;t<=n;t++){v[t]+=r.value[t];f[t]+=r.flow[t];if(r.into){i[t]+=r.into[t];o[t]+=r.out[t];w[t]+=r.sw[t]}else if(r.flow[t]>0)i[t]+=r.flow[t];else o[t]-=r.flow[t]}});
+ /* money switched from one fund to another is neither put in nor taken out. What finds no other half here came from, or went to, somewhere we cannot see */
+ for(var t=0;t<=n;t++)if(Math.abs(w[t])>1){if(w[t]>0)i[t]+=w[t];else o[t]-=w[t]}
+ return{value:v,flow:f,into:i,out:o}};
+
+/* ---- entries read from a statement: real units on real days. [day, rupees, units, kind]
+   kind: '' in or out, s switched, r an entry undone, d units given (reinvested, bonus), g received as a gift or an inheritance, o already there, p paid out, x duty */
+var place=function(day,now){return Math.max(0,Math.min(now,T.month(day)+(+day.slice(8,10))/31))};
+/* a switch leaves one fund a day or two before it reaches the next: both halves are put on the day it left, so no month end finds the money missing */
+T.switches=function(lists){var out=[],days=function(d){return Date.parse(d)/864e5};lists.forEach(function(l){l.forEach(function(t){if(t[3]==='s'&&t[2]<0)out.push(t)})});
+ return lists.map(function(l){return l.map(function(t){if(t[3]!=='s'||!(t[2]>0))return t;var m=out.filter(function(o){var k=days(t[0])-days(o[0]);return k>0&&k<=7&&Math.abs(-o[1]-t[1])<=Math.max(10,t[1]*.02)})[0];return m?[m[0],t[1],t[2],'s']:t})})};
+/* prices known only on the days of the entries: a steady line between them */
+T.path=function(a,n,now){a=a.slice().sort(function(p,q){return p[0]-q[0]});var out=[],j=0;if(!a.length)return new Array(n+1).fill(0);for(var t=0;t<=n;t++){var x=t===n?now:t+1;while(j<a.length-1&&a[j+1][0]<=x)j++;var p=a[j],q=a[j+1];out.push(x<=p[0]||!q?p[1]:p[1]*Math.pow(q[1]/p[1],(x-p[0])/(q[0]-p[0])))}return out};
+/* s: what the files say {u units now, p price, day, tx, loose}. price: our own month ends for this fund, or null. now: months since January 2008 to the newest price day */
+T.real=function(s,price,n,now){var z=function(){return new Array(n+1).fill(0)},h={value:z(),flow:z(),into:z(),out:z(),sw:z(),units:s.u,cash:[]},tx=s.tx,a=[],k=[];
+ tx.forEach(function(t){if(t[1]&&t[2]&&t[3]!=='o')a.push([place(t[0],now),Math.abs(t[1]/t[2])])});if(s.p>0)a.push([s.day?place(s.day,now):now,s.p]);
+ var own=T.path(a,n,now);
+ /* the statement is the judge: if our prices are another option's, or were counted in other units, they are not used */
+ if(price){a.forEach(function(x){var t=Math.min(n,Math.floor(x[0])),d=deal(price,t);if(d)k.push(Math.abs(d/x[1]-1))});k.sort(function(p,q){return p-q});if(k.length&&k[k.length>>1]>.25)price=null}
+ var P=own.map(function(p,t){return price&&price[t]!=null?price[t]:p});h.price=P;h.own=!price;h.now=s.u*P[n];
+ if(!tx.length){h.undated=true;h.value[n]=0;return h}
+ if(s.loose>0)tx=[[tx[0][0],0,s.loose,'o']].concat(tx);
+ var have=tx.reduce(function(q,t){return q+t[2]},0);if(have-s.u>Math.max(.01,.002*s.u))tx=tx.concat([[s.day||T.name(n)+'-28',0,s.u-have,'g']]);
+ var du=z();tx.forEach(function(t){var x=place(t[0],now),m=Math.min(n,Math.floor(x)),c=t[1],q=t[3];if(q==='d'||q==='p'&&!c)c=0;else if(q==='p')c=-Math.abs(c);else if(!c||q==='o'||q==='g'){var i=price&&deal(price,m);c=t[2]*(i||T.path(a,0,x)[0]||0)}
+  du[m]+=t[2];if(!c)return;h.flow[m]+=c;h.cash.push([x/12,c]);if(q==='s')h.sw[m]+=c;else if(q==='r'?c<0:c>0)h.into[m]+=c;else h.out[m]-=c});
+ var u=0;for(var t=0;t<n;t++){u+=du[t];if(Math.abs(u)<5e-4)u=0;h.value[t]=Math.max(0,u)*P[t]}h.value[n]=h.now;return h};
+/* the yearly return on exact days */
+T.rate=function(cash,value,now){return T.xirr(null,value,now,null,cash.map(function(c){return[Math.max(0,now-c[0]),c[1]]}))};
 T.sum=function(a,i,j){var s=0;for(var t=i==null?0:i;t<=(j==null?a.length-1:j);t++)s+=a[t];return s};
 T.running=function(f){var s=0;return f.map(function(x){return s+=x})};
 
@@ -46,7 +73,7 @@ T.fixed=function(rate,n){var a=[];for(var t=0;t<=n;t++)a.push(100*Math.pow(1+rat
 
 /* the yearly return of money that went in at different times. now: years from January 2008 to the newest price day.
    lead: a month whose sum was there at its end (what a shorter range opens with), not put in during it */
-T.xirr=function(f,value,now,lead){var k=[],s=0;for(var t=0;t<f.length;t++)if(f[t]){k.push([Math.max(0,now-(t+(t===lead?1:.5))/12),f[t]]);s+=Math.abs(f[t])}
+T.xirr=function(f,value,now,lead,exact){var k=exact||[],s=k.reduce(function(a,x){return a+Math.abs(x[1])},0);if(!exact)for(var t=0;t<f.length;t++)if(f[t]){k.push([Math.max(0,now-(t+(t===lead?1:.5))/12),f[t]]);s+=Math.abs(f[t])}
  if(!k.length||!s)return null;
  var g=function(r){var x=-value;for(var i=0;i<k.length;i++)x+=k[i][1]*Math.pow(1+r,k[i][0]);return x};
  var a=-.99,b=10,ga=g(a),gb=g(b);if(ga*gb>0)return null;

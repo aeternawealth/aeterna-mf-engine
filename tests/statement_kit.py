@@ -1,0 +1,227 @@
+"""Made-up statements laid out as the registrars and depositories lay them out, drawn as real, locked PDFs.
+Everyone in them is invented; the ISINs are real funds and companies so prices can be found."""
+import random
+from datetime import date
+
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.pdfencrypt import StandardEncryption
+from reportlab.pdfgen import canvas
+
+FONT = "Helvetica"
+
+
+def inr(x, d=2):
+    s = f"{abs(x):,.{d}f}"
+    a, _, b = s.replace(",", "").partition(".")
+    if len(a) > 3:
+        h, t = a[:-3], a[-3:]
+        a = ",".join(([h[:len(h) % 2]] if len(h) % 2 else []) + [h[i:i + 2] for i in range(len(h) % 2, len(h), 2)] + [t])
+    s = a + ("." + b if d else "")
+    return f"({s})" if x < 0 else s
+
+
+class Page:
+    def __init__(self, path, password):
+        self.c = canvas.Canvas(str(path), pagesize=A4, encrypt=StandardEncryption(password, ownerPassword="owner", canPrint=1))
+        self.y, self.top = 800, None
+
+    def put(self, x, text, right=False, y=None, size=7):
+        self.c.setFont(FONT, size)
+        (self.c.drawRightString if right else self.c.drawString)(x, self.y if y is None else y, text)
+
+    def down(self, d=10, need=0):
+        self.y -= d
+        if self.y < 50 + need:
+            self.new()
+
+    def new(self):
+        self.c.showPage()
+        self.y = 800
+        if self.top:
+            self.top()
+
+    def save(self):
+        self.c.showPage()
+        self.c.save()
+
+
+def cams(path, password, name, funds, start="01-Jan-1990", end="24-Dec-2026", kfin=False):
+    """funds: [{amc, folio, code, name, isin, open, rows: [(date, text, amount, units, price)], nav, cost}]. Returns what it holds"""
+    p = Page(path, password)
+    p.put(230, "Consolidated Account Statement", size=11)
+    p.down(14)
+    p.put(250, f"{start} To {end}")
+    p.down(16)
+    p.put(20, "Email Id: someone@example.com")
+    p.put(300, "This Consolidated Account Statement is brought to you as an investor friendly initiative")
+    p.down(12)
+    p.put(20, name)
+    p.put(300, "by CAMS and KFintech, and lists the transactions in Mutual Funds")
+    for ln in ("12 Some Street", "NEW DELHI - 110001", "Mobile: +910000000000"):
+        p.down(9)
+        p.put(20, ln)
+
+    def head():
+        p.put(5, "KFINCASWS-1" if kfin else "CAMSCASWS-1", y=5)
+        p.put(20, "Date"), p.put(75, "Transaction")
+        for x, w in ((340, "Amount"), (410, "Units"), (475, "Price"), (550, "Unit")):
+            p.put(x, w, True)
+        p.y -= 8
+        p.put(340, "(INR)", True), p.put(475, "(INR)", True), p.put(550, "Balance", True)
+        p.y -= 12
+    p.down(20)
+    head()
+    p.top = head
+    held, amc = [], None
+    for f in funds:
+        p.down(14, 90)
+        if f["amc"] != amc:
+            amc = f["amc"]
+            p.put(20, amc, size=9)
+            p.down(12)
+        p.put(20, f"Folio No: {f['folio']}")
+        p.put(300, "PAN: ABCDE1234F KYC: OK PAN: OK")
+        p.down(9)
+        p.put(20, name)
+        p.down(9)
+        if f.get("wrap"):                               # the ISIN breaks behind the registrar's label
+            p.put(20, f"{f['code']}-{f['name']} - ISIN: {f['isin'][:7]}")
+            p.put(480, "Registrar : CAMS")
+            p.down(8)
+            p.put(20, f"{f['isin'][7:]}(Advisor: ARN-0001)")
+        else:
+            p.put(20, f"{f['code']}-{f['name']} (formerly Old Name Fund) - ISIN: {f['isin']}(Advisor: ARN-0001)")
+            p.put(480, "Registrar : " + ("KFINTECH" if kfin else "CAMS"))
+        p.down(9)
+        p.put(20, "Nominee 1: SOMEONE ELSE Nominee 2: Nominee 3:")
+        p.down(9)
+        bal = f.get("open", 0)
+        p.put(340, f"Opening Unit Balance: {bal:.3f}")
+        for d, text, amt, units, price in f["rows"]:
+            p.down(11)
+            p.put(20, d.strftime("%d-%b-%Y"))
+            if len(text) > 55:
+                p.put(75, text[:55])
+                p.put(75, text[55:].strip(), y=p.y - 7.5)
+            else:
+                p.put(75, text)
+            if amt is not None:
+                p.put(340, inr(amt), True)
+            if units is not None:
+                bal = round(bal + units, 3)
+                p.put(410, inr(units, 3), True), p.put(475, inr(price, 4), True), p.put(550, inr(bal, 3), True)
+            if len(text) > 55:
+                p.down(7.5)
+        p.down(12)
+        p.put(20, f"Closing Unit Balance: {inr(bal, 3)}")
+        p.put(170, f"NAV on {end}: INR {inr(f['nav'], 4)}")
+        p.put(300, f"Total Cost Value: {inr(f.get('cost', 0))}")
+        p.put(430, f"Market Value on {end}: INR {inr(bal * f['nav'])}")
+        p.down(9)
+        p.put(20, "Entry Load - NIL Exit Load - 1% if redeemed within 01-Jan-2020 to 1 year")
+        held.append((f["isin"], bal, round(bal * f["nav"], 2)))
+    p.save()
+    return held
+
+
+def summary(path, password, name, folios, day="24-Dec-2026"):
+    """the registrars' short statement: one line a fund, no entries. folios: [(isin, name, folio, units, avg, nav)]"""
+    p = Page(path, password)
+    p.put(230, "Consolidated Account Summary", size=11)
+    p.down(14)
+    p.put(250, f"As on {day}")
+    p.down(20)
+    p.put(20, "Email Id: someone@example.com")
+    p.down(12)
+    p.put(20, name)
+    p.down(20)
+    for x, w in ((15, "Folio No."), (60, "ISIN"), (110, "Scheme Name"), (560, "Registrar")):
+        p.put(x, w, size=5)
+    for x, w in ((330, "Cost Value"), (390, "Unit Balance"), (440, "NAV Date"), (490, "NAV"), (550, "Market Value")):
+        p.put(x, w, True, size=5)
+    for isin, n, fo, u, avg, nav in folios:
+        p.down(16)
+        p.put(15, fo, size=5), p.put(60, isin, size=5), p.put(110, "ABC-" + n, size=5), p.put(560, "CAMS", size=5)
+        for x, w in ((330, inr(u * avg)), (390, inr(u, 3)), (440, day), (490, inr(nav, 4)), (550, inr(round(u * nav, 2)))):
+            p.put(x, w, True, size=5)
+    p.down(16)
+    p.put(15, "Total", size=5), p.put(550, inr(sum(round(u * v, 2) for *_, u, _a, v in folios)), True, size=5)
+    p.save()
+
+
+def depository(path, password, name, shares, funds, folios, bonds=(), end="30-Nov-2026", cdsl=False):
+    """shares, funds: [(isin, name, units, price)], folios: [(isin, name, folio, units, avg, nav)]"""
+    p = Page(path, password)
+    who = "Central Depository Services (India) Limited" if cdsl else "NSDL Consolidated Account Statement"
+    p.put(200, who, size=10)
+    p.down(14)
+    p.put(60, f"Statement for the period from 01-Nov-2026 to {end}")
+    p.down(14)
+    p.new()
+    tot = sum(round(u * x, 2) for _, _, u, x in [*shares, *funds, *bonds]), sum(round(u * n, 2) for *_, u, _a, n in folios)
+    p.put(20, "In the single name of")
+    p.down(12)
+    p.put(20, f"{name} (PAN:ABXXXXXX4F)")
+    p.down(12)
+    p.put(20, "CDSL Demat Account" if cdsl else "NSDL Demat Account"), p.put(150, "SOME BROKER LIMITED DP ID:IN300000 Client ID:10000001"), p.put(560, inr(tot[0]), True)
+    p.down(12)
+    p.put(20, "Mutual Fund Folios"), p.put(150, f"{len(folios)} Folios"), p.put(560, inr(tot[1]), True)
+    p.down(12)
+    p.put(400, "Grand Total"), p.put(560, inr(sum(tot)), True)
+    p.new()
+    p.put(20, "NSDL Demat Account  DP ID:IN300000 Client ID:10000001  ACCOUNT HOLDER")
+    for title, rows in (("Equity Shares", shares), ("Mutual Funds (M)", funds), ("Corporate Bonds (C)", bonds)):
+        if not rows:
+            continue
+        p.down(20)
+        p.put(20, title)
+        p.down(12)
+        p.put(20, "ISIN"), p.put(100, "Company Name"), p.put(300, "Face Value"), p.put(400, "No. of"), p.put(480, "Market Price"), p.put(560, "Value in", True)
+        for isin, n, u, x in rows:
+            p.down(16, 30)
+            p.put(20, isin), p.put(100, n[:26]), p.put(100, n[26:], y=p.y - 7)
+            if cdsl:                                    # current, frozen, pledged, free balance
+                p.put(300, inr(u, 3), True), p.put(340, "--"), p.put(370, "0.000", True), p.put(430, inr(u, 3), True)
+            else:
+                p.put(310, "1.00", True), p.put(430, inr(u, 0 if u == int(u) else 3), True)
+            p.put(500, inr(x, 4 if isin.startswith("INF") else 2), True), p.put(560, inr(u * x), True)
+            p.down(7)
+        p.down(12)
+        p.put(20, "Sub Total"), p.put(560, inr(sum(u * x for _, _, u, x in rows)), True)
+    p.new()
+    p.put(20, "MUTUAL FUND UNITS HELD AS ON " + end if cdsl else "Mutual Fund Folios (F)")
+    p.down(12)
+    p.put(20, "ISIN"), p.put(90, "ISIN Description"), p.put(230, "Folio No."), p.put(290, "No. of Units"), p.put(350, "Average Cost"), p.put(400, "Total Cost"), p.put(450, "Current NAV"), p.put(500, "Current Value")
+    for isin, n, fo, u, avg, nav in folios:
+        p.down(20, 30)
+        c, v = round(u * avg, 2), round(u * nav, 2)
+        if cdsl:
+            p.put(20, n[:30]), p.put(20, n[30:60], y=p.y - 7)
+            p.put(140, isin[:9] + "-"), p.put(140, isin[9:], y=p.y - 7)
+            p.put(200, fo), p.put(300, inr(u, 3), True), p.put(350, inr(nav, 4), True), p.put(410, inr(c), True), p.put(470, inr(v), True)
+        else:
+            p.put(20, isin), p.put(20, "MFAAAA0001", y=p.y - 7), p.put(90, n[:28]), p.put(90, n[28:56], y=p.y - 7)
+            p.put(230, fo), p.put(320, inr(u, 3), True), p.put(370, inr(avg, 4), True), p.put(420, inr(c), True), p.put(470, inr(nav, 4), True), p.put(520, inr(v), True)
+        p.put(550, inr(v - c), True), p.put(585, f"{(v / c - 1) * 100:.2f}", True)
+        p.down(7)
+    p.new()
+    p.put(20, "Statement of Transactions for the period from 01-Nov-2026")
+    for isin, n, u, x in shares[:3]:
+        p.down(14)
+        p.put(20, isin), p.put(100, "05-Nov-2026"), p.put(200, "1.000", True), p.put(260, "1.000", True), p.put(320, "1.000", True), p.put(380, inr(u, 3), True)
+    p.save()
+    return tot
+
+
+def sip(prices, months, amount, day=5, start=(2016, 1), text="SIP Purchase - Instalment {} - INZ000000001"):
+    """monthly rows priced from a {(y, m): price} table"""
+    out, y, m = [], *start
+    for k in range(months):
+        nav = prices(y, m)
+        out.append((date(y, m, day), text.format(k + 1), round(amount - amount * .00005, 2), round(amount / nav, 3), nav))
+        out.append((date(y, m, day), "*** Stamp Duty ***", round(amount * .00005, 2), None, None))
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    return out
+
+
+rnd = random.Random(7)

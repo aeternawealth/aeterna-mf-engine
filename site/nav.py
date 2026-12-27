@@ -43,7 +43,7 @@ _p("/invest/overseas/", "Investing overseas", "Owning companies outside India", 
 _p("/invest/portfolio-review/", "Your review, in writing", "What to keep, and what to change", "review portfolio check cas statement too many funds clean up mutual fund overlap analysis second opinion")
 _p("/invest/portfolio-review/sample/", "A full sample", "Every page of a made-up family’s review", "sample review example report pdf what do i get")
 _p("/invest/portfolio-review/family-page/", "The family page", "Everything a family owns and owes, on one private page", "net worth family balance sheet all investments in one place nominee list assets")
-_p("/portfolio-tracker/", "Portfolio tracker", "Your money’s whole journey, on your own phone", "portfolio tracker net worth tracker mutual fund tracker track sip returns xirr overlap family app dashboard compare with nifty")
+_p("/portfolio-tracker/", "Portfolio tracker", "Your money’s whole journey, from your statements", "portfolio tracker cas statement net worth tracker mutual fund tracker track sip returns xirr overlap family app dashboard compare with nifty")
 _p("/start/", "When you message us", "What happens, day by day", "start begin onboarding process kyc how does it work first step join new client")
 _p("/when/", "When something happens", "Start with the line that sounds like you", "life event situation what now help")
 _p("/when/money-in-the-bank/", "A large sum in the bank", "Where it waits, and what comes first", "large sum lump sum lumpsum bonus idle cash savings account maturity windfall 1 crore 50 lakh where to invest business sale")

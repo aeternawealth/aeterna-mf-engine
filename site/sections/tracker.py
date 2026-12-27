@@ -131,19 +131,37 @@ def sample(B, series, funds, company, hold, key):
     return {"nav": nav_, "last": last, "w": inside, "funds": {c: [n, cat] for c, (cat, n, _) in SAMPLE.items()}, "state": FAMILY}
 
 
+def sheet(path):
+    """the first sheet of an Excel file, a row at a time as {column letters: text}. The deploy has Python and nothing else, so no pandas here"""
+    import zipfile
+    from xml.etree import ElementTree as ET
+    X = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+    with zipfile.ZipFile(path) as z:
+        words = ["".join(t.text or "" for t in si.iter(X + "t")) for si in ET.fromstring(z.read("xl/sharedStrings.xml"))] if "xl/sharedStrings.xml" in z.namelist() else []
+        rows = []
+        for r in ET.fromstring(z.read("xl/worksheets/sheet1.xml")).iter(X + "row"):
+            row = {}
+            for c in r.iter(X + "c"):
+                v = c.find(X + "v")
+                t = "".join(x.text or "" for x in c.iter(X + "t")) if c.get("t") == "inlineStr" else "" if v is None else words[int(v.text)] if c.get("t") == "s" else v.text
+                row[re.sub(r"\d", "", c.get("r"))] = (t or "").strip()
+            rows.append(row)
+    return rows
+
+
 def isins(funds):
     """what a statement calls a thing -> what we call it. own: {ISIN: our code}. like: {ISIN: code of the growth plan of the same fund}, for the options
     we keep no prices for. sym: {NSE symbol: ISIN}, for the broker files that print symbols only"""
     import csv
-    import pandas as pd
     code = {str(f["code"]) for f in funds}
     with open(ROOT / "data" / "raw" / "SchemeData.csv", encoding="utf-8", errors="replace") as fh:
         rows = [(r[1].strip(), r[2].strip().lower(), "D" if re.search(r"\bdirect\b", r[5], re.I) else "R", re.findall(r"INF[0-9A-Z]{8}\d", r[-1])) for r in list(csv.reader(fh))[1:]]
     own = {i: c for c, _n, _p, ii in rows if c in code for i in ii}
     twin = {(n, p): c for c, n, p, _ in rows if c in code}
     like = {i: twin[n, p] for _c, n, p, ii in rows if (n, p) in twin for i in ii if i not in own}
-    m = pd.read_excel(ROOT / "data" / "manual" / "amfi_mcap.xlsx", header=1)
-    sym = {str(s).strip(): str(i).strip() for s, i in zip(m["NSE Symbol"], m["ISIN"]) if re.fullmatch(r"IN[A-Z0-9]{10}", str(i).strip()) and re.search("[A-Z]", str(s))}
+    m = sheet(ROOT / "data" / "manual" / "amfi_mcap.xlsx")
+    at = next({v: c for c, v in r.items()} for r in m if "NSE Symbol" in r.values())
+    sym = {r[at["NSE Symbol"]]: r[at["ISIN"]] for r in m if re.fullmatch(r"IN[A-Z0-9]{10}", r.get(at["ISIN"], "")) and re.search("[A-Z]", r.get(at["NSE Symbol"], ""))}
     assert len(own) > .97 * len(code) and len(sym) > 1500, f"ISINs for {len(own)} of {len(code)} funds, {len(sym)} symbols"
     return {"own": own, "like": like, "sym": sym}
 

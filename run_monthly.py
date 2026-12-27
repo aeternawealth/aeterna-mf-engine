@@ -1,9 +1,9 @@
 """Aeterna MF Engine - monthly run (pure Python, no AI tokens).
 
-    python run_monthly.py                    # full run: data + AMC portfolios + ranking + dashboard
+    python run_monthly.py                    # full run: data + AMC portfolios + ranking
     python run_monthly.py --no-download      # skip AMC portfolio downloads (use what is already in data/holdings)
     python run_monthly.py --offline          # reuse cached data only, no internet
-Results: outputs/<YYYY-MM>/dashboard.html, rankings.xlsx, rankings.csv, run_log.txt
+Results: outputs/<YYYY-MM>/rankings.xlsx, rankings.csv, run_log.txt
 """
 import argparse
 import sys
@@ -53,7 +53,7 @@ def main():
     ap.add_argument("--holdings-month", default=None, help="YYYY-MM (default: previous calendar month)")
     a = ap.parse_args()
     from engine.rank import assign_peers, rank_universe, write_outputs
-    from engine import holdings as H, dashboard
+    from engine import holdings as H
 
     log(f"Aeterna MF Engine run {datetime.now():%Y-%m-%d %H:%M}")
     log("[1/7] Universe (AMFI NAVAll)")
@@ -176,7 +176,6 @@ def main():
         except Exception as e:   # the history is a display feature: never fail the ratings run for it
             import traceback
             log(f"  rating history failed: {type(e).__name__}: {e}\n{traceback.format_exc()[-1500:]}")
-    dash = dashboard.build(folder)
     if not a.daily:   # the website always reads outputs/latest
         import shutil
         shutil.copytree(folder, C.OUT / "latest", dirs_exist_ok=True)
@@ -184,7 +183,7 @@ def main():
     log(out.groupby(["category", "tier"]).size().unstack(fill_value=0).to_string())
 
     (folder / "run_log.txt").write_text("\n".join(LOG), encoding="utf-8")
-    log(f"\nDONE. Open: {dash}")
+    log(f"\nDONE. {folder}")
     return 0
 
 

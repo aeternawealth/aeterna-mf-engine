@@ -24,8 +24,12 @@ R.kind=function(i,name){if(/^INF/.test(i))return'fund';if(/^IN[E9]/.test(i))retu
 R.company=function(i){return/^IN[E9]/.test(i)&&i.slice(7,9)==='01'?i.slice(3,7):/^IN/.test(i)?null:i};
 
 /* ---------------------------------------------------------------- a page's pieces of text -> its lines, top to bottom.
-   it: [{s,x,y,w,h}], y from the foot of the page */
-R.lines=function(it,page){var seen={},a=it.filter(function(o){if(!o.s.trim())return false;var k=o.s+'|'+Math.round(o.x)+'|'+Math.round(o.y);if(seen[k])return false;return seen[k]=1}).sort(function(p,q){return q.y-p.y||p.x-q.x}),L=[];
+   it: [{s,x,y,w}], y from the foot of the page */
+/* what PDF.js hands over, without what is no part of the table: the code stamped down the edge of every CAMS and KFintech page, turned on its
+   side, and the Hindi laid over the English */
+R.items=function(a){return a.filter(function(o){var t=o.transform;return t&&Math.abs(t[1])<=Math.abs(t[0])}).map(function(o){return{s:(o.str||'').replace(/[\u0900-\u0dff]+/g,' '),x:o.transform[4],y:o.transform[5],w:o.width||0}})};
+/* the same words again a hair away (dates printed twice, words drawn with a shadow) are one */
+R.lines=function(it,page){var seen={},a=it.filter(function(o){if(!o.s.trim())return false;var q=seen['$'+o.s]=seen['$'+o.s]||[];if(q.some(function(p){return near(p.x,o.x,1.6)&&near(p.y,o.y,1.6)}))return false;q.push(o);return true}).sort(function(p,q){return q.y-p.y||p.x-q.x}),L=[];
  a.forEach(function(o){var l=L[L.length-1];if(l&&near(l.y,o.y,2))l.it.push(o);else L.push({y:o.y,page:page,it:[o]})});
  L.forEach(function(l){l.it.sort(function(p,q){return p.x-q.x});var s='',end=null;l.it.forEach(function(o){if(end!=null&&o.x-end>1.4&&!/\s$/.test(s))s+=' ';s+=o.s;end=Math.max(end||0,o.x+o.w)});l.s=s.replace(/\s+/g,' ').trim()});return L};
 
@@ -57,10 +61,10 @@ R.cas=function(L){var out={kind:'cas',name:'',from:'',to:'',funds:[],bad:0,rows:
   if(!(m=s.match(/^(\d{1,2}[-\s]*[A-Za-z]{3}[-\s]*\d{4})\s*(.*)$/)))return;var day=R.date(m[1]),rest=' '+m[2],q=rest.match(TAIL);if(!day||!q)return;
   var text=rest.slice(0,rest.length-q[0].length),v=q[1].trim().split(/\s+/).map(R.num),c=cells(v,cur.bal),a=c.a,u=c.u;if(u==null){var k0=what(text+' '+(L[i+1]&&!TAIL.test(' '+L[i+1].s)?L[i+1].s:''),null);if(a&&k0){out.rows++;cur.tx.push([day,Math.abs(a),0,k0])}return}
   /* brackets now and then only mean "see note": the balance knows the sign */
-  if(c.b!=null){if(!near(cur.bal+u,c.b,.006)&&near(cur.bal-u,c.b,.006)){u=-u;if(a!=null)a=-a}if(!near(cur.bal+u,c.b,.006))out.bad++;cur.bal=c.b}else cur.bal+=u;
+  if(c.b!=null){if(!near(cur.bal+u,c.b,.006)&&near(cur.bal-u,c.b,.006)){u=-u;if(a!=null)a=-a}if(!near(cur.bal+u,c.b,.006)){out.bad++;/* a line above was lost: the printed balance says how many units it moved, and the day's price what they were worth */cur.tx.push([day,0,c.b-cur.bal-u,'g'])}cur.bal=c.b}else cur.bal+=u;
   var tail=L[i+1]&&L[i+1].page===l.page&&l.y-L[i+1].y<10&&!/^\d{1,2}[-\s]*[A-Za-z]{3}/.test(L[i+1].s)?' '+L[i+1].s:'';
   out.rows++;cur.tx.push([day,a==null?0:Math.abs(a)*(u<0?-1:1),u,what(text+tail,u)])});
- out.funds.forEach(function(f){if(f.close==null)f.close=f.bal;f.whole=near(f.bal,f.close,.006);if(!f.whole)out.bad++;delete f.bal});
+ out.funds.forEach(function(f){if(f.close==null)f.close=f.bal;f.whole=near(f.bal,f.close,.006);if(!f.whole){out.bad++;if(f.tx.length)f.tx.push([f.tx[f.tx.length-1][0],0,f.close-f.bal,'g'])}delete f.bal});
  if(!out.name)out.name=Object.keys(names).sort(function(a,b){return names[b]-names[a]})[0]||'';return out};
 var CODE=/^\s*(?=[A-Z0-9 ]{0,40}[A-Z])[A-Z0-9]+(?: [A-Z0-9]+)*-/i,MARK=/Registrar\s*:|Advisor\s*:|ISIN\s*:|\bARN-?\d+\b|\bINA\d+\b|\b(?:CAMS|KFINTECH|KFIN|KARVY)\b/i;
 function scheme(h){var k=-1;for(var i=0;i<h.length;i++)if(CODE.test(h[i])&&!/^\s*ARN/i.test(h[i])){k=i;break}
@@ -72,7 +76,7 @@ function scheme(h){var k=-1;for(var i=0;i<h.length;i++)if(CODE.test(h[i])&&!/^\s
  return{isin:isin,name:n,open:0,close:null,nav:0,navd:'',value:0,cost:0,tx:[]}}
 
 /* ---------------------------------------------------------------- NSDL and CDSL, and any statement that lists ISINs beside units, a price and a value */
-R.held=function(L,kind){var out={kind:kind||'held',name:'',to:'',held:[],bad:0,total:0},all=L.map(function(l){return l.s}).join('\n'),m;
+R.held=function(L,kind){var out={kind:kind||'held',name:'',to:'',held:[],bad:0,total:0,unread:[]},all=L.map(function(l){return l.s}).join('\n'),m;
  if(m=all.match(/(?:to|as\s+on)\s*:?\s*(\d{1,2}[-\/][A-Za-z0-9]{2,3}[-\/]\d{4})/i))out.to=R.date(m[1]);
  if(m=all.match(/([A-Z][A-Za-z .']{3,50}?)\s*\(\s*PAN\s*:/))out.name=m[1].trim();
  var folio=kind==='summary',stop=false,rows=[],pages={};
@@ -90,7 +94,7 @@ R.held=function(L,kind){var out={kind:kind||'held',name:'',to:'',held:[],bad:0,t
    l.it.forEach(function(o){o.s.trim().split(/\s+/).forEach(function(w,k){var n=R.num(w);if(n!=null&&near(l.y,r.y,7.5))nums.push([o.x+k*.01,n,l.y])});if(/[A-Za-z]{2}/.test(o.s)&&!/^IN[A-Z0-9]*\d/.test(o.s.trim())&&!/\btotal\b/i.test(l.s)&&!(near(o.x,r.x,7)&&r.isin.slice(-o.s.trim().length)===o.s.trim())&&l.y<=r.y+7.5)words.push(o)})});
   nums.sort(function(a,b){return a[0]-b[0]});var v=nums.map(function(x){return Math.abs(x[1])}),t=[];
   for(var a=0;a<v.length;a++)for(var b=a+1;b<v.length;b++)for(var c=b+1;c<v.length;c++)if(v[a]>0&&v[b]>0&&v[c]>0&&near(v[a]*v[b],v[c],Math.max(.03,v[c]*2e-5,v[a]*6e-5)))t.push([a,b,c]);
-  if(!t.length){if(v.some(function(x){return x>0}))out.bad++;return}
+  if(!t.length){if(v.some(function(x){return x>0})){out.bad++;out.unread.push(clean(words.sort(function(p,q){return q.y-p.y||p.x-q.x}).map(function(o){return o.s.trim()}).join(' '))||r.isin)}return}
   t.sort(function(p,q){return q[2]-p[2]||q[1]-p[1]});var z=t[0],u=v[z[0]],val=v[z[2]],cost=0;
   t.forEach(function(q){if(q[2]<z[1]&&near(v[q[0]],u,1e-6))cost=v[q[2]]});
   if(!cost)for(c=0;c<v.length;c++)if(c!==z[2]&&c!==z[0]&&c!==z[1])for(a=0;a<v.length;a++)if(a!==c&&a>z[2]&&v[a]>1&&v[c]>1&&near(Math.abs(val-v[c]),v[a],.02))cost=v[c];
@@ -100,7 +104,11 @@ R.held=function(L,kind){var out={kind:kind||'held',name:'',to:'',held:[],bad:0,t
  out.total=out.held.reduce(function(s,h){return s+h.v},0);
  /* the statement prints its own total: ours should be somewhere on its pages */
  out.agrees=(all.match(/\d[\d,]*\.\d\d\b/g)||[]).some(function(x){return near(R.num(x),out.total,Math.max(1,out.total*1e-5))});
- if(m=all.match(/NPS[\s\S]{0,400}?Portfolio\s+Value[^\d]{0,12}([\d,]+\.\d+)/i))out.nps=R.num(m[1]);return out};
+ /* NPS counts only by its own rows (NPS TRUST ..., units, price). "Portfolio Value" beside the word NPS is, on the first page, the value of everything */
+ var nps=0;Object.keys(pages).forEach(function(k){var P=pages[k],at=[],off=false;P.forEach(function(l,i){if(/statement\s+of\s+transactions?/i.test(l.s))off=true;if(/holding\s+statement/i.test(l.s))off=false;if(!off&&/\bNPS\s+TRUST\b/i.test(l.s))at.push(i)});
+  at.forEach(function(i,j){var g=[];for(var q=Math.max(0,i-1);q<P.length&&q<(j+1<at.length?at[j+1]-1:i+5);q++)if(Math.abs(P[q].y-P[i].y)<30&&!/portfolio\s+value|total/i.test(P[q].s))P[q].it.forEach(function(o){o.s.trim().split(/\s+/).forEach(function(w,e){if(/\.\d{2,}$/.test(w)&&R.num(w)!=null)g.push([o.x+e*.01,Math.abs(R.num(w))])})});
+   g.sort(function(a,b){return a[0]-b[0]});if(g.length>1)nps+=g[0][1]*g[1][1]})});
+ if(nps>0){out.nps=(all.match(/Portfolio\s+Value[^\d]{0,12}[\d,]+\.\d+/gi)||[]).map(function(s){return R.num(s.match(/[\d,]+\.\d+$/)[0])}).filter(function(v){return near(v,nps,Math.max(1,nps*.005))})[0]||Math.round(nps*100)/100}return out};
 function clean(s){return s.replace(/^[A-Z0-9]{2,8}-(?=[A-Z])/,'').replace(/\b(CAMS|KFINTECH|KFIN|\d{1,2}-[A-Z][a-z]{2}-\d{4})\b/g,'').replace(/\b(ARN-?\d*|DIRECT|NOT AVAILABLE|MF[A-Z]{4}\d+)\b/g,'').replace(/\b(EQUITY SHARES?|EQ|NEW|FV|F\.V\.|RS\.?|RE\.?|FACE VALUE|AFTER|SPLIT|OF)\b.*$/,'').replace(/[#@*]/g,'').replace(/\s+/g,' ').trim().slice(0,60)}
 
 /* what a PDF is, from its words */

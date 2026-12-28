@@ -21,26 +21,50 @@ def inr(x, d=2):
 
 
 class Page:
+    shadow = False
+
     def __init__(self, path, password):
         self.c = canvas.Canvas(str(path), pagesize=A4, encrypt=StandardEncryption(password, ownerPassword="owner", canPrint=1))
-        self.y, self.top = 800, None
+        self.y, self.top, self.stamp, self.pages = 800, None, "", 0
 
     def put(self, x, text, right=False, y=None, size=7):
         self.c.setFont(FONT, size)
-        (self.c.drawRightString if right else self.c.drawString)(x, self.y if y is None else y, text)
+        y = self.y if y is None else y
+        (self.c.drawRightString if right else self.c.drawString)(x, y, text)
+        if self.shadow:                                 # some statements draw every word twice, the second a point away
+            (self.c.drawRightString if right else self.c.drawString)(x + 1, y - .9, text)
 
     def down(self, d=10, need=0):
         self.y -= d
         if self.y < 50 + need:
             self.new()
 
+    def edge(self):
+        """the code the registrars stamp down the edge of every page, turned on its side: whole on one page, letter by letter on the next"""
+        self.pages += 1
+        if not self.stamp:
+            return
+        for x in (12, 572):
+            self.c.saveState()
+            self.c.translate(x, 60)
+            self.c.rotate(90)
+            self.c.setFont(FONT, 7)
+            if self.pages % 2:
+                self.c.drawString(0, 0, self.stamp * 8)
+            else:
+                for i, ch in enumerate(self.stamp * 8):
+                    self.c.drawString(i * 5.5, 0, ch)
+            self.c.restoreState()
+
     def new(self):
+        self.edge()
         self.c.showPage()
         self.y = 800
         if self.top:
             self.top()
 
     def save(self):
+        self.edge()
         self.c.showPage()
         self.c.save()
 
@@ -48,6 +72,7 @@ class Page:
 def cams(path, password, name, funds, start="01-Jan-1990", end="24-Dec-2026", kfin=False):
     """funds: [{amc, folio, code, name, isin, open, rows: [(date, text, amount, units, price)], nav, cost}]. Returns what it holds"""
     p = Page(path, password)
+    p.stamp = "KFINCASWS-1.017 Version:V3.4 Live-1017 " if kfin else "CAMSCASWS-1.017 Version:V3.4 Live-1017 "
     p.put(230, "Consolidated Account Statement", size=11)
     p.down(14)
     p.put(250, f"{start} To {end}")
@@ -100,6 +125,8 @@ def cams(path, password, name, funds, start="01-Jan-1990", end="24-Dec-2026", kf
         for d, text, amt, units, price in f["rows"]:
             p.down(11)
             p.put(20, d.strftime("%d-%b-%Y"))
+            if kfin:                                    # its dates are printed twice, a hair apart
+                p.put(20, d.strftime("%d-%b-%Y"), y=p.y - .7)
             if len(text) > 55:
                 p.put(75, text[:55])
                 p.put(75, text[55:].strip(), y=p.y - 7.5)
@@ -127,6 +154,7 @@ def cams(path, password, name, funds, start="01-Jan-1990", end="24-Dec-2026", kf
 def summary(path, password, name, folios, day="24-Dec-2026"):
     """the registrars' short statement: one line a fund, no entries. folios: [(isin, name, folio, units, avg, nav)]"""
     p = Page(path, password)
+    p.stamp = "CAMSCASWS-1.017 Version:V3.4 Live-1017 "
     p.put(230, "Consolidated Account Summary", size=11)
     p.down(14)
     p.put(250, f"As on {day}")
@@ -149,9 +177,10 @@ def summary(path, password, name, folios, day="24-Dec-2026"):
     p.save()
 
 
-def depository(path, password, name, shares, funds, folios, bonds=(), end="30-Nov-2026", cdsl=False):
+def depository(path, password, name, shares, funds, folios, bonds=(), end="30-Nov-2026", cdsl=False, shadow=False, nps=()):
     """shares, funds: [(isin, name, units, price)], folios: [(isin, name, folio, units, avg, nav)]"""
     p = Page(path, password)
+    p.shadow = shadow
     who = "Central Depository Services (India) Limited" if cdsl else "NSDL Consolidated Account Statement"
     p.put(200, who, size=10)
     p.down(14)
@@ -168,6 +197,11 @@ def depository(path, password, name, shares, funds, folios, bonds=(), end="30-No
     p.put(20, "Mutual Fund Folios"), p.put(150, f"{len(folios)} Folios"), p.put(560, inr(tot[1]), True)
     p.down(12)
     p.put(400, "Grand Total"), p.put(560, inr(sum(tot)), True)
+    if cdsl:                                            # the first page speaks of NPS, then prints the value of everything
+        p.down(20)
+        p.put(20, "Demat Accounts   Mutual Fund Folios   NPS")
+        p.down(12)
+        p.put(20, f"Consolidated Portfolio Value ` {inr(sum(tot))} as on {end}")
     p.new()
     p.put(20, "NSDL Demat Account  DP ID:IN300000 Client ID:10000001  ACCOUNT HOLDER")
     for title, rows in (("Equity Shares", shares), ("Mutual Funds (M)", funds), ("Corporate Bonds (C)", bonds)):
@@ -204,6 +238,17 @@ def depository(path, password, name, shares, funds, folios, bonds=(), end="30-No
             p.put(230, fo), p.put(320, inr(u, 3), True), p.put(370, inr(avg, 4), True), p.put(420, inr(c), True), p.put(470, inr(nav, 4), True), p.put(520, inr(v), True)
         p.put(550, inr(v - c), True), p.put(585, f"{(v / c - 1) * 100:.2f}", True)
         p.down(7)
+    if nps:                                             # [(scheme, manager, units, nav)]
+        p.new()
+        p.put(20, "NPS-SP : PROT PRAN ID : XXXXXXXX1234")
+        p.down(12)
+        p.put(20, "HOLDING STATEMENT AS ON " + end)
+        for n, m, u, x in nps:
+            p.down(24)
+            p.put(20, "NPS TRUST- A/C " + n), p.put(260, m), p.put(450, f"{u:.4f}", True), p.put(540, f"{x:.4f}", True)
+            p.put(20, "SCHEME E - TIER I", y=p.y - 7)
+        p.down(20)
+        p.put(20, f"Portfolio Value ` {inr(sum(u * x for _, _, u, x in nps))} as on {end}")
     p.new()
     p.put(20, "Statement of Transactions for the period from 01-Nov-2026")
     for isin, n, u, x in shares[:3]:

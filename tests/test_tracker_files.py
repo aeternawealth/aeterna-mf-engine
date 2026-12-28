@@ -68,10 +68,10 @@ def test_the_reader_never_hands_over_a_pan(tmp_path):
         assert "ABCDE1234F" not in t and "ABXXXXXX4F" not in t
 
 
-@pytest.mark.parametrize("cdsl", [False, True])
-def test_a_demat_statement(tmp_path, cdsl):
+@pytest.mark.parametrize("cdsl,shadow", [(False, False), (True, False), (False, True)])
+def test_a_demat_statement(tmp_path, cdsl, shadow):
     folios = [(FLEXI, "Parag Parikh Flexi Cap Fund - Regular Plan", "1234567", 20104.921, 40.0, 86.98), (LARGE, "HDFC Flexi Cap Fund - Growth", "7654321", 1156.979, 900.0, 2198.147)]
-    tot = depository(tmp_path / "e.pdf", "PAN", "MEERA TESTWALA", SHARES, [("INF204KB17I5", "NIPPON INDIA ETF GOLD BEES", 150.0, 102.99)], folios, [("INE020B08DF6", "REC LIMITED 7.5 NCD", 10.0, 1000.0)], cdsl=cdsl)
+    tot = depository(tmp_path / "e.pdf", "PAN", "MEERA TESTWALA", SHARES, [("INF204KB17I5", "NIPPON INDIA ETF GOLD BEES", 150.0, 102.99)], folios, [("INE020B08DF6", "REC LIMITED 7.5 NCD", 10.0, 1000.0)], cdsl=cdsl, shadow=shadow)
     r = read(tmp_path / "e.pdf", "PAN")["read"]
     assert r["bad"] == 0 and r["agrees"] and r["to"] == "2026-11-30" and r["name"] == "MEERA TESTWALA"
     assert r["total"] == pytest.approx(sum(tot), abs=.02) and len(r["held"]) == 7, "the list of November's trades is not a holding"
@@ -187,3 +187,21 @@ def test_every_broker_file_counts_each_share_once():
     assert got["same"][0] == 100                                                         # Kite and Console are one account
     assert got["two"][0] == 150 and got["mixed"] == [150, 1500, 0, 50]                   # two brokers add up
     assert got["pair"] == [100, 1500, 140000, 0]                                         # one broker's trades explain its holdings
+
+
+def test_a_lost_line_does_not_spoil_the_fund():
+    """one entry unreadable: the printed balance puts its units back, and the fund keeps its dates"""
+    got = core('''const L=["01-Jan-1990 To 24-Dec-2026","Folio No: 1 / 0","MEERA TESTWALA","PPFG-Parag Parikh Flexi Cap Fund - ISIN: INF879O01019 Registrar : CAMS","Opening Unit Balance: 0.000",
+      "05-Jan-2020 Purchase 1,000.00 100.000 10.0000 100.000","05-Feb-2020 smudged","05-Mar-2020 Purchase 1,000.00 80.000 12.5000 270.000","Closing Unit Balance: 270.000 NAV on 24-Dec-2026: INR 20.0000 Market Value on 24-Dec-2026: INR 5,400.00"];
+      const r=R.cas(L.map((s,i)=>({s,page:1,y:700-i*12,it:[{s,x:20,y:700-i*12,w:300}]}))),s=R.settle(R.facts(r)[0].list[0]);return [r.bad,s.u,s.net,s.loose,s.tx.length]''')
+    assert got == [1, 270, 270, 0, 3]
+
+
+def test_nps_is_counted_by_its_own_rows_only(tmp_path):
+    """a CDSL statement says NPS on its first page and then prints the value of everything: that is not an NPS account"""
+    folios = [(FLEXI, "Parag Parikh Flexi Cap Fund - Regular Plan", "1234567", 20104.921, 40.0, 86.98)]
+    depository(tmp_path / "a.pdf", "PAN", "MEERA TESTWALA", SHARES, [], folios, cdsl=True)
+    assert "nps" not in read(tmp_path / "a.pdf", "PAN")["read"]
+    depository(tmp_path / "b.pdf", "PAN", "MEERA TESTWALA", SHARES, [], folios, cdsl=True, nps=[("SBI PENSION FUND", "SBI PENSION FUNDS LIMITED", 1000.5, 45.1234), ("SBI PENSION FUND", "SBI PENSION FUNDS LIMITED", 500.25, 30.5)])
+    r = read(tmp_path / "b.pdf", "PAN")["read"]
+    assert r["nps"] == pytest.approx(1000.5 * 45.1234 + 500.25 * 30.5, abs=.01) and r["agrees"]

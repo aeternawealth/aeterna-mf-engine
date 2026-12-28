@@ -28,6 +28,8 @@ Data completeness and sanity (added 23 Nov 2026, after 20 schemes were found mis
   C5  one scheme split in two on the site (Direct and Regular under different names)
   C6  a fund page title in capitals or with stray characters
   C7  a large active fund (Rs 3,000 cr+) with no portfolio, or one two months old
+  S1  the tracker's share prices more than 4 trading days behind the newest NAV day, or fewer than 3,000 of them: FAIL
+  S2  a share whose price fell by a third or rose by half in the last 45 days with no notice at NSE (engine/share_prices.py)
   T1  a tax fact past the day by which somebody had to open the source again (site/tax_facts.py): FAIL
 """
 from __future__ import annotations
@@ -333,9 +335,31 @@ def tax_checks():
             say("CHECK", "T1", f"{what}: read again by {by:%d %B %Y} ({where})")
 
 
+def share_findings(d, actions, newest):
+    """S1, S2: (level, code, text) for the share price file d and the rows of data/nse/actions.csv, against the newest NAV day"""
+    behind, n = max(0, len(pd.bdate_range(d["day"], newest)) - 1), len(d["px"])
+    since = str(pd.Timestamp(d["day"]) - pd.Timedelta(days=45))[:10]
+    odd = [f"{r['symbol']} ({r['ex_date']}, {r['price_moved']} to 1)" for r in actions if r["kind"] in ("fall", "rise") and r["ok"] == "0" and r["ex_date"] >= since]
+    return [("FAIL" if behind > 4 or n < 3000 else "INFO", "S1", f"{n} share prices of {d['day']}, {behind} trading days behind the newest NAV of {newest}")] + (
+        [("CHECK", "S2", f"no notice explains these moves, look them up at NSE and add them to data/manual/share_actions.csv: {'; '.join(odd)}")] if odd else [])
+
+
+def share_checks():
+    if not (DIST / "data" / "t" / "shares.json").exists():
+        return                                                   # no tracker in this build
+    try:
+        rows = pd.read_csv(ROOT / "data" / "nse" / "actions.csv", dtype=str, keep_default_na=False).to_dict("records")
+        newest = max(str(f["nav_date"])[:10] for f in json.loads((ROOT / "site" / "data" / "funds.json").read_text(encoding="utf-8")) if f.get("nav_date"))
+        for x in share_findings(json.loads((ROOT / "site" / "data" / "share_prices.json").read_text(encoding="utf-8")), rows, newest):
+            say(*x)
+    except Exception as e:
+        say("FAIL", "S1", f"the share prices could not be read: {type(e).__name__}: {str(e)[:120]}")
+
+
 def main():
     data_checks()
     tax_checks()
+    share_checks()
     completeness_checks()
     history_checks()
     if "--no-browser" not in sys.argv and DIST.exists():

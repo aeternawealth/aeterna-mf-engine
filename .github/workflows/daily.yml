@@ -48,7 +48,10 @@ jobs:
       - run: pip install -r requirements.txt && python -m playwright install --with-deps chromium
       - run: python run_monthly.py --daily ${{ inputs.fresh_tiers && '--fresh-tiers' || '' }} ${{ inputs.history && '--history' || '' }}
       - name: Share prices, splits and bonuses for the portfolio tracker (NSE)   # a bad day keeps the last prices, with their date
-        run: python -m engine.share_prices | tee -a $GITHUB_STEP_SUMMARY
+        run: |
+          set -o pipefail
+          python -m engine.share_prices 2>&1 | tee -a $GITHUB_STEP_SUMMARY
+        timeout-minutes: 10
         continue-on-error: true
       - run: python site/build_data.py && python site/build_series.py && python site/build_site.py
       - name: Audit (tools/audit.py; findings in outputs/latest/audit.md)

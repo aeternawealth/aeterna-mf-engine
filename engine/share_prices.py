@@ -3,11 +3,15 @@
     python -m engine.share_prices            the trading days since the last run
     python -m engine.share_prices --backfill every split and bonus since 2018 again (about 4,900 small files, 30 minutes)
 
-Source: NSE's own daily files, two a day. The bhavcopy has the close and the ISIN of everything traded; PR<day>.zip has the notice of every
-corporate action, with its ex-date. What a notice says is believed only when the price moved by the same multiple that day, and a share
-whose ISIN changed without a notice is found by comparing the days.
-  data/nse/actions.csv         one row per action: ex-date, symbol, ISIN before and after, how many shares one became, what the price did
-  site/data/share_prices.json  what the portfolio tracker reads: day, px, acts, stop, was
+Source: NSE's own daily files, two a day. The bhavcopy has the close and the ISIN of everything traded; PR<day>.zip has the notices of
+corporate actions, with their ex-dates. A day counts only when both are in. What a notice says is believed only when the price moved by the
+same multiple that day. An ISIN that changed, or a price that fell by a third or rose by half, without a notice is found by comparing the days.
+Every run reads the last weeks again and settles what traded in the last 45 days afresh, so a late file is made good and a daily run ends where a backfill does.
+  data/manual/share_actions.csv  splits and bonuses NSE's daily files left out, in NSE's words and with where we read them. Proved by price like
+                                 the rest. Any other words are the reason for a fall that was no action. A row over 45 days old needs --backfill
+  data/nse/actions.csv           one row per action: ex-date, symbol, ISIN before and after, how many shares one became, what the price did
+  data/nse/last_seen.csv         the last trade of shares that have not traded for weeks, so that their next one can be compared with it
+  site/data/share_prices.json    what the portfolio tracker reads: day, from, px, acts, stop, was, trust (REITs and InvITs), gold (gold bonds)
 The reading of notices follows Chavanni's (MIT, see THIRD_PARTY_NOTICES.md). Where a file is missing the last prices stay, with their own day."""
 import csv
 import datetime as D
@@ -19,19 +23,23 @@ import statistics
 import sys
 import time
 import zipfile
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import requests
 
 ROOT = Path(__file__).resolve().parents[1]
-ACTIONS, OUT, FROM = ROOT / "data" / "nse" / "actions.csv", ROOT / "site" / "data" / "share_prices.json", D.date(2018, 1, 1)
+ACTIONS, SEEN, HAND = ROOT / "data/nse/actions.csv", ROOT / "data/nse/last_seen.csv", ROOT / "data/manual/share_actions.csv"
+OUT, FROM = ROOT / "site/data/share_prices.json", D.date(2018, 1, 1)
 NSE = "https://nsearchives.nseindia.com/"
 HEAD = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", "Referer": "https://www.nseindia.com/"}
 SHARES = ("EQ", "BE", "SM", "ST", "BZ")                          # the first series a symbol trades in is the one that counts
 SERIES = SHARES + ("RR", "IV", "GB", "GS", "SG", "TB")           # company bonds are left out: too thinly traded for one day's price to be a value
-COLS = ["ex_date", "symbol", "isin_before", "isin", "kind", "factor", "price_moved", "ok", "notice"]
-KEEP = 45                                                        # days a price stays after the last trade
+COLS = ["ex_date", "symbol", "isin_before", "isin", "kind", "factor", "price_moved", "ok", "notice", "traded"]
+KEEP, LEAD = 45, 12                                              # days a price stays after the last trade and an action is settled again; days read before those
+JUMP, TICKS = 1.5, .10                                           # a fall or rise that needs a reason. In 4.9 million day-to-day moves since 2018, 833 were this large: 638 of them 10 paise or
+                                                                 # less on shares under 31 paise (ordinary ticks), about 50 of the rest had no notice. At 1.35 market crashes begin to fill the list
 
 
 # ---------------------------------------------------------------- fetch
@@ -69,12 +77,22 @@ def unpack(b):
 def bhav(d):
     old = f"content/historical/EQUITIES/{d:%Y}/{d:%b}/cm{d:%d%b%Y}bhav.csv.zip"
     f = fetch(old.replace(f"{d:%b}", f"{d:%b}".upper()) if d.year < 2024 else f"content/cm/BhavCopy_NSE_CM_0_0_0_{d:%Y%m%d}_F_0000.csv.zip")
-    return f and closes(next(iter(f.values())), d)
+    return closes(next(iter(f.values())), d) if f else None
 
 
 def notices(d):
     f = fetch(f"archives/equities/bhavcopy/pr/PR{d:%d%m%y}.zip")
-    return f and read_notices(next(t for n, t in f.items() if re.match(r"bc\d", n)))
+    if f and not (text := next((t for n, t in f.items() if re.match(rf"bc{d:%d%m}(20)?{d:%y}\b", n)), "")):
+        raise ValueError(f"no notices of {d} in its zip file")
+    return read_notices(text) if f else None
+
+
+def arrived(read, d):
+    """what a file says; None when it is not there. One bad file is named and never stops the rest"""
+    try:
+        return read(d)
+    except Exception as e:
+        print(f"FAIL share prices: {read.__name__} of {d}: {type(e).__name__} {e}")
 
 
 # ---------------------------------------------------------------- parse
@@ -103,12 +121,12 @@ def date_(s):
 
 
 def read_notices(text):
-    """{(symbol, ex-date, notice)} of the actions that change what a holder has"""
+    """{(symbol, ex-date, notice)} of the actions that change what a holder has, and of what else makes a price fall (a dividend, rights)"""
     out = set()
     for r in csv.DictReader(io.StringIO(text)):
         r = {(k or "").strip(): v.strip() if isinstance(v, str) else "" for k, v in r.items()}
         e = date_(r.get("EX_DT")) or date_(r.get("RECORD_DT"))
-        if r.get("SERIES") in SHARES and e and meaning(r.get("PURPOSE", ""))[0]:
+        if r.get("SERIES") in SHARES and e and (meaning(r.get("PURPOSE", ""))[0] or re.search(r"DIV|RIGHTS|BON", r["PURPOSE"].upper())):
             out.add((r["SYMBOL"], e, r["PURPOSE"]))
     return out
 
@@ -119,9 +137,8 @@ def meaning(t):
     if re.search(r"NCRPS|BONUS DEBT|BONUS DEB\b|BONUS PREF", t):
         return "", 1                                             # paid in bonds or preference shares: the shares stay as they are
     n, k, f = r"(\d+(?:\.\d+)?)", [], 1
-    if re.search(r"\bBON(US)?\b|\bBONUS", t):
-        m = re.search(r"BON(?:US)?\D*?" + n + r"\s*:\s*" + n, t)
-        k.append("bonus"), (f := f * (1 + float(m[1]) / float(m[2])) if m and float(m[2]) else 0)
+    if re.search(r"\bBON(US)?\b|\bBONUS|ADD ISSUANCE", t):        # an ETF's bonus is an "additional issuance"
+        k.append("bonus"), (f := extra(t))
     if re.search(r"SPL(I)?T|SUB.?DIV|CNSL|CONSO", t) and not re.search(r"SPL DIV", t):
         m = re.search(r"(?:SPL|SUB|CNSL|CONSO)[^\d]*" + n + r"[^\d]*TO[^\d]*" + n, t)
         k.append("consolidation" if re.search("CNSL|CONSO", t) else "split"), (f := f * float(m[1]) / float(m[2]) if m and float(m[2]) else 0)
@@ -130,148 +147,216 @@ def meaning(t):
     return " and ".join(k), f if k else 1
 
 
+def extra(t):
+    """how many shares one becomes by the bonus alone; 0 when the notice was cut short"""
+    m = re.search(r"(?:BON(?:US)?|ISSUANCE)\D*?(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)", t.upper())
+    return 1 + float(m[1]) / float(m[2]) if m and float(m[2]) else 0
+
+
 # ---------------------------------------------------------------- check
 def agrees(f, moved):
     """the price fell by the multiple the notice gives. A small bonus is lost in a day's ordinary movement, so it only has to be near"""
     return f > 0 and moved is not None and .7 < moved / f < 1.4 and (.75 < f < 1.4 or abs(moved / f - 1) < abs(moved - 1))
 
 
-def near(day_of, sym, d, step):
-    """the share's first price on or after a day (step 1), or its last one before it (step -1), within twelve days"""
-    for i in range(0 if step > 0 else 1, 13):
-        q = (day_of(d + D.timedelta(i * step)) or {}).get(sym)
-        if q:
-            return q
-
-
-def settle(new, day_of):
-    """the rows of actions.csv for the notices whose ex-date has passed. day_of(d) gives a day's closes, or None.
-    ok: 1 the price proves it, 0 only a newer statement can say, - announced for that day and it did not happen"""
-    days, rows = {}, []
-    for sym, e, text in new:
-        kind, f = meaning(text)
-        days.setdefault((e, sym), {}).setdefault((kind, round(f, 6)), text)
-    for (e, sym), kinds in sorted(days.items()):
-        a, b = near(day_of, sym, e, 1), near(day_of, sym, e, -1)
-        moved = b[1] / a[1] if a and b else None
-        shares = {k: t for k, t in kinds.items() if k[0] != "restructured"}
-        if len(shares) == 1 and moved and not next(iter(shares))[1]:                   # cut short by NSE: the price says which of the usual multiples it was
-            (kind, _), text = shares.popitem()
-            shares[kind, usual(moved)] = text
-        whole = 1
-        for _, f in shares:                                                            # a bonus and a split on one day move the price together
-            whole *= f
-        proved, void = agrees(whole, moved), bool(moved) and not .67 < whole < 1.5 and .75 < moved < 1.34
-        for (kind, f), text in [*shares.items(), *((k, t) for k, t in kinds.items() if k[0] == "restructured")]:
-            ok = 0 if kind == "restructured" else 1 if proved else "-" if void else 0
-            rows.append(dict(zip(COLS, [str(e), sym, b[0] if b else "", a[0] if a else "", kind, f or "", round(moved, 3) if moved else "", ok, text])))
-    return rows
-
-
 def usual(moved):
     return min((2, 5, 10, 2.5, 4, 20, .1, .2, .5), key=lambda x: abs(moved / x - 1))
 
 
-def unannounced(days, day_of, rows):
-    """a share whose ISIN changed with no notice in NSE's file (Shriram Finance's split of January 2025): the price says what happened"""
-    known, last, out = {}, {}, []
-    for r in rows:
-        known.setdefault(r["symbol"], []).append(D.date.fromisoformat(r["ex_date"]))
-    for d in days:
-        for sym, (isin, px, s) in (day_of(d) or {}).items():
-            was = last.get(sym)
-            if s in SHARES and was and was[0] != isin and isin[:3] == was[0][:3] == "INE" and not any(was[2] < e <= d for e in known.get(sym, [])):
-                moved = was[1] / px
-                f = 1 if .75 < moved < 1.34 else usual(moved)
-                out.append(dict(zip(COLS, [str(d), sym, was[0], isin, "new isin", f, round(moved, 3), int(f == 1 or agrees(f, moved)), "no notice"])))
-            last[sym] = (isin, px, d)
-    return out
+def shares(closes):
+    return ((s, isin, px) for s, (isin, px, k) in closes.items() if k in SHARES and isin[7:9] != "20")        # 20: a right to purchase, which lapses in days
+
+
+def same(a, b):
+    return a == b or a[:3] == b[:3] == "INF" or a[:7] == b[:7]   # one company; a fund house may take over another's ETF
+
+
+def walk(days, notes, last):
+    """the rows of actions.csv. days: [(day, closes)] in order, notes: {(symbol, ex-date, notice)}, last: {symbol: (isin, close, day)} before them.
+    Each share's trade is set against its trade before, whatever the gap, and under its old symbol if it was renamed"""
+    last, due, rows = dict(last), defaultdict(list), []
+    held = {w[0]: s for s, w in sorted(last.items(), key=lambda x: x[1][2])}
+    for s, e, text in sorted(notes):
+        due[s].append((e, text))
+    for d, closes in days:
+        for sym, isin, px in shares(closes):
+            w, old = last.get(sym), held.get(isin, sym)
+            if old != sym and (not w or last[old][2] > w[2]):
+                w = last[old]
+                due[sym] += due.pop(old, [])
+            if w and not same(w[0], isin):
+                w = None                                         # another company under a used symbol; run() names it
+            rows += judge(sym, w, (isin, px, d), [n for n in due.get(sym, ()) if n[0] <= d and (not w or n[0] > w[2])])
+            last[sym], held[isin] = (isin, px, d), sym
+    for s, notices in due.items():                               # no trade since the ex-date
+        rows += judge(s, last.get(s), None, [n for n in notices if s not in last or n[0] > last[s][2]])
+    return rows
+
+
+def judge(sym, b, a, due):
+    """what happened to a share between two trades, b before and a after.
+    ok: 1 the price proves it, 0 only a newer statement can say, - it did not happen, or a fall has its reason"""
+    moved, said = b[1] / a[1] if a and b else None, {}
+    row = lambda e, kind, f, ok, text: dict(zip(COLS, [str(e), sym, b[0] if b else "", a[0] if a else "", kind, f or "", round(moved, 3) if moved else "", str(ok), text, str(a[2]) if a else ""]))
+    for e, text in sorted(due):                               # a day that was moved: the later one counts
+        kind, f = meaning(text)
+        said[kind, round(f, 6)] = (e, text)
+    acts = {k: n for k, n in said.items() if k[0] not in ("", "restructured") and (k[1] or not any(j[0] == k[0] and j[1] for j in said))}
+    if len(both := [k for k in acts if " and " in k[0]]) == 1:   # the bonus and the split in one notice, and again each in its own
+        acts = {both[0]: acts[both[0]]}
+    if len(acts) == 1 and moved and not next(iter(acts))[1]:     # cut short by NSE: the price says which of the usual multiples it was
+        (kind, _), n = acts.popitem()
+        acts[kind, usual(moved)] = n
+    whole = 1
+    for _, f in acts:                                            # a bonus and a split on one day move the price together
+        whole *= f
+    ok = 1 if agrees(whole, moved) else "-" if moved and not .67 < whole < 1.5 and .75 < moved < 1.34 else 0
+    rows = [row(e, kind, f, ok, text) for (kind, f), (e, text) in acts.items()]
+    rows += [row(e, kind, "", 0, text) for (kind, _), (e, text) in said.items() if kind == "restructured"]
+    if rows or not moved:
+        return rows
+    if a[0] != b[0]:                                             # Shriram Finance's split of January 2025 had no notice
+        f = 1 if .75 < moved < 1.34 else usual(moved)
+        return [row(a[2], "new isin", f, int(f == 1 or agrees(f, moved)), "no notice")]
+    if (moved >= JUMP or moved <= 1 / JUMP) and abs(a[1] - b[1]) > TICKS + 1e-6:
+        why = next((n[1] for (kind, _), n in said.items() if not kind), "")
+        return [row(a[2], "fall" if moved > 1 else "rise", "", "-" if why else 0, why or "no notice")]
+    return []
+
+
+def once(rows):
+    """one action announced for two days close together (Akshar Spintex, February 2024) is one: the day the price fits better, or the later"""
+    sure, day = {}, lambda r: D.date.fromisoformat(r["ex_date"])
+    off = lambda r: abs(float(r["price_moved"]) / float(r["factor"]) - 1)
+    for r in sorted((r for r in rows if r["ok"] == "1" and r["kind"] != "new isin"), key=day):
+        k = (r["symbol"], r["kind"], float(r["factor"]))
+        if k in sure and (day(r) - day(sure[k])).days <= 30:
+            if off(sure[k]) < off(r):
+                r["ok"] = "-"
+                continue
+            sure[k]["ok"] = "-"
+        sure[k] = r
+    return rows
+
+
+def unlinked(seen, now):
+    """symbols whose ISIN changed and whose old one does not lead to the new one: units under both would be counted twice"""
+    return [f"{s} {i}" for s, isins in seen.items() for i in isins if now(i) != now(isins[-1])]
 
 
 # ---------------------------------------------------------------- publish
 def load():
-    rows = list(csv.DictReader(ACTIONS.open(encoding="utf-8"))) if ACTIONS.exists() else []
-    return rows, json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {"day": "", "px": {}}
+    read = lambda p: list(csv.DictReader(p.open(encoding="utf-8"))) if p.exists() else []
+    last = {r["symbol"]: (r["isin"], float(r["close"]), D.date.fromisoformat(r["day"])) for r in read(SEEN)}
+    hand = {(r["symbol"], D.date.fromisoformat(r["ex_date"]), r["notice"]) for r in read(HAND)}
+    return read(ACTIONS), last, hand, json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {"day": "", "px": {}}
 
 
-def publish(rows, day, px):
-    """acts: {isin now: [[ex-date, shares one share became]]}, stop: {isin now: [ex-date]} where only a newer statement can say what is held, was: {old isin: isin now}"""
-    seen, uniq = set(), []
-    for r in sorted(rows, key=lambda r: (r["ex_date"], r["symbol"], str(r["ok"]) != "1", r["kind"], r["notice"])):
-        k = (r["ex_date"], r["symbol"], r["kind"], str(r["factor"]))
-        if k not in seen:
-            seen.add(k), uniq.append(r)
-    ACTIONS.parent.mkdir(parents=True, exist_ok=True)
-    with ACTIONS.open("w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, COLS, lineterminator="\n")
-        w.writeheader(), w.writerows(uniq)
-    was = {r["isin_before"]: r["isin"] for r in uniq if r["isin_before"] and r["isin"] and r["isin_before"] != r["isin"]}
+def save(path, cols, rows):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(cols), w.writerows(rows)
+
+
+def follow(rows):
+    """a function from any ISIN to the one it is now"""
+    was = {r["isin_before"]: r["isin"] for r in rows if r["isin_before"] and r["isin"] and r["isin_before"] != r["isin"]}
 
     def now(i):
         for _ in range(9):
-            if i not in was:
-                return i
-            i = was[i]
+            i = was.get(i, i)
         return i
-    px = {i: v for i, v in px.items() if now(i) == i}            # the old ISIN's last price is in the old shares
-    acts, stop = {}, {}
-    for r in uniq:
+    return was, now
+
+
+def publish(rows, day, px, series):
+    """acts: {isin now: [[ex-date, shares one share became, the bonus's part of it if there was one]]}, stop: {isin now: [ex-date]} where only a newer
+    statement can say what is held, was: {old isin: isin now}. The page needs the bonus's part because those shares are credited after the ex-date"""
+    rows = sorted(rows, key=lambda r: [r[c] for c in ("ex_date", "symbol", "kind", "notice")])
+    save(ACTIONS, COLS, ([r[c] for c in COLS] for r in rows))
+    was, now = follow(rows)
+    px = {i: v for i, v in sorted(px.items()) if now(i) == i}    # the old ISIN's last price is in the old shares
+    days, stop = defaultdict(dict), defaultdict(set)
+    for r in rows:
         i = now(r["isin"] or r["isin_before"])
-        if i in px:
-            if str(r["ok"]) == "1":
-                acts.setdefault(i, []).append([r["ex_date"], float(r["factor"])])
-            elif str(r["ok"]) == "0":
-                stop.setdefault(i, []).append(r["ex_date"])
-    old = {i: now(i) for i in was if now(i) != i and now(i) in px}
-    OUT.write_text(json.dumps({"day": str(day), "from": str(FROM), "px": dict(sorted(px.items())), "acts": acts, "stop": stop, "was": old}, separators=(",", ":")), encoding="utf-8")
+        if i in px and r["ok"] == "1":
+            f = float(r["factor"])
+            a = days[i].setdefault(r["ex_date"], [1, 1])
+            a[0] *= f
+            a[1] *= (extra(r["notice"]) or f) if "bonus" in r["kind"] else 1
+        elif i in px and r["ok"] == "0":
+            stop[i].add(r["ex_date"])
+    acts = {i: [[e, round(f, 6), *([round(b, 6)] if b != 1 else [])] for e, (f, b) in a.items()] for i, a in days.items()}
+    of = lambda *k: [i for i in px if series[i] in k]
+    OUT.write_text(json.dumps({"day": str(day), "from": str(FROM), "px": px, "acts": acts, "stop": {i: sorted(s) for i, s in stop.items()},
+                               "was": {i: now(i) for i in was if now(i) != i and now(i) in px}, "trust": of("RR", "IV"), "gold": of("GB")}, separators=(",", ":")), encoding="utf-8")
     return len(px), sum(map(len, acts.values())), sum(map(len, stop.values()))
 
 
 def run(backfill=False, today=None):
     today = today or D.datetime.now(D.timezone(D.timedelta(hours=5.5))).date()
-    rows, last = load()
-    cache = {}
-
-    def day_of(d):
-        if d not in cache:
-            try:
-                cache[d] = bhav(d) if d.weekday() < 6 and d <= today else None    # Saturdays: NSE has held a few sessions
-            except (ValueError, RuntimeError) as e:
-                cache[d] = print(f"FAIL share prices: {e}")
-        return cache[d]
-    begin = FROM if backfill or not last["day"] else D.date.fromisoformat(last["day"]) + D.timedelta(1)
-    days = [begin + D.timedelta(i) for i in range((today - begin).days + 1)]
-    days = [d for d in days if d.weekday() < 6]
+    old, last, hand, was = load()
+    before = {i: v[0] if isinstance(v, list) else v for i, v in was["px"].items()}
+    span, date = D.timedelta, D.date.fromisoformat
+    done = None if backfill or not was["day"] else date(was["day"])
+    cut = done - span(KEEP) if done else FROM                    # what traded from here on is settled afresh
+    begin = cut - span(LEAD) if done else FROM
+    kept = [r for r in old if done and "" < r["traded"] < str(cut)]
+    days = [d for i in range((today - begin).days + 1) if (d := begin + span(i)).weekday() < 6]    # Saturdays: NSE has held a few sessions
     with ThreadPoolExecutor(6) as ex:
-        found = set().union(*(n for n in ex.map(notices, days) if n)) if days else set()
-        got = [d for d in days[-15:] if day_of(d)]
-        if not got:
-            late = (today - D.date.fromisoformat(last["day"])).days if last["day"] else 99
-            print(f"share prices: nothing new since {last['day']}" + (f"\nFAIL share prices: {late} days old" if late > 6 else ""))
-            return
-        day = got[-1]
-        todo = {x for x in found if FROM <= x[1] <= day}
-        if backfill:
-            rows = []
-            list(ex.map(day_of, days))
-    fresh = settle(todo, day_of)
-    fresh += unannounced(days if backfill else [begin - D.timedelta(1), *got], day_of, rows + fresh)
-    px = {} if backfill else {i: v if isinstance(v, list) else [v, last["day"]] for i, v in last["px"].items()}
-    before = {i: v[0] for i, v in px.items()}
-    for d in got:
-        px.update({i: [p, str(d)] for i, p, _ in cache[d].values()})
-    px = {i: v[0] if v[1] == str(day) else v for i, v in px.items() if (day - D.date.fromisoformat(v[1])).days <= KEEP}
-    split = {r["isin"] for r in fresh}
+        closed, told = (dict(zip(days, ex.map(lambda d: arrived(read, d), days))) for read in (bhav, notices))
+    for d in days:
+        if (closed[d] is None) != (told[d] is None) and (not done or d > done):
+            print(f"FAIL share prices: {d} has {'prices and no notices' if closed[d] else 'notices and no prices'}; it does not count until both files are in")
+    day = max((d for d in days if closed[d] and told[d] is not None), default=None)
+    if not day or done and day < done:
+        return print(f"FAIL share prices: NSE's files did not arrive; the prices of {was['day']} stay")
+    closed = [(d, closed[d]) for d in days if closed[d] and d <= day]
+    notes = hand.union(*filter(None, told.values()), ((r["symbol"], date(r["ex_date"]), r["notice"]) for r in old if done and r not in kept and r["notice"] != "no notice"))
+    last = last if done else {}
+    fresh = [r for r in walk(closed, {n for n in notes if FROM <= n[1] <= day}, last) if not done or not r["traded"] or r["traded"] >= str(cut)]
+    rows = once(kept + fresh)
+
+    px, series, seen, quiet = {}, {}, {s: [w[0]] for s, w in last.items()}, dict(last)
+    for d, c in closed:
+        for isin, p, k in c.values():
+            if d >= day - span(KEEP):
+                px[isin], series[isin] = p if d == day else [p, str(d)], k
+        for s, isin, p in shares(c):
+            if isin not in seen.setdefault(s, []):
+                seen[s].append(isin)
+            if d < day - span(KEEP):
+                quiet[s] = (isin, p, d)
+    split = {r["isin"] for r in fresh if not done or r["ex_date"] > str(done)}
     move = [abs(v / before[i] - 1) for i, v in px.items() if not isinstance(v, list) and i in before and i not in split]
     if move and statistics.median(move) > .12:
-        raise SystemExit(f"FAIL share prices: the median price moved {statistics.median(move):.0%} by {day}; nothing published")
-    n, a, s = publish(rows + fresh, day, px)
-    print(f"share prices of {day}: {n} (last run had {len(before)}); {a} splits and bonuses, {s} restructured or unproved; new today: {len(fresh)}")
-    for r in fresh if not backfill else []:
-        print("  ", r["ex_date"], r["symbol"], r["notice"], "x", r["factor"], "price moved", r["price_moved"], {"1": "", "-": "it did not happen"}.get(str(r["ok"]), "NOT PROVED: the statement's price stays"))
+        raise ValueError(f"the median price moved {statistics.median(move):.0%} by {day}; nothing published")
+    n, a, s = publish(rows, day, px, series)
+    save(SEEN, ["symbol", "isin", "close", "day"], ([s, *w] for s, w in sorted(quiet.items()) if w[2] < day - span(KEEP + LEAD)))
+    row = lambda r: [str(r[c]) for c in COLS]
+    known = [row(r) for r in old]
+    new = [r for r in fresh if row(r) not in known]
+    print(f"share prices of {day}: {n} (last run had {len(before)}); {a} splits and bonuses, {s} restructured or unproved; new or changed: {len(new)}")
+    for r in new if done else []:
+        print("  ", r["ex_date"], r["symbol"], r["kind"], r["notice"], "x", r["factor"], "price moved", r["price_moved"], {"1": "", "-": "did not happen, or explained"}.get(r["ok"], "NOT PROVED: the statement's price stays"))
+        if r["kind"] in ("fall", "rise") and r["ok"] == "0":
+            print(f"CHECK share prices: {r['symbol']} moved {r['price_moved']} to 1 by {r['ex_date']} and no notice says why. Look it up at NSE and add it to data/manual/{HAND.name}")
+    if lost := unlinked(seen, follow(rows)[1]):
+        print(f"FAIL share prices: {len(lost)} old ISINs do not lead to the new one: {', '.join(lost[:20])}")
+    if (today - day).days > 6:
+        print(f"FAIL share prices: {(today - day).days} days old")
     if before and n < .9 * len(before):
         print(f"FAIL share prices: {n} prices against {len(before)} last time")
 
 
+def main():
+    try:
+        run("--backfill" in sys.argv)
+    except Exception as e:                                       # said where the run summary sees it
+        print(f"FAIL share prices: {type(e).__name__}: {e}; the last prices stay")
+        sys.exit(1)
+
+
 if __name__ == "__main__":
-    run("--backfill" in sys.argv)
+    main()

@@ -43,14 +43,16 @@ function what(s,u){s=s.toLowerCase();var div=/(?:div\.|dividend|idcw)/.test(s)&&
 function cells(v,bal){var t=[],add=function(a,u,b){var want=b==null?0:Math.min(Math.abs(bal+u-b),Math.abs(bal-u-b)),pr=a!=null&&u&&v.length===4?Math.abs(Math.abs(a/u)-v[2])/Math.max(.01,v[2])*.01:0;t.push({a:a,u:u,b:b,e:want+pr})};
  if(v.length===4)add(v[0],v[1],v[3]);if(v.length===3){add(v[0],v[1],v[2]);add(null,v[0],v[2]);add(v[0],v[1],null);t[2].e+=.02}if(v.length===2){add(null,v[0],v[1]);add(v[0],v[1],null);t[1].e+=.02}if(v.length===1)return{a:v[0],u:null,b:null,e:0};
  return t.sort(function(p,q){return p.e-q.e})[0]}
-R.cas=function(L){var out={kind:'cas',name:'',from:'',to:'',funds:[],bad:0,rows:0},cur=null,head=null,holder='',names={},wait=0,m;
+R.cas=function(L){var out={kind:'cas',name:'',from:'',to:'',funds:[],bad:0,rows:0,said:0},cur=null,fo='',sum=0,head=null,holder='',names={},wait=0,m;
  var close=function(){head=[]};
  L.forEach(function(l,i){var s=l.s;
   if(!out.from&&(m=s.match(new RegExp(DAY+'\\s+To\\s+'+DAY,'i')))){out.from=R.date(m[1]);out.to=R.date(m[2])}
   if(!out.name&&/e-?mail\s*id/i.test(s)){var at=l.it.filter(function(o){return/e-?mail/i.test(o.s)})[0];for(var j=i+1;at&&j<Math.min(L.length,i+5);j++){var c=L[j].it.filter(function(o){return near(o.x,at.x,8)&&/^[A-Za-z][A-Za-z .']{3,50}$/.test(o.s.trim())})[0];if(c){out.name=c.s.trim();break}}}
-  if((m=s.match(/Folio\s+No\s*[:.]\s*(\d[\d\/ ]*)/i))&&!/^\d{1,2}[-\s]*[A-Za-z]{3}/.test(s)){head=[];holder='';wait=2;cur=null;return}
+  if((m=s.match(/Folio\s+No\s*[:.]\s*(\d[\d\/ ]*)/i))&&!/^\d{1,2}[-\s]*[A-Za-z]{3}/.test(s)){head=[];holder='';wait=2;cur=null;fo=plain(m[1]);return}
+  /* the first page may add everything up */
+  if(!out.funds.length&&/portfolio\s+summary/i.test(s))sum=1;if(sum===1&&/^(grand\s+)?total\b/i.test(s)&&(m=s.match(CASH))){sum=2;out.said=R.num(m[m.length-1])}
   if(wait){wait--;if(!holder&&/^[A-Z][A-Za-z .'&-]{4,60}$/.test(s)&&/ /.test(s)&&!/\b(Date|Transaction|Amount|Units|Registrar|Nominee|Fund)\b/.test(s))holder=s}
-  if(m=s.match(/Opening\s+Unit\s+Balance\s*:?\s*([\d,.]+)/i)){if(head){cur=scheme(head);head=null;if(cur){cur.open=R.num(m[1])||0;cur.bal=cur.open;cur.who=holder;if(holder)names[holder]=(names[holder]||0)+1;out.funds.push(cur)}else out.bad++}return}
+  if(m=s.match(/Opening\s+Unit\s+Balance\s*:?\s*([\d,.]+)/i)){if(head){cur=scheme(head);head=null;if(cur){cur.open=R.num(m[1])||0;cur.bal=cur.open;cur.who=holder;cur.fo=fo;if(holder)names[holder]=(names[holder]||0)+1;out.funds.push(cur)}else out.bad++}return}
   var foot=false;
   if(cur){if(m=s.match(/Closing\s+Unit\s+Balance\s*:?\s*([\d,.]+)/i)){cur.close=R.num(m[1]);foot=true;close()}
    if(m=s.match(new RegExp('NAV\\s+on\\s+'+DAY+'\\s*:\\s*(?:INR|Rs\\.?)?\\s*([\\d,.]+)','i'))){cur.navd=R.date(m[1]);cur.nav=R.num(m[2]);foot=true}
@@ -65,58 +67,138 @@ R.cas=function(L){var out={kind:'cas',name:'',from:'',to:'',funds:[],bad:0,rows:
   var tail=L[i+1]&&L[i+1].page===l.page&&l.y-L[i+1].y<10&&!/^\d{1,2}[-\s]*[A-Za-z]{3}/.test(L[i+1].s)?' '+L[i+1].s:'';
   out.rows++;cur.tx.push([day,a==null?0:Math.abs(a)*(u<0?-1:1),u,what(text+tail,u)])});
  out.funds.forEach(function(f){if(f.close==null)f.close=f.bal;f.whole=near(f.bal,f.close,.006);if(!f.whole){out.bad++;if(f.tx.length)f.tx.push([f.tx[f.tx.length-1][0],0,f.close-f.bal,'g'])}delete f.bal});
+ if(!out.said)out.said=Math.round(out.funds.reduce(function(t,f){return t+f.value},0)*100)/100;
  if(!out.name)out.name=Object.keys(names).sort(function(a,b){return names[b]-names[a]})[0]||'';return out};
-var CODE=/^\s*(?=[A-Z0-9 ]{0,40}[A-Z])[A-Z0-9]+(?: [A-Z0-9]+)*-/i,MARK=/Registrar\s*:|Advisor\s*:|ISIN\s*:|\bARN-?\d+\b|\bINA\d+\b|\b(?:CAMS|KFINTECH|KFIN|KARVY)\b/i;
+var CODE=/^\s*(?=[A-Z0-9 ]{0,40}[A-Z])[A-Z0-9]+(?: [A-Z0-9]+)*-/i,MARK=/Registrar\s*:|Advisor\s*:|ISIN\s*:|\bARN-?\d+\b|\bINA\d+\b|\b(?:CAMS|KFINTECH|KFIN|KARVY)\b|\bdemat\s*\)/i;
 function scheme(h){var k=-1;for(var i=0;i<h.length;i++)if(CODE.test(h[i])&&!/^\s*ARN/i.test(h[i])){k=i;break}
  if(k<0)return null;var part=[h[k]];for(i=k+1;i<h.length&&i<k+5;i++)if(MARK.test(h[i])||/(ISIN|Registrar|Advisor)\s*:\s*[A-Z0-9]{0,11}\s*$/i.test(h[i-1])||(/\(\s*Advisor\s*:[^)]*$/i.test(h[i-1])))part.push(h[i]);
  var all=part.join(' ');if(!/Registrar|ISIN/i.test(all))return null;
  var isin='',c=all.toUpperCase().match(/INF[0-9A-Z]{9}/g)||[];c.forEach(function(x){if(!isin&&R.isin(x))isin=x});
  if(!isin){var a=all.toUpperCase().match(/ISIN\s*:\s*(INF[0-9A-Z]{0,8})\b/);if(a)(all.toUpperCase().match(/\b[0-9A-Z]{1,9}\b/g)||[]).forEach(function(x){if(!isin&&R.isin(a[1]+x))isin=a[1]+x})}
- var n=all.replace(CODE,'').replace(/[-\s]*\(\s*Advisor\s*:[^)]*\)/i,'').replace(/[-\s]*ISIN\s*:\s*INF[A-Z0-9]*/i,'').replace(/\s*(\(\s*Advisor\s*:|Registrar\s*:?|Nominee\s+\d|\bARN-?\d+\b|\bINA\d+\b|\b(?:CAMS|KFINTECH|KFIN|KARVY)\b).*$/i,'').replace(/\((formerly|erstwhile|(non-?)?demat).*?(\)|$)/ig,'').replace(/\s+/g,' ').replace(/[^A-Za-z0-9)]+$/,'').trim();
- return{isin:isin,name:n,open:0,close:null,nav:0,navd:'',value:0,cost:0,tx:[]}}
+ var n=all.replace(CODE,'').replace(/[-\s]*\(\s*Advisor\s*:[^)]*\)/i,'').replace(/[-\s]*ISIN\s*:\s*INF[A-Z0-9]*/i,'').replace(/\s*(\(\s*Advisor\s*:|Registrar\s*:?|Nominee\s+\d|\bARN-?\d+\b|\bINA\d+\b|\b(?:CAMS|KFINTECH|KFIN|KARVY)\b).*$/i,'').replace(/\((formerly|erstwhile|(non[-\s]*)?demat).*?(\)|$)/ig,'').replace(/\s+/g,' ').replace(/[^A-Za-z0-9)]+$/,'').trim();
+ return{isin:isin,name:n,open:0,close:null,nav:0,navd:'',value:0,cost:0,dm:/\(\s*demat/i.test(all)?1:0,fo:'',tx:[]}}
 
 /* ---------------------------------------------------------------- NSDL and CDSL, and any statement that lists ISINs beside units, a price and a value */
-R.held=function(L,kind){var out={kind:kind||'held',name:'',to:'',held:[],bad:0,total:0,unread:[]},all=L.map(function(l){return l.s}).join('\n'),m;
+var ISIN=/\bIN[A-Z0-9]{9}\d\b/,CASH=/\d[\d,]*\.\d\d(?!\d)/g,MENU=/demat\s+accounts?\b.*mutual\s+fund\s+folios|mutual\s+fund\s+folios.*demat\s+accounts?\b/i,
+ TITLE=/^(equity shares|equities|preference shares|mutual funds(?: units held with the amc)?|corporate bonds|sovereign gold bonds|alternate investment funds?|money market instruments|securiti[sz]ed instruments|government securities|postal saving scheme|national pension system|zero coupon zero principal)\s*(\([A-Z]+\))?$/i;
+/* a folio number as every statement would write it: no spaces, no "/0", no zeros in front */
+function plain(s){return String(s||'').replace(/\s+/g,'').split('/')[0].replace(/^0+/,'')}
+/* the demat account a line names: a BO ID, or a DP ID and a Client ID, which side by side are the same sixteen characters */
+function account(s){var m=s.match(/(?:BO\s*ID|DPID)\s*(?:[:\s-]|BO\s*ID|DPID|BO)*([A-Z]{2}\d{6}\s?\d{8}|\d{8}\s?\d{8})\b/i)||s.match(/DP\s*ID\s*:?\s*([A-Z0-9]{8})\b.*?Client\s*ID\s*:?\s*([A-Z0-9]{6,8})\b/i);return m?(m[1]+(m[2]||'')).replace(/\s/g,'').toUpperCase():''}
+/* what a column holds, from its head */
+function column(s){return/profit|loss|gain|return|reali/i.test(s)?'gain':/average|\bavg/i.test(s)?'avg':/cost|invested/i.test(s)?'cost':/coupon|frequency/i.test(s)?'coupon':/maturity|\bdate\b/i.test(s)?'date':/\bnav\b|price/i.test(s)?'price':/face/i.test(s)?'face':/folio/i.test(s)?'folio':/valu/i.test(s)?'value':/units|shares|bonds|\bbal|quantity|\bno\. of/i.test(s)?'units':''}
+/* the heads of a table that begin on this line and may run over the next ones, or null */
+function heads(L,i){var l=L[i],it=[],j=i,end=i,q,own=function(o){return o.s.length<45&&(column(o.s)||/isin|security|company|scheme|symbol/i.test(o.s))};if(!l.it.some(own))return null;
+ for(;j<L.length&&L[j].page===l.page&&l.y-L[j].y<30&&!ISIN.test(L[j].s)&&!/\d\.\d\d/.test(L[j].s);j++){q=L[j].it.filter(own);if(q.length)end=j+1;it=it.concat(q)}
+ var s=it.map(function(o){return o.s}).join(' '),bond=/coupon/i.test(s)&&/maturity|frequency/i.test(s),fund=/folio/i.test(s)&&/\bnav\b|price/i.test(s)&&/valu/i.test(s),C=[];
+ if(!bond&&!fund&&!(/isin|company|security|symbol/i.test(s)&&/\bnav\b|price/i.test(s)&&/valu/i.test(s)))return null;
+ it.sort(function(a,b){return a.x-b.x}).forEach(function(o){var c=C[C.length-1];if(c&&o.x<c.x2-1){c.s+=' '+o.s;c.x2=Math.max(c.x2,o.x+o.w)}else C.push({s:o.s,x:o.x,x2:o.x+o.w})});
+ C.forEach(function(c){c.k=column(c.s)});if(C.some(function(c){return c.x2-c.x>150}))C=[];
+ var at=function(k){return C.filter(function(c){return c.k===k}).map(function(c){return c.x})[0]},a=at('cost'),b=at('price');
+ return{end:end,bond:bond,fund:fund,cols:C,order:a==null||b==null?'':a<b?'F':'C'}}
+/* the head a number stands under */
+function off(h,c){return Math.max(0,h.x-c.x2,c.x-h.x2)+Math.abs(h.x+h.x2-c.x-c.x2)/1e3}
+function under(T,c){var k='',d=40;(T.cols||[]).forEach(function(h){var g=off(h,c);if(g<d){d=g;k=h.k}});return k}
+/* which of a row's numbers are the units, the price, the value and the cost. The value is the printed one; units x price is the check on it, and tells it from the
+   cost, which is also units x a price. no: 'none held', 'no value' printed, or 'not read' */
+function sums(n,T,isin,kind){var k=n.length,fund=T.f&&!/^IN[^F]/.test(isin),r=null,
+  hit=function(a,b,c,loose){if(r||a<0||c>=k||/\.\d{3,}$/.test(n[c].s))return;var v=n[c].v,x=n[a].v*n[b].v;if(v>0&&x>0&&near(x,v,loose?v*.005:Math.max(.03,v*2e-5,n[a].v*6e-5)))r={u:n[a].v,p:loose?v/n[a].v:n[b].v,v:v,c:0,a:a,b:b}},
+  head=function(w){var at=-1,d=40,h=(T.cols||[]).filter(function(q){return q.k===w})[0];if(h)n.forEach(function(q,i){var g=off(h,q);if(g<d&&under(T,q)===w){d=g;at=i}});return at},
+  /* no sum fits: what stands under Value counts, if the units stand under theirs or are at least of the right size for the price */
+  take=function(i,u,c,cost){var p=n[c].v/u,q=c>1&&c-1!==i?n[c-1].v:0;return!(n[c].v>0)?{no:u>0?'no value':'none held'}:u>0&&(T.bond||i>=0&&under(T,n[i])==='units'||!q||near(p,q,q*.25))?{u:u,p:p,v:n[c].v,c:cost||0}:{no:'not read'}};
+ if(!k)return{no:'none held'};
+ if(fund){if(k>1&&/^\d{1,2}$/.test(n[1].s)&&n[1].x-n[0].x<35){n.splice(1,1);k--}                /* a stray digit of the UCC */
+  [0,1].forEach(function(l){if(T.f==='C')hit(0,1,3,l);hit(0,3,4,l);hit(0,1,3,l);hit(0,2,3,l);hit(1,2,3,l)});if(r){r.c=r.b===2?r.a?0:n[1].v:n[2].v;return r}
+  hit(0,1,2,0);hit(0,1,2,1);var paid=r&&(T.f==='F'&&k>4||under(T,n[2])==='cost');if(r&&!paid)return r;
+  var c=head('value'),i=T.f==='F'?4:k>3?3:2;if(c<0&&T.cols&&T.cols.some(function(h){return h.k==='value'}))return{no:n[0].v>0?'no value':'none held'};
+  if(c<0)c=i<k&&(T.f==='F'||!n[1].v||!n[i].v)?i:-1;if(c<1)return{no:'not read'};return take(0,n[0].v,c,paid?n[2].v:0)}
+ var z=k-1,h=(T.cols||[]).filter(function(q){return q.k==='value'})[0],c1=head('value'),q=head('units'),u=q>=0&&!T.f?n[q].v:0;
+ if(c1>1&&!T.f)z=c1;
+ var some=function(e){return e.reduce(function(m,x){return Math.max(m,x.v)},0)},held=u||(z===3?n[1].v:some(n.slice(0,Math.max(1,z-1))));
+ if(h&&!T.f&&n[z].x2<h.x-3||/\.\d{3,}$/.test(n[z].s))return{no:some(n.slice(0,z+1))>0?'no value':'none held'};  /* the Value cell is empty */
+ if(T.bond)return z>1?take(u?q:z-2,u||n[z-2].v,z):{no:'not read'};
+ if(!n[z].v)return{no:held>0?'no value':'none held'};
+ for(var a=z-2;a>=0;a--)hit(a,z-1,z,0);for(a=z-3;a>=0;a--)hit(a,z-2,z-1,0);for(a=z-2;a>=0;a--)hit(a,z-1,z,1);
+ if(!r&&kind==='held')for(var x=k-1;x>1;x--)for(var b=x-1;b>0;b--)for(a=b-1;a>=0;a--)hit(a,b,x,0);
+ if(r){if(kind==='summary'&&r.a>0)r.c=n[r.a-1].v;else if(kind==='held')for(b=r.a+1;b<r.b-1;b++)if(near(r.u*n[b].v,n[b+1].v,Math.max(.03,n[b+1].v*2e-5)))r.c=n[b+1].v;return r}
+ if(kind==='summary'&&z>1)return take(z-2,n[z-2].v,z,z>2?n[z-3].v:0);
+ return c1===z&&!T.f?take(u?q:-1,held,z):{no:'not read'}}
+/* the statement's own figure for everything it covers. Never a sub total, never one table's: a Grand Total counts only where it stands before the holdings, under
+   the list of accounts. 0 when none is printed */
+function whole(L,kind,to){var first=L.length,nps=L.length,cash=function(s){return(s.match(CASH)||[]).map(R.num)},MONTH=/^([A-Z][a-z]{2})[a-z]*[\s'-]*(\d{4}|\d\d)\b/i,x=0;
+ if(kind==='summary'){L.forEach(function(l){var c=/^(grand\s+|portfolio\s+)?total\b/i.test(l.s)?cash(l.s):[];if(c.length)x=c[c.length-1]});return x}
+ L.forEach(function(l,i){if(i<nps&&/\bNPS\s+TRUST\b/i.test(l.s))nps=i;if(i<first&&(ISIN.test(l.s)||i===nps))first=i});
+ /* beside the words, close to them, or in the row of the statement's own month */
+ var by=function(re,end,far){for(var i=0;i<end;i++){var l=L[i],m=l.s.match(re);if(!m||/\bNPS\b|pension/i.test(l.s))continue;var c=cash(m[1]);if(c.length)return c[0];if(!far)continue;
+   for(var j=Math.max(0,i-1);j<L.length&&L[j].page===l.page;j++){var s=L[j].s,q=s.match(MONTH);c=cash(s);if(j===i||c.length<1)continue;if(q&&MON[q[1].toLowerCase()]){if(ok(q[2],MON[q[1].toLowerCase()],1).slice(0,7)===to.slice(0,7))return c[0]}else if(c.length===1&&near(l.y,L[j].y,26)&&!/[a-z]{3}/i.test(s))return c[0]}}return 0};
+ x=by(/(?:consolidated|total)\s+portfolio\s+valu(?:e|ation)\b(.*)$/i,nps,true);if(x)return x;
+ for(var i=0;i<first;i++)if(/\bgrand\s+total\b/i.test(L[i].s)&&cash(L[i].s).length)return Math.max.apply(null,cash(L[i].s));
+ for(i=first;i>0&&L[i-1].page>2;)i--;return by(/portfolio\s+valu(?:e|ation)\b(.*)$/i,i,true)}
+R.held=function(L,kind){kind=kind||'held';var out={kind:kind,name:'',to:'',held:[],bad:0,total:0,unread:[],none:[],acs:[],all:false,said:0,agrees:false,short:0},all=L.map(function(l){return l.s}).join('\n'),m;
  if(m=all.match(/(?:to|as\s+on)\s*:?\s*(\d{1,2}[-\/][A-Za-z0-9]{2,3}[-\/]\d{4})/i))out.to=R.date(m[1]);
  if(m=all.match(/([A-Z][A-Za-z .']{3,50}?)\s*\(\s*PAN\s*:/))out.name=m[1].trim();
- var folio=kind==='summary',stop=false,rows=[],pages={};
- L.forEach(function(l,i){var s=l.s;(pages[l.page]=pages[l.page]||[]).push(l);
-  var it=l.it.map(function(o){return o.s.replace(/[\u00ad\u0002\ufffe]/g,'-').trim()}),found=[];
-  if(/statement\s+of\s+transactions?|transactions?\s+(details|statement|for\s+the\s+period)/i.test(s))stop=true;
-  if(/demat\s+account|holding\s+statement|holdings?\s+as\s+(on|of)/i.test(s))stop=false;
-  if(kind!=='summary'){if(/mutual\s+fund\s+(folios|units\s+held)/i.test(s)||/folio\s+no/i.test(s)){folio=true;stop=false}else if(/(DP\s*(ID|Name)|BO\s*ID)\s*:/i.test(s))folio=false}
-  l.it.forEach(function(o,j){(it[j].toUpperCase().match(/\bIN[A-Z0-9]{9}\d\b/g)||[]).forEach(function(x){if(R.isin(x))found.push([x,o])});
+ out.all=kind==='demat'&&L.some(function(l){return l.it.concat(l).some(function(o){return/^\s*((NSDL|CDSL|your)\s+)?consolidated\s+account\s+statement\s*(\(\s*CAS\s*\))?\s*($|[-:|\d]|for\b|as\b)/i.test(o.s)})});
+ var T={f:''},stop=false,ac='',full={},rows=[],pages={},nps=[],upto=-1,F=kind==='summary',FOL=/^(\d{4,})(\s*\/\s*\d*)?(\s+(DIRECT|REGULAR|ARN\S*))?$/i,DATE=/^\d{1,2}[-\/]([A-Za-z]{3}|\d{1,2})[-\/]\d{4}$/;
+ L.forEach(function(l,i){var s=l.s,P=pages[l.page]=pages[l.page]||[],cash=/\d\.\d\d/.test(s),found=[],id,h;l.bar=false;P.push(l);
+  if(!F){
+   if(MENU.test(s)&&!cash){l.bar=true;return}                                                   /* the menu along the top of every page */
+   if(!/holding/i.test(s)&&/statement\s+of\s+transactions?|transactions?\s+(details|statement|particulars|for\s+the\s+period)|\b(op|cl|opening|closing)\.?\s*bal(ance|\.|\b).*\b(credit|debit)\b/i.test(s)){stop=l.bar=true;return}
+   if(/holding\s+statement|holdings?\s+as\s+(on|of)/i.test(s)){stop=false;l.bar=true;T={f:''};return}
+   if(/mutual\s+funds?\s+units\s+held\s+as/i.test(s)||!cash&&/^mutual\s+fund\s+folios\s*(\(F\)|$)/i.test(s)){stop=false;l.bar=true;T={f:/units/i.test(s)?'C':'F'};return}
+   id=account(/DP\s*ID/i.test(s)&&!/Client/i.test(s)&&L[i+1]?s+' '+L[i+1].s:s);
+   if(id&&(!stop||/DP\s*Name\s*:|^\s*(DP\s*ID|BO\s*ID|NSDL|CDSL)/i.test(s))){if(out.acs.indexOf(id)<0)out.acs.push(id);l.bar=true;if(!cash){ac=id;T={f:''};if(!full[id])stop=false}return}
+   if(/(NSDL|CDSL)\s+Demat\s+Account/i.test(s)){l.bar=true;if(/holder/i.test(s)){ac='';T={f:''}}return}
+   if(/\bgrand\s+total\b/i.test(s)&&!rows.length)ac='';
+   if(!cash&&TITLE.test(s)){l.bar=true;T={f:''};return}
+   if(!stop&&i>=upto&&(h=heads(L,i))){upto=h.end;T={f:h.fund?h.order||T.f||'F':h.bond?'':T.f,cols:h.cols,bond:h.bond}}
+   if(stop||i<upto||/\btotal\b/i.test(s)||/\bISIN\s*:/i.test(s)&&kind==='demat')l.bar=true;
+   if(!stop&&/\bNPS\s+TRUST\b/i.test(s))nps.push(l)}
+  l.it.forEach(function(o){var w=o.s.replace(/[\u00ad\u0002\ufffe]/g,'-').trim();(w.toUpperCase().match(/\bIN[A-Z0-9]{9}\d\b/g)||[]).forEach(function(x){if(R.isin(x))found.push([x,o])});
    /* an ISIN too long for its cell goes on underneath */
-   var h=it[j].match(/^(IN[A-Z0-9]{3,10})-?$/);if(h&&h[1].length<12)for(var k=i+1;k<Math.min(L.length,i+4)&&L[k].page===l.page&&l.y-L[k].y<16;k++)L[k].it.forEach(function(p){var y=h[1]+p.s.trim().split(/\s/)[0];if(near(p.x,o.x,7)&&y.length===12&&R.isin(y)&&!found.length)found.push([y,o])})});
-  if(!stop)found.forEach(function(f){rows.push({isin:f[0],y:l.y,page:l.page,folio:folio,x:f[1].x})})});
- rows.forEach(function(r){var mine=rows.filter(function(q){return q.page===r.page}),nums=[],words=[];
-  pages[r.page].forEach(function(l){if(Math.abs(l.y-r.y)>24)return;var best=mine.reduce(function(b,q){return Math.abs(q.y-l.y)<Math.abs(b.y-l.y)-.01?q:b},mine[0]);if(best!==r&&best.y!==r.y)return;
-   l.it.forEach(function(o){o.s.trim().split(/\s+/).forEach(function(w,k){var n=R.num(w);if(n!=null&&near(l.y,r.y,7.5))nums.push([o.x+k*.01,n,l.y])});if(/[A-Za-z]{2}/.test(o.s)&&!/^IN[A-Z0-9]*\d/.test(o.s.trim())&&!/\btotal\b/i.test(l.s)&&!(near(o.x,r.x,7)&&r.isin.slice(-o.s.trim().length)===o.s.trim())&&l.y<=r.y+7.5)words.push(o)})});
-  nums.sort(function(a,b){return a[0]-b[0]});var v=nums.map(function(x){return Math.abs(x[1])}),t=[];
-  for(var a=0;a<v.length;a++)for(var b=a+1;b<v.length;b++)for(var c=b+1;c<v.length;c++)if(v[a]>0&&v[b]>0&&v[c]>0&&near(v[a]*v[b],v[c],Math.max(.03,v[c]*2e-5,v[a]*6e-5)))t.push([a,b,c]);
-  if(!t.length){if(v.some(function(x){return x>0})){out.bad++;out.unread.push(clean(words.sort(function(p,q){return q.y-p.y||p.x-q.x}).map(function(o){return o.s.trim()}).join(' '))||r.isin)}return}
-  t.sort(function(p,q){return q[2]-p[2]||q[1]-p[1]});var z=t[0],u=v[z[0]],val=v[z[2]],cost=0;
-  t.forEach(function(q){if(q[2]<z[1]&&near(v[q[0]],u,1e-6))cost=v[q[2]]});
-  if(!cost)for(c=0;c<v.length;c++)if(c!==z[2]&&c!==z[0]&&c!==z[1])for(a=0;a<v.length;a++)if(a!==c&&a>z[2]&&v[a]>1&&v[c]>1&&near(Math.abs(val-v[c]),v[a],.02))cost=v[c];
-  if(!cost&&kind==='summary'&&z[0]>0)cost=v[z[0]-1];
-  var name=words.sort(function(p,q){return q.y-p.y||p.x-q.x}).map(function(o){return o.s.trim()}).join(' ').replace(/\s+/g,' ');
-  out.held.push({isin:r.isin,name:clean(name),u:u,p:v[z[1]],v:val,c:cost,folio:r.folio||cost>0})});
+   var h=w.match(/^(IN[A-Z0-9]{3,10})-?$/);if(h&&h[1].length<12)for(var k=i+1;k<Math.min(L.length,i+4)&&L[k].page===l.page&&l.y-L[k].y<16;k++)L[k].it.forEach(function(p){var y=h[1]+p.s.trim().split(/\s/)[0];if(near(p.x,o.x,7)&&y.length===12&&R.isin(y)&&!found.length)found.push([y,o])})});
+  if(l.bar&&!F)return;
+  /* a fund's line in the folio table, printed without its ISIN */
+  if(!found.length&&T.f&&!/\btotal\b/i.test(s)&&l.it.some(function(o){return FOL.test(o.s.trim())})&&l.it.filter(function(o){return/^[\d,]*\.\d+$/.test(o.s.trim())}).length>1)found.push(['',{x:-99}]);
+  if(!found.length||kind==='demat'&&l.it.some(function(o){return DATE.test(o.s.trim())})&&(!found[0][0]||R.kind(found[0][0])!=='bond'))return;
+  found.forEach(function(f){rows.push({isin:f[0],l:l,k:P.length-1,x:f[1].x,T:T,ac:ac,own:l.it.some(function(o){return FOL.test(o.s.trim())})});if(ac&&!T.f)full[ac]=1})});
+ rows=rows.filter(function(r){return r.isin||!rows.some(function(q){return q.isin&&!q.own&&q.l.page===r.l.page&&near(q.l.y,r.l.y,9)})});
+ /* which lines belong to a row: between two rows the widest gap parts them, so a long name never runs into the next one */
+ var part=function(P,a,b){var j=a+1,g=0,cut=b;for(;j<=b;j++){var d=P[j-1].y-P[j].y;if(P[j].bar)return[j,j];if(d>=g-.5){g=Math.max(g,d);cut=j}}return[cut,cut]};
+ rows.forEach(function(r,e){var P=pages[r.l.page],A=rows[e-1],B=rows[e+1],lo=r.k,hi=r.k+1,words=[],n=[],fo='',at=null;
+  if(B&&B.l.page===r.l.page){if(B.k>r.k)hi=part(P,r.k,B.k)[0]}else while(hi<P.length&&!P[hi].bar&&P[hi-1].y-P[hi].y<13)hi++;
+  if(A&&A.l.page===r.l.page&&A.k<r.k&&!P.slice(A.k+1,r.k).some(function(l){return l.bar}))lo=part(P,A.k,r.k)[0];else while(lo>0&&!P[lo-1].bar&&P[lo-1].y-r.l.y<9)lo--;
+  var mine=P.slice(lo,hi),near_=mine.filter(function(l){return near(l.y,r.l.y,7.5)}),fund=r.T.f||kind!=='demat';
+  var tail=function(o){var s=o.s.trim();return s&&near(o.x,r.x,7)&&r.isin.slice(-s.length)===s};
+  mine.forEach(function(l){l.it.forEach(function(o){var s=o.s.trim();if(/[A-Za-z]{2}/.test(s)&&!/^IN[A-Z0-9]*\d/.test(s)&&!/\.(NSE|BSE)$/.test(s)&&!tail(o)&&!(r.T.bond&&/coupon|date/.test(under(r.T,{x:o.x,x2:o.x+o.w}))))words.push(o)})});
+  /* a number under the words of a name is the name's */
+  mine.forEach(function(l){l.it.forEach(function(o){if(/^\d{1,4}$/.test(o.s.trim())&&!tail(o)&&words.some(function(p){return p.y>o.y&&near(p.x,o.x,2)})){o.word=true;words.push(o)}})});
+  if(fund){near_.forEach(function(l){l.it.forEach(function(o){var q=o.s.trim().match(FOL);if(q&&(!at||o.x<at.x)&&!(under(r.T,{x:o.x,x2:o.x+o.w})==='units')){at=o;fo=q[1]+(q[2]||'')}})});
+   if(at&&fo.indexOf('/')<0)mine.forEach(function(l){l.it.forEach(function(o){var s=o.s.trim();if(o!==at&&l.y<=at.y+1&&(/^\d*\/\d+$/.test(s)&&o.x>at.x-3&&o.x<at.x+at.w+25||/^\d+$/.test(s)&&near(o.x,at.x,2))){fo+=s;o.tail=true}})})}
+  near_.forEach(function(l){l.it.forEach(function(o){var s=o.s.trim(),w=s.split(/\s+/),q=w.map(function(x){return/^(-{1,2}|N\.?A\.?)$/.test(x)?0:R.num(x)}),a=0,b=w.length;if(o===at||o.tail||tail(o)||o.word)return;
+    /* numbers run together with words: only two or more in a row are cells, one alone is part of a name */
+    if(/[A-Za-z]{2}/.test(s)&&words.indexOf(o)>=0||ISIN.test(s)){while(b>0&&q[b-1]!=null)b--;a=b;b=w.length;if(b-a<2)return}
+    for(;a<b;a++)if(q[a]!=null){var before=w.slice(0,a).join(' ').length,x=o.x+(o.w||0)*(before?before+1:0)/s.length;n.push({s:w[a],v:Math.abs(q[a]),x:x,x2:x+(o.w||0)*w[a].length/s.length})}})});
+  n.sort(function(a,b){return a.x-b.x});
+  var z=sums(n,r.T,r.isin,kind),name=clean(words.sort(function(p,q){return q.y-p.y||p.x-q.x}).map(function(o){return o.s.trim()}).join(' ').replace(/\s+/g,' '),r.T.f==='C');
+  if(z.no==='none held')return;if(z.no){r.no=z.no;r.name=name||r.isin;return}
+  var folio=F||!!r.T.f||kind==='held'&&z.c>0;out.held.push({isin:r.isin,name:name,u:z.u,p:z.p,v:z.v,c:z.c,folio:folio,ac:folio?'':r.ac,fo:folio?plain(fo):''})});
+ /* what is left out, by name. none: the ones the statement itself prints no value for */
+ rows.forEach(function(r){if(!r.no||r.isin&&out.held.some(function(h){return h.isin===r.isin}))return;out.bad++;out.unread.push(r.name);if(r.no==='no value')out.none.push(r.name)});
  out.total=out.held.reduce(function(s,h){return s+h.v},0);
- /* the statement prints its own total: ours should be somewhere on its pages */
- out.agrees=(all.match(/\d[\d,]*\.\d\d\b/g)||[]).some(function(x){return near(R.num(x),out.total,Math.max(1,out.total*1e-5))});
  /* NPS counts only by its own rows (NPS TRUST ..., units, price). "Portfolio Value" beside the word NPS is, on the first page, the value of everything */
- var nps=0;Object.keys(pages).forEach(function(k){var P=pages[k],at=[],off=false;P.forEach(function(l,i){if(/statement\s+of\s+transactions?/i.test(l.s))off=true;if(/holding\s+statement/i.test(l.s))off=false;if(!off&&/\bNPS\s+TRUST\b/i.test(l.s))at.push(i)});
-  at.forEach(function(i,j){var g=[];for(var q=Math.max(0,i-1);q<P.length&&q<(j+1<at.length?at[j+1]-1:i+5);q++)if(Math.abs(P[q].y-P[i].y)<30&&!/portfolio\s+value|total/i.test(P[q].s))P[q].it.forEach(function(o){o.s.trim().split(/\s+/).forEach(function(w,e){if(/\.\d{2,}$/.test(w)&&R.num(w)!=null)g.push([o.x+e*.01,Math.abs(R.num(w))])})});
-   g.sort(function(a,b){return a[0]-b[0]});if(g.length>1)nps+=g[0][1]*g[1][1]})});
- if(nps>0){out.nps=(all.match(/Portfolio\s+Value[^\d]{0,12}[\d,]+\.\d+/gi)||[]).map(function(s){return R.num(s.match(/[\d,]+\.\d+$/)[0])}).filter(function(v){return near(v,nps,Math.max(1,nps*.005))})[0]||Math.round(nps*100)/100}return out};
-function clean(s){return s.replace(/^[A-Z0-9]{2,8}-(?=[A-Z])/,'').replace(/\b(CAMS|KFINTECH|KFIN|\d{1,2}-[A-Z][a-z]{2}-\d{4})\b/g,'').replace(/\b(ARN-?\d*|DIRECT|NOT AVAILABLE|MF[A-Z]{4}\d+)\b/g,'').replace(/\b(EQUITY SHARES?|EQ|NEW|FV|F\.V\.|RS\.?|RE\.?|FACE VALUE|AFTER|SPLIT|OF)\b.*$/,'').replace(/[#@*]/g,'').replace(/\s+/g,' ').trim().slice(0,60)}
+ var np=0;nps.forEach(function(l,j){var P=pages[l.page],g=[],nx=nps[j+1];if(l.it.some(function(o){return DATE.test(o.s.trim())}))return;
+  P.forEach(function(q,i){if(q.y>l.y+15||l.y-q.y>30||nx&&nx.page===l.page&&q.y<=nx.y+(l.y-nx.y>20?8:0)||/portfolio\s+value|total/i.test(q.s))return;q.it.forEach(function(o){o.s.trim().split(/\s+/).forEach(function(w,e){if(/\.\d{2,}$/.test(w)&&R.num(w)!=null)g.push([o.x+e*.01,Math.abs(R.num(w))])})})});
+  g.sort(function(a,b){return a[0]-b[0]});if(g.length>1)np+=g[0][1]*g[1][1]});
+ if(np>0)out.nps=(all.match(/Portfolio\s+Value[^\d]{0,12}[\d,]+\.\d+/gi)||[]).map(function(s){return R.num(s.match(/[\d,]+\.\d+$/)[0])}).filter(function(v){return near(v,np,Math.max(1,np*.005))})[0]||Math.round(np*100)/100;
+ out.said=whole(L,kind,out.to);var gap=out.said-out.total-(out.nps||0);out.agrees=out.said>0&&near(gap,0,Math.max(1,out.said*1e-5));if(out.said&&!out.agrees)out.short=Math.round(gap*100)/100;return out};
+function clean(s,code){return s.replace(code?/^[A-Z0-9]{1,10}\s*-\s*(?=[A-Z])/:/^[A-Z0-9]{2,8}-(?=[A-Z])/,'').replace(/\b(CAMS|KFINTECH|KFIN|\d{1,2}-[A-Z][a-z]{2}-\d{4})\b/g,'').replace(/\b(ARN-?\d*|DIRECT|NOT AVAILABLE|MF[A-Z]{4}\d+)\b/g,'').replace(/\b(EQUITY SHARES?|EQ|FV|F\.V\.|R[SE]\.?\s*\d+|FACE VALUE|AFTER|SPLIT|NEW(?=\s*$|\s+(EQ|F\.?V|R[SE]\b)))(?![A-Z0-9]).*$/,'').replace(/[#@*]/g,'').replace(/\s+/g,' ').replace(/[\s-]+$/,'').trim().slice(0,60)}
 
 /* what a PDF is, from its words */
 R.pdf=function(L){var s=L.slice(0,400).map(function(l){return l.s}).join('\n');if(!s.trim())return{kind:'none',why:'This PDF is a picture, so there are no words in it to read. Use the file that came by email, not a scan.'};
  var all=L.map(function(l){return l.s}).join('\n');
  if(/Opening\s+Unit\s+Balance/i.test(all))return R.cas(L);
- var h=R.held(L,/NSDL|CDSL|Central\s+Depository|Demat\s+Account/i.test(s)?'demat':/consolidated\s+account\s+summary|closing\s+unit|unit\s+balance/i.test(s)?'summary':'held');
- if(h.held.length||h.nps)return h;return{kind:'none',why:/consolidated/i.test(s)?'This statement lists nothing that is held today. Ask for the detailed one, from the beginning.':'We could not find any funds or shares in this file.'}};
+ var h=R.held(L,/(CAMS|KFIN)CASWS/.test(all)?'summary':/NSDL|CDSL|Central\s+Depository|Demat\s+Account/i.test(s)?'demat':/consolidated\s+account\s+summary|closing\s+unit|unit\s+balance/i.test(s)?'summary':'held');
+ if(h.held.length||h.nps)return h;if(h.unread.length)return{kind:'none',why:'We found '+h.unread.slice(0,3).join(', ')+(h.unread.length>3?' and '+(h.unread.length-3)+' more':'')+' in this file, but could not read what '+(h.unread.length>1?'they are':'it is')+' worth.'};return{kind:'none',why:/consolidated/i.test(s)?'This statement lists nothing that is held today. Ask for the detailed one, from the beginning.':'We could not find any funds or shares in this file.'}};
 
 /* ---------------------------------------------------------------- tables: a broker's CSV or Excel file */
 R.csv=function(t){t=t.replace(/^\ufeff/,'');var head=t.slice(0,3000),sep=[',','\t',';'].sort(function(a,b){return head.split(b).length-head.split(a).length})[0],rows=[],row=[],c='',q=false;

@@ -111,7 +111,7 @@ function sums(n,T,isin,kind){var k=n.length,fund=T.f&&!/^IN[^F]/.test(isin),r=nu
   [0,1].forEach(function(l){if(T.f==='C')hit(0,1,3,l);hit(0,3,4,l);hit(0,1,3,l);hit(0,2,3,l);hit(1,2,3,l)});if(r){r.c=r.b===2?r.a?0:n[1].v:n[2].v;return r}
   hit(0,1,2,0);hit(0,1,2,1);var paid=r&&(T.f==='F'&&k>4||under(T,n[2])==='cost');if(r&&!paid)return r;
   var c=head('value'),i=T.f==='F'?4:k>3?3:2;if(c<0&&T.cols&&T.cols.some(function(h){return h.k==='value'}))return{no:n[0].v>0?'no value':'none held'};
-  if(c<0)c=i<k&&(T.f==='F'||!n[1].v||!n[i].v)?i:-1;if(c<1)return{no:'not read'};return take(0,n[0].v,c,paid?n[2].v:0)}
+  if(c<0)c=i<k&&(T.f==='F'||!n[1].v||!n[i].v)?i:-1;if(c<1)return{no:'not read'};if(T.f==='F'&&c===4&&n[3].v>0&&n[c].v>0&&!near(n[c].v,n[0].v*n[3].v,n[c].v*.5))return{no:'not read'};return take(0,n[0].v,c,paid?n[2].v:0)}
  var z=k-1,h=(T.cols||[]).filter(function(q){return q.k==='value'})[0],c1=head('value'),q=head('units'),u=q>=0&&!T.f?n[q].v:0;
  if(c1>1&&!T.f)z=c1;
  var some=function(e){return e.reduce(function(m,x){return Math.max(m,x.v)},0)},held=u||(z===3?n[1].v:some(n.slice(0,Math.max(1,z-1))));
@@ -174,7 +174,7 @@ R.held=function(L,kind){kind=kind||'held';var out={kind:kind,name:'',to:'',held:
   mine.forEach(function(l){l.it.forEach(function(o){if(/^\d{1,4}$/.test(o.s.trim())&&!tail(o)&&words.some(function(p){return p.y>o.y&&near(p.x,o.x,2)})){o.word=true;words.push(o)}})});
   if(fund){near_.forEach(function(l){l.it.forEach(function(o){var q=o.s.trim().match(FOL);if(q&&(!at||o.x<at.x)&&!(under(r.T,{x:o.x,x2:o.x+o.w})==='units')){at=o;fo=q[1]+(q[2]||'')}})});
    if(at&&fo.indexOf('/')<0)mine.forEach(function(l){l.it.forEach(function(o){var s=o.s.trim();if(o!==at&&l.y<=at.y+1&&(/^\d*\/\d+$/.test(s)&&o.x>at.x-3&&o.x<at.x+at.w+25||/^\d+$/.test(s)&&near(o.x,at.x,2))){fo+=s;o.tail=true}})})}
-  near_.forEach(function(l){l.it.forEach(function(o){var s=o.s.trim(),w=s.split(/\s+/),q=w.map(function(x){return/^(-{1,2}|N\.?A\.?)$/.test(x)?0:R.num(x)}),a=0,b=w.length;if(o===at||o.tail||tail(o)||o.word)return;
+  near_.forEach(function(l){l.it.forEach(function(o){var s=o.s.trim().replace(/(\d\.\d\d)(?=\d[\d,]*\.\d\d(?!\d))/g,'$1 '),w=s.split(/\s+/),q=w.map(function(x){return/^(-{1,2}|N\.?A\.?)$/.test(x)?0:R.num(x)}),a=0,b=w.length;if(o===at||o.tail||tail(o)||o.word)return;
     /* numbers run together with words: only two or more in a row are cells, one alone is part of a name */
     if(/[A-Za-z]{2}/.test(s)&&words.indexOf(o)>=0||ISIN.test(s)){while(b>0&&q[b-1]!=null)b--;a=b;b=w.length;if(b-a<2)return}
     for(;a<b;a++)if(q[a]!=null){var before=w.slice(0,a).join(' ').length,x=o.x+(o.w||0)*(before?before+1:0)/s.length;n.push({s:w[a],v:Math.abs(q[a]),x:x,x2:x+(o.w||0)*w[a].length/s.length})}})});

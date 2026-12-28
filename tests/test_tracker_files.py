@@ -378,3 +378,11 @@ def test_a_fund_statement_says_where_its_units_sit(tmp_path):
     r = read(tmp_path / "c.pdf", "secret")["read"]
     assert [(x["fo"], x["dm"]) for x in r["funds"]] == [("1234567", 1), ("7654321", 0), ("40123456789", 0), ("999", 0)]
     assert not any("emat" in x["name"] for x in r["funds"]) and r["said"] == pytest.approx(sum(h[2] for h in held), abs=.01)
+
+
+def test_two_figures_that_touch_are_two(tmp_path):
+    """a wide value runs into the gain beside it; the yearly return in the last column must not be taken for the value"""
+    row = folio(FLEXI, "Parag Parikh Flexi Cap Fund", "1234567", 1000, 38, 86.98)
+    row = [*row[:-2], (484, "86,980.0048,980.00"), (560, "128.89")]
+    r = shown(tmp_path, *cover(86980, ("Mutual Fund Folios", "1 Folios", 86980), cdsl=False), [*FOLIOS, row])
+    assert [(h["u"], h["v"], h["c"]) for h in r["held"]] == [(1000, 86980, 38000)] and r["agrees"]

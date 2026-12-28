@@ -104,3 +104,4 @@ html.tk-lockd{overflow:hidden}.tk-dlg{border:0;padding:0;background:#FBFDFB;colo
 .tk-dt{margin-top:8px;color:#C5D9CF;font-size:1rem;line-height:1.4}.tk-dt:empty{display:none}
 .tk-ro2{margin:12px 0 0;color:#DDE9E2;line-height:1.5}.tk-ro2 b{color:#fff}.tk-ro2 label{white-space:nowrap}.tk-ro2 select{font:500 1rem var(--sans);color:#EEF4EF;background:#0B4A3C;border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 10px;margin-left:6px}
 .tk-df{list-style:none;padding:0;margin:8px 0 0}.tk-df li{border-top:1px solid var(--rule);padding:12px 0;line-height:1.5}
+.tk-drop .tk-pv .tk-lk{color:#EEF4EF}

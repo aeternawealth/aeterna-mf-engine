@@ -160,7 +160,10 @@ def test_a_wrong_file_is_refused():
 
 def today(item, **more):
     p = {"day": "2026-12-24", "from": "2018-01-01", "px": {"INE001A01044": 250, "INE002A01018": 1500, "INE003A07010": 5}, "acts": {}, "stop": {}, "was": {}, **more}
-    js = f"const R=require({json.dumps(str(ROOT / 'site/sections/tracker_files.js'))});const s=R.today({json.dumps(item)},{json.dumps(p)});console.log(JSON.stringify([s.u,s.q?s.q.p:s.p,s.net,s.loose]))"
+    row = lambda **k: {"isin": item["isin"], "name": item["name"], "kind": "share", "sym": "", "fo": "", "ac": "", "u": 0, "p": 0, "v": 0, "c": 0, "day": "", "tx": [], **k}
+    files = [{"kind": "dep", "who": "", "from": "", "day": h[2], "said": 0, "got": 0, "all": False, "acs": ["a"], "nps": 0, "broker": "", "rows": [row(u=h[0], p=h[1], v=h[0] * h[1], ac="a")]} for h in item["held"].values()]
+    files += [{"kind": "book", "who": "", "from": t[0][0], "day": t[-1][0], "said": 0, "got": 0, "all": False, "acs": [], "nps": 0, "broker": b, "rows": [row(tx=t)]} for b, t in item["tx"].items()]
+    js = f"const D=require({json.dumps(str(ROOT / 'site/sections/tracker_join.js'))});const s=D.person({json.dumps(files)},{json.dumps(p)}).items[0].s;console.log(JSON.stringify([s.u,s.q?s.q.p:s.p,s.net,s.loose]))"
     return json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
 
 

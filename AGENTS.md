@@ -202,3 +202,13 @@ boxes. Light only: there is no night mode. Archivo for names, headings and figur
   the firm (`owner_facts.RUN_BY`, no photograph) and the two directors in the company's details there; never "signed"; review or redeem, never sell ("sell" only for
   a property, a business or an employer's shares); purchase,
   never buy; no em dashes or middle dots. `tests/test_home_page.py` checks every built page.
+
+## Portfolio tracker (`/portfolio-tracker/`, on staging until the owner says it goes live)
+
+- Everything happens in the visitor's browser: nothing is uploaded, no login. `site/sections/`: `tracker_files.js` reads one file,
+  `tracker_join.js` works the list out of all files, `tracker_core.js` does the sums, `tracker.js` draws the page.
+- The list is worked out afresh from every file on each change, never blended. A holding in two files counts once; one missing from a newer
+  full statement is not counted, and the page says so. A total "agrees" only with the total printed on the statement.
+- Share prices: `engine/share_prices.py`, NSE's end-of-day files, shown with a star. Splits, bonuses and new ISINs are in `data/nse/actions.csv`;
+  what NSE's list leaves out goes in `data/manual/share_actions.csv` with its source. A fall nobody explains keeps the statement's price.
+- Before any change: `tests/test_tracker_files.py` (600 made-up families through `tests/join_cases.mjs`), `tests/test_share_prices.py`.

@@ -150,49 +150,6 @@ R.xlsx=function(buf,inflate){return R.unzip(buf,inflate).then(function(z){return
   return Promise.all(z.names.filter(function(k){return/^xl\/worksheets\/[^\/]+\.xml$/.test(k)}).sort().map(function(k){return z.text(k)})).then(function(sh){return sh.map(function(x){return(x.match(/<row\b[\s\S]*?<\/row>/g)||[]).map(function(r){var row=[],j=0;(r.match(/<c\b(?:[^>]*\/>|[\s\S]*?<\/c>)/g)||[]).forEach(function(c){var ref=c.match(/\br="([A-Z]+)/),t=(c.match(/\bt="(\w+)"/)||[])[1],v=c.match(/<v\b[^>]*>([\s\S]*?)<\/v>/),i=c.match(/<is>[\s\S]*<\/is>/);
     if(ref)j=ref[1].split('').reduce(function(a,q){return a*26+q.charCodeAt(0)-64},0)-1;row[j++]=i?un(i[0].replace(/<[^>]+>/g,'')):v?(t==='s'?str[+v[1]]:un(v[1])):''});return row})})})})})};
 
-/* ---------------------------------------------------------------- one list out of many files.
-   Each thing keeps what every source said about it: tx (its entries, by source) and held (units, price, day, cost, by source).
-   cas: a fund statement. f: folios listed by a depository or a summary. d: a demat account. b...: a broker's file. */
-R.facts=function(r){if(r.kind!=='cas')return[{who:r.name||'',list:list(r)}];var by={},k=[];r.funds.forEach(function(f){var w=f.who||r.name||'';if(!by[w]){by[w]=[];k.push(w)}by[w].push(f)});
- return k.map(function(w){return{who:w,list:list({kind:'cas',from:r.from,to:r.to,funds:by[w]})}})};
-/* which broker wrote it, from the column heads only it uses. A newer file from one broker takes the place of its older one; files of two brokers add up */
-var FROM=[['zerodha',/quantity available|cur\. val(\||$)|trade[ _]id\|order[ _]id\|order[ _]execution/],['upstox',/freeze qty|trade num\|trade time/],['groww',/average buy price\|buy value|exchange order id\|execution|^scheme name\|(amc\|category|transaction type)/],['angel',/unsettled quantity|ipft charges/],['icici',/% change over prev|stt paid\/not paid/],['dhan',/mtf pledge|oth\. charges/]];
-R.broker=function(sig){var b=FROM.filter(function(q){return q[1].test(sig||'')})[0];return b?b[0]:''};
-function list(r){var F=[],hash=function(s){for(var i=0,h=7;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return'b'+(h>>>0).toString(36)};
- var g={},of=function(k,o){return g[k]||(F.push(g[k]={isin:o.isin||'',name:o.name,sym:o.sym||'',tx:{},held:{}}),g[k])};
- if(r.kind==='cas')r.funds.forEach(function(f){var o=of(f.isin||f.name,f);var old=o.held.cas;(o.tx.cas=o.tx.cas||[]).push.apply(o.tx.cas,(f.open>0?[[r.from||f.tx[0]&&f.tx[0][0]||r.to,0,f.open,'o']]:[]).concat(f.tx));o.held.cas=[(old?old[0]:0)+f.close,f.nav,f.navd||r.to,(old?old[3]:0)+(f.cost||0)]});
- else if(r.held)r.held.forEach(function(h){var o=of(h.isin,h),k=h.folio?'f':'d',old=o.held[k];o.held[k]=[(old?old[0]:0)+h.u,h.p,r.to,(old?old[3]:0)+(h.c||0)]});
- else if(r.rows){var s=R.broker(r.sig);s=s?'b.'+s:hash(r.sig);r.rows.forEach(function(w){var o=of(w.isin||w.sym||w.name,w);if(w.tx)(o.tx[s]=o.tx[s]||[]).push(w.tx);else{var old=o.held[s];o.held[s]=[(old?old[0]:0)+w.u,w.p||w.avg,r.to||'',(old?old[3]:0)+(w.c||0)]}})}
- F.forEach(function(o){for(var k in o.tx)o.tx[k].sort(function(a,b){return a[0]<b[0]?-1:a[0]>b[0]?1:0})});return F};
-/* the same entry in two files of one source (statements that overlap) is one entry; two equal entries in one file are two */
-R.join=function(a,b){if(!a)return b.slice();if(!b)return a.slice();var from=function(x){return x.length&&x[0][3]==='o'?x[0][0]:''},oa=from(a),ob=from(b);
- /* the statement that goes back further is the one that knows how it began */
- if(ob&&(!oa||oa<=ob))b=b.slice(1);else if(oa)a=a.slice(1);
- var key=function(t){return t[0]+'|'+t[1].toFixed(2)+'|'+t[2].toFixed(3)+'|'+t[3]},n={},out=a.slice();a.forEach(function(t){var k=key(t);n[k]=(n[k]||0)+1});b.forEach(function(t){var k=key(t);if(n[k]>0)n[k]--;else out.push(t)});
- return out.sort(function(p,q){return p[0]<q[0]?-1:p[0]>q[0]?1:(q[3]==='o')-(p[3]==='o')})};
-R.blend=function(x,y){var o={isin:x.isin||y.isin,name:x.name||y.name,sym:x.sym||y.sym,tx:{},held:{}};[x,y].forEach(function(q){for(var k in q.tx)o.tx[k]=R.join(o.tx[k],q.tx[k]);for(k in q.held)if(!o.held[k]||(q.held[k][2]||'')>=(o.held[k][2]||''))o.held[k]=q.held[k]});return o};
-/* what is really there: {u units, p price, day, cost, tx}. loose: units nobody gave a date for */
-R.settle=function(o){var K=Object.keys(o.held).concat(Object.keys(o.tx)),B={};
- if(!K.some(function(k){return k[0]!=='b'}))K.forEach(function(k){B[k[1]==='.'?k:'x']=1});B=Object.keys(B);
- if(B.length>1)return B.map(function(b){var q={isin:o.isin,tx:{},held:{}};['tx','held'].forEach(function(w){for(var k in o[w])if((k[1]==='.'?k:'x')===b)q[w][k]=o[w][k]});return R.settle(q)}).reduce(function(a,c){var t=c.seen!==a.seen?c.seen:c.day>a.day;return{seen:a.seen||c.seen,u:a.u+c.u,p:t?c.p||a.p:a.p||c.p,day:t?c.day||a.day:a.day||c.day,cost:a.cost+c.cost,loose:a.loose+c.loose,net:a.net+c.net,tx:a.tx.concat(c.tx).sort(function(p,q){return p[0]<q[0]?-1:p[0]>q[0]?1:0})}});
- var H=o.held,b=Object.keys(H).filter(function(k){return k[0]==='b'}),same=function(p,q){return Math.abs(p-q)<=Math.max(.01,.005*Math.max(p,q))},u=0,p=0,day='',cost=0,src=[],use=function(k){var h=H[k];u+=h[0];cost+=h[3]||0;src.push(k);if((h[2]||'')>=day){p=h[1]||p;day=h[2]||day}};
- var base=H.cas?'cas':H.f?'f':'';if(H.cas&&H.f&&Date.parse(H.f[2])-Date.parse(H.cas[2])>40*864e5)base='f';if(base)use(base);if(H.d&&!(base&&same(H.d[0],H[base][0])))use('d');if(!src.length)b.forEach(use);var late=base==='f'&&H.cas;
- if(!cost)b.forEach(function(k){cost=Math.max(cost,H[k][3]||0)});
- var T=o.tx,tk=T.cas?['cas']:Object.keys(T),tx=[];tk.forEach(function(k){tx=tx.concat(T[k])});tx.sort(function(a,c){return a[0]<c[0]?-1:a[0]>c[0]?1:0});
- var net=tx.reduce(function(s,t){return s+t[2]},0);if(!src.length){u=Math.max(0,net);var l=tx.filter(function(t){return t[2]&&t[1]}).slice(-1)[0];if(l){p=Math.abs(l[1]/l[2]);day=l[0]}}
- /* more shares than were purchased, by a clean multiple: a split or a bonus. The entries are put in today's shares */
- var loose=0,r=net>0?u/net:0;if(tx.length&&!same(u,net)){if(/^IN[E9]/.test(o.isin||'INE')&&[2,3,4,5,10,1.5,1.25,1.2,20].some(function(k){return Math.abs(r/k-1)<.004})){tx=tx.map(function(t){return[t[0],t[1],t[2]*r,t[3]]});net=u}else if(u>net){if(late)tx=tx.concat([[day,0,u-net,'g']]);else loose=u-Math.max(0,net)}}
- else if(!tx.length)loose=u;
- return{seen:!!src.length,u:u,p:p,day:day,cost:cost,tx:tx,loose:loose,net:net}};
-/* the same, in today's shares and at NSE's latest close (P: data/t/shares.json, engine/share_prices.py). Splits and bonuses since each entry are counted in.
-   Where only a newer statement can say what is held (a demerger, a merger, an ISIN that changed without a reason we know), the file's own price stays */
-R.today=function(o,P){var raw=R.settle(o);if(!P||!o.isin)return raw;var i=P.was[o.isin]||o.isin,c=P.px[i],A=P.acts[i]||[],pd=Array.isArray(c)?c[1]:P.day,p=Array.isArray(c)?c[0]:c;if(!(p>0))return raw;
- var by=function(day){return day?A.reduce(function(f,a){return a[0]>day?f*a[1]:f},1):1},put=function(tx){var q={isin:o.isin,name:o.name,tx:{},held:{}},k;for(k in o.held)(function(h,f){q.held[k]=[h[0]*f,h[1]/f,h[2],h[3]]})(o.held[k],by(o.held[k][2]));for(k in o.tx)q.tx[k]=tx?o.tx[k].map(function(t){var f=by(t[0]);return[t[0],t[1],t[2]*f,t[3]]}):o.tx[k];return R.settle(q)};
- var first=Object.keys(o.tx).map(function(k){return o.tx[k].length?o.tx[k][0][0]:'9'}).sort()[0]||'9',day=raw.seen?raw.day:first,s=raw,off=function(q){return Math.abs(q.net-q.u)>Math.max(.01,.005*q.u)};
- if(day&&(o.isin!==i&&!A.some(function(q){return q[0]>day})||raw.seen&&(P.stop[i]||[]).some(function(d){return d>day})||!raw.seen&&day<P.from))return raw;
- if(A.length){s=put(true);if(raw.seen&&s.tx.length&&off(s)){var z=put(false);if(!off(z))s=z}if(Math.abs(s.u-raw.u)>.01){s.split=s.u/raw.u;s.u=Math.floor(s.u+.01)}}
- var kind=R.kind(o.isin,o.name);if((kind==='bond'||kind==='gold')&&s.p>0&&Math.abs(Math.log(p/s.p))>.7)return raw;
- if(!s.day||pd>s.day)s.q={p:p,day:pd};return s};
 /* the shape of a statement with everything personal blanked out: only the words every statement prints are kept, each other letter is x and each digit 9.
    What the reader made of it goes on top, as counts. This is how a layout we have never seen reaches us */
 var SAID=/^(consolidated|account|statement|summary|email|mail|id|mobile|phone|folio|no|pan|kyc|ok|date|transaction|amount|units?|price|balance|opening|closing|nav|on|inr|rs|total|cost|value|market|valuation|registrar|cams|kfintech|kfin|karvy|advisor|arn|direct|regular|plan|growth|option|idcw|dividend|payout|reinvest(ment|ed)?|isin|inf|ine|purchase|purchases|redemption|sip|systematic|investment|instalment|installment|switch|in|out|to|from|stp|swp|stamp|duty|stt|paid|reversed|reversal|rejection|rejected|nominee|formerly|erstwhile|mutual|fund|funds|scheme|name|code|demat|non|nsdl|cdsl|holdings?|equity|equities|shares?|bonds?|face|quantity|qty|average|avg|avl|current|free|pledged|safekeep|symbol|instrument|trade|type|buy|sell|as|of|the|and|per|sub|page|portfolio|profit|loss|segregated|bonus|merger|transfer|gift|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)$/i;

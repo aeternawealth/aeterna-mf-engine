@@ -1,7 +1,7 @@
 /* lets /portfolio-tracker/ open without a signal: the newest copy when it comes within a second or so, the last one kept when the signal is weak or gone.
    Files whose address carries their version never change, so the kept one is used at once.
    It keeps the site's own files only, one version of each. A family's list is in the page's storage, never here. */
-var BOX='aeterna-tracker-5';
+var BOX='aeterna-tracker-6';
 self.addEventListener('install',function(){self.skipWaiting()});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x.indexOf('aeterna-tracker-')===0&&x!==BOX}).map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});
 function keep(box,req,r){var u=new URL(req.url||req,location.origin).href;return box.matchAll(u,{ignoreSearch:true}).then(function(){return box.keys(u,{ignoreSearch:true})}).then(function(old){return Promise.all(old.filter(function(q){return q.url!==u}).map(function(q){return box.delete(q)}))}).then(function(){return box.put(u,r)})}

@@ -239,7 +239,7 @@ def build(B, urls):
     B.json_meta = json.loads((B.S / "data" / "meta.json").read_text(encoding="utf-8"))
     rows, W, months = data(B)
     app(B)
-    core = "\n".join((B.S / "sections" / f).read_text(encoding="utf-8") for f in ("tracker_core.js", "tracker_files.js"))
+    core = "\n".join((B.S / "sections" / f).read_text(encoding="utf-8") for f in ("tracker_core.js", "tracker_files.js", "tracker_join.js"))
     lib = B.DIST / "assets" / "pdf-4.10.38"              # its version is in its address: a new one gets a new folder, here and in tracker.js
     lib.mkdir(parents=True, exist_ok=True)
     for f in (B.S / "sections" / "pdfjs").iterdir():
@@ -254,25 +254,26 @@ def build(B, urls):
              + "".join(f'<button type="button" aria-pressed="false">{x["name"]}</button>' for x in FAMILY["people"]) +
              '</div><div class="tk-seg"><button type="button" aria-pressed="true">Mutual funds</button><button type="button" aria-pressed="false">Everything</button></div><button type="button" class="tk-eye">Hide amounts</button></div>'
              '<div class="tk-drop"><p><b>Give it your statements</b><span>Mutual funds, demat, broker files, the whole family’s, all at once. Your net worth sheet builds itself.</span></p>'
-             '<button type="button" class="tk-b y" data-files>Choose your files</button><button type="button" class="tk-q" data-add>Where do I get them?</button></div>'
+             '<button type="button" class="tk-b y" data-files>Choose your files</button><button type="button" class="tk-q" data-typein>No statements? Type what you have</button>'
+             '<p class="tk-pv">They are read on this device. Nothing is uploaded, and we cannot see them. <button type="button" class="tk-lk" data-add>Where do I get them?</button></p></div>'
              '<p class="tk-ex">Until then, here is a made-up family with made-up funds, in the real market.</p></div>'
              '<p class="tk-wait">Drawing the journey.<noscript> This page needs JavaScript to be on in your browser.</noscript></p></div>'
              "<script>try{if(localStorage.getItem('aeterna.tracker.v1')){document.querySelector('.tk-first').remove();document.querySelector('.tk-wait').textContent='Opening your sheet.'}}catch(e){}</script>"
              '</div></section><div id="tk-rest"></div>')
     how = K.aside("How the sums are done", (
-        "<p>Your statement gives every purchase, its day and its units. The page adds them up, checks each balance against the one the statement prints, and follows the units to the newest price. Shares, ETFs and gold bonds take NSE’s latest close, with every split and bonus since your file counted in. These prices are indicative and subject to delay. Company bonds trade too rarely for that, so they keep the price in your file. The index gets exactly the same rupees in the same months, with its dividends counted.</p>"
+        "<p>Your statement gives every purchase, its day and its units. The page adds them up, checks each balance against the one the statement prints, and follows the units to the newest price. Shares, ETFs and gold bonds take NSE’s latest close, with every split and bonus since your file counted in. These prices are indicative and subject to delay. Company bonds trade too rarely for that, so they keep the price in your file. The index gets exactly the same rupees on the same days, with its dividends counted. We have the index at month ends, so for a day in between we follow how far your own fund had moved within that month.</p>"
         "<p>Money moved from one fund to another is counted once. Income paid to you is counted as taken out. For a fund you type in, we know the month and not the day, so a figure can differ a little from your statement. The statement is right.</p>"
         f"<p>What sits inside each fund comes from the portfolio its fund house publishes every month. {len(W):,} funds are open to look into today, and amounts in companies are close, not exact, because managers trade between two portfolios.</p>"
         f"<p>{L('/editorial-policy/', 'Where our figures come from')}</p>"), id="how")
     where = K.aside("Where your list is kept", (
-        "<p>On this phone or computer, in this browser, and nowhere else. Your files are read here too: they are not uploaded, and neither the files nor their passwords are kept. There is no account, and we cannot see any of it. This page counts no visits and is not allowed to send anything out.</p>"
-        "<p>It leaves only if you send it: a backup you save, a list you copy, or a question you ask us on WhatsApp. If you clear the browser or lose the phone without a backup, we cannot bring it back.</p>"))
+        "<p>In this browser, on this device, and nowhere else. Your files are read here too: they are not uploaded, and neither the files nor their passwords are kept. There is no account, and we cannot see any of it. This page counts no visits and is not allowed to send anything out.</p>"
+        "<p>It leaves only if you send it: a backup you save, a list you copy, or a question you ask us on WhatsApp. If you clear the browser or lose the device without a backup, we cannot bring it back.</p>"))
     qa = K.section(K.qa((
         ("Is it free?", "Yes. There is nothing to pay and nothing to unlock."),
         ("Which files does it read?", "The CAMS and KFintech mutual fund statement, the NSDL and CDSL demat statement, and holdings or trades from Zerodha, Groww, Upstox, Kuvera and most other brokers, as PDF, Excel or CSV. Choose them all together."),
         ("Do I have to type anything?", "Only what no statement shows, such as a flat, gold or a loan. Funds, shares and bonds come out of the files."),
-        ("What happens when I have a newer statement?", "Drop it in. The page adds what is new and counts nothing twice."),
-        ("Is it safe to choose my statement here?", "The file is opened by this page, on your own phone or computer. The page is not allowed to send anything anywhere, so the statement, the password and your PAN stay with you."),
+        ("What happens when I have a newer statement?", "Drop it in. The page works the sheet out again from all your files and counts nothing twice. Under Your files you can see what each one said, and take one out."),
+        ("Is it safe to choose my statement here?", "The file is opened by this page, on your own device. The page is not allowed to send anything anywhere, so the statement, the password and your PAN stay with you."),
         ("Can I follow the whole family?", "Yes. Give each thing an owner, or two when it is held jointly. A joint holding is counted once in the family’s total."),
         ("What else can I add?", "Deposits, provident fund, gold, a flat or land, PMS and AIFs, insurance, cash, and loans. You type what they are worth, because no statement or price list covers them."),
         ("Can I keep it on my phone like an app?", "Yes. Use Keep it, above, and it opens from its own icon, even without a signal."),

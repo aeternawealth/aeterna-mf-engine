@@ -23,7 +23,7 @@ def read(path, password=""):
 
 
 def core(js):
-    r = subprocess.run(["node", "-e", f"const T=require({json.dumps(str(SECTIONS / 'tracker_core.js'))}),R=require({json.dumps(str(SECTIONS / 'tracker_files.js'))});console.log(JSON.stringify((()=>{{{js}}})()))"], capture_output=True, text=True, timeout=60)
+    r = subprocess.run(["node", "-e", f"const T=require({json.dumps(str(SECTIONS / 'tracker_core.js'))}),R=require({json.dumps(str(SECTIONS / 'tracker_files.js'))}),D=require({json.dumps(str(SECTIONS / 'tracker_join.js'))});const all=(F,P)=>D.all(F.map((f,i)=>({{full:true,p:'a',id:'f'+i,...f}})),[{{id:'a'}}],P||null).items;console.log(JSON.stringify((()=>{{{js}}})()))"], capture_output=True, text=True, timeout=60)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
 
@@ -100,29 +100,28 @@ def test_broker_files(tmp_path):
         w.active.append(r)
     w.save(tmp_path / "h.xlsx")
     one = lambda f: read(tmp_path / f)
-    z = one("z.csv")["facts"][0]["list"][0]
+    z = one("z.csv")["list"][0]
     assert z["now"]["u"] == 80 and z["now"]["tx"] == [["2022-04-05", 150000, 100, ""], ["2023-04-05", -32000, -20, ""]]
-    assert one("u.csv")["facts"][0]["list"][0]["now"]["tx"] == one("g.csv")["facts"][0]["list"][0]["now"]["tx"] == [["2022-04-05", 15000, 10, ""]], "a cancelled order is not a purchase"
+    assert one("u.csv")["list"][0]["now"]["tx"] == one("g.csv")["list"][0]["now"]["tx"] == [["2022-04-05", 15000, 10, ""]], "a cancelled order is not a purchase"
     k = one("k.csv")["read"]["rows"]
     assert len(k) == 1 and (k[0]["sym"], k[0]["u"], k[0]["v"], k[0]["c"]) == ("INFY", 10, 15000, 14000)
-    h = one("h.xlsx")["facts"][0]["list"][0]["now"]
+    h = one("h.xlsx")["list"][0]["now"]
     assert (h["u"], h["p"], h["cost"]) == (120, 1402.5, 132060)
     (tmp_path / "n.csv").write_text("a,b\n1,2\n")
     assert one("n.csv")["read"]["kind"] == "none"
 
 
 def test_nothing_is_counted_twice():
-    a = '{isin:"%s",name:"F",tx:{cas:[["2020-01-05",1000,10,""],["2020-02-05",1000,10,""],["2020-02-05",1000,10,""]]},held:{cas:[30,110,"2020-02-28",0]}}' % FLEXI
-    later = '{isin:"%s",name:"F",tx:{cas:[["2020-02-01",0,10,"o"],["2020-02-05",1000,10,""],["2020-02-05",1000,10,""],["2020-03-05",1000,9,""]]},held:{cas:[39,112,"2020-03-31",0]}}' % FLEXI
-    demat = '{isin:"%s",name:"F",tx:{},held:{f:[39,112,"2020-03-31",0]}}' % FLEXI
-    got = core(f"const s=[{a},{later},{demat}],on=l=>{{const q=R.settle(l.reduce(R.blend));return [q.u,q.tx,q.loose]}};return [on([s[0],s[0]]),on(s),on([s[2],s[1],s[0]])]")
-    assert got[0][0] == 30 and len(got[0][1]) == 3
+    got = core("""const row=(u,p,day,tx,o)=>({isin:"INF879O01019",name:"F",fo:"1",ac:"",u,p,v:u*p,c:0,day,tx:tx||[],...o}),e=["2020-02-05",1000,10,""];
+      const s=[{kind:"cas",day:"2020-02-28",rows:[row(30,110,"2020-02-28",[["2020-01-05",1000,10,""],e,e])]},{kind:"cas",day:"2020-03-31",rows:[row(39,112,"2020-03-31",[["2020-02-01",0,10,"o"],e,e,["2020-03-05",1000,9,""]])]},{kind:"dep",day:"2020-03-31",rows:[row(39,112,"2020-03-31",[],{fund:1})]}];
+      const on=l=>all(l).map(x=>[x.s.u,x.s.tx,x.s.loose]);return [on([s[0],s[0]]),on(s),on([s[2],s[1],s[0]])]""")
+    assert [len(x) for x in got] == [1, 1, 1] and got[0][0][0] == 30 and len(got[0][0][1]) == 3
     want = [["2020-01-05", 1000, 10, ""], ["2020-02-05", 1000, 10, ""], ["2020-02-05", 1000, 10, ""], ["2020-03-05", 1000, 9, ""]]
-    assert got[1] == [39, want, 0] and got[2] == [39, want, 0], "in any order the files are dropped"
+    assert got[1] == got[2] == [[39, want, 0]], "in any order the files are dropped"
 
 
 def test_a_split_is_not_new_money():
-    q = core('return R.settle({isin:"INE040A01034",name:"X",tx:{b1:[["2020-01-05",1000,10,""]]},held:{d:[50,30,"2026-11-30",0]}})')
+    q = core('''const r=(u,p,day,tx)=>({isin:"INE040A01034",name:"X",ac:"",fo:"",u,p,v:u*p,c:0,day,tx});return all([{kind:"book",broker:"b",day:"",rows:[r(0,0,"",[["2020-01-05",1000,10,""]])]},{kind:"dep",all:true,day:"2026-11-30",rows:[r(50,30,"2026-11-30",[])]}])[0].s''')
     assert q["u"] == 50 and q["tx"] == [["2020-01-05", 1000, 50, ""]] and q["loose"] == 0
 
 
@@ -167,7 +166,7 @@ def test_the_error_report_gives_nothing_away():
     assert "PAN: XXXXX9999X KYC: OK" in body and "9,99,999.99" in body
 
 
-BROKERS = '''const inf="INE009A01021",now=(...r)=>{const f=r.map(x=>R.facts(R.table(x))[0].list).flat();let o=f[0];f.slice(1).forEach(y=>{o=R.blend(o,y)});const s=R.settle(o);return [s.u,s.p,s.cost,s.loose]};
+BROKERS = '''const inf="INE009A01021",now=(...r)=>{const s=all(r.flatMap(x=>D.files(R.table(x),"2026-12-28")).map(f=>{f.rows.forEach(w=>{w.isin=w.isin||inf});return f}))[0].s;return [s.u,s.p,s.cost,s.loose]};
   const zh=["Symbol","ISIN","Sector","Quantity Available","Quantity Discrepant","Quantity Long Term","Quantity Pledged (Margin)","Quantity Pledged (Loan)","Average Price","Previous Closing Price","Unrealized P&L"],
    z=["INFY",inf,"IT","60","0","60","40","0","1400","1500","10000"],sheet=[["Client ID","X"],["Equity Holdings Statement as on 2026-12-24"],zh,z],console_=[sheet,[["Mutual Funds"]],sheet];
   const ups=[[["ISIN","Scrip Name","Current Qty","Free Qty","Freeze Qty","Pledge Qty","Rate","Valuation"],[inf,"INFOSYS LTD","50","30","0","20","1500","75000"]]];
@@ -193,7 +192,7 @@ def test_a_lost_line_does_not_spoil_the_fund():
     """one entry unreadable: the printed balance puts its units back, and the fund keeps its dates"""
     got = core('''const L=["01-Jan-1990 To 24-Dec-2026","Folio No: 1 / 0","MEERA TESTWALA","PPFG-Parag Parikh Flexi Cap Fund - ISIN: INF879O01019 Registrar : CAMS","Opening Unit Balance: 0.000",
       "05-Jan-2020 Purchase 1,000.00 100.000 10.0000 100.000","05-Feb-2020 smudged","05-Mar-2020 Purchase 1,000.00 80.000 12.5000 270.000","Closing Unit Balance: 270.000 NAV on 24-Dec-2026: INR 20.0000 Market Value on 24-Dec-2026: INR 5,400.00"];
-      const r=R.cas(L.map((s,i)=>({s,page:1,y:700-i*12,it:[{s,x:20,y:700-i*12,w:300}]}))),s=R.settle(R.facts(r)[0].list[0]);return [r.bad,s.u,s.net,s.loose,s.tx.length]''')
+      const r=R.cas(L.map((s,i)=>({s,page:1,y:700-i*12,it:[{s,x:20,y:700-i*12,w:300}]}))),s=all(D.files(r,''))[0].s;return [r.bad,s.u,s.net,s.loose,s.tx.length]''')
     assert got == [1, 270, 270, 0, 3]
 
 
@@ -205,3 +204,44 @@ def test_nps_is_counted_by_its_own_rows_only(tmp_path):
     depository(tmp_path / "b.pdf", "PAN", "MEERA TESTWALA", SHARES, [], folios, cdsl=True, nps=[("SBI PENSION FUND", "SBI PENSION FUNDS LIMITED", 1000.5, 45.1234), ("SBI PENSION FUND", "SBI PENSION FUNDS LIMITED", 500.25, 30.5)])
     r = read(tmp_path / "b.pdf", "PAN")["read"]
     assert r["nps"] == pytest.approx(1000.5 * 45.1234 + 500.25 * 30.5, abs=.01) and r["agrees"]
+
+
+def test_many_files_never_make_a_wrong_total():
+    """six hundred made-up families: yearly trades files, old and new statements, two brokers, splits, a bonus, an ISIN that changed, things redeemed in between, in any order.
+    The list must be exactly what their trades leave"""
+    r = subprocess.run(["node", str(HERE / "join_cases.mjs"), "600"], capture_output=True, text=True, timeout=120)
+    got = json.loads(r.stdout)
+    assert got["cases"] == 600 and got["bad"] == 0, got["first"]
+
+
+JOIN = '''const P={day:"2026-12-24",from:"2018-01-01",px:{INE669C01036:890.7,INE009A01021:1083.5,INE205A01025:222},was:{INF732E01011:"INF204KB14I2"},acts:{INE669C01036:[["2026-11-30",2,2]],INF204KB14I2:[["2019-12-19",10]]},stop:{INE205A01025:["2026-04-30"]}};
+  const r=(isin,u,p,o)=>({isin,name:isin,fo:"",ac:"",u,p,v:u*p,c:0,day:"",tx:[],...o}),dep=(day,rows,o)=>({kind:"dep",all:true,acs:[],day,rows:rows.map(x=>({...x,day})),...o}),cas=(day,rows,o)=>({kind:"cas",day,rows:rows.map(x=>({...x,day})),...o}),
+  book=(rows,b)=>({kind:"book",broker:b||"z",day:"",rows}),hold=(rows,o)=>({kind:"hold",broker:"z",day:"",at:"2026-12-28",rows,...o}),F="INF879O01019",T="INE669C01036",I="INE009A01021",N="INF204KB14I2",u=(...f)=>all(f,P).map(x=>[x.isin,x.s.u]);'''
+
+
+def test_the_cases_that_went_wrong_once():
+    got = core(JOIN + '''const sip=[["2025-01-01",5,1000,""],["2026-12-05",5,100,""]],V="INE205A01025";return {
+      bonusday:u(dep("2026-11-30",[r(T,1000,950.5)])), before:u(dep("2026-11-27",[r(T,1000,1800)])), after:u(dep("2026-12-01",[r(T,2000,900)])),
+      two:u(dep("2026-11-30",[r(F,1000,87),r(F,1000,87,{fo:"11",fund:1})])), demat:u(dep("2026-11-30",[r(F,1000,87)]),cas("2026-12-24",[r(F,1100,87,{fo:"9",dm:1,tx:sip})])),
+      folios:u(cas("2026-11-30",[r(F,100,90,{fo:"1"})]),cas("2026-11-30",[r(F,200,90,{fo:"2"})])), accounts:u(dep("2026-11-30",[r(I,100,1,{ac:"1"})],{all:false}),dep("2026-11-30",[r(I,60,1,{ac:"2"})],{all:false})),
+      gone:u(dep("2026-10-31",[r(I,100,1000),r(T,1,1)]),dep("2026-11-30",[r(T,1,1)])).filter(x=>x[0]===I), unread:u(dep("2026-10-31",[r(I,100,1000),r(T,1,1)]),dep("2026-11-30",[r(T,1,1)],{full:false})).filter(x=>x[0]===I),
+      etf:u(dep("2026-11-30",[r(N,1000,300)]),book([r("INF732E01011",0,0,{tx:[["2019-06-03",120000,100,""]]})])), sold:u(book([r(I,0,0,{tx:[["2023-05-01",1000,100,""]]})]),book([r(I,0,0,{tx:[["2024-05-01",-1500,-100,""]]})])),
+      since:u(dep("2026-11-30",[r(I,100,1000)]),book([r(I,0,0,{tx:[["2024-05-01",1000,100,""],["2026-12-10",-600,-60,""]]})])),
+      stop:(s=>[s.p,!!s.q,s.stop])(all([dep("2026-03-31",[r(V,100,700)])],P)[0].s), apart:all([book([r(V,0,0,{tx:[["2025-06-10",45000,100,""]]})])],P)[0].s.apart}''')
+    T, F, I, N = "INE669C01036", "INF879O01019", "INE009A01021", "INF204KB14I2"
+    assert got["bonusday"] == got["before"] == got["after"] == [[T, 2000]]
+    assert got["two"] == [[F, 2000]] and got["demat"] == [[F, 1100]] and got["folios"] == [[F, 300]] and got["accounts"] == [[I, 160]]
+    assert got["gone"] == [[I, 0]] and got["unread"] == [[I, 100]] and got["etf"] == [[N, 1000]] and got["sold"] == [[I, 0]] and got["since"] == [[I, 40]]
+    assert got["stop"] == [700, False, True] and got["apart"] == "2026-04-30"
+
+
+def test_one_person_written_two_ways():
+    got = core('''return [["RAHUL K SHARMA","Rahul Kumar Sharma"],["R K SHARMA","RAHUL SHARMA"],["Mr RAHUL SHARMA","RAHUL KUMAR SHARMA"],["PRIYA SHAH","PRIYA MEHTA"],["ANIL SHAH","ASHA SHAH"],["A","A B"]].map(p=>D.same(...p))''')
+    assert got == [True, True, True, False, False, False]
+
+
+def test_an_index_fund_is_level_with_its_index():
+    """money that went in on the worst day of a month: the index gets it that day, not at the month's average"""
+    got = core('''const n=24,now=23.8,ix=Array.from({length:n+1},(_,t)=>t<5?100:t===5?80:90+t),p=ix.map(x=>x/5),day=.8*T.on(p,5.72,n,now),h=T.real({u:1000/day,p:p[n],day:"2009-12-24",cost:0,loose:0,tx:[["2008-06-22",1000,1000/day,""]]},p,n,now);
+      return [T.sum(T.units(h,ix,n,now,true))*ix[n]/h.now,T.sum(T.units(h,ix,n,now,false))*ix[n]/h.now]''')
+    assert got[0] == pytest.approx(1, rel=.002) and got[1] == pytest.approx(.8, rel=.01)

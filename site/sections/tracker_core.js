@@ -65,7 +65,7 @@ T.guess=function(s,from,price,n,now){if(!(s.cost>0&&s.u>0&&s.p>0))return null;va
 T.opening=function(s,tx){if(!(s.cost>0)||!tx.length||tx[0][3]!=='o')return null;var run=function(c0){var u=0,c=0;tx.forEach(function(t,i){if(t[2]<0){c*=u>0?Math.max(0,1+t[2]/u):0}else if(!i)c+=c0;else if(t[3]!=='d'&&t[3]!=='p'&&t[3]!=='x')c+=Math.max(0,t[1]);u+=t[2]});return c},a=run(0),k=run(1)-a,c=k>1e-6?(s.cost-a)/k:0;return c>0?c:null};
 /* s: what the files say {u units now, p price, day, tx, loose}. price: our own month ends for this fund, or null. now: months since January 2008 to the newest price day */
 T.real=function(s,price,n,now){var z=function(){return new Array(n+1).fill(0)},h={value:z(),flow:z(),into:z(),out:z(),sw:z(),units:s.u,cash:[]},tx=s.tx,a=[],k=[];
- tx.forEach(function(t){if(t[1]&&t[2]&&t[3]!=='o')a.push([place(t[0],now),Math.abs(t[1]/t[2])])});if(s.p>0)a.push([s.day?place(s.day,now):now,s.p]);
+ tx.forEach(function(t){if(t[1]&&t[2]&&t[3]!=='o')a.push([place(t[0],now),Math.abs(t[1]/t[2])])});if(s.p>0)a.push([s.day?place(s.day,now):now,s.p]);if(s.q&&!price){a=a.filter(function(x){return x[0]<now-.001});a.push([Math.min(now,s.q.day?place(s.q.day,now):now),s.q.p])}
  var own=T.path(a,n,now);
  /* the statement is the judge: if our prices are another option's, or were counted in other units, they are not used */
  if(price){a.forEach(function(x){var t=Math.min(n,Math.floor(x[0])),d=deal(price,t);if(d)k.push(Math.abs(d/x[1]-1))});k.sort(function(p,q){return p-q});if(k.length&&k[k.length>>1]>.25)price=null}

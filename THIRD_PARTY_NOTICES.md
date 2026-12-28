@@ -5,7 +5,8 @@
 https://github.com/shantanugoel/chavanni
 
 Adapted in `family/money.py` (the money-weighted return) and `family/lookthrough.py` (fund overlap, seeing through funds to
-companies, effective number of holdings). Each file says what was taken and what was changed.
+companies, effective number of holdings), and in `engine/share_prices.py` (where NSE's daily files are, and how its notices of splits
+and bonuses are worded). Each file says what was taken and what was changed.
 
 MIT License
 

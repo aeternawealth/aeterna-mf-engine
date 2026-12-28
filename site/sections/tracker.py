@@ -167,7 +167,7 @@ def isins(funds):
 
 
 def data(B):
-    """data/t/: base (index levels, the falls), last (the newest prices, daily), funds (the list to search), nav-<category>, weights, isin, sample"""
+    """data/t/: base (index levels, the falls), last (the newest prices, daily), funds (the list to search), nav-<category>, weights, isin, sample, shares (NSE's closes, engine/share_prices.py)"""
     from family.lookthrough import company_key
     from sections.calculators import market
     out = B.DIST / "data" / "t"
@@ -220,6 +220,7 @@ def data(B):
     put("weights", {"c": [[k, *v] for k, v in company.items()], "w": W, "month": B.json_meta["holdings_month"]})
     put("last", {"day": B.LAST["as_of"], "nav": {c: v[1] for c, v in B.LAST["nav"].items()}, "tri": {k: v[1] for k, v in B.LAST["tri"].items()}})
     put("isin", isins(funds))
+    put("shares", read("share_prices.json"))
     put("base", {"n": len(months), "tri": tri, "falls": falls(m500)})
     put("sample", sample(B, series, funds, company, hold, company_key))
     return rows, W, months
@@ -259,7 +260,7 @@ def build(B, urls):
              "<script>try{if(localStorage.getItem('aeterna.tracker.v1')){document.querySelector('.tk-first').remove();document.querySelector('.tk-wait').textContent='Opening your sheet.'}}catch(e){}</script>"
              '</div></section><div id="tk-rest"></div>')
     how = K.aside("How the sums are done", (
-        "<p>Your statement gives every purchase, its day and its units. The page adds them up, checks each balance against the one the statement prints, and follows the units to the newest price. The index gets exactly the same rupees in the same months, with its dividends counted.</p>"
+        "<p>Your statement gives every purchase, its day and its units. The page adds them up, checks each balance against the one the statement prints, and follows the units to the newest price. Shares, ETFs and gold bonds take NSE’s latest close, with every split and bonus since your file counted in. Company bonds trade too rarely for that, so they keep the price in your file. The index gets exactly the same rupees in the same months, with its dividends counted.</p>"
         "<p>Money moved from one fund to another is counted once. Income paid to you is counted as taken out. For a fund you type in, we know the month and not the day, so a figure can differ a little from your statement. The statement is right.</p>"
         f"<p>What sits inside each fund comes from the portfolio its fund house publishes every month. {len(W):,} funds are open to look into today, and amounts in companies are close, not exact, because managers trade between two portfolios.</p>"
         f"<p>{L('/editorial-policy/', 'Where our figures come from')}</p>"), id="how")

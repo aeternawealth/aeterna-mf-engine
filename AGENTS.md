@@ -189,6 +189,8 @@ boxes. Light only: there is no night mode. Archivo for names, headings and figur
   is everything in their files, never a part of it. "Something wrong here?" makes a layout report with every name and number blanked out.
   The made-up statements carry what real ones do: the code stamped sideways on every page, dates printed twice, a first page that names NPS and
   then prints the value of everything. NPS counts only by its own rows. The sheet's total is shown beside the total the statement gave.
+  Shares, ETFs and gold and government bonds take NSE's latest close (`engine/share_prices.py`, daily; `data/nse/actions.csv`, `site/data/share_prices.json`).
+  A split or a bonus counts only when the price moved by the same multiple; after a demerger or a merger the statement's price stays until a newer one.
 - **The frame:** `site/build_site.py` (redirects, search, sitemap, llms), `shell.py` + `shell.css` (bar, footer, closing band), `pages.css`
   (base), `names.py`, `tax_facts.py` (dated tax figures, once) and `tax_rules.py` (the deductions), `home/` + `home_page.py`. `old_paths.txt` lists old
   addresses that need a redirect. Calculator sums: `calc.js`, `tax_engine.js`.

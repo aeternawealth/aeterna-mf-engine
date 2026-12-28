@@ -184,10 +184,14 @@ def depository(path, password, name, shares, funds, folios, bonds=(), end="30-No
     who = "Central Depository Services (India) Limited" if cdsl else "NSDL Consolidated Account Statement"
     p.put(200, who, size=10)
     p.down(14)
+    if cdsl:
+        p.put(120, "CONSOLIDATED ACCOUNT STATEMENT (CAS) FOR SECURITIES HELD IN DEMAT")
+        p.down(14)
     p.put(60, f"Statement for the period from 01-Nov-2026 to {end}")
     p.down(14)
     p.new()
     tot = sum(round(u * x, 2) for _, _, u, x in [*shares, *funds, *bonds]), sum(round(u * n, 2) for *_, u, _a, n in folios)
+    every = sum(tot) + round(sum(u * x for _, _, u, x in nps), 2)
     p.put(20, "In the single name of")
     p.down(12)
     p.put(20, f"{name} (PAN:ABXXXXXX4F)")
@@ -196,12 +200,12 @@ def depository(path, password, name, shares, funds, folios, bonds=(), end="30-No
     p.down(12)
     p.put(20, "Mutual Fund Folios"), p.put(150, f"{len(folios)} Folios"), p.put(560, inr(tot[1]), True)
     p.down(12)
-    p.put(400, "Grand Total"), p.put(560, inr(sum(tot)), True)
+    p.put(400, "Grand Total"), p.put(560, inr(every), True)
     if cdsl:                                            # the first page speaks of NPS, then prints the value of everything
         p.down(20)
         p.put(20, "Demat Accounts   Mutual Fund Folios   NPS")
         p.down(12)
-        p.put(20, f"Consolidated Portfolio Value ` {inr(sum(tot))} as on {end}")
+        p.put(20, f"Consolidated Portfolio Value ` {inr(every)} as on {end}")
     p.new()
     p.put(20, "NSDL Demat Account  DP ID:IN300000 Client ID:10000001  ACCOUNT HOLDER")
     for title, rows in (("Equity Shares", shares), ("Mutual Funds (M)", funds), ("Corporate Bonds (C)", bonds)):
@@ -210,7 +214,10 @@ def depository(path, password, name, shares, funds, folios, bonds=(), end="30-No
         p.down(20)
         p.put(20, title)
         p.down(12)
-        p.put(20, "ISIN"), p.put(100, "Company Name"), p.put(300, "Face Value"), p.put(400, "No. of"), p.put(480, "Market Price"), p.put(560, "Value in", True)
+        p.put(20, "ISIN"), p.put(100, "Company Name")
+        for x, w in ((300, "Current Bal"), (340, "Frozen Bal"), (370, "Pledge Bal"), (430, "Free Bal")) if cdsl else ((315, "Face Value"), (430, "No. of Shares")):
+            p.put(x, w, True)
+        p.put(480, "Market Price"), p.put(560, "Value in", True)
         for isin, n, u, x in rows:
             p.down(16, 30)
             p.put(20, isin), p.put(100, n[:26]), p.put(100, n[26:], y=p.y - 7)
@@ -225,7 +232,9 @@ def depository(path, password, name, shares, funds, folios, bonds=(), end="30-No
     p.new()
     p.put(20, "MUTUAL FUND UNITS HELD AS ON " + end if cdsl else "Mutual Fund Folios (F)")
     p.down(12)
-    p.put(20, "ISIN"), p.put(90, "ISIN Description"), p.put(230, "Folio No."), p.put(290, "No. of Units"), p.put(350, "Average Cost"), p.put(400, "Total Cost"), p.put(450, "Current NAV"), p.put(500, "Current Value")
+    p.put(140 if cdsl else 20, "ISIN"), p.put(20 if cdsl else 90, "Scheme Name" if cdsl else "ISIN Description"), p.put(200 if cdsl else 230, "Folio No.")
+    for x, w in ((300, "Closing Units"), (350, "NAV"), (410, "Amount Invested"), (470, "Valuation")) if cdsl else ((320, "No. of Units"), (370, "Average Cost"), (420, "Total Cost"), (470, "Current NAV"), (520, "Current Value")):
+        p.put(x, w, True)
     for isin, n, fo, u, avg, nav in folios:
         p.down(20, 30)
         c, v = round(u * avg, 2), round(u * nav, 2)
@@ -256,6 +265,21 @@ def depository(path, password, name, shares, funds, folios, bonds=(), end="30-No
         p.put(20, isin), p.put(100, "05-Nov-2026"), p.put(200, "1.000", True), p.put(260, "1.000", True), p.put(320, "1.000", True), p.put(380, inr(u, 3), True)
     p.save()
     return tot
+
+
+def sheet(path, *pages, password=""):
+    """any page at all: a page is a list of rows, a row a list of (x, text), a text may run over several lines. The first cell may be a number: the step down"""
+    p = Page(path, password)
+    for i, page in enumerate(pages):
+        if i:
+            p.new()
+        for row in page:
+            step = row[0] if isinstance(row[0], (int, float)) else 14
+            p.y -= step
+            for x, text in row[isinstance(row[0], (int, float)):]:
+                for k, part in enumerate(text.split("\n")):
+                    p.put(x, part, y=p.y - 7 * k, size=6)
+    p.save()
 
 
 def sip(prices, months, amount, day=5, start=(2016, 1), text="SIP Purchase - Instalment {} - INZ000000001"):

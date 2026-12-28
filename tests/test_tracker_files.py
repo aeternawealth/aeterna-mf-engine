@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 pytest.importorskip("reportlab")
-from statement_kit import cams, depository, sip, summary  # noqa: E402
+from statement_kit import cams, depository, inr, sheet, sip, summary  # noqa: E402
 
 HERE = Path(__file__).parent
 SECTIONS = HERE.parents[0] / "site" / "sections"
@@ -205,3 +205,136 @@ def test_nps_is_counted_by_its_own_rows_only(tmp_path):
     depository(tmp_path / "b.pdf", "PAN", "MEERA TESTWALA", SHARES, [], folios, cdsl=True, nps=[("SBI PENSION FUND", "SBI PENSION FUNDS LIMITED", 1000.5, 45.1234), ("SBI PENSION FUND", "SBI PENSION FUNDS LIMITED", 500.25, 30.5)])
     r = read(tmp_path / "b.pdf", "PAN")["read"]
     assert r["nps"] == pytest.approx(1000.5 * 45.1234 + 500.25 * 30.5, abs=.01) and r["agrees"]
+
+
+# ---------------------------------------------------------------- the traps in a depository's statement
+INFY, HDFC, REL = "INE009A01021", "INE040A01034", "INE002A01018"
+ONE, TWO, NSDL = ("12000001", "00000001"), ("12000002", "00000002"), ("IN300000", "10000001")
+MENU = [(20, "Demat Accounts"), (120, "Mutual Fund Folios"), (220, "NPS")]
+HOLD, MOVES = [(20, "HOLDING STATEMENT AS ON 30-11-2026")], [(20, "STATEMENT OF TRANSACTIONS FOR THE PERIOD FROM 01-11-2026 TO 30-11-2026")]
+UNITS = [(20, "MUTUAL FUND UNITS HELD AS ON 30-11-2026")]
+FOLIOS = [[(20, "Mutual Fund Folios (F)")], [(20, "ISIN"), (82, "ISIN Description"), (167, "Folio No."), (236, "No. of\nUnits"), (298, "Average\nCost"), (361, "Total Cost"), (426, "Current NAV"), (484, "Current Value"), (555, "Unrealised\nProfit/(Loss)")]]
+BONDS = [[(20, "Corporate Bonds (C)")], [(20, "ISIN"), (85, "Company Name"), (186, "Coupon Rate\nFrequency"), (250, "Maturity Date"), (354, "No. of Bonds"), (442, "Face Value"), (520, "Value in")]]
+
+
+def isin(body):
+    d = "".join(str(int(c, 36)) for c in body + "0")
+    return body + str(-sum(sum(divmod(int(x) * (1 + i % 2), 10)) for i, x in enumerate(reversed(d))) % 10)
+
+
+def cover(total, *lines, cdsl=True):
+    """the two pages every depository statement opens with"""
+    said = [[(400, "Grand Total"), (520, inr(total))]] if total else []
+    return [[(200, "Central Depository Services (India) Limited" if cdsl else "NSDL Consolidated Account Statement")], [(60, "Statement for the period from 01-11-2026 to 30-11-2026")]], [
+        [(20, "In the single name of")], [(20, "MEERA TESTWALA (PAN:ABXXXXXX4F)")], *[[(20, a), (150, b), (520, inr(v))] for a, b, v in lines], *said]
+
+
+def account(who):
+    if who[0].startswith("IN"):
+        return [(20, "NSDL Demat Account"), (200, f"DP ID:{who[0]} Client ID:{who[1]}"), (400, "ACCOUNT HOLDER")]
+    return [(20, f"DP Name : SOME BROKER LIMITED BO ID : {who[0]}{who[1]}")]
+
+
+def share(i, name, u, price, frozen=0, pledged=0, value=None):
+    qty = lambda q: inr(q, 3) if q else "--"
+    return [28, (20, i), (85, name), (230, inr(u, 3)), (275, qty(frozen)), (320, qty(pledged)), (365, "--"), (410, inr(u - frozen - pledged, 3)), (460, inr(price) if price else "--"), (520, value or (inr(u * price) if price else "--"))]
+
+
+def folio(i, name, no, u, avg, nav, value=None):
+    cost = u * avg
+    return [30, (20, i + "\nNOT AVAILABLE"), (82, name), (167, no), (236, inr(u, 3)), (298, inr(avg, 4)), (361, inr(cost)), (426, inr(nav, 4)), (484, value or inr(u * nav)), (555, inr(abs(u * nav - cost)))]
+
+
+def unit(i, name, no, u, nav, cost, value=None):
+    return [24, (20, name), *([(140, i)] if i else []), (200, no), (250, "ARN-1"), (290, inr(u, 3)), (340, inr(nav, 4)), (400, inr(cost)), (460, value or inr(u * nav))]
+
+
+def shown(tmp_path, *pages):
+    sheet(tmp_path / "x.pdf", *pages)
+    return read(tmp_path / "x.pdf")["read"]
+
+
+def test_the_total_is_held_against_the_whole_and_never_a_part(tmp_path):
+    """pension money the reader does not know, under a Grand Total: our total equals one account's line and must not be called right"""
+    r = shown(tmp_path, *cover(650000, ("NSDL Demat Account", "B DP ID:IN300000 Client ID:10000001", 150000), ("National Pension System", "1 PRAN", 500000), cdsl=False),
+              [account(NSDL), [(20, "Equity Shares")], [(20, INFY), (85, "INFOSYS LIMITED"), (230, "5.00"), (310, "100"), (400, "1,500.00"), (520, "1,50,000.00")], [(20, "Sub Total"), (520, "1,50,000.00")]])
+    assert (r["total"], r["said"], r["agrees"], r["short"]) == (150000, 650000, False, 500000)
+    body = [account(ONE), HOLD, share(INFY, "INFOSYS LIMITED", 100, 1500), [(20, "Grand Total"), (520, "1,50,000.00")]]
+    r = shown(tmp_path, *cover(0), body)
+    assert (r["said"], r["agrees"], r["short"]) == (0, False, 0), "a total under one table is a sub total, whatever it is called"
+    first, second = cover(0)
+    for words, said in (("Consolidated Portfolio Value ` 1,50,000.50 as on 30-11-2026", 150000.5), ("Total Portfolio Valuation 1,50,000.00", 150000), ("Portfolio Value ` 1,50,000.00", 150000), ("NPS Portfolio Value ` 1,50,000.00", 0)):
+        r = shown(tmp_path, first, [*second, [(20, words)]], body)
+        assert (r["said"], r["agrees"]) == (said, said > 0), words
+    r = shown(tmp_path, first, [*second, [(20, "Consolidated Portfolio Valuation for Year 2026")], [(20, "OCT 2026"), (200, "1,40,000.00"), (300, "100.00")], [(20, "NOV 2026"), (200, "1,50,000.00"), (300, "10,000.00")]], body)
+    assert r["said"] == 150000 and r["agrees"], "the row of the statement's own month"
+
+
+def test_cost_is_never_the_value(tmp_path):
+    bad, off = isin("INF179K0ZZ1"), isin("INF179K0ZZ2")
+    r = shown(tmp_path, *cover(87000 + 79000, ("Mutual Fund Folios", "3 Folios", 166000), cdsl=False),
+              [*FOLIOS, folio(FLEXI, "Parag Parikh Flexi\nCap Fund", "0001234567/0", 1000, 40, 87), folio(bad, "Some Credit Risk Fund\nSegregated Portfolio 1", "7654321", 50000, 10, 0), folio(off, "Some Other Fund", "7654322", 1000, 90, 80, "79,000.00")])
+    assert [(h["name"], h["u"], h["v"], h["c"], h["fo"], h["ac"]) for h in r["held"]] == [("Parag Parikh Flexi Cap Fund", 1000, 87000, 40000, "1234567", ""), ("Some Other Fund", 1000, 79000, 90000, "7654322", "")]
+    assert r["agrees"] and r["unread"] == r["none"] == ["Some Credit Risk Fund Segregated Portfolio 1"]
+
+
+def test_seventeen_bonds_over_two_pages(tmp_path):
+    """coupon, maturity, number of bonds, face value and value: no price is printed, and the coupon times the bonds may equal the face value"""
+    rows = [[30, (20, isin(f"INE020B08{k:02d}")), (85, f"EXAMPLE BOND\nISSUER LIMITED\nSERIES {k}"), (186, "Once a year"), (222, "10.00"), (250, "05-Mar-2030"), (354, "100"), (442, "1,000.00"), (520, inr(105000 + k))] for k in range(17)]
+    empty = [30, (20, isin("INE020B0899")), (85, "EMPTY BOND"), (222, "8.10"), (250, "05-Mar-2030"), (354, "10"), (442, "1,000.00"), (520, "--")]
+    total = sum(105000 + k for k in range(17))
+    r = shown(tmp_path, *cover(total, ("NSDL Demat Account", "B DP ID:IN300000 Client ID:10000001", total), cdsl=False), [account(NSDL), *BONDS, *rows[:9]], [BONDS[1], *rows[9:], empty])
+    assert len(r["held"]) == 17 and r["agrees"] and r["none"] == ["EMPTY BOND"]
+    assert [(h["name"], h["u"], h["v"], h["p"]) for h in r["held"][9:11]] == [("EXAMPLE BOND ISSUER LIMITED SERIES 9", 100, 105009, 1050.09), ("EXAMPLE BOND ISSUER LIMITED SERIES 10", 100, 105010, 1050.1)]
+
+
+def test_a_fund_printed_without_its_isin(tmp_path):
+    page = [UNITS, unit(FLEXI, "PP01 - Parag Parikh Flexi Cap", "1234567", 1000, 87, 40000), unit("", "HD01 - HDFC Flexi Cap", "7654321/12", 1000, 200, 90000)]
+    r = shown(tmp_path, *cover(287000, ("Mutual Fund Folios", "2 Folios", 287000)), page)
+    assert [(h["isin"], h["name"], h["v"], h["c"], h["fo"]) for h in r["held"]] == [(FLEXI, "Parag Parikh Flexi Cap", 87000, 40000, "1234567"), ("", "HDFC Flexi Cap", 200000, 90000, "7654321")] and r["agrees"]
+    r = shown(tmp_path, *cover(287000, ("Mutual Fund Folios", "2 Folios", 287000)), [*page[:2], unit("", "HD01 - HDFC Flexi Cap", "7654321", 1000, 2, 90000, "2,00,000.00")])
+    assert (r["unread"], r["none"], r["bad"], r["agrees"], r["short"]) == (["HDFC Flexi Cap"], [], 1, False, 200000)
+
+
+def test_transactions_are_never_holdings(tmp_path):
+    move = lambda i, n, *q: [20, (20, i), (85, n), (200, "05-11-2026"), *[(260 + 60 * k, f"{x}.000") for k, x in enumerate(q)]]
+    about = [[(20, "Scheme Name : Parag Parikh Flexi Cap Fund"), (300, "Scheme Code : PP01")], [(20, "Folio No : 1234567"), (300, "KYC : YES")], [(20, "ISIN : " + FLEXI), (200, "UCC : 1234567"), (400, "RTA : CAMS")],
+             [(20, "05-11-2026"), (100, "SIP Purchase"), (300, "5,000.00"), (360, "86.0000"), (420, "58.140")]]
+    r = shown(tmp_path, *cover(277000, ("CDSL Demat Account", "B DP Id:12000001 Client Id:00000001", 190000), ("Mutual Fund Folios", "1 Folios", 87000)), [MENU, *about],
+              [MENU, account(ONE), MOVES, move(INFY, "INFOSYS LIMITED", 2, 2, 0, 4), move(REL, "RELIANCE", 50, 0, 50, 0)], [MENU, account(ONE), move(HDFC, "HDFC BANK", 1, 1, 1, 1), move(REL, "RELIANCE", 2, 2, 0, 4), HOLD, share(INFY, "INFOSYS LIMITED", 100, 1500), share(HDFC, "HDFC BANK", 40, 1000)],
+              [MENU, UNITS, unit(FLEXI, "PP01 - Parag Parikh Flexi Cap", "1234567", 1000, 87, 40000)],
+              [MENU, MOVES, move(HDFC, "HDFC BANK", 50, 50, 0, 100)], [MENU, move(HDFC, "HDFC BANK", 2, 2, 0, 4), [(20, INFY), (85, "INFOSYS"), (260, "3"), (320, "3"), (380, "9")]])
+    assert [(h["isin"], h["u"]) for h in r["held"]] == [(INFY, 100), (HDFC, 40), (FLEXI, 1000)]
+    assert r["agrees"] and r["bad"] == 0 and r["unread"] == []
+
+
+def test_each_row_knows_its_account(tmp_path):
+    empty = ("12000003", "00000003")
+    r = shown(tmp_path, *cover(345000, ("CDSL Demat Account", "A DP Id:12000001 Client Id:00000001", 195000), ("CDSL Demat Account", "B DP Id:12000002 Client Id:00000002", 150000), ("CDSL Demat Account", "C DP Id:12000003 Client Id:00000003", 0)),
+              [[(120, "CONSOLIDATED ACCOUNT STATEMENT (CAS) FOR SECURITIES HELD IN DEMAT")], account(ONE), HOLD, share(INFY, "INFOSYS LIMITED", 100, 1500), share(HDFC, "HDFC BANK", 50, 900)], [account(TWO), HOLD, share(INFY, "INFOSYS LIMITED", 100, 1500)], [account(empty), [(20, "No holdings")]])
+    assert [(h["isin"], h["ac"], h["folio"], h["fo"]) for h in r["held"]] == [(INFY, "".join(ONE), False, ""), (HDFC, "".join(ONE), False, ""), (INFY, "".join(TWO), False, "")]
+    assert r["acs"] == ["".join(ONE), "".join(TWO), "".join(empty)] and r["all"] and r["agrees"]
+    r = shown(tmp_path, [[(20, "SOME BROKER, a participant of CDSL")], [(20, "MEERA TESTWALA (PAN:ABXXXXXX4F)")], [(20, "NSDL Demat Account"), (300, "ACCOUNT HOLDERS")], [(20, "SOME BROKER")], [(20, "DP ID: IN300000 Client ID: 10000001")], [(20, "Equity Shares")], share(INFY, "INFOSYS LIMITED", 1, 1500)])
+    assert r["acs"] == ["".join(NSDL)] == [r["held"][0]["ac"]] and not r["all"], "one broker's own statement speaks for one account"
+
+
+def test_rows_that_break_the_pattern(tmp_path):
+    """names of three lines, pledged and frozen shares, a zero balance, a share with no price, a fund for the few, a table over a page"""
+    aif, gold, right = isin("INF0XYZ0101"), "IN0020200062", isin("INE002A2001")
+    rows = [share(INFY, "INFOSYS LIMITED\nLONG NAME OF\nTHREE LINES", 500, 1500, pledged=400), share(HDFC, "HDFC BANK LIMITED", 100, 900, frozen=60), share(gold, "SOVEREIGN GOLD BONDS\n2.50% JUN\n2028", 40, 12000)]
+    more = [share(aif, "SOME ALTERNATIVE FUND\nCATEGORY II CLASS A", 1200.5, 1034.55), share(isin("INE020B08Z1"), "ZERO LTD", 0, 100, value="0.00"),
+            [28, (20, right), (85, "RIGHTS NOT TAKEN"), *[(x, "--") for x in (230, 275, 320, 365, 410)], (460, "6.29"), (520, "0.00")], share(REL, "UNPRICED LTD", 100, 0)]
+    total = 750000 + 90000 + 480000 + 1241977.27
+    r = shown(tmp_path, *cover(total, ("CDSL Demat Account", "B DP Id:12000001 Client Id:00000001", total)), [MENU, account(ONE), HOLD, *rows], [MENU, *more])
+    assert [(h["name"], h["u"], h["p"]) for h in r["held"]] == [("INFOSYS LIMITED LONG NAME OF THREE LINES", 500, 1500), ("HDFC BANK LIMITED", 100, 900), ("SOVEREIGN GOLD BONDS 2.50% JUN 2028", 40, 12000), ("SOME ALTERNATIVE FUND CATEGORY II CLASS A", 1200.5, 1034.55)]
+    assert r["agrees"] and r["unread"] == r["none"] == ["UNPRICED LTD"] and {h["ac"] for h in r["held"]} == {"".join(ONE)}
+
+
+def test_a_fund_statement_says_where_its_units_sit(tmp_path):
+    f = funds()
+    f[0]["name"] += " (Demat)"
+    f[2]["name"] += " (Non-Demat)"
+    held = cams(tmp_path / "c.pdf", "secret", "MEERA TESTWALA", f)
+    r = read(tmp_path / "c.pdf", "secret")["read"]
+    assert [(x["fo"], x["dm"]) for x in r["funds"]] == [("1234567", 1), ("7654321", 0), ("40123456789", 0), ("999", 0)]
+    assert not any("emat" in x["name"] for x in r["funds"]) and r["said"] == pytest.approx(sum(h[2] for h in held), abs=.01)

@@ -163,7 +163,7 @@ def isins(funds):
     at = next({v: c for c, v in r.items()} for r in m if "NSE Symbol" in r.values())
     sym = {r[at["NSE Symbol"]]: r[at["ISIN"]] for r in m if re.fullmatch(r"IN[A-Z0-9]{10}", r.get(at["ISIN"], "")) and re.search("[A-Z]", r.get(at["NSE Symbol"], ""))}
     assert len(own) > .97 * len(code) and len(sym) > 1500, f"ISINs for {len(own)} of {len(code)} funds, {len(sym)} symbols"
-    return {"own": own, "like": like, "sym": sym}
+    return {"own": own, "like": like, "sym": {**json.loads((ROOT / "site" / "data" / "share_prices.json").read_text(encoding="utf-8")).get("sym", {}), **sym}}
 
 
 def data(B):
@@ -204,7 +204,7 @@ def data(B):
         own = url.get(code, {})
         letter = f"Early {f['early_tier']}" if f.get("early_tier") else f.get("tier") or ""
         rows.append([code, re.sub(r"\s*\(\s*(formerly|erstwhile)\b.*$", "", own.get("_name") or names.nice(f["name"]), flags=re.I), file_(f["category"]), f["category"], f["plan_type"][0], letter if own in B.FUNDS else "",
-                     own.get("_url", "") if own in B.FUNDS or own in B.INDEX else "", pairs.get(f.get("pair_key"), -1), f.get("benchmark") or "", s[0], part, 1 if f["category"] in SHARES else 0, f.get("peer_rank") and int(f["peer_rank"]), f.get("peer_count") and int(f["peer_count"])])
+                     own.get("_url", "") if own in B.FUNDS or own in B.INDEX else "", pairs.get(f.get("pair_key"), -1), f.get("benchmark") or "", s[0], part, 1 if f["category"] in SHARES else 0, f.get("peer_rank") and int(f["peer_rank"]), f.get("peer_count") and int(f["peer_count"]), names.old_names(code)])
     put("funds", rows)
     keys = {k: i for i, k in enumerate(company)}
     W = {}
@@ -266,14 +266,14 @@ def build(B, urls):
         f"<p>What sits inside each fund comes from the portfolio its fund house publishes every month. {len(W):,} funds are open to look into today, and amounts in companies are close, not exact, because managers trade between two portfolios.</p>"
         f"<p>{L('/editorial-policy/', 'Where our figures come from')}</p>"), id="how")
     where = K.aside("Where your list is kept", (
-        "<p>In this browser, on this device, and nowhere else. Your files are read here too: they are not uploaded, and neither the files nor their passwords are kept. There is no account, and we cannot see any of it. This page counts no visits and is not allowed to send anything out.</p>"
+        "<p>In this browser, on this device, and nowhere else. Your files are read here too: they are not uploaded, and neither the files nor their passwords are kept. There is no account, and we cannot see any of it. This page counts no visits. It is built so that your browser blocks it from contacting any site but ours, and all it asks ours for is prices.</p>"
         "<p>It leaves only if you send it: a backup you save, a list you copy, or a question you ask us on WhatsApp. If you clear the browser or lose the device without a backup, we cannot bring it back.</p>"))
     qa = K.section(K.qa((
         ("Is it free?", "Yes. There is nothing to pay and nothing to unlock."),
         ("Which files does it read?", "The CAMS and KFintech mutual fund statement, the NSDL and CDSL demat statement, and holdings or trades from Zerodha, Groww, Upstox, Kuvera and most other brokers, as PDF, Excel or CSV. Choose them all together."),
         ("Do I have to type anything?", "Only what no statement shows, such as a flat, gold or a loan. Funds, shares and bonds come out of the files."),
         ("What happens when I have a newer statement?", "Drop it in. The page works the sheet out again from all your files and counts nothing twice. Under Your files you can see what each one said, and take one out."),
-        ("Is it safe to choose my statement here?", "The file is opened by this page, on your own device. The page is not allowed to send anything anywhere, so the statement, the password and your PAN stay with you."),
+        ("Is it safe to choose my statement here?", "The file is opened by this page, on your own device. It is not uploaded. All the page asks our site for is prices, and the browser blocks it from contacting any other, so the statement, the password and your PAN stay with you."),
         ("Can I follow the whole family?", "Yes. Give each thing an owner, or two when it is held jointly. A joint holding is counted once in the family’s total."),
         ("What else can I add?", "Deposits, provident fund, gold, a flat or land, PMS and AIFs, insurance, cash, and loans. You type what they are worth, because no statement or price list covers them."),
         ("Can I keep it on my phone like an app?", "Yes. Use Keep it, above, and it opens from its own icon, even without a signal."),

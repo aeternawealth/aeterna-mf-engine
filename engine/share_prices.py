@@ -11,7 +11,8 @@ Every run reads the last weeks again and settles what traded in the last 45 days
                                  the rest. Any other words are the reason for a fall that was no action. A row over 45 days old needs --backfill
   data/nse/actions.csv           one row per action: ex-date, symbol, ISIN before and after, how many shares one became, what the price did
   data/nse/last_seen.csv         the last trade of shares that have not traded for weeks, so that their next one can be compared with it
-  site/data/share_prices.json    what the portfolio tracker reads: day, from, px, acts, stop, was, trust (REITs and InvITs), gold (gold bonds)
+  site/data/share_prices.json    what the portfolio tracker reads: day, from, px, acts, stop, was, trust (REITs and InvITs), gold (gold bonds),
+                                 sym (ETFs by their symbol: AMFI's list, which names the shares, leaves them out)
 The reading of notices follows Chavanni's (MIT, see THIRD_PARTY_NOTICES.md). Where a file is missing the last prices stay, with their own day."""
 import csv
 import datetime as D
@@ -270,7 +271,7 @@ def follow(rows):
     return was, now
 
 
-def publish(rows, day, px, series):
+def publish(rows, day, px, series, sym):
     """acts: {isin now: [[ex-date, shares one share became, the bonus's part of it if there was one]]}, stop: {isin now: [ex-date]} where only a newer
     statement can say what is held, was: {old isin: isin now}. The page needs the bonus's part because those shares are credited after the ex-date"""
     rows = sorted(rows, key=lambda r: [r[c] for c in ("ex_date", "symbol", "kind", "notice")])
@@ -290,7 +291,8 @@ def publish(rows, day, px, series):
     acts = {i: [[e, round(f, 6), *([round(b, 6)] if b != 1 else [])] for e, (f, b) in a.items()] for i, a in days.items()}
     of = lambda *k: [i for i in px if series[i] in k]
     OUT.write_text(json.dumps({"day": str(day), "from": str(FROM), "px": px, "acts": acts, "stop": {i: sorted(s) for i, s in stop.items()},
-                               "was": {i: now(i) for i in was if now(i) != i and now(i) in px}, "trust": of("RR", "IV"), "gold": of("GB")}, separators=(",", ":")), encoding="utf-8")
+                               "was": {i: now(i) for i in was if now(i) != i and now(i) in px}, "trust": of("RR", "IV"), "gold": of("GB"),
+                               "sym": {s: i for s, i in sorted(sym.items()) if i in px}}, separators=(",", ":")), encoding="utf-8")
     return len(px), sum(map(len, acts.values())), sum(map(len, stop.values()))
 
 
@@ -318,12 +320,14 @@ def run(backfill=False, today=None):
     fresh = [r for r in walk(closed, {n for n in notes if FROM <= n[1] <= day}, last) if not done or not r["traded"] or r["traded"] >= str(cut)]
     rows = once(kept + fresh)
 
-    px, series, seen, quiet = {}, {}, {s: [w[0]] for s, w in last.items()}, dict(last)
+    px, series, sym, seen, quiet = {}, {}, {}, {s: [w[0]] for s, w in last.items()}, dict(last)
     for d, c in closed:
         for isin, p, k in c.values():
             if d >= day - span(KEEP):
                 px[isin], series[isin] = p if d == day else [p, str(d)], k
         for s, isin, p in shares(c):
+            if isin.startswith("INF"):
+                sym[s] = isin
             if isin not in seen.setdefault(s, []):
                 seen[s].append(isin)
             if d < day - span(KEEP):
@@ -332,7 +336,7 @@ def run(backfill=False, today=None):
     move = [abs(v / before[i] - 1) for i, v in px.items() if not isinstance(v, list) and i in before and i not in split]
     if move and statistics.median(move) > .12:
         raise ValueError(f"the median price moved {statistics.median(move):.0%} by {day}; nothing published")
-    n, a, s = publish(rows, day, px, series)
+    n, a, s = publish(rows, day, px, series, sym)
     save(SEEN, ["symbol", "isin", "close", "day"], ([s, *w] for s, w in sorted(quiet.items()) if w[2] < day - span(KEEP + LEAD)))
     row = lambda r: [str(r[c]) for c in COLS]
     known = [row(r) for r in old]

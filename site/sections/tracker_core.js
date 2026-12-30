@@ -69,20 +69,22 @@ T.real=function(s,price,n,now){var z=function(){return new Array(n+1).fill(0)},h
  var own=T.path(a,n,now);
  /* the statement is the judge: if our prices are another option's, or were counted in other units, they are not used */
  if(price){a.forEach(function(x){var d=T.on(price,x[0],n,now);if(d)k.push(Math.abs(d/x[1]-1))});k.sort(function(p,q){return p-q});if(k.length&&k[k.length>>1]>.3)price=null}
- var P=own.map(function(p,t){return price&&price[t]!=null?price[t]:p});h.price=P;h.own=!price;h.now=s.u*P[n];
+ var P=own.map(function(p,t){return price&&price[t]!=null?price[t]:p});h.price=P;h.own=!price;
+ /* a price on a few days only: the line between them is a guide, not what the market did in those months */
+ if(!price&&tx.length){var seen={},m0=Math.floor(place(tx[0][0],now)),k0=0;a.forEach(function(x){var m=Math.floor(x[0]);if(!seen[m]){seen[m]=1;k0++}});h.thin=n-m0>2&&k0<(n-m0)*.5}h.now=s.u*P[n];
  if(!tx.length){h.undated=true;h.value[n]=0;return h}
  if(s.loose>0)tx=[[tx[0][0],0,s.loose,'o']].concat(tx);
  var have=tx.reduce(function(q,t){return q+t[2]},0);if(have-s.u>Math.max(.01,.002*s.u))tx=tx.concat([[s.day||T.name(n)+'-28',0,s.u-have,'g']]);
  var old=T.opening(s,tx),du=z();tx.forEach(function(t){var x=place(t[0],now),m=Math.min(n,Math.floor(x)),c=t[1],q=t[3];if(q==='d'||q==='p'&&!c)c=0;else if(q==='p')c=-Math.abs(c);else if(!c||q==='o'||q==='g'){var i=price&&deal(price,m);c=t[2]*(i||T.path(a,0,x)[0]||0)}
-  du[m]+=t[2];if(q==='o'&&old!=null&&t===tx[0]){h.into[m]+=old;h.began=true;h.flow[m]+=c;h.cash.push([x/12,c]);h.lots.push([x,c,1]);return}if(!c)return;h.flow[m]+=c;h.cash.push([x/12,c]);h.lots.push([x,c,price&&!s.rough&&(q===''||q==='r')&&t[1]&&t[2]?Math.max(.7,Math.min(1.4,Math.abs(t[1]/t[2])/(T.on(price,x,n,now)||Infinity)))||1:1]);if(q==='s')h.sw[m]+=c;else if(q==='r'?c<0:c>0)h.into[m]+=c;else h.out[m]-=c});
+  du[m]+=t[2];if(q==='o'&&old!=null&&t===tx[0]){h.into[m]+=old;h.began=true;h.flow[m]+=c;h.cash.push([x/12,c,t[0]]);h.lots.push([x,c,1]);return}if(!c)return;h.flow[m]+=c;h.cash.push([x/12,c,t[0]]);h.lots.push([x,c,price&&!s.rough&&(q===''||q==='r')&&t[1]&&t[2]?Math.max(.7,Math.min(1.4,Math.abs(t[1]/t[2])/(T.on(price,x,n,now)||Infinity)))||1:1]);if(q==='s')h.sw[m]+=c;else if(q==='r'?c<0:c>0)h.into[m]+=c;else h.out[m]-=c});
  var u=0;for(var t=0;t<n;t++){u+=du[t];if(Math.abs(u)<5e-4)u=0;h.value[t]=Math.max(0,u)*P[t]}h.value[n]=h.now;return h};
 /* a price between two month ends */
 T.on=function(p,x,n,now){var m=Math.min(n,Math.floor(x)),a=m?p[m-1]:null,b=p[m],r=m===n?(now>n?(x-n)/(now-n):1):x-m;return b==null?0:a==null?b:a*Math.pow(b/a,Math.max(0,Math.min(1,r)))};
 /* the same rupees in an index, month by month: how many units of it they purchase. We have the index at month ends only. On a day in between it is taken to stand as far off its
    own line as the fund stood off its line that day (its price is printed in the statement), so an index fund comes out level with its index. follow: for a fund of shares */
 T.units=function(h,ix,n,now,follow){var u=new Array(n+1).fill(0);if(h.lots)h.lots.forEach(function(l){var p=T.on(ix,l[0],n,now);if(p)u[Math.min(n,Math.floor(l[0]))]+=l[1]/(p*(follow?l[2]:1))});else h.flow.forEach(function(f,t){var p=f&&deal(ix,t);if(p)u[t]+=f/p});return u};
-/* the yearly return on exact days */
-T.rate=function(cash,value,now){return T.xirr(null,value,now,null,cash.map(function(c){return[Math.max(0,now-c[0]),c[1]]}))};
+/* the yearly return on exact days, 365 to the year as XIRR counts. day: the day the value is of */
+T.rate=function(cash,value,now,day){return T.xirr(null,value,now,null,cash.map(function(c){return[Math.max(0,day&&c[2]?(Date.parse(day)-Date.parse(c[2]))/864e5/365:now-c[0]),c[1]]}))};
 T.sum=function(a,i,j){var s=0;for(var t=i==null?0:i;t<=(j==null?a.length-1:j);t++)s+=a[t];return s};
 T.running=function(f){var s=0;return f.map(function(x){return s+=x})};
 

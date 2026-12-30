@@ -145,3 +145,22 @@ def test_a_real_loss_is_never_hidden_and_a_false_one_is():
     assert good["x"]["1"] == crash, "both plans fell: real"
     assert good["x"]["3"][:12] == [None] * 12, "one plan alone, its category calm: not trusted"
     assert "5" not in good["x"] and "4" in good["x"] and len(left) == 2
+
+
+def test_the_yearly_return_is_on_exact_days():
+    """10,000 on 11 January 2021 worth 20,000 on 29 December 2026: 2,178 days at 365 to the year"""
+    r = node("return T.rate([[13.03,10000,'2021-01-11']],20000,18.99,'2026-12-29')")
+    assert abs(r - (2 ** (365 / 2178) - 1)) < 1e-6
+
+
+def test_a_price_on_a_few_days_is_called_a_guide(prices):
+    """a share purchased once in 2021 and priced again only today: the months between are not known, and the page must know that"""
+    got = node("""const s={u:10,p:300,tx:[['2021-01-11',1000,10]]},n=227,h=T.real(s,null,n,n+.9);
+      const full=T.real(s,{s:0,v:Array.from({length:n+1},(_,i)=>100+i)},n,n+.9);return [!!h.thin,!!full.thin,Math.round(h.value[n])]""")
+    assert got == [True, False, 3000]
+
+
+def test_every_etf_is_found_by_its_symbol(page):
+    """a trades file has the ISIN and the same broker's holdings only the symbol: without this list an ETF was counted twice"""
+    seen = json.loads((ROOT / "site" / "data" / "share_prices.json").read_text(encoding="utf-8"))["sym"]
+    assert seen["NIFTYBEES"] == "INF204KB14I2" and seen["GOLDBEES"] == "INF204KB17I5" and len(seen) > 250

@@ -118,7 +118,7 @@ function price(s,isin,qs,x,P,fund){if(!isin)return;var c=P.px[isin],pd=Array.isA
 
 /* ---------------------------------------------------------------- the whole family. files: [{id, p (whose), kind, ...}]. A folio or an account named in two people's files belongs to the first */
 D.all=function(files,people,P,keep){var had={},twice=[],out={items:[],gone:[],clash:[],nps:[],twice:twice};files.forEach(function(f){f.rows.forEach(function(r){delete r.used})});
- var F=files.map(function(f){var g={};for(var k in f)g[k]=f[k];g.rows=f.rows.filter(function(r){var id=r.fo?'f'+r.fo:r.ac?'a'+r.ac:'';if(!id)return true;var i=(P&&P.was[r.isin]||r.isin||r.name)+'|'+id;if(had[i]&&had[i]!==f.p){twice.push(r);return false}had[i]=f.p;return true});return g});
+ var F=files.map(function(f){var g={};for(var k in f)g[k]=f[k];g.rows=f.rows.filter(function(r){var id=r.fo?'f'+r.fo:r.ac?'a'+r.ac:'';if(!id)return true;var i=(P&&P.was[r.isin]||r.isin||r.name)+'|'+id;if(had[i]&&had[i]!==f.p){twice.push({r:r,p:f.p,by:had[i]});return false}had[i]=f.p;return true});return g});
  people.forEach(function(p){var mine=F.filter(function(f){return f.p===p.id});if(!mine.length)return;var o=D.person(mine,P,keep);o.items.forEach(function(x){x.p=p.id;out.items.push(x)});if(o.nps)out.nps.push({p:p.id,v:o.nps.v,day:o.nps.day});['gone','clash'].forEach(function(k){o[k].forEach(function(g){g.p=p.id;out[k].push(g)})})});return out};
 root.TrackerJoin=D;if(typeof module!=='undefined')module.exports=D;
 })(typeof window!=='undefined'?window:globalThis);

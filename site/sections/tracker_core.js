@@ -32,8 +32,8 @@ T.hold=function(f,price,free){var u=0,out={value:[],flow:[],units:0};for(var t=0
   out.flow.push(x);out.value.push(price[t]==null?0:u*price[t])}out.units=u;return out};
 
 /* something whose price we do not have: worth `cost` in month `on` and `value` now. The road between is drawn at one steady rate */
-T.steady=function(x,n){var v=new Array(n+1).fill(0),f=new Array(n+1).fill(0),a=x.on?Math.min(T.month(x.on),n):null,c=x.cost>0?x.cost:x.value;
- if(a==null)return{value:v,flow:f,undated:true};
+T.steady=function(x,n){/* a year without what was paid gives no line: a flat one would invent a past */var v=new Array(n+1).fill(0),f=new Array(n+1).fill(0),a=x.on?Math.min(T.month(x.on),n):null,c=x.cost;
+ if(a==null||!(c>0))return{value:v,flow:f,undated:true};
  a=Math.max(a,0);f[a]=c;for(var t=a;t<=n;t++)v[t]=n===a?x.value:c*Math.pow(x.value/c,(t-a)/(n-a));return{value:v,flow:f}};
 
 /* into and out: what went in and what came out, each holding by itself, so the total is the sum of the rows */

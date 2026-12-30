@@ -164,3 +164,33 @@ def test_every_etf_is_found_by_its_symbol(page):
     """a trades file has the ISIN and the same broker's holdings only the symbol: without this list an ETF was counted twice"""
     seen = json.loads((ROOT / "site" / "data" / "share_prices.json").read_text(encoding="utf-8"))["sym"]
     assert seen["NIFTYBEES"] == "INF204KB14I2" and seen["GOLDBEES"] == "INF204KB17I5" and len(seen) > 250
+
+
+def join(js):
+    path = json.dumps(str(ROOT / "site" / "sections" / "tracker_join.js"))
+    r = subprocess.run(["node", "-e", f"""const R=require({json.dumps(str(ROOT / "site" / "sections" / "tracker_files.js"))}),D=require({path});
+const row=(isin,u,o)=>Object.assign({{isin,name:isin,u,p:10,v:10*u,c:0,day:'',tx:[],kind:'share'}},o),file=(id,p,day,rows,o)=>Object.assign({{id,p,kind:'dep',day,at:day,full:true,acs:[],rows}},o);
+const P={{was:{{}},acts:{{}},px:{{}},stop:{{}},day:'',from:''}},who=[{{id:'a'}},{{id:'b'}}],sum=f=>D.all(f,who,P,{{}}).items.filter(x=>x.s.u>0).map(x=>x.p+' '+x.key+' '+x.s.u).sort();
+console.log(JSON.stringify((()=>{{{js}}})()))"""], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+def test_the_newest_statement_decides_whatever_order_the_files_come_in():
+    """one demat account in two people's files: the older file was winning when it was chosen first, with shares long gone"""
+    got = join("""const old=()=>file('1','a','2026-11-30',[row('INE1',800,{ac:'X'}),row('INE2',5,{ac:'X'}),row('INE3',7,{ac:'Y'})]),now=()=>file('2','b','2026-12-21',[row('INE1',1000,{ac:'X'})]);
+return [sum([old(),now()]),sum([now(),old()])]""")
+    assert got[0] == got[1] == ["a INE3 7", "b INE1 1000"]
+
+
+def test_the_older_file_still_gives_its_dates():
+    got = join("""const o=file('1','a','2026-11-30',[row('INF1',80,{fo:'9',fund:true,kind:'fund',tx:[['2020-01-05',800,80,'p']]})],{kind:'cas'}),w=file('2','b','2026-12-21',[row('INF1',100,{fo:'9',fund:true,kind:'fund',tx:[['2026-12-05',200,20,'p']]})],{kind:'cas'});
+return D.all([o,w],who,P,{}).items.map(x=>[x.p,x.s.u,x.s.tx.length])""")
+    assert got == [["b", 100, 2]]
+
+
+def test_two_lists_from_one_broker():
+    """the newer takes the older one's place, unless the person says they are two accounts"""
+    got = join("""const h=(id,u,o)=>file(id,'a','',[row('INE1',u)],Object.assign({kind:'hold',broker:'zerodha',full:false,at:'2026-12-0'+id},o));
+return [sum([h('1',100),h('2',50)]),sum([h('1',100,{two:1}),h('2',50)])]""")
+    assert got == [["a INE1 50"], ["a INE1 150"]]

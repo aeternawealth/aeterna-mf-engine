@@ -1,0 +1,245 @@
+Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date
+ 
+Open Ended Schemes(Debt Scheme - Corporate Bond Fund)
+ 
+Aditya Birla Sun Life Mutual Fund
+ 
+119533;INF209K01S38;-;Aditya Birla Sun Life Corporate Bond Fund;Direct Plan;GROWTH;122.3639;29-Dec-2026
+103178;INF209K01785;-;Aditya Birla Sun Life Corporate Bond Fund;Regular Plan;GROWTH;119.9868;29-Dec-2026
+Bandhan Mutual Fund
+ 
+135916;INF194KA1M23;-;BANDHAN Corporate Bond Fund;Direct Plan;Growth;21.4003;29-Dec-2026
+135914;INF194KA1L81;-;BANDHAN Corporate Bond Fund;Regular Plan;Growth;20.6831;29-Dec-2026
+DSP Mutual Fund
+ 
+144646;INF740KA1KE8;-;DSP Corporate Bond Fund;Direct Plan;Growth;17.7807;29-Dec-2026
+144644;INF740KA1JX0;-;DSP Corporate Bond Fund;Regular Plan;Growth;17.4119;29-Dec-2026
+HDFC Mutual Fund
+ 
+113070;INF179K01DC2;-;HDFC Corporate Bond Fund;Regular Plan;Growth Option;34.4523;29-Dec-2026
+118987;INF179K01XD8;-;HDFC Corporate Bond Fund;Direct Plan;Growth Option;35.3371;29-Dec-2026
+ICICI Prudential Mutual Fund
+ 
+120692;INF109K016B1;-;ICICI Prudential Corporate Bond Fund;Direct Plan;Growth;33.7703;29-Dec-2026
+111987;INF109K01CQ1;-;ICICI Prudential Corporate Bond Fund;Regular Plan;Growth;32.1343;29-Dec-2026
+Nippon India Mutual Fund
+ 
+118814;INF204K01C15;-;Nippon India Corporate Bond Fund;Direct Plan;Growth Option;67.7230;29-Dec-2026
+100856;INF204K01EF9;-;Nippon India Corporate Bond Fund;Regular Plan;Growth Option;64.1579;29-Dec-2026
+PGIM India Mutual Fund
+ 
+138330;INF223J01OO2;-;PGIM India Corporate Bond Fund;Direct Plan;Direct Growth;51.4046;29-Dec-2026
+138318;INF223J01DB2;-;PGIM India Corporate Bond Fund;Regular Plan;Regular Growth;45.6632;29-Dec-2026
+SBI Mutual Fund
+ 
+146215;INF200KA1YR4;-;SBI Corporate Bond Fund;Direct Plan;Growth;17.1627;29-Dec-2026
+146207;INF200KA1YM5;-;SBI Corporate Bond Fund;Regular Plan;Growth;16.5587;29-Dec-2026
+Open Ended Schemes(Debt Scheme - Liquid Fund)
+ 
+Bandhan Mutual Fund
+ 
+108690;INF194K01VX9;-;BANDHAN LIQUID Fund;Regular Plan;Growth;3452.3875;29-Dec-2026
+118364;INF194K01I60;-;BANDHAN LIQUID Fund;Direct Plan;Growth;3493.7967;29-Dec-2026
+Bank of India Mutual Fund
+ 
+119369;INF761K01785;-;BANK OF INDIA LIQUID FUND;Direct Plan;Growth;3333.7888;29-Dec-2026
+109254;INF761K01306;-;BANK OF INDIA LIQUID FUND;Regular Plan;Growth;3298.7754;29-Dec-2026
+Capitalmind Mutual Fund
+ 
+154011;INF226401034;-;Capitalmind Liquid Fund;Direct Plan;Growth;1072.9222;29-Dec-2026
+154010;INF226401042;-;Capitalmind Liquid Fund;Regular Plan;Growth;1070.5984;29-Dec-2026
+Edelweiss Mutual Fund
+ 
+140196;INF754K01GM4;-;Edelweiss Liquid Fund;Direct Plan;Growth;3742.1704;29-Dec-2026
+140182;INF754K01GZ6;-;Edelweiss Liquid Fund;Regular Plan;Growth;3662.5081;29-Dec-2026
+Franklin Templeton Mutual Fund
+ 
+100538;INF090I01BB1;-;Franklin India Liquid Fund;Regular Plan;Growth;6423.6797;29-Dec-2026
+118577;INF090I01JV2;-;Franklin India Liquid Fund;Direct Plan;Super Institutional Growth;4353.2423;29-Dec-2026
+HDFC Mutual Fund
+ 
+119091;INF179KB1HP9;-;HDFC Liquid Fund;Direct Plan;Growth Option;5681.262;29-Dec-2026
+100868;INF179KB1HK0;-;HDFC Liquid Fund;Regular Plan;Growth Option;5612.7021;29-Dec-2026
+ICICI Prudential Mutual Fund
+ 
+120197;INF109K01Q49;-;ICICI Prudential Liquid Fund -;Direct Plan;Growth;428.1391;29-Dec-2026
+103340;INF109K01VQ1;-;ICICI Prudential Liquid Fund -;Regular Plan;Growth;423.3766;29-Dec-2026
+ITI Mutual Fund
+ 
+147157;INF00XX01283;-;ITI Liquid Fund;Direct Plan;Growth Option;1499.7861;29-Dec-2026
+147153;INF00XX01192;-;ITI Liquid Fund;Regular Plan;Growth Option;1484.4553;29-Dec-2026
+LIC Mutual Fund
+ 
+120249;INF767K01DN1;-;LIC MF Liquid Fund;Direct Plan;Growth;5252.9276;29-Dec-2026
+101185;INF767K01IS9;-;LIC MF Liquid Fund;Regular Plan;Growth;5172.0812;29-Dec-2026
+Navi Mutual Fund
+ 
+112636;INF959L01GL9;-;Navi Liquid Fund;Regular Plan;Growth Option;30.8556;29-Dec-2026
+Open Ended Schemes(Equity Scheme - Flexi Cap Fund)
+ 
+Abakkus Mutual Fund
+ 
+154043;INF2JJD01136;-;Abakkus Flexi Cap Fund;Direct Plan;Growth;11.4510;29-Dec-2026
+154041;INF2JJD01169;-;Abakkus Flexi Cap Fund;Regular Plan;Growth;11.2960;29-Dec-2026
+Aditya Birla Sun Life Mutual Fund
+ 
+120564;INF209K01XX1;-;Aditya Birla Sun Life Flexi Cap Fund;Direct Plan;GROWTH;2259.25;29-Dec-2026
+103166;INF209K01AJ8;-;Aditya Birla Sun Life Flexi Cap Fund;Regular Plan;GROWTH;1998.84;29-Dec-2026
+Bajaj Finserv Mutual Fund
+ 
+151898;INF0QA701383;-;Bajaj Finserv Flexi Cap Fund;Regular Plan;Growth;16.388;29-Dec-2026
+151895;INF0QA701342;-;Bajaj Finserv Flexi Cap Fund;Direct Plan;Growth;17.162;29-Dec-2026
+Bandhan Mutual Fund
+ 
+108594;INF194K01391;-;BANDHAN Flexi Cap Fund;Regular Plan;Growth;217.505;29-Dec-2026
+118424;INF194K01W62;-;BANDHAN Flexi Cap Fund;Direct Plan;Growth;240.267;29-Dec-2026
+Bank of India Mutual Fund
+ 
+148404;INF761K01FF5;-;BANK OF INDIA FLEXI CAP FUND;Direct Plan;Growth;42.66;29-Dec-2026
+148405;INF761K01FI9;-;BANK OF INDIA FLEXI CAP FUND;Regular Plan;Growth;38.61;29-Dec-2026
+Baroda BNP Paribas Mutual Fund
+ 
+150387;INF251K01QZ2;-;Baroda BNP Paribas Flexi Cap Fund;Direct Plan;Growth Option;16.9340;29-Dec-2026
+150385;INF251K01QW9;-;Baroda BNP Paribas Flexi Cap Fund;Regular Plan;Growth Option;15.9642;29-Dec-2026
+Capitalmind Mutual Fund
+ 
+153738;INF226401018;-;Capitalmind Flexi Cap Fund;Direct Plan;Growth;10.6815;29-Dec-2026
+153739;INF226401026;-;Capitalmind Flexi Cap Fund;Regular Plan;Growth;10.4708;29-Dec-2026
+DSP Mutual Fund
+ 
+119076;INF740K01PI2;-;DSP Flexi Cap Fund;Direct Plan;Growth;120.6120;29-Dec-2026
+105875;INF740K01037;-;DSP Flexi Cap Fund;Regular Plan;Growth;106.8680;29-Dec-2026
+Edelweiss Mutual Fund
+ 
+140353;INF843K01KK1;-;Edelweiss Flexi Cap Fund;Direct Plan;Growth;47.2;29-Dec-2026
+140355;INF843K01KN5;-;Edelweiss Flexi Cap Fund;Regular Plan;Growth;39.973;29-Dec-2026
+Franklin Templeton Mutual Fund
+ 
+118535;INF090I01FK3;-;Franklin India Flexi Cap Fund;Direct Plan;Growth;1864.1679;29-Dec-2026
+100520;INF090I01239;-;Franklin India Flexi Cap Fund;Regular Plan;Growth;1655.5871;29-Dec-2026
+HDFC Mutual Fund
+ 
+118955;INF179K01UT0;-;HDFC Flexi Cap Fund;Direct Plan;Growth Option;2425.939;29-Dec-2026
+101762;INF179K01608;-;HDFC Flexi Cap Fund;Regular Plan;Growth Option;2198.571;29-Dec-2026
+ITI Mutual Fund
+ 
+151379;INF00XX01CO7;-;ITI Flexi Cap Fund;Direct Plan;Growth Option;22.6391;29-Dec-2026
+151377;INF00XX01CL3;-;ITI Flexi Cap Fund;Regular Plan;Growth Option;21.2219;29-Dec-2026
+Open Ended Schemes(Equity Scheme - Large Cap Fund)
+ 
+Aditya Birla Sun Life Mutual Fund
+ 
+119528;INF209K01YY7;-;Aditya Birla Sun Life Large Cap Fund;Direct Plan;GROWTH;599.69;29-Dec-2026
+103174;INF209K01BR9;-;Aditya Birla Sun Life Large Cap Fund;Regular Plan;GROWTH;537.57;29-Dec-2026
+Bajaj Finserv Mutual Fund
+ 
+152783;INF0QA701896;-;BAJAJ FINSERV LARGE CAP FUND;Direct Plan;Growth;10.798;29-Dec-2026
+152780;INF0QA701862;-;BAJAJ FINSERV LARGE CAP FUND;Regular Plan;Growth;10.423;29-Dec-2026
+Bandhan Mutual Fund
+ 
+108799;INF194K01516;-;BANDHAN LARGE CAP FUND;Regular Plan;Growth;83.490;29-Dec-2026
+118479;INF194K01Z44;-;BANDHAN LARGE CAP FUND;Direct Plan;Growth;97.500;29-Dec-2026
+Bank of India Mutual Fund
+ 
+148980;INF761K01FL3;-;BANK OF INDIA LARGE CAP FUND;Direct Plan;Growth;18.55;29-Dec-2026
+148982;INF761K01FO7;-;BANK OF INDIA LARGE CAP FUND;Regular Plan;Growth;17.27;29-Dec-2026
+Baroda BNP Paribas Mutual Fund
+ 
+150187;INF251K01HN7;-;BARODA BNP PARIBAS LARGE CAP FUND;Direct Plan;Growth Option;272.4315;29-Dec-2026
+150185;INF251K01894;-;BARODA BNP PARIBAS LARGE CAP FUND;Regular Plan;Growth Option;232.0904;29-Dec-2026
+DSP Mutual Fund
+ 
+119250;INF740K01PR3;-;DSP Large Cap Fund;Direct Plan;Growth;528.1840;29-Dec-2026
+101635;INF740K01243;-;DSP Large Cap Fund;Regular Plan;Growth;476.7650;29-Dec-2026
+Edelweiss Mutual Fund
+ 
+118617;INF754K01BW4;-;Edelweiss Large Cap Fund;Direct Plan;Growth;102.89;29-Dec-2026
+111940;INF754K01046;-;Edelweiss Large Cap Fund;Regular Plan;Growth;87.74;29-Dec-2026
+Franklin Templeton Mutual Fund
+ 
+118531;INF090I01FN7;-;Franklin India Large Cap Fund;Direct Plan;Growth;1208.8095;29-Dec-2026
+100471;INF090I01171;-;Franklin India Large Cap Fund;Regular Plan;Growth;1080.6443;29-Dec-2026
+HDFC Mutual Fund
+ 
+119018;INF179K01YV8;-;HDFC Large Cap Fund;Direct Plan;Growth Option;1273.379;29-Dec-2026
+102000;INF179K01BE2;-;HDFC Large Cap Fund;Regular Plan;Growth Option;1167.597;29-Dec-2026
+ICICI Prudential Mutual Fund
+ 
+108466;INF109K01BL4;-;ICICI Prudential Large Cap Fund (erstwhile Bluechip Fund);Regular Plan;Growth;111.86;29-Dec-2026
+120586;INF109K016L0;-;ICICI Prudential Large Cap Fund (erstwhile Bluechip Fund);Direct Plan;Growth;123.77;29-Dec-2026
+ITI Mutual Fund
+ 
+148353;INF00XX01804;-;ITI Large Cap Fund;Direct Plan;Growth Option;20.4715;29-Dec-2026
+148351;INF00XX01770;-;ITI Large Cap Fund;Regular Plan;Growth Option;18.1736;29-Dec-2026
+Kotak Mahindra Mutual Fund
+ 
+120152;INF174K01KW6;-;Kotak Large Cap Fund;Direct Plan;Growth;683.124;29-Dec-2026
+114458;INF174K01153;-;Kotak Large Cap Fund;Regular Plan;Growth;584.549;29-Dec-2026
+Open Ended Schemes(Hybrid Scheme - Aggressive Hybrid Fund)
+ 
+Bandhan Mutual Fund
+ 
+140382;INF194KA1U56;-;Bandhan Aggressive Hybrid Fund;Direct Plan;Growth;33.882;29-Dec-2026
+140381;INF194KA1U15;-;Bandhan Aggressive Hybrid Fund;Regular Plan;Growth;29.389;29-Dec-2026
+DSP Mutual Fund
+ 
+119019;INF740K01NY4;-;DSP Aggressive Hybrid Fund;Direct Plan;Growth;416.2470;29-Dec-2026
+100081;INF740K01318;-;DSP Aggressive Hybrid Fund;Regular Plan;Growth;364.5960;29-Dec-2026
+Edelweiss Mutual Fund
+ 
+112108;INF754K01202;-;Edelweiss Aggressive Hybrid Fund;Regular Plan;Growth;67.42;29-Dec-2026
+118624;INF754K01CE0;-;Edelweiss Aggressive Hybrid Fund;Direct Plan;growth;79.29;29-Dec-2026
+Franklin Templeton Mutual Fund
+ 
+118546;INF090I01FZ1;-;Franklin India Aggressive Hybrid Fund;Direct Plan;Growth;315.0134;29-Dec-2026
+100550;INF090I01817;-;Franklin India Aggressive Hybrid Fund;Regular Plan;Growth;271.1933;29-Dec-2026
+Kotak Mahindra Mutual Fund
+ 
+119767;INF174K01LL7;INF174K01LM5;Kotak Aggressive Hybrid Fund;Direct Plan;Growth;48.017;29-Dec-2026
+133036;INF174K01E92;-;Kotak Aggressive Hybrid Fund;Regular Plan;Growth;65.485;29-Dec-2026
+LIC Mutual Fund
+ 
+120261;INF767K01ED0;-;LIC MF Aggressive Hybrid Fund;Direct Plan;Growth;240.2489;29-Dec-2026
+100323;INF767K01030;-;LIC MF Aggressive Hybrid Fund;Regular Plan;Growth;208.3399;29-Dec-2026
+Navi Mutual Fund
+ 
+143163;INF959L01CX3;-;Navi Aggressive Hybrid Fund;Direct Plan;Growth;26.5191;29-Dec-2026
+143162;INF959L01DI2;-;Navi Aggressive Hybrid Fund;Regular Plan;Growth;22.6795;29-Dec-2026
+PGIM India Mutual Fund
+ 
+138386;INF663L01GX2;-;PGIM India Aggressive Hybrid Equity Fund;Direct Plan;Direct Growth;162.94;29-Dec-2026
+138382;INF663L01HC4;-;PGIM India Aggressive Hybrid Equity Fund;Regular Plan;Regular Growth;133.45;29-Dec-2026
+Open Ended Schemes(Hybrid Scheme - Arbitrage Fund)
+ 
+Aditya Birla Sun Life Mutual Fund
+ 
+119526;INF209K01VP1;-;ADITYA BIRLA SUN LIFE ARBITRAGE FUND;Direct Plan;GROWTH;31.5543;29-Dec-2026
+112088;INF209K01264;-;ADITYA BIRLA SUN LIFE ARBITRAGE FUND;Regular Plan;GROWTH;28.9623;29-Dec-2026
+Bajaj Finserv Mutual Fund
+ 
+152078;INF0QA701490;-;Bajaj Finserv Arbitrage Fund;Regular Plan;Growth;12.216;29-Dec-2026
+152077;INF0QA701524;-;Bajaj Finserv Arbitrage Fund;Direct Plan;Growth;12.500;29-Dec-2026
+Bandhan Mutual Fund
+ 
+108845;INF194K01649;-;BANDHAN Arbitrage Fund;Regular Plan;Growth;35.2651;29-Dec-2026
+118474;INF194K01Y60;-;BANDHAN Arbitrage Fund;Direct Plan;Growth;38.5815;29-Dec-2026
+Bank of India Mutual Fund
+ 
+143614;INF761K01ED3;-;BANK OF INDIA ARBITRAGE FUND;Direct Plan;Growth;15.7954;29-Dec-2026
+143620;INF761K01DW5;-;BANK OF INDIA ARBITRAGE FUND;Regular Plan;Growth;15.0081;29-Dec-2026
+Baroda BNP Paribas Mutual Fund
+ 
+150250;INF251K01ON3;-;BARODA BNP PARIBAS ARBITRAGE FUND;Regular Plan;Growth Option;17.4233;29-Dec-2026
+150251;INF251K01OT0;-;BARODA BNP PARIBAS ARBITRAGE FUND;Direct Plan;Growth Option;18.6222;29-Dec-2026
+Capitalmind Mutual Fund
+ 
+154236;INF226401117;-;Capitalmind Arbitrage Fund;Direct Plan;Growth;10.5328;29-Dec-2026
+154233;INF226401141;-;Capitalmind Arbitrage Fund;Regular Plan;Growth;10.4675;29-Dec-2026
+DSP Mutual Fund
+ 
+142283;INF740KA1DN4;-;DSP Arbitrage fund;Direct Plan;Growth;17.1910;29-Dec-2026
+142282;INF740KA1DI4;-;DSP Arbitrage fund;Regular Plan;Growth;16.2630;29-Dec-2026
+Edelweiss Mutual Fund
+ 
+130206;INF754K01EA4;-;Edelweiss Arbitrage Fund;Direct Plan;Growth;22.9021;29-Dec-2026
+130205;INF754K01EF3;-;Edelweiss Arbitrage Fund;Regular Plan;Growth;21.1282;29-Dec-2026

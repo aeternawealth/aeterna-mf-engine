@@ -58,6 +58,8 @@ Any code that collects, parses or publishes data: load the `data-pipeline` skill
 Do this without being asked.
 
 - **Before every publish to `main`:** build the site and run `python tools/audit.py`. Nothing marked FAIL may go live. Look at every CHECK line, confirm the flag is real, and fix it or explain it in the reply.
+- **Before anything that the refresh runs goes to `main`** (`run_monthly.py`, `engine/`): `python -m pytest tests/test_daily_run.py` runs the whole
+  daily refresh on a small set of funds, no internet. A part passing its own test is not enough. After publishing, look at the next real run: done means finished, not started.
 - **Before telling the owner a change is done:** check it as a visitor would, in a real browser, at phone width (390px) and desktop width. That covers hidden elements, overlapping labels, sideways scrolling, placeholder text ('nan', 'undefined', 'None') and script errors.
 - **Rating changes:** for every fund that is #1 in its group or scores 75+ but is not A+, the reason must be a real flag, shown on its page. A portfolio flag must survive data gaps: holdings missing from AMFI's market-cap list count towards the rule.
 - **Every run:** the daily and monthly workflows run the audit after building the site (`outputs/latest/audit.md`). The monthly run also writes `outputs/latest/revision_report.md`: what changed in the ratings and why, fund by fund. The monthly scheduled check emails it to the owner.

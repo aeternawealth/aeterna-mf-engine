@@ -3,6 +3,7 @@ data/nav/
 data/nav_dead/
 data/raw/tri.csv
 data/raw/NAVAll.txt
+data/raw/ssd/
 # raw AMC portfolio files (100+ MB a month); parsed results are kept
 data/holdings/*/*/
 data/holdings/*/*.xls*
@@ -59,3 +60,6 @@ site/preview_home/.taste-skill/
 
 # client CAS files and parsed data never go in the repository
 clients/
+# per-fund daily/weekly NAV points: committed once, in site/data/nav (copied into dist at build time)
+site/dist/data/nav/
+audit/pms/panel.csv

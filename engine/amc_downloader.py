@@ -52,7 +52,8 @@ def month_tokens(month: str) -> list[str]:
             f"{abbr}{y}", f"{abbr}-{str(y)[2:]}", f"{abbr}'{str(y)[2:]}", f"{abbr} {str(y)[2:]}", f"{abbr}{str(y)[2:]}",
             f"{full}-{str(y)[2:]}", f"{full} {str(y)[2:]}",
             f"{last:02d}.{m:02d}.{y}", f"{last:02d}-{m:02d}-{y}", f"{last:02d}{m:02d}{y}", f"{y}{m:02d}{last:02d}",
-            f"{y}-{m:02d}", f"{m:02d}-{y}", f"{m:02d}{y}", f"{y}{m:02d}", f"{last}{abbr}{y}", f"{last} {abbr} {y}"]
+            f"{y}-{m:02d}", f"{m:02d}-{y}", f"{m:02d}{y}", f"{y}{m:02d}", f"{last}{abbr}{y}", f"{last} {abbr} {y}",
+            f"{abbr} {last}, {y}", f"{full} {last}, {y}", f"{abbr} {last} {y}", f"{full} {last} {y}"]   # 'Oct 31, 2026' (JM)
     return [t.lower() for t in toks]
 
 
@@ -124,25 +125,32 @@ def find_link(slug: str, month: str):
 
 def _direct(url: str, folder: Path) -> Path | None:
     r = _get(url, allow_redirects=True)
-    if r.status_code != 200 or len(r.content) < 2000 or r.content[:15].lstrip().lower().startswith((b"<!doctype", b"<html")):
+    if r.status_code != 200:
+        return None
+    return _store(r.content, url, r.headers.get("Content-Disposition", ""), folder)
+
+
+def _store(content: bytes, url: str, disposition: str, folder: Path) -> Path | None:
+    """Save a downloaded spreadsheet or zip (unzipping its workbooks); None for web pages and tiny error files."""
+    if len(content) < 2000 or content[:15].lstrip().lower().startswith((b"<!doctype", b"<html")):
         return None
     name = re.sub(r"[?#].*$", "", url.rstrip("/").split("/")[-1]) or "portfolio.xlsx"
-    cd = re.search(r'filename\*?=(?:UTF-8\'\')?"?([^";]+)', r.headers.get("Content-Disposition", ""), re.I)
+    cd = re.search(r'filename\*?=(?:UTF-8\'\')?"?([^";]+)', disposition or "", re.I)
     if cd:
         name = cd.group(1).strip()
     if not re.search(r"\.(xlsx|xls|xlsm|xlsb|zip)$", name, re.I):   # e.g. viewfile.php (NJ): name it by its content
-        head = r.content[:8]
+        head = content[:8]
         if head.startswith(b"\xd0\xcf\x11\xe0"):
             ext = ".xls"
         elif head.startswith(b"PK"):
-            z = r.content[:4000]
+            z = content[:4000]
             ext = ".xlsb" if b"xl/workbook.bin" in z else ".xlsx" if b"xl/" in z or b"[Content_Types]" in z else ".zip"
         else:
             return None
         name = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", name) + "_" + re.sub(r"\W", "", url[-24:]) + ext
     folder.mkdir(parents=True, exist_ok=True)
     p = folder / re.sub(r"%20|[^A-Za-z0-9._-]", "_", name)
-    p.write_bytes(r.content)
+    p.write_bytes(content)
     if p.suffix.lower() == ".zip":
         with zipfile.ZipFile(p) as z:
             for n in z.namelist():
@@ -195,17 +203,399 @@ def _download_all(html: str, base: str, month: str, folder: Path) -> list[Path]:
     return got
 
 
+def _capture(ctx, url: str):
+    """Open a page the way a visitor would and keep every data response it loads (the file lists of script-driven
+    sites such as ICICI, quant and Aditya Birla only arrive this way). Returns [(response url, text)] and the page HTML."""
+    page, bodies = ctx.new_page(), []
+
+    def on_resp(resp):
+        try:
+            if resp.request.resource_type in ("xhr", "fetch"):
+                bodies.append((resp.url, resp.text()))
+        except Exception:
+            pass
+    page.on("response", on_resp)
+    try:
+        page.goto(url, timeout=90000, wait_until="domcontentloaded")
+        page.wait_for_load_state("networkidle", timeout=30000)
+    except Exception:
+        pass
+    page.wait_for_timeout(4000)
+    clicked = 0
+    for el in page.query_selector_all("a[href^='#'], button, [role=tab], li[data-tab], div[data-toggle], span[onclick]")[:300]:
+        try:
+            t = (el.inner_text() or "").strip()
+            if re.search(r"monthly portfolio|month end portfolio|portfolio disclosure|^portfolios?$", t, re.I) and el.is_visible():
+                el.click(timeout=3000)
+                page.wait_for_timeout(3500)
+                clicked += 1
+        except Exception:
+            continue
+        if clicked >= 4:
+            break
+    try:
+        html = page.content()
+    except Exception:
+        html = ""
+    page.close()
+    return bodies, html
+
+
+def _browser_get(ctx, url: str, folder: Path, referer: str = "") -> Path | None:
+    """Fetch a file inside the browser session (cookies and referrer of the page that listed it); if the site
+    refuses that, let the browser download it the way a click would."""
+    try:
+        r = ctx.request.get(url, timeout=180000, headers={"Referer": referer} if referer else None)
+        if r.ok:
+            p = _store(r.body(), url, r.headers.get("content-disposition", ""), folder)
+            if p:
+                return p
+        _dbg_note(f"browser get {url} -> {r.status}")
+    except Exception as e:
+        _dbg_note(f"browser get {url} -> {type(e).__name__}: {str(e)[:120]}")
+    page = ctx.new_page()
+    try:
+        if referer:
+            page.goto(referer, timeout=90000, wait_until="domcontentloaded")
+        with page.expect_download(timeout=180000) as d:
+            page.evaluate("u => { const a=document.createElement('a'); a.href=u; a.download=''; document.body.appendChild(a); a.click(); }", url)
+        return _save(d.value, folder)
+    except Exception as e:
+        _dbg_note(f"browser click-download {url} -> {type(e).__name__}: {str(e)[:120]}")
+        return None
+    finally:
+        page.close()
+
+
+def _dbg_note(text: str):
+    d = os.environ.get("AETERNA_ADAPTER_DEBUG")
+    if d:
+        with open(Path(d) / "adapter_notes.txt", "a", encoding="utf-8") as f:
+            f.write(text + "\n")
+
+
+def _mahindra(ctx, month: str, folder: Path) -> list[Path]:
+    """Mahindra Manulife hides its downloads behind a 'not a US person / resident of Canada' disclaimer that comes back
+    on every page load (Aeterna downloads from India, so it is answered 'not a US person'); the monthly file is a
+    button, not a link."""
+    label = pd.Period(month).strftime("%B, %Y")   # 'October, 2026'
+    # the engine's own user agent gets the page without its document list: use the browser's normal one
+    own = ctx.browser.new_context(accept_downloads=True) if ctx.browser else None
+    page = (own or ctx).new_page()
+    try:
+        doc = "Monthly-Portfolio-Disclosure---" + label.replace(", ", "%2C-")   # opens the Portfolio Disclosure section
+        page.goto(f"https://www.mahindramanulife.com/downloads?document={doc}#disclosures-portfolio-disclosure",
+                  timeout=90000, wait_until="domcontentloaded")
+        page.wait_for_timeout(5000)
+        welcome = page.get_by_role("button", name=re.compile(r"^close welcome message$", re.I))   # first-visit splash covers the gate
+        if welcome.count():
+            welcome.first.click(timeout=10000)
+            page.wait_for_timeout(1500)
+        gate = page.get_by_role("button", name=re.compile(r"not a us person", re.I))
+        if gate.count():
+            gate.first.click(timeout=10000)
+            page.wait_for_timeout(4000)
+        tab = page.get_by_role("tab", name=re.compile(r"^monthly portfolio disclosure$", re.I))
+        try:
+            tab.first.wait_for(state="attached", timeout=20000)   # list loads only after the gate is answered
+        except Exception:   # section still collapsed
+            page.get_by_role("button", name=re.compile(r"^toggle portfolio disclosure$", re.I)).first.click(timeout=10000)
+            page.wait_for_timeout(2500)
+        tab.first.click(timeout=15000)
+        page.wait_for_timeout(4000)
+        btn = page.get_by_role("button", name=re.compile(rf"^download monthly portfolio disclosure\s*-\s*{re.escape(label)}$", re.I))
+        if not btn.count():
+            _dbg_note(f"Mahindra: no '{label}' download button")
+            return []
+        try:
+            with page.expect_download(timeout=120000) as d:
+                btn.first.click(timeout=10000)
+            f = _save(d.value, folder)   # served as a blob with a random name
+            named = f.with_name(f"Mahindra_Manulife_Monthly_Portfolio_{pd.Period(month).strftime('%B_%Y')}{f.suffix}")
+            return [f.replace(named)]
+        except Exception:   # some builds open the file in a new tab instead of downloading it
+            with (own or ctx).expect_page(timeout=30000) as pg:
+                btn.first.click(timeout=10000)
+            p = _browser_get(own or ctx, pg.value.url, folder, page.url)
+            pg.value.close()
+            return [p] if p else []
+    except Exception as e:
+        _dbg_note(f"Mahindra: {type(e).__name__}: {str(e)[:150]}")
+        return []
+    finally:
+        page.close()
+        if own:
+            own.close()
+
+
+_RECORD_OPENS = """() => { window.__opened = []; window.open = u => { window.__opened.push(String(u)); return null; };
+    const c = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () { window.__opened.push(this.href); }; }"""
+
+
+def _choose(page, box: str, option: str):
+    """Pick an option in a custom (non-<select>) dropdown: open the combobox labelled `box`, click the visible option."""
+    cb = page.get_by_role("combobox", name=box).first
+    if (cb.get_attribute("value") or "").strip().lower() == option.lower():
+        return
+    cb.click(timeout=10000)
+    page.wait_for_timeout(800)
+    page.get_by_role("option", name=option, exact=True).locator("visible=true").first.click(timeout=10000)
+    page.wait_for_timeout(3500)
+
+
+def _axis(ctx, month: str, folder: Path) -> list[Path]:
+    """Axis: statutory-disclosures > 8. Portfolios > Monthly Scheme Portfolios, with custom Year / Month / Scheme
+    dropdowns that open on the current month. Its list API answers 403 outside the page, but the file it opens
+    ('Monthly Portfolio 31-10-2026' -> /1/5/.../Monthly_Portfolio_31_10_2026_<hash>.xlsx) downloads directly."""
+    p = pd.Period(month)
+    page = ctx.new_page()
+    try:
+        page.goto("https://www.axismf.com/statutory-disclosures", timeout=90000, wait_until="domcontentloaded")
+        page.wait_for_timeout(6000)
+        page.get_by_text("8. Portfolios", exact=True).first.click(timeout=15000)
+        page.wait_for_timeout(3000)
+        _choose(page, "Select a Year", str(p.year))
+        _choose(page, "Select a Month", p.strftime("%B"))
+        _choose(page, "Select a Scheme", "Consolidated")
+        page.evaluate(_RECORD_OPENS)
+        want = re.compile(rf"^monthly portfolio\s+\d{{1,2}}-{p.month:02d}-{p.year}$", re.I)
+        labels = [l for l in page.locator("label").all() if want.match((l.inner_text() or "").strip())]
+        urls = []
+        for l in labels:
+            l.locator("xpath=..").locator("button").first.click(timeout=10000)
+            page.wait_for_timeout(2000)
+        urls = page.evaluate("() => window.__opened || []")
+        _dbg_note(f"Axis: labels {len(labels)}, opened {urls}")
+        got = []
+        for u in dict.fromkeys(urls):
+            try:
+                f = _direct(u, folder) or _browser_get(ctx, u, folder, page.url)
+            except Exception:
+                f = _browser_get(ctx, u, folder, page.url)
+            if f:
+                got.append(f)
+        return got
+    except Exception as e:
+        _dbg_note(f"Axis: {type(e).__name__}: {str(e)[:300]}")
+        return []
+    finally:
+        page.close()
+
+
+def _mat_pick(page, index: int, option: str):
+    """Angular Material dropdown number `index` among the visible ones: open it and click the option text."""
+    sel = page.locator("mat-select").locator("visible=true").nth(index)
+    if (sel.inner_text() or "").strip().lower() == option.lower():
+        return
+    sel.click(timeout=10000)
+    page.wait_for_timeout(800)
+    page.get_by_role("option", name=option, exact=True).first.click(timeout=10000)
+    page.wait_for_timeout(3000)
+
+
+def _edelweiss(ctx, month: str, folder: Path) -> list[Path]:
+    """Edelweiss: statutory/portfolio-of-schemes > 'Monthly Portfolio and Risk-o-Meter' tab, with Material year and
+    month dropdowns (latest month by default). Plain HTTP clients get no answer from the site, so this goes through
+    the browser; the file is e.g. .../Monthly_Portfolio_and_RiskoMeter/EDEL_Portfolio_Monthly_Notes_31Oct2026_....xlsx"""
+    p = pd.Period(month)
+    page = ctx.new_page()
+    try:
+        page.goto("https://www.edelweissmf.com/statutory/portfolio-of-schemes", timeout=90000, wait_until="domcontentloaded")
+        page.wait_for_timeout(6000)
+        page.get_by_text(re.compile(r"^\s*monthly portfolio and\s+risk-o-meter\s*$", re.I)).first.click(timeout=15000)
+        page.wait_for_timeout(3000)
+        _mat_pick(page, 0, str(p.year))
+        _mat_pick(page, 1, p.strftime("%b"))
+        toks = month_tokens(month)
+        links = page.eval_on_selector_all("a", "els => els.map(e => [e.href || '', (e.innerText || '').trim()])")
+        urls = [h for h, t in links if FILE_RE.search(h) and "monthly" in h.lower() and _matches_month(h + " " + t, toks)]
+        _dbg_note(f"Edelweiss: {urls}")
+        return [f for f in (_browser_get(ctx, u, folder, page.url) for u in dict.fromkeys(urls)) if f]
+    except Exception as e:
+        _dbg_note(f"Edelweiss: {type(e).__name__}: {str(e)[:300]}")
+        return []
+    finally:
+        page.close()
+
+
+_NOT_EQUITY = re.compile(r"debt|liquid|overnight|money market|gilt|bond|arbitrage|savings|fortnight|fixed term|fmp|\bsdl\b|"
+                         r"\bibx\b|fund of fund|\bfof\b|duration|credit|corporate|banking (and|&) psu|floater|income|"
+                         r"conservative|balanced|multi asset|gold|silver|hybrid|short term|dynamic term|floating|interest rate", re.I)
+
+
+def _bandhan(ctx, month: str, folder: Path) -> list[Path]:
+    """Bandhan: statutory-disclosures/scheme-portfolios/monthly-half-yearly lists ONE scheme at a time (Year / Month /
+    Scheme dropdowns; the list API is encrypted). Each equity scheme is picked in turn; its download button goes
+    through /investor/v1/dashboard/download-doc?filepath=<storage.googleapis.com file>, fetched directly."""
+    from urllib.parse import urlparse, parse_qs
+    p = pd.Period(month)
+    own = ctx.browser.new_context(accept_downloads=True) if ctx.browser else None   # normal user agent, as for Mahindra
+    page = (own or ctx).new_page()
+    got = []
+    try:
+        page.goto("https://bandhanmutual.com/statutory-disclosures/scheme-portfolios/monthly-half-yearly",
+                  timeout=90000, wait_until="domcontentloaded")
+        page.wait_for_timeout(7000)
+        boxes = page.locator("div.relative.h-full > button").locator("visible=true")
+
+        def unblock():   # CleverTap's notification prompt covers the page; take it away (same as declining it)
+            page.evaluate("() => document.querySelectorAll('#wzrk_wrapper, .wzrk-overlay').forEach(e => e.remove())")
+
+        def close_lists():   # click outside any open list (the heading is not always clickable in a visible window)
+            unblock()
+            try:
+                page.keyboard.press("Escape")
+                page.mouse.click(5, 5)
+            except Exception:
+                pass
+            page.wait_for_timeout(400)
+
+        def pick(i, text):
+            if (boxes.nth(i).inner_text() or "").strip() == text:
+                return
+            close_lists()
+            try:
+                boxes.nth(i).click(timeout=5000)
+            except Exception:   # something still sits over the box: click it from script
+                boxes.nth(i).evaluate("b => b.click()")
+            page.wait_for_timeout(700)
+            page.locator("li").filter(has_text=re.compile(rf"^\s*{re.escape(text)}\s*$")).locator("visible=true").first.click(timeout=10000)
+            page.wait_for_timeout(3500)
+        pick(0, str(p.year))
+        pick(1, p.strftime("%B"))
+        unblock()
+        boxes.nth(2).click(timeout=10000)
+        page.wait_for_timeout(800)
+        schemes = [t.strip() for t in page.locator("li").locator("visible=true").all_inner_texts()]
+        close_lists()   # close the scheme list again
+        schemes = [t for t in dict.fromkeys(schemes) if t.lower().startswith("bandhan") and not _NOT_EQUITY.search(t)]
+        _dbg_note(f"Bandhan: {len(schemes)} equity schemes: {schemes}")
+        page.evaluate(_RECORD_OPENS)
+        dated = re.compile(rf"\b\d{{1,2}}\s+{p.strftime('%B')}\s+{p.year}\s*$", re.I)
+        for name in schemes:
+            try:
+                try:
+                    pick(2, name)
+                except Exception:   # one retry from a clean state
+                    close_lists()
+                    pick(2, name)
+                rows = page.locator("div.flex.items-center").filter(has_text=dated).locator("visible=true")
+                page.wait_for_timeout(1000)
+                for k in range(rows.count()):   # a JS click: an open list or prompt can sit over the button
+                    rows.nth(k).locator("button").first.evaluate("b => b.click()")
+                    page.wait_for_timeout(800)
+            except Exception as e:
+                _dbg_note(f"Bandhan {name}: {type(e).__name__}: {str(e)[:120]}")
+        for u in dict.fromkeys(page.evaluate("() => window.__opened || []")):
+            src = (parse_qs(urlparse(u).query).get("filepath") or [u])[0]
+            try:
+                f = _direct(src, folder) or _direct(u, folder)
+            except Exception:
+                f = None
+            if f:
+                got.append(f)
+        return got
+    except Exception as e:
+        _dbg_note(f"Bandhan: {type(e).__name__}: {str(e)[:300]}")
+        return got
+    finally:
+        page.close()
+        if own:
+            own.close()
+
+
+def _jm(ctx, month: str, folder: Path) -> list[Path]:
+    """JM Financial: downloads/Portfolio-Disclosure/Monthly-Portfolio-of-Schemes is filled by script (plain HTTP gets an
+    empty shell) and paged; one file per scheme, e.g. 'Monthly Portfolio - JM Small Cap Fund - Oct 31, 2026.xlsx'."""
+    own = ctx.browser.new_context(accept_downloads=True) if ctx.browser else None   # the engine's user agent gets no list
+    page = (own or ctx).new_page()
+    try:
+        page.goto("https://www.jmfinancialmf.com/downloads/Portfolio-Disclosure", timeout=90000, wait_until="domcontentloaded")
+        page.wait_for_timeout(7000)
+        # the monthly list only fills when its sub-category is chosen on the page (a direct link gives an empty list)
+        page.locator("select").filter(has=page.locator("option", has_text="Monthly Portfolio of Schemes")).first             .select_option(label="Monthly Portfolio of Schemes", timeout=15000)
+        page.wait_for_timeout(6000)
+        html = _all_pages_html(page)
+        _dbg_note(f"JM: {len(re.findall(r'Monthly Portfolio', html))} 'Monthly Portfolio' mentions over all pages")
+        # links are relative to the site root ('CMS/downloads/...'), not to the page's address
+        return _download_all(html, "https://www.jmfinancialmf.com/", month, folder)
+    except Exception as e:
+        _dbg_note(f"JM: {type(e).__name__}: {str(e)[:300]}")
+        return []
+    finally:
+        page.close()
+        if own:
+            own.close()
+
+
+def _iti(ctx, month: str, folder: Path) -> list[Path]:
+    """ITI: statuory-disclosure?type=Portfolio Disclosures lists 'Monthly Portfolio - October 2026'; the list API is
+    encrypted and the download icon hands over a blob, so the browser's own download is saved."""
+    p = pd.Period(month)
+    own = ctx.browser.new_context(accept_downloads=True) if ctx.browser else None
+    page = (own or ctx).new_page()
+    try:
+        page.goto("https://www.itiamc.com/statuory-disclosure?type=Portfolio%20Disclosures", timeout=90000, wait_until="domcontentloaded")
+        page.wait_for_timeout(9000)
+        label = page.get_by_text(re.compile(rf"^\s*monthly portfolio\s*-\s*{p.strftime('%B')}\s+{p.year}\s*$", re.I)).first
+        if not label.count():
+            _dbg_note(f"ITI: no 'Monthly Portfolio - {p.strftime('%B %Y')}' entry")
+            return []
+        icon = label.locator("xpath=ancestor::*[.//img[contains(@src,'icon_download')]][1]").locator("img[src*='icon_download']").first
+        with page.expect_download(timeout=120000) as d:
+            icon.click(timeout=15000)
+        return [_save(d.value, folder)]
+    except Exception as e:
+        _dbg_note(f"ITI: {type(e).__name__}: {str(e)[:300]}")
+        return []
+    finally:
+        page.close()
+        if own:
+            own.close()
+
+
+CLICK_ADAPTERS = {"ITI-Mutual-Fund": _iti, "JM-Financial-Mutual-Fund": _jm, "Mahindra-Mutual-Fund": _mahindra, "Mahindra-Manulife-Mutual-Fund": _mahindra,
+                  "Axis-Mutual-Fund": _axis, "Edelweiss-Mutual-Fund": _edelweiss, "Bandhan-Mutual-Fund": _bandhan}
+
+
 def download_amc(ctx, slug: str, month: str, out: Path, override: str | None = None):
-    from .amc_adapters import AMC_ADAPTERS
+    from .amc_adapters import AMC_ADAPTERS, BROWSER_ADAPTERS
+    if slug in CLICK_ADAPTERS and ctx is not None:   # files only reachable by clicking through the site
+        got = CLICK_ADAPTERS[slug](ctx, month, out / slug)
+        if got:
+            return "OK", f"{len(got)} file(s) via click-through", got[0]
+    if slug in BROWSER_ADAPTERS and ctx is not None:     # file list only reachable from a real page visit
+        page_url, extract = BROWSER_ADAPTERS[slug]
+        bodies, html = _capture(ctx, page_url)
+        urls = extract(month, bodies, html)
+        _dbg_note(f"{slug}: page loaded {len(bodies)} data responses; files picked: {urls}")
+        if not urls:
+            _dbg_note(f"{slug}: response urls: {[u for u, _ in bodies][:40]}")
+        got = [p for p in (_browser_get(ctx, u, out / slug, page_url) for u in urls) if p]
+        if got:
+            return "OK", f"{len(got)}/{len(urls)} files via the page's own data (browser)", got[0]
     if slug in AMC_ADAPTERS:                      # dedicated adapter for script/API-driven AMC sites
         try:
             urls = AMC_ADAPTERS[slug](month)
         except Exception as e:
             return "FAILED", f"adapter error: {type(e).__name__}: {str(e)[:120]}", None
-        if not urls:
-            return "NOT_YET", "adapter found no files for this month", None
-        got = [p for p in (_direct(u, out / slug) for u in urls) if p]
-        return ("OK", f"{len(got)}/{len(urls)} files via adapter", got[0]) if got else ("FAILED", "adapter files did not download", None)
+        def safe(u):            # one unreachable or guessed address must not stop the run
+            try:
+                return _direct(u, out / slug)
+            except Exception:
+                return None
+        got = [p for p in (safe(u) for u in urls) if p] if urls else []
+        if got:
+            return "OK", f"{len(got)}/{len(urls)} files via adapter", got[0]
+        if slug in BROWSER_ADAPTERS and ctx is None:
+            return "FAILED", f"needs browser: {BROWSER_ADAPTERS[slug][0]}", None
+        # nothing from the adapter (no file yet, or a guessed name that does not exist): try the generic route too
+        gen = _download_generic(ctx, slug, month, out, override)
+        if gen[0] == "OK":
+            return gen
+        why = "adapter found no files for this month" if not urls else f"adapter's {len(urls)} file(s) did not download"
+        return (gen[0] if gen[0] != "FAILED" else "NOT_YET"), f"{why}; {gen[1]}", None
     return _download_generic(ctx, slug, month, out, override)
 
 
@@ -292,7 +682,13 @@ def _download_page(ctx, slug: str, month: str, out: Path, url: str):
         got = _download_all(page.content(), url, month, out / slug)
         if got:
             return "OK", f"{len(got)} files (rendered) from {url}", got[0]
-        cands = _candidate_links(page, month_tokens(month))
+        if _pick_month(page, month):   # page shows one month at a time (Navi, Union): choose it, then read every page
+            got = _download_all(_all_pages_html(page), url, month, out / slug)
+            if got:
+                return "OK", f"{len(got)} files (month picked) from {url}", got[0]
+        from urllib.parse import unquote
+        cands = [l for l in _candidate_links(page, month_tokens(month))   # 'September_30_2026.xls?07102026' is not October
+                 if _name_fits_month(unquote(l["href"].split("?")[0].rsplit("/", 1)[-1]), month)]
         for l in cands[:3]:
             if FILE_RE.search(l["href"]):
                 p = _direct(l["href"], out / slug)
@@ -309,6 +705,85 @@ def _download_page(ctx, slug: str, month: str, out: Path, url: str):
         return "FAILED", f"{type(e).__name__}: {str(e)[:150]}", None
     finally:
         page.close()
+
+
+_SET_SELECT = """([i, label]) => {
+    const s = document.querySelectorAll('select')[i];
+    const o = [...s.options].find(o => o.text.trim().toLowerCase() === label.toLowerCase());
+    if (!o || s.value === o.value) return false;
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, o.value);   // React/Angular see it
+    s.dispatchEvent(new Event('input', {bubbles: true}));
+    s.dispatchEvent(new Event('change', {bubbles: true}));
+    return true;
+}"""
+
+
+def _pick_month(page, month: str) -> bool:
+    """Set the page's own <select> dropdowns to the wanted year (or Indian financial year) and month. Pages such as
+    Navi's and Union's open on the current month and list nothing for the one we want until it is chosen."""
+    p = pd.Period(month)
+    fy = p.year if p.month >= 4 else p.year - 1
+    years = {str(p.year), f"{fy}-{fy + 1}", f"{fy}-{str(fy + 1)[2:]}", f"fy {fy}-{str(fy + 1)[2:]}",
+             f"fy{fy}-{str(fy + 1)[2:]}", f"fy {fy}-{fy + 1}"}
+    names = {p.strftime("%B").lower(), p.strftime("%b").lower()}
+    try:
+        selects = page.eval_on_selector_all("select", "ss => ss.map(s => [...s.options].map(o => o.text.trim()))")
+    except Exception:
+        return False
+    changed = False
+    for i, opts in enumerate(selects):   # DOM order: the year normally comes before the month it filters
+        low = [o.lower() for o in opts]
+        is_month = sum(m in low or m[:3] in low for m in _MONTHS) >= 10
+        want = next((o for o in opts if o.lower() in (names if is_month else years)), None)
+        if not want:
+            continue
+        try:
+            if page.evaluate(_SET_SELECT, [i, want]):
+                changed = True
+                page.wait_for_timeout(2500)
+        except Exception:
+            continue
+    return changed
+
+
+def _all_pages_html(page, limit: int = 15) -> str:
+    """HTML of a paginated list (Union shows 10 files per page): follow 'Next' until it stops changing anything. Where
+    'Next' does nothing (JM Financial), click the page numbers 2, 3, ... instead."""
+    parts = [page.content()]
+
+    def find(texts, containers="a, button, li, span"):
+        for el in page.query_selector_all(containers):
+            try:
+                t = (el.inner_text() or "").strip().lower()
+                if t in texts and el.is_visible() \
+                        and not re.search(r"disabled", (el.get_attribute("class") or "") + str(el.get_attribute("disabled") or ""), re.I):
+                    return el
+            except Exception:
+                continue
+        return None
+
+    def go(el):
+        try:
+            el.click(timeout=3000)
+            page.wait_for_timeout(2000)
+        except Exception:
+            return False
+        html = page.content()
+        if html == parts[-1]:
+            return False
+        parts.append(html)
+        return True
+    number = 2
+    for _ in range(limit):
+        nxt = find(("next", "next ›", "next »", "›", "»", ">"))
+        if nxt is not None and go(nxt):
+            number += 1
+            continue
+        num = find((str(number),), "li a, li button, nav a, nav button, ul a, ul button")
+        if num is None or not go(num):
+            break
+        number += 1
+    return "\n".join(parts)
 
 
 def _check_portfolios(folder: Path, st: str, info: str):
@@ -354,13 +829,21 @@ def run(month: str, only=None, show=False, log=print):
             if (out / slug).exists() and any((out / slug).rglob("*.xls*")):
                 rows.append((slug, "SKIPPED", "already downloaded", ""))
                 continue
-            st, info, path = download_amc(ctx, slug, month, out, overrides.get(slug))
-            if st == "FAILED" and ctx is None and info.startswith("needs browser"):
-                from playwright.sync_api import sync_playwright
-                pw = sync_playwright().start()
-                b = pw.chromium.launch(headless=not show, channel=os.environ.get("PW_CHANNEL") or None)   # PW_CHANNEL=msedge: use the PC's installed Edge
-                ctx = b.new_context(accept_downloads=True, user_agent=C.HTTP_HEADERS["User-Agent"])
+            try:
                 st, info, path = download_amc(ctx, slug, month, out, overrides.get(slug))
+            except Exception as e:          # one fund house's error must not stop the others
+                st, info, path = "FAILED", f"error: {type(e).__name__}: {str(e)[:150]}", None
+            if st == "FAILED" and ctx is None and info.startswith("needs browser") and pw is not False:
+                try:
+                    from playwright.sync_api import sync_playwright
+                    pw = sync_playwright().start()
+                    b = pw.chromium.launch(headless=not show, channel=os.environ.get("PW_CHANNEL") or None)   # PW_CHANNEL=msedge: use the PC's installed Edge
+                    ctx = b.new_context(accept_downloads=True, user_agent=C.HTTP_HEADERS["User-Agent"])
+                    st, info, path = download_amc(ctx, slug, month, out, overrides.get(slug))
+                except Exception as e:      # no usable browser here: report it and carry on without one
+                    info = f"{info}; browser unavailable: {type(e).__name__}"
+                    if ctx is None:
+                        pw = False
             if st == "OK":
                 st, info = _check_portfolios(out / slug, st, info)
             rows.append((slug, st, info, str(path or "")))
@@ -369,7 +852,10 @@ def run(month: str, only=None, show=False, log=print):
         if b:
             b.close()
         if pw:
-            pw.stop()
+            try:
+                pw.stop()
+            except Exception:
+                pass
     with open(out / "_download_log.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["amc", "status", "info", "file", f"run {datetime.now():%Y-%m-%d %H:%M}"])

@@ -157,10 +157,15 @@ def compute_metrics(u: pd.DataFrame, navs: dict, tri: pd.DataFrame, as_of: pd.Ti
         elif r.category in C.DEBT_CATEGORIES:
             bser = proxies.get(("debt", r.category, r.plan_type))
             if bser is None:
-                continue
-            m = debt_metrics(nav, bser, as_of, rate_days)
-            m["bench_type"] = "category median"
-            m.update(horizon_metrics(nav, bser, as_of))
+                # a new category (Debt Sectoral, launched Aug-Nov 2026) has no median fund yet: show its funds, unrated,
+                # instead of leaving them off the site until three of them have a year of NAVs
+                m = {"age_years": (nav.index[-1] - nav.index[0]).days / 365.25, "nav_date": nav.index[-1], "cagr_1y": np.nan, "bench_type": None}
+            else:
+                m = debt_metrics(nav, bser, as_of, rate_days)
+                m["bench_type"] = "category median"
+                m.update(horizon_metrics(debt_clean(nav), bser, as_of))
+            # (period returns and ranks use the cleaned series: a face-value change, e.g. UTI Liquid's Rs 4,700 to Rs 470 units
+            # in 2026, showed as a -89% one-year return on the site, Nov 2026)
         elif r.category == "Arbitrage":
             if isinstance(r.benchmark, str) and r.benchmark in tri:
                 bser, btype = tri[r.benchmark].dropna(), "TRI"
@@ -347,7 +352,7 @@ def data_meta(holdings_month=None, tri_date=None):
 def write_outputs(out: pd.DataFrame, folder, holdings_top=None, meta=None):
     folder.mkdir(parents=True, exist_ok=True)
     extra = [c for c in out.columns if c.startswith(("hist3y_", "flow_")) or c == "aum_1y_ago_cr"]
-    hz = extra + [c for c in out.columns if re.match(r"^(ret|excess|ir|dcap|mdd|hit|te|sortino|score|rank|peers)_(6M|1Y|3Y|5Y)$", c)]
+    hz = extra + [c for c in out.columns if re.match(r"^(ret|excess|ir|dcap|mdd|hit|te|sortino|score|rank|peers)_(1M|3M|YTD|6M|1Y|3Y|5Y)$", c)]
     cols = [c for c in DISPLAY_COLS if c in out.columns] + [c for c in out.columns if c.startswith("pillar_")] + hz
     o = out[cols].copy()
     o["flags"] = o["flags"].map(lambda f: ", ".join(f) if isinstance(f, list) else "")

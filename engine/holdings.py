@@ -168,8 +168,21 @@ def _amc_for(folder: str, amcs: list[str]):
     for a in amcs:
         if a.lower() == k:
             return a
+    # every word of the folder name must be in the fund house's name, and the first word must lead it:
+    # 'Mahindra-Mutual-Fund' is Mahindra Manulife, never Kotak Mahindra (Nov 2026: a closest-match pick mixed them up)
+    words = [w for w in re.findall(r"[a-z0-9]+", k) if w not in ("mutual", "fund", "the")]
+    if words:
+        fits = [a for a in amcs if set(words) <= set(re.findall(r"[a-z0-9]+", a.lower()))]
+        lead = [a for a in fits if re.findall(r"[a-z0-9]+", a.lower())[0] == words[0]]
+        if len(lead) == 1:
+            return lead[0]
+        if len(fits) == 1:
+            return fits[0]
     m = difflib.get_close_matches(k, [a.lower() for a in amcs], n=1, cutoff=0.6)
-    return next((a for a in amcs if m and a.lower() == m[0]), None)
+    hit = next((a for a in amcs if m and a.lower() == m[0]), None)
+    if hit and words and not re.findall(r"[a-z0-9]+", hit.lower())[0] == words[0]:
+        return None      # a different fund house's leading name: safer unmatched than mismatched
+    return hit
 
 
 def _strip_brand(s: str, amc: str) -> str:
@@ -179,8 +192,40 @@ def _strip_brand(s: str, amc: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
+_MONTHS = r"(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*"
+
+
+def _title_from_file(fname: str) -> str:
+    """'hsbc-small-cap-fund-31-oct-2026.xlsx' -> 'hsbc small cap fund' (for files that hold one portfolio and title
+    their sheet with a code such as 'HEMIDF')"""
+    s = re.sub(r"\.(xlsx?|xlsm|xlsb|csv)$", "", fname, flags=re.I)
+    s = re.sub(r"[_\-.]+", " ", s)
+    s = re.sub(rf"\b\d{{1,2}}\s*{_MONTHS}\s*\d{{2,4}}\b|\b{_MONTHS}\s*(?:\d{{1,2}}\s*)?\d{{4}}\b", " ", s, flags=re.I)
+    s = re.sub(r"(?i)\b(monthly|portfolio|portfolios|report|disclosure|mp|final)\b|\b\d+\b", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
 _GUARD = ["arbitrage", "hybrid", "balanced", "savings", "debt", "liquid", "etf", "overnight", "multi asset",
           "fund of fund", "fof", "gold", "silver", "retirement", "children", "bond", "gilt", "income", "money market"]
+
+
+def _cat_words(s: str) -> set:
+    """The SEBI-category words in a scheme name or sheet title. Two names that carry different ones are different
+    schemes, however similar the rest (Nov 2026: 'Motilal Oswal Midcap Fund' scored 0.87 against 'Motilal Oswal
+    Flexi Cap Fund'; 'HSBC Small Cap Fund' 0.84 against 'HSBC Multi Cap Fund')."""
+    t = " " + re.sub(r"[^a-z0-9&]+", " ", (s or "").lower()) + " "
+    for a_, b_ in (("midcap", "mid cap"), ("smallcap", "small cap"), ("largecap", "large cap"), ("flexicap", "flexi cap"),
+                   ("multicap", "multi cap"), ("tax saver", "elss"), ("taxsaver", "elss")):
+        t = t.replace(a_, b_)
+    out = set()
+    if re.search(r" large (and |& ?)?mid", t):
+        out.add("large&mid")
+        t = re.sub(r" large (and |& ?)?mid( cap)?", " ", t)
+    for w in ("large cap", "mid cap", "small cap", "multi cap", "flexi cap", "focused", "value", "contra", "elss",
+              "dividend yield", "index"):
+        if f" {w} " in t:
+            out.add(w)
+    return out
 
 
 def map_to_schemes(parsed, universe: pd.DataFrame, cutoff=0.80) -> pd.DataFrame:
@@ -195,7 +240,12 @@ def map_to_schemes(parsed, universe: pd.DataFrame, cutoff=0.80) -> pd.DataFrame:
         nm2pk = dict(zip(base["name"].str.lower().str.strip(), base["pair_key"]))
         aliases = {_norm(t): nm2pk.get(str(n).lower().strip()) for t, n in zip(al.sheet_title, al.scheme_name)}
     rows = []
+    per_file = {}
+    for _, _, fname, folder in parsed:
+        per_file[(folder, fname)] = per_file.get((folder, fname), 0) + 1
     for cands, df, fname, folder in parsed:
+        if per_file[(folder, fname)] == 1 and _title_from_file(fname):   # one portfolio per file: its name is a title too
+            cands = list(cands) + [_title_from_file(fname)]
         hit = next((aliases[_norm(t)] for t in cands if aliases.get(_norm(t))), None)
         if hit:
             rows.append({"title": cands[0], "file": fname, "amc": None, "score": 1.0, "pair_key": hit, "holdings": df})
@@ -218,6 +268,8 @@ def map_to_schemes(parsed, universe: pd.DataFrame, cutoff=0.80) -> pd.DataFrame:
             tl = (best[2] or "").lower()
             nm = base.loc[base.pair_key == best[1], "name"].iloc[0].lower()
             ok = not any(w in tl and w not in nm for w in _GUARD)
+            ct, cn = _cat_words(tl), _cat_words(nm)
+            ok = ok and not (ct and cn and ct != cn)      # a Midcap sheet never lands on a Flexi Cap fund
         rows.append({"title": best[2] or (cands[0] if cands else ""), "file": fname, "amc": amc,
                      "score": round(best[0], 2), "pair_key": best[1] if ok else None, "holdings": df})
     out = pd.DataFrame(rows)
@@ -427,17 +479,21 @@ def with_fallback(hold: pd.DataFrame, month: str, log=print, same_month: pd.Data
     `same_month`: what was already parsed for `month` before this run (a re-run keeps those portfolios).
     Returns (holdings, month the site should show as the holdings month).
     """
+    if len(hold):
+        hold = hold.copy()
+        hold["holdings_month"] = month          # newly parsed portfolios are this month's
     if same_month is not None and len(same_month):
         keep = same_month[~same_month.pair_key.isin(hold.pair_key)] if len(hold) else same_month
+        keep = keep.copy()
+        if "holdings_month" not in keep.columns:
+            keep["holdings_month"] = month
+        keep["holdings_month"] = keep["holdings_month"].fillna(month)   # carried-forward rows keep their own month
         if len(keep):
             top = {**same_month.attrs.get("top", {}), **(hold.attrs.get("top", {}) if len(hold) else {})}
             hold = pd.concat([hold, keep], ignore_index=True) if len(hold) else keep.copy()
             hold.attrs["top"] = top
             log(f"  holdings: kept {len(keep)} portfolios already parsed for {month} that this run did not re-download")
     prev_m = latest_cached_month(before=month)
-    if len(hold):
-        hold = hold.copy()
-        hold["holdings_month"] = month
     if not prev_m:
         return hold, month
     prev = load_cached(prev_m)
@@ -458,6 +514,38 @@ def with_fallback(hold: pd.DataFrame, month: str, log=print, same_month: pd.Data
     log(f"  holdings: {len(hold)} portfolios from {month}, {len(carry)} carried forward from {prev_m} "
         f"(AMCs not published / not downloaded) -> {len(out)} total")
     return out, month
+
+
+_FINGERPRINT = ["n_stocks", "top10_pct", "large_pct", "mid_pct", "small_pct", "equity_pct"]
+
+
+def relabel_copies(hold: pd.DataFrame, month: str) -> pd.DataFrame:
+    """Rows labelled `month` that are identical to the fund's portfolio in the previous parsed month are copies carried
+    forward (a Nov 2026 re-run relabelled them): give them back their real month, so the two-month mandate rule does
+    not count one portfolio twice and pages show the right portfolio date."""
+    if not len(hold) or "holdings_month" not in hold.columns:
+        return hold
+    prev_m = latest_cached_month(before=month)
+    if not prev_m:
+        return hold
+    prev = load_cached(prev_m)
+    cols = [c for c in _FINGERPRINT if c in hold.columns and c in prev.columns]
+    if not len(prev) or not cols:
+        return hold
+    pv = prev.drop_duplicates("pair_key").set_index("pair_key")[cols + (["holdings_month"] if "holdings_month" in prev.columns else [])]
+    hold = hold.copy()
+    n = 0
+    for i, r in hold[hold["holdings_month"].fillna(month) == month].iterrows():
+        if r["pair_key"] not in pv.index:
+            continue
+        q = pv.loc[r["pair_key"]]
+        same = all((pd.isna(r[c]) and pd.isna(q[c])) or (pd.notna(r[c]) and pd.notna(q[c]) and abs(float(r[c]) - float(q[c])) < 1e-9) for c in cols)
+        if same:
+            hold.at[i, "holdings_month"] = q["holdings_month"] if "holdings_month" in q and pd.notna(q.get("holdings_month")) else prev_m
+            n += 1
+    if n:
+        hold.attrs["relabelled"] = n
+    return hold
 
 
 _BREACH = re.compile(r"(large|mid|small) (\d+(?:\.\d+)?) \(needs >=(\d+)\)")

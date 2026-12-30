@@ -99,12 +99,12 @@ def _content(B, d):
         "mutual-funds": dict(
             title="Mutual fund investing with Aeterna: chosen with data, reviewed every year",
             seo="Mutual fund investment services: funds chosen with data | Aeterna Wealth",
-            desc="Mutual fund portfolios built and reviewed by Aeterna Wealth, an AMFI-registered distributor (ARN-317889): every equity fund in India measured against its index, overlap and cost checked, tax planned in.",
-            lede="Our largest practice. We measure every equity and index fund in India against the right index every weekday, and use that to choose a small set of funds that fit your goals, don't duplicate each other and are reviewed every year.",
-            facts=[(f"{d['plans']:,}", "equity, hybrid and index fund plans we track"),
+            desc="Mutual fund portfolios built and reviewed by Aeterna Wealth, an AMFI-registered distributor (ARN-317889): every equity fund in India measured against its index, overlap checked, tax planned in.",
+            lede="Our largest practice. We measure every equity fund in India against the right index every weekday, and use that to choose a small set of funds that fit your goals, don't duplicate each other and are reviewed every year.",
+            facts=[(f"{d['plans']:,}", "fund plans we track, every weekday"),
                    (f"{d['beat']} of {d['beat_n']}", "diversified Regular plans ahead of their index over 3 years"),
                    (L(gap[1]) if gap else "–", f"gap on ₹10 lakh between the strongest and weakest {gap[0].lower() if gap and gap[0] != 'ELSS' else 'ELSS'} fund over 3 years" if gap else ""),
-                   ("0.5% to 1%", "typical extra yearly cost of a Regular plan over Direct")],
+                   (f"{d['rated']:,}", "plans with a track-record rating against their peers")],
             sections=[
                 ("Why the choice of fund matters", [
                     f"Funds in the same SEBI category follow the same rules and face the same market, yet their results spread widely. Over the last three years, ₹10 lakh in the strongest {gap[0].lower() if gap and gap[0] != 'ELSS' else 'ELSS'} fund grew to {L(gap[1])} more than the same amount in the weakest." if gap else "",
@@ -114,19 +114,19 @@ def _content(B, d):
                 ("How we choose funds", ["ul", [
                     "Track record against the category's total-return index, over rolling 3-year windows, not one lucky period.",
                     "Risk: how a fund held up in falls, its downside capture and the range of 3-year outcomes it has delivered.",
-                    "Cost: expense ratio, and whether a cheaper index fund does the same job.",
-                    "Overlap: two funds that hold the same stocks add cost, not diversification.",
+                    "Returns after costs: every figure we use is net of the fund's expenses, so a fund is judged on what it actually delivers.",
+                    "Overlap: two funds that hold the same stocks add no diversification.",
                     "Mandate: whether the portfolio actually follows its SEBI category rules.",
                 ]], "Our method and its backtest are published on the Method page, including where the ratings fall short."),
                 ("What we offer", ["ul", [
-                    "Equity, hybrid, debt and index funds across fund houses.",
+                    "Equity, hybrid and debt funds across fund houses.",
                     "SIPs, step-up SIPs, lump sums and systematic transfer plans (STPs) to spread a large amount in.",
                     "Goal plans: children's education, a home, retirement income through SWPs.",
                     "A yearly review, and a check-in whenever a fund you hold slips behind its peers.",
                 ]]),
-                ("Costs", [
+                ("How we are paid", [
                     "We are a distributor: we earn commission from fund houses on Regular plans, already included in each plan's expense ratio and shown on your Consolidated Account Statement. You pay us no separate fee.",
-                    f"The Direct plan of the same fund costs less (typically {P(d['ter_gap'] / 100, 2)} a year) and pays no commission. If you would rather choose and review funds yourself, Direct is the cheaper route; with us you get the choice, the paperwork, the tax planning and the reviews." if d.get("ter_gap") is not None else "",
+                    "What you get for it: funds chosen with our data, combined so they don't duplicate each other, reviewed every year, and moved on from when they fall behind, with the tax planning and the paperwork done for you.",
                 ]),
                 ("Tax", ["ul", [
                     "Equity funds: gains on units held more than 12 months are taxed at 12.5% above ₹1.25 lakh a year; within 12 months at 20%.",
@@ -136,11 +136,11 @@ def _content(B, d):
                 ]], None, "/calculators/capital-gains-tax/", "Capital gains tax calculator"),
             ],
             steps=[("A first conversation", "Your goals, time frame and what you already hold."),
-                   ("A short list of funds", "Chosen with our data, with the reasons for each and what it costs."),
+                   ("A short list of funds", "Chosen with our data, with the reasons for each."),
                    ("Account opening and investing", "KYC, SIPs and lump sums handled for you."),
                    ("Reviews", "Every year, or sooner when something changes.")],
             faq=[("Do you charge a fee for mutual funds?", "No separate fee. We earn commission from fund houses on Regular plans; it is part of the plan's expense ratio and appears on your account statement."),
-                 ("What is the difference between Regular and Direct plans?", "They hold the same portfolio. The Regular plan includes the distributor's commission, so it costs more; the Direct plan costs less and pays no commission."),
+                 ("What is the difference between Regular and Direct plans?", "They hold the same portfolio. A Regular plan comes with a distributor's service (choosing, combining and reviewing funds, tax planning and paperwork), paid by the fund house out of the plan's expense ratio. A Direct plan has no distributor and no service."),
                  ("How many funds should I hold?", "Usually 4 to 6 equity funds are enough. More funds often means more overlap, not more diversification."),
                  ("Can you review funds I bought elsewhere?", "Yes. Bring your Consolidated Account Statement and we will review everything together.")],
             links=[("/mutual-funds/", "Every fund, by category"), ("/#ratings", "Fund ratings"), ("/#compare", "Compare funds"), ("/calculators/sip/", "SIP calculator")],
@@ -187,7 +187,7 @@ def _content(B, d):
                  ("Is PMS better than mutual funds?", "Not by default. PMS is more concentrated and usually costs more; it is worth it only if the strategy adds return or diversification after those costs."),
                  ("How is PMS taxed?", "Each sale inside the portfolio is taxed in your hands as short- or long-term capital gains, as if you had traded the shares yourself."),
                  ("Can I exit a PMS early?", "Yes. SEBI caps the exit load at 3% in the first year, 2% in the second and 1% in the third; after that, none.")],
-            links=[("/invest/aif/", "AIFs"), ("/invest/mutual-funds/", "Mutual funds"), ("/invest/portfolio-review/", "Portfolio review")],
+            links=[("/aif/", "AIFs"), ("/invest/mutual-funds/", "Mutual funds"), ("/invest/portfolio-review/", "Portfolio review")],
         ),
         "aif": dict(
             title="Alternative investment funds (AIFs)",
@@ -234,7 +234,7 @@ def _content(B, d):
                  ("Can I withdraw from an AIF early?", "Usually not. Category I and II funds are close-ended with a life of at least three years, often 6 to 10."),
                  ("How are AIFs taxed?", "Category I and II pass income through to investors, taxed in their hands; Category III pays tax at the fund level."),
                  ("Are AIFs regulated?", "Yes, by SEBI under the AIF Regulations, 2012. Regulation does not make them safe; it sets disclosure and conduct rules.")],
-            links=[("/invest/pms/", "PMS"), ("/invest/unlisted-shares/", "Unlisted shares"), ("/invest/portfolio-review/", "Portfolio review")],
+            links=[("/pms/", "PMS"), ("/invest/unlisted-shares/", "Unlisted shares"), ("/invest/portfolio-review/", "Portfolio review")],
         ),
         "bonds": dict(
             title="Bonds and fixed income",
@@ -325,7 +325,7 @@ def _content(B, d):
                  ("Can I sell pre-IPO shares on listing day?", "Usually not. Pre-IPO shareholders are typically locked in for six months from the IPO allotment date."),
                  ("How are unlisted shares taxed?", "Held more than 24 months: 12.5% on the gain. Held less: at your slab rate."),
                  ("How much should I put into unlisted shares?", "A small part of a large, diversified portfolio, only money that can stay invested for years.")],
-            links=[("/invest/aif/", "AIFs"), ("/invest/pms/", "PMS"), ("/invest/tax-planning/", "Tax planning")],
+            links=[("/aif/", "AIFs"), ("/pms/", "PMS"), ("/invest/tax-planning/", "Tax planning")],
         ),
         "tax-planning": dict(
             title="Tax-aware investment planning",
@@ -369,46 +369,56 @@ def _content(B, d):
         ),
         "portfolio-review": dict(
             title="Portfolio review",
-            seo="Free mutual fund portfolio review: overlap, cost, tax and gaps | Aeterna Wealth",
-            desc="A portfolio review from Aeterna Wealth: everything you hold in one view, with fund overlap, costs, tax position, underperformers and gaps, measured with our own fund data.",
-            lede="Most portfolios grow by accident: a fund a friend suggested, an NFO, a tax-saver in March. We put everything you hold in one view and show what overlaps, what it costs, how it is taxed and what is missing.",
+            seo="Free mutual fund portfolio review: track record, overlap, tax and gaps | Aeterna Wealth",
+            desc="A free portfolio review from Aeterna Wealth: everything you hold in one view, each fund's record against its index and peers, overlap, tax position and gaps, measured with our own fund data.",
+            lede="Get the most out of what you already own. We put everything you hold in one view and show which funds are earning their place, where two funds do the same job, how your gains are taxed and what your goals still need, with a written plan to make each rupee work harder.",
             facts=[(f"{ov['Large Cap']:.0f}%" if "Large Cap" in ov else "–", "typical portfolio overlap between two of the five largest large cap funds"),
-                   (f"{d['lc_vs_idx']:.0f}%" if d.get("lc_vs_idx") is not None else "–", "of a typical large cap fund is the same as a Nifty 50 index fund"),
-                   (f"{d['lc_ter']:.2f}% vs {d['idx_ter']:.2f}%" if d.get("lc_ter") is not None and d.get("idx_ter") is not None else "–", "typical large cap Regular plan cost vs a Nifty 50 index fund"),
+                   (f"{d['plans']:,}", "fund plans we measure every weekday"),
+                   ("48 hours", "to your written report, once we have your statement"),
                    (f"{d['beat']} of {d['beat_n']}", "diversified funds ahead of their index over 3 years")],
             sections=[
                 ("What we look at", ["ul", [
                     "Overlap: how much of your funds' portfolios are the same stocks.",
                     "Track record: each fund against its index and its peers, with our ratings.",
-                    "Cost: what you pay each year in expense ratios, and where a cheaper option does the same job.",
                     "Tax: unrealised gains and losses, the ₹1.25 lakh exemption and what selling would cost.",
                     "Allocation and gaps: equity, debt and other assets against your goals and time frame.",
                     "Housekeeping: nominations, KYC, joint holdings and folios to consolidate.",
                 ]]),
                 ("Why overlap matters", [
                     (f"Owning more funds does not always mean more diversification. Among the five largest large cap funds, any two share about {ov['Large Cap']:.0f}% of their portfolios; among the five largest flexi cap funds, about {ov.get('Flexi Cap', 0):.0f}%." if "Large Cap" in ov else ""),
-                    (f"A typical large cap fund's portfolio is {d['lc_vs_idx']:.0f}% the same as a Nifty 50 index fund, at a cost of {d['lc_ter']:.2f}% a year for the Regular plan against {d['idx_ter']:.2f}% for the index fund. Paying active fees for an index-like portfolio is one of the most common costs we find." if d.get("lc_vs_idx") is not None else ""),
+                    "The fix is rarely to sell everything. Usually it is to keep the funds that are earning their place, stop adding to the ones that duplicate them, and point new SIPs where your plan is short.",
                 ]),
                 ("What to bring", ["ul", [
-                    "Your Consolidated Account Statement (CAS) from CAMS, KFintech or MF Central, which lists every mutual fund you hold.",
+                    "Your Consolidated Account Statement (CAS), which lists every mutual fund you hold. On camsonline.com go to Investors, Statements, CAS – CAMS+KFintech; choose 'Detailed' and 'since inception', enter your PAN and email, and set a password. It arrives by email in minutes.",
                     "The CAS from NSDL or CDSL if you hold shares or bonds in a demat account.",
                     "Statements for anything else: PMS, AIFs, deposits, insurance policies.",
                 ]]),
                 ("What you get", [
-                    "A clear written summary: what to keep, what to change and why, with the cost and tax of each change. You decide what to act on; we can carry it out for you.",
+                    "A clear written summary: what to keep, what to change and why, with the tax effect of each change. You decide what to act on; we can carry it out for you.",
                 ]),
             ],
-            steps=[("Send your statements", "CAS and anything else you hold."),
-                   ("We analyse", "Overlap, cost, track record, tax and gaps, with our fund data."),
-                   ("We talk it through", "A call to go over the findings."),
-                   ("You decide", "Keep, change or switch, with the tax cost shown first.")],
+            steps=[("Send your statements", "CAS and anything else you hold, on WhatsApp or email."),
+                   ("We analyse", "Track record, overlap, tax lot by lot, and gaps, with our fund data."),
+                   ("You get a written report", "What to keep, exit and start, when, what it costs in tax, and why. See the sample report."),
+                   ("We talk it through, you decide", "Keep, change or switch, with the tax cost shown first.")],
             faq=[("Is the portfolio review free?", "Yes, for a first review. If you then invest through us, we earn commission from the fund houses as described in our disclosures."),
                  ("How do I get my Consolidated Account Statement?", "Request it from the CAMS, KFintech or MF Central websites with your PAN and email; it arrives by email within minutes."),
-                 ("How much overlap is too much?", "If two funds share more than about half their portfolios, the second one adds cost more than diversification."),
+                 ("How much overlap is too much?", "If two funds share more than about half their portfolios, the second one adds little diversification."),
                  ("Will you tell me to sell everything?", "No. Selling has tax and exit-load costs; we only suggest changes where the benefit is clear after those costs.")],
-            links=[("/#compare", "Compare funds and overlap"), ("/invest/tax-planning/", "Tax planning"), ("/invest/mutual-funds/", "Mutual funds")],
+            links=[("/invest/portfolio-review/sample/", "See a sample report"), ("/portfolio-check/", "Check your overlap now"), ("/#compare", "Compare funds and overlap"),
+                   ("/invest/tax-planning/", "Tax planning"), ("/invest/mutual-funds/", "Mutual funds")],
         ),
     }
+
+
+def REVIEW_BTNS(B):
+    wa = B.wa_link("Hello Aeterna, I'd like a free review of my mutual fund portfolio. I'll send my CAS (Consolidated Account Statement).")
+    return (f'<a class="btn primary" href="{wa}" target="_blank" rel="noopener">Get a free review on WhatsApp</a>'
+            '<a class="btn" href="/invest/portfolio-review/sample/">See a sample report</a>')
+
+
+def _href(s):
+    return {"pms": "/pms/", "aif": "/aif/"}.get(s, f"/invest/{s}/")
 
 
 def invest_pages(B, funds, hold, ins, urls):
@@ -435,22 +445,26 @@ def invest_pages(B, funds, hold, ins, urls):
             secs += f"<div class='inv-sec'><h2>{e(head)}</h2><div class='body'>{inner}</div></div>"
         steps = "".join(f"<li><b>{e(a)}</b><span>{e(b)}</span></li>" for a, b in c["steps"])
         faq = "".join(f"<details class='faq'><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in c["faq"])
+        if slug in ("pms", "aif"):   # one page per topic: this guide is folded into /pms/ and /aif/ (site/pms_pages.py)
+            B.INVEST_EXTRA = getattr(B, "INVEST_EXTRA", {})
+            B.INVEST_EXTRA[slug] = {"css": CSS, "facts": facts, "secs": secs, "steps": steps, "faq": c["faq"]}
+            continue
         more = "".join(f"<a class='btn' href='{u}'>{e(t)}</a>" for u, t in c["links"])
-        others = " · ".join(f"<a href='/invest/{s}/'>{e(NAMES[s])}</a>" for s in PAGES if s != slug)
+        others = " · ".join(f"<a href='{_href(s)}'>{e(NAMES[s])}</a>" for s in PAGES if s != slug)
         body = f"""{CSS}<section class="band" style="padding-top:28px"><div class="wrap"><div class="inv-page">
 <nav aria-label="Breadcrumb" class="muted" style="font-size:13.5px"><a href="/invest/">Invest</a> › {e(NAMES[slug])}</nav>
 <div class="inv-hero" style="margin-top:16px"><div><div class="eyebrow">Invest · {e(NAMES[slug])}</div>
 <h1 style="font-size:clamp(32px,4.4vw,48px);margin-top:10px">{e(c['title'])}</h1>
 <p class="lede" style="margin-top:14px">{e(c['lede'])}</p>
-<div class="row" style="margin-top:20px"><a class="btn primary" href="/#contact">Talk to us</a>{'<a class="btn" href="/mutual-funds/">Browse every fund</a>' if slug == 'mutual-funds' else '<a class="btn" href="/invest/">All solutions</a>'}</div></div>
+<div class="row" style="margin-top:20px">{REVIEW_BTNS(B) if slug == 'portfolio-review' else '<a class="btn primary" href="/contact/">Talk to us</a>' + ('<a class="btn" href="/mutual-funds/">Browse every fund</a>' if slug == 'mutual-funds' else '<a class="btn" href="/invest/">All solutions</a>')}</div></div>
 <div class="inv-facts">{facts}</div></div>
 <div style="margin-top:34px">{secs}
 <div class='inv-sec'><h2>How we work with you</h2><div class='body'><ol class='inv-steps'>{steps}</ol></div></div>
 <div class='inv-sec'><h2>Common questions</h2><div class='body'>{faq}</div></div></div>
-<div class="inv-cta"><div><h2>Talk to us about {e(NAMES[slug].lower() if slug not in ('pms', 'aif') else NAMES[slug])}</h2><p>A first conversation is free. We reply within one working day.</p></div><a class="btn" href="/#contact">Talk to us</a></div>
+<div class="inv-cta"><div><h2>Talk to us about {e(NAMES[slug].lower() if slug not in ('pms', 'aif') else NAMES[slug])}</h2><p>A first conversation is free. We reply within one working day.</p></div><a class="btn" href="/contact/">Talk to us</a></div>
 <div class="inv-more">{more}</div>
 <p class="note" style="margin-top:26px">Investments are subject to market risks; returns are not guaranteed. Read the offer documents before investing. Tax rules described are those in force for 2025-26 and can change; they are general information, not tax advice for your situation. See our <a href="/disclosures/">disclosures</a>.</p>
-<p style="margin-top:16px;font-size:14.5px">Also: {others} · <a href="/invest/">All solutions</a> · <a href="/#contact">Contact</a></p>
+<p style="margin-top:16px;font-size:14.5px">Also: {others} · <a href="/invest/">All solutions</a> · <a href="/contact/">Contact</a></p>
 </div></div></section>"""
         faq_ld = {"@context": "https://schema.org", "@type": "FAQPage",
                   "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in c["faq"]]}
@@ -460,7 +474,7 @@ def invest_pages(B, funds, hold, ins, urls):
         B.write(path, B.page(c["seo"], c["desc"], path, body,
                              (svc_ld, faq_ld, B.crumbs([("Invest", "/invest/"), (NAMES[slug], path)]))))
         urls.append((path, "monthly", "0.8"))
-    cards = "".join(f"<a class='card stack sol' href='/invest/{s}/' style='gap:6px;text-decoration:none;color:inherit{';grid-column:1/-1' if s == 'portfolio-review' else ''}'><b style='font:500 19px var(--f-display)'>{e(NAMES[s])}</b>"
+    cards = "".join(f"<a class='card stack sol' href='{_href(s)}' style='gap:6px;text-decoration:none;color:inherit{';grid-column:1/-1' if s == 'portfolio-review' else ''}'><b style='font:500 19px var(--f-display)'>{e(NAMES[s])}</b>"
                     f"<span class='muted' style='font-size:14px'>{e(C[s]['lede'][:150].rsplit(' ', 1)[0])}…</span></a>" for s in PAGES)
     app = open(__file__.replace("invest_pages.py", "app.html"), encoding="utf-8").read()
     a = app.index('<h2 style="font-size:26px;margin-top:40px">How they compare</h2>')
@@ -476,7 +490,7 @@ def invest_pages(B, funds, hold, ins, urls):
 <div class="grid g3" style="margin-top:26px">{cards}</div>
 {table}
 <h2 style="font-size:26px;margin-top:40px">Common questions</h2><div style="margin-top:8px">{faq_html}</div>
-<div class="inv-cta"><div><h2>Not sure where to start?</h2><p>Most families start with mutual funds. Tell us what you are planning and we'll suggest the right mix.</p></div><a class="btn" href="/#contact">Talk to us</a></div>
+<div class="inv-cta"><div><h2>Not sure where to start?</h2><p>Most families start with mutual funds. Tell us what you are planning and we'll suggest the right mix.</p></div><a class="btn" href="/contact/">Talk to us</a></div>
 </div></div></section>"""
     B.write("/invest/", B.page("Invest: mutual funds, PMS, AIFs, bonds, unlisted shares | Aeterna Wealth",
                                "Mutual funds, PMS, AIFs, bonds, unlisted shares, tax planning and portfolio reviews from Aeterna Wealth, AMFI-registered mutual fund distributor (ARN-317889).",

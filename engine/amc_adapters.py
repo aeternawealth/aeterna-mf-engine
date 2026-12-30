@@ -52,7 +52,13 @@ def whiteoak(month: str) -> list[str]:
         r = requests.get("https://cms.whiteoakamc.com/api/scheme-portfolios",
                          params={"pagination[page]": page, "pagination[pageSize]": 100, "sort[0]": "published_date:desc", "populate": "*"},
                          headers={**UA, "Origin": "https://mf.whiteoakamc.com", "Referer": "https://mf.whiteoakamc.com/"}, timeout=60)
+        if r.status_code in (401, 403, 429):
+            # a firewall refusing our server is not "not published yet": report it, so the office PC route is used
+            raise PermissionError(f"WhiteOak's site blocked our server (HTTP {r.status_code})")
         data = r.json().get("data", []) if r.ok else []
+        if page == 1:
+            _dbg("whiteoak", f"page 1 status {r.status_code}", "\n".join(f"{(d.get('attributes') or {}).get('published_date')} | {(d.get('attributes') or {}).get('period')} | "
+                                                                       f"{(d.get('attributes') or {}).get('doc_name')}" for d in data[:40]) or r.text[:500])
         for d in data:
             a = d.get("attributes", {})
             name = (a.get("doc_name") or "").lower()
@@ -288,7 +294,245 @@ def sundaram(month: str) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+def _month_end(month: str):
+    return pd.Period(month).end_time.date()
+
+
+ABSL_HOST = "https://mutualfund.adityabirlacapital.com"
+
+
+def absl(month: str) -> list[str]:
+    """Aditya Birla SL: the portfolio page's accordion API lists one zip per month ('31102026_abslmf_monthlydisclosure.zip')."""
+    full, abbr, y = _month(month)
+    r = requests.get("https://mutualfund.adityabirlacapital.com/postlogin/CustomApi/Resources/FactsheetAccordionById",
+                     params={"id": "3ccab227-9de5-4494-b78d-2b4f7c0c054a",
+                             "ctype": "/sitecore/content/Root/BSL/Library/Lists/FAQ/Customer Types/Individual", "month": " ", "year": 0},
+                     headers={**UA, "X-Requested-With": "XMLHttpRequest"}, timeout=60)
+    out = []
+    for a in (r.json().get("AccordionList") or []) if r.ok else []:
+        t, u = (a.get("ResourceLink") or "").lower(), a.get("pdfUrl") or ""
+        if "monthly portfolio" in t and full in t and str(y) in t and u:
+            # the API names its CDN (abcscprod.azureedge.net), which no longer serves the file; the page links the
+            # same path on the site's own host (Nov 2026)
+            path = re.sub(r"^https?://[^/]+", "", u)
+            out += [ABSL_HOST + path, u]
+    if not out:    # the file name is the month-end date: try it directly
+        d = _month_end(month)
+        out.append(f"{ABSL_HOST}/-/media/bsl/files/resources/monthly-portfolio/{y}/{d:%d%m%Y}_abslmf_monthlydisclosure.zip")
+    return list(dict.fromkeys(out))
+
+
+def quant(month: str) -> list[str]:
+    """quant: the statutory-disclosures page loads its file lists from a page method; the monthly portfolio entry is
+    labelled 'October 2026' and named by date ('Monthly_Portfolio_30102026.xlsx')."""
+    full, abbr, y = _month(month)
+    r = requests.post("https://quantmutual.com/statutorydisclosures.aspx/displaydisclouser", data="{id:'2019',cat:'Expense Ratio'}",
+                      headers={**UA, "Content-Type": "application/json; charset=utf-8", "X-Requested-With": "XMLHttpRequest"}, timeout=90)
+    html = (r.json().get("d") or "") if r.ok else ""
+    out = []
+    for href, label in re.findall(r"href=['\"]([^'\"]+?\.xlsx?)['\"][^>]*>([^<]+)<", html, re.I):
+        lab = label.lower()
+        if "portfolio" in href.lower() and full in lab and str(y) in lab and "fortnight" not in href.lower():
+            out.append("https://quantmutual.com" + href if href.startswith("/") else href)
+    return out
+
+
+def icici(month: str) -> list[str]:
+    """ICICI Prudential: the media-center downloads page (Nov 2026) lists 'Monthly Portfolio Disclosure October 2026' with
+    url '/downloads/Files/Monthly Portfolio Disclosures/2026/Oct/Monthly-Portfolio-Disclosure-October-2026.zip', served
+    under /blob. The old nms downloads API now answers 405, so the address is built from that pattern."""
+    from urllib.parse import quote
+    full, abbr, y = _month(month)
+    path = f"/downloads/Files/Monthly Portfolio Disclosures/{y}/{abbr.capitalize()}/Monthly-Portfolio-Disclosure-{full.capitalize()}-{y}.zip"
+    return ["https://www.icicipruamc.com/blob" + quote(path)]
+
+
+def franklin(month: str) -> list[str]:
+    """Franklin Templeton: the reports page's literature API lists 'Monthly-Portfolio-ISIN-30-Oct-2026.xls' with its path."""
+    full, abbr, y = _month(month)
+    r = requests.get("https://www.franklintempletonindia.com/api/literature/v1/responseLitJson", params={"type": "report"},
+                     headers=UA, timeout=90)
+    hrefs = re.findall(r'"literatureHref"\s*:\s*"([^"]*monthly-portfolio-dsclr[^"]*)"', r.text if r.ok else "")
+    out = []
+    for h in dict.fromkeys(hrefs):
+        name = h.rsplit("/", 1)[-1].lower()
+        if str(y) in name and re.search(rf"(?<![a-z])({full}|{abbr})(?![a-z])", name):
+            out.append("https://www.franklintempletonindia.com/download" + (h if h.startswith("/") else "/" + h))
+    return out
+
+
+def ppfas(month: str) -> list[str]:
+    """PPFAS: one workbook a month, 'PPFAS_Monthly_Portfolio_Report_October_31_2026.xls', listed on the disclosure page."""
+    full, abbr, y = _month(month)
+    base = "https://amc.ppfas.com/downloads/portfolio-disclosure/"
+    r = requests.get(base, headers=UA, timeout=60)
+    out = []
+    for l in re.findall(r'href=["\']([^"\']+?\.xlsx?)(?:\?[^"\']*)?["\']', r.text if r.ok else "", re.I):
+        n = l.rsplit("/", 1)[-1].lower()
+        if "portfolio" in n and full in n and str(y) in n:
+            out.append(l if l.startswith("http") else "https://amc.ppfas.com" + ("" if l.startswith("/") else "/") + l)
+    if not out:
+        d = _month_end(month)
+        out.append(f"{base}{y}/PPFAS_Monthly_Portfolio_Report_{full.capitalize()}_{d.day}_{y}.xls")
+    return list(dict.fromkeys(out))
+
+
+def _ordinal(d: int) -> str:
+    return f"{d}{'th' if 10 <= d % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(d % 10, 'th')}"
+
+
+def _next(month: str):
+    return pd.Period(month) + 1
+
+
+# Fund houses whose monthly file names follow a fixed pattern (seen in the files that worked for September 2026).
+# These return candidate addresses; ones that do not exist simply fail to download and the generic route runs.
+def kotak(month: str) -> list[str]:
+    """Kotak: forms-and-downloads > Portfolios > 'Consolidated & Fortnightly Portfolio' comes from
+    /api/kotakapi/forms/user/getsubheaderList/417?option=51 (behind a Radware bot check, so often unreachable from
+    scripts); the file itself sits on an open host. The folder name changes month to month: 'Consolidated-SEBI-Portfolio-
+    as-on-October-2026' (Oct 2026), '...-as-on-August-31,-2026', 'Consolidated-Portfolio-as-on-September-30,-2026'."""
+    full, abbr, y = _month(month)
+    F = full.capitalize()
+    host = "https://vatseelabs-s3.kotakmf.com/"
+    out = []
+    try:
+        r = requests.get("https://www.kotakmf.com/api/kotakapi/forms/user/getsubheaderList/417",
+                         params={"option": 51, "pagination": 1, "pageSize": 30, "pageNumber": 1},
+                         headers={**UA, "Referer": "https://www.kotakmf.com/Information/forms-and-downloads"}, timeout=40)
+        for row in (r.json().get("subHeaderList") or []) if r.ok and "json" in r.headers.get("content-type", "") else []:
+            t = (row.get("subHeaderTitle") or "").lower()
+            if t.startswith("consolidated") and full in t and str(y) in t and row.get("content"):
+                out.append(host + row["content"].lstrip("/"))
+    except Exception:
+        pass
+    name = f"ConsolidatedSEBIPortfolio{F}{y}.xlsx"
+    for d in _month_end_days(month):
+        for stem in ("Consolidated-SEBI-Portfolio-as-on", "Consolidated-Portfolio-as-on"):
+            out.append(f"{host}FormsDownloads/Portfolios/{stem}-{F}-{d.day},-{y}/{name}")
+    for stem in ("Consolidated-SEBI-Portfolio-as-on", "Consolidated-Portfolio-as-on"):
+        out.append(f"{host}FormsDownloads/Portfolios/{stem}-{F}-{y}/{name}")
+    return list(dict.fromkeys(out))
+
+
+def tata(month: str) -> list[str]:
+    """Tata: /schemes-related/portfolio embeds its document list as JSON ('field_document_title': 'Portfolio as on 31st
+    October, 2026', 'field_media_document': <file>). File names are not regular (October 2026 ends in '....xlsx'), so the
+    fixed name pattern is only a fallback."""
+    full, abbr, y = _month(month)
+    d, F, nx = _month_end(month), full.capitalize(), _next(month)
+    out = []
+    try:
+        r = requests.get("https://www.tatamutualfund.com/schemes-related/portfolio", headers=UA, timeout=60)
+        text = r.text.replace('\\"', '"').replace("\\/", "/") if r.ok else ""
+        for title, url in re.findall(r'"field_document_title"\s*:\s*"([^"]*)"\s*,\s*"field_media_document"\s*:\s*"([^"]+)"', text):
+            t = title.lower()
+            if t.startswith("portfolio as on") and full in t and str(y) in t and re.search(r"\.(xlsx?|zip)$", url, re.I):
+                out.append(url)
+    except Exception:
+        pass
+    name = f"Monthly%20Portfolio%20as%20on%20{_ordinal(d.day)}%20{F}%20{y}.xlsx"
+    out += [f"https://www.tatamutualfund.com/system/files/{p.year}-{p.month:02d}/{name}" for p in (nx, pd.Period(month))]
+    out += [f"https://betacms.tatamutualfund.com/system/files/{p.year}-{p.month:02d}/{name}" for p in (nx, pd.Period(month))]
+    return list(dict.fromkeys(out))
+
+
+def sbi(month: str) -> list[str]:
+    full, abbr, y = _month(month)
+    d = _month_end(month)
+    return [f"https://www.sbimf.com/docs/default-source/scheme-portfolios/all-schemes-monthly-portfolio---as-on-{_ordinal(d.day)}-{full}-{y}.xlsx"]
+
+
+def boi(month: str) -> list[str]:
+    full, abbr, y = _month(month)
+    d = _month_end(month)
+    base = "https://www.boimf.in/docs/default-source/investorcorner/monthly-portfolio/monthly-portfolio---"
+    return [f"{base}{d.day}-{full}-{y}.xlsx", f"{base}{d.day}-{abbr}-{y}.xlsx"]   # both spellings have been used
+
+
+UTI_CATEGORIES = ("Equity", "Index Fund", "ETF", "Hybrid", "Solution Oriented")   # not Debt, Liquid or FOF
+
+
+def uti(month: str) -> list[str]:
+    """UTI: downloads/scheme-wise-portfolio-disclosure (Nov 2026). Its API gives the schemes of each category, then each
+    scheme's monthly file (.../utimf-job/portfolio/monthly-schemewise/EQ_October_2026.xlsx). The consolidated zip
+    for October 2026 held only exposure, dividend and risk-o-meter sheets, so it is used only when the scheme-wise
+    route finds nothing."""
+    p = pd.Period(month)
+    hdr = {**UA, "Referer": "https://www.utimf.com/downloads/scheme-wise-portfolio-disclosure"}
+    out = []
+
+    def rows(url, params):   # one slow or failed answer must not drop the other schemes
+        for _ in range(3):
+            try:
+                r = requests.get(url, params=params, headers=hdr, timeout=60)
+                if r.ok:
+                    return r.json().get("rows") or []
+            except Exception:
+                pass
+        _dbg("uti", "failed", f"{url} {params}")
+        return []
+    for cat in UTI_CATEGORIES:
+        for sch in rows("https://www.utimf.com/api/get-schemes-from-cat", {"fund_category": cat}):
+            code = sch.get("field_dofa_schcode")
+            if code:
+                docs = rows("https://www.utimf.com/api/get-scheme-portfolio-disclosure",
+                            {"dofa_scheme_code": code, "year": p.year, "month": p.strftime("%B")})
+                out += [x.get("url") or x.get("doc") for x in docs if x.get("url") or x.get("doc")]
+    if out:
+        return list(dict.fromkeys(out))
+    try:
+        r = requests.get("https://www.utimf.com/api/get-consolidate-portfolio-disclosure",
+                         params={"year": p.year, "month": p.strftime("%B")},
+                         headers={**UA, "Referer": "https://www.utimf.com/downloads/consolidate-all-portfolio-disclosure"}, timeout=60)
+        for row in (r.json().get("rows") or []) if r.ok else []:
+            u = row.get("url") or row.get("doc")
+            if u and str(row.get("year")) == str(p.year) and (row.get("month") or "").lower() == p.strftime("%B").lower():
+                out.append(u)
+    except Exception:
+        pass
+    d, nx = _month_end(month), _next(month)
+    folder = f"{nx.strftime('%b')}-{nx.strftime('%y')}"
+    stamp = f"{d:%d.%m.%Y}"
+    out += [f"https://d3ce1o48hc5oli.cloudfront.net/static/generic-zip/{folder}/{pre}UTI_MF_SCHEME_PORTFOLIOS_-_{stamp}_.zip"
+            for pre in ("FW__", "")]
+    return list(dict.fromkeys(out))
+
+
+def bajaj(month: str) -> list[str]:
+    full, abbr, y = _month(month)
+    d, nx = _month_end(month), _next(month)
+    stem = f"https://media.bajajamc.com/wp-content/uploads/{nx.year}/{nx.month:02d}/Bajaj-Finserv-Mutual-Fund_Monthly-Portfolio-as-on-{d.day}-{abbr.capitalize()}{y}"
+    return [stem + ".xls", stem + "-1.xls", stem + ".xlsx"]
+
+
+def trust(month: str) -> list[str]:
+    """Trust MF: the disclosures page's data API lists 'TRUSTMF Monthly Portfolio Report as on 31.10.2026' with its file."""
+    d = _month_end(month)
+    r = requests.post("https://www.trustmf.com/api/api/Trust/GetData",
+                      json={"systemQueryFileName": "disclosuresweb.xml", "tagName": "GetDisclosureByType", "searchField": "",
+                            "searchValue": "", "sortField": "uploaddate", "sortDirection": "DESC", "replaceField": "_slug_",
+                            "replaceValue": "portfolio-monthly-disclosure"},
+                      headers={**UA, "Origin": "https://www.trustmf.com", "Referer": "https://www.trustmf.com/disclosures"}, timeout=60)
+    rows = (r.json().get("resultSetArray") or []) if r.ok else []
+    want = f"{d:%d.%m.%Y}"
+    return [x["fileurl"].replace(" ", "%20") for x in rows
+            if "monthly portfolio" in (x.get("title") or "").lower() and want in (x.get("title") or "") and x.get("fileurl")]
+
+
 AMC_ADAPTERS = {
+    "Trust-Mutual-Fund": trust,
+    "Kotak-Mahindra-Mutual-Fund": kotak,
+    "Tata-Mutual-Fund": tata,
+    "SBI-Mutual-Fund": sbi,
+    "Bank-of-India-Mutual-Fund": boi,
+    "UTI-Mutual-Fund": uti,
+    "Bajaj-Finserv-Mutual-Fund": bajaj,
+    "Aditya-Birla-Sun-Life-Mutual-Fund": absl,
+    "Quant-Mutual-Fund": quant,
+    "ICICI-Prudential-Mutual-Fund": icici,
+    "Franklin-Templeton-Mutual-Fund": franklin,
+    "PPFAS-Mutual-Fund": ppfas,
     "LIC-Mutual-Fund": lic,
     "Sundaram-Mutual-Fund": sundaram,
     "HSBC-Mutual-Fund": hsbc,
@@ -301,4 +545,48 @@ AMC_ADAPTERS = {
     "Mirae-Asset-Mutual-Fund": mirae,
     "WhiteOak-Capital-Mutual-Fund": whiteoak,
     "DSP-Mutual-Fund": dsp,
+}
+
+
+# ------------------------------------------------------------- adapters that need a real page visit
+# These sites answer their file-list requests only inside a browser session (plain requests get nothing back).
+# Each entry: the page to open, and a function that picks the month's files out of what the page loaded.
+def _blob(bodies, html):
+    return "\n".join(t for _, t in bodies) + "\n" + (html or "")
+
+
+def _absl_pick(month, bodies, html):
+    full, abbr, y = _month(month)
+    d = _month_end(month)
+    text = _blob(bodies, html).replace("\\/", "/")
+    hits = re.findall(r"https?://[^\"'\s<>]+?/monthly-portfolio/\d{4}/[^\"'\s<>]+?\.zip", text, re.I)
+    want = f"{d:%d%m%Y}"
+    return list(dict.fromkeys(h for h in hits if want in h))
+
+
+def _icici_pick(month, bodies, html):
+    from urllib.parse import quote
+    full, abbr, y = _month(month)
+    text = _blob(bodies, html).replace("\\/", "/")
+    out = []
+    for path in re.findall(r'"url"\s*:\s*"(?:https://www\.icicipruamc\.com/blob)?(/downloads/Files/Monthly Portfolio Disclosures/[^"]+?\.zip)"', text):
+        if str(y) in path and re.search(rf"(?<![a-z])({full}|{abbr})(?![a-z])", path.lower()):
+            out.append("https://www.icicipruamc.com/blob" + quote(path))   # files are served under /blob (Nov 2026)
+    return list(dict.fromkeys(out))
+
+
+def _quant_pick(month, bodies, html):
+    full, abbr, y = _month(month)
+    text = _blob(bodies, html).encode().decode("unicode_escape", errors="ignore")
+    out = []
+    for href, label in re.findall(r"href=['\"]([^'\"]+?\.xlsx?)['\"][^>]*>([^<]+)<", text, re.I):
+        if "portfolio" in href.lower() and "fortnight" not in href.lower() and full in label.lower() and str(y) in label:
+            out.append("https://quantmutual.com" + href if href.startswith("/") else href)
+    return list(dict.fromkeys(out))
+
+
+BROWSER_ADAPTERS = {
+    "Aditya-Birla-Sun-Life-Mutual-Fund": ("https://mutualfund.adityabirlacapital.com/forms-and-downloads/portfolio", _absl_pick),
+    "ICICI-Prudential-Mutual-Fund": ("https://www.icicipruamc.com/media-center/downloads?currentTabFilter=Disclosures&&subCatTabFilter=MonthlyPortfolioDisclosures", _icici_pick),
+    "Quant-Mutual-Fund": ("https://quantmutual.com/statutory-disclosures", _quant_pick),
 }

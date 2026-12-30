@@ -22,6 +22,9 @@ import shutil
 from datetime import date
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import illustrations as ILL   # line illustrations and the page texture
+
 S = Path(__file__).resolve().parent
 DIST = S / "dist"
 SITE = "https://aeternawealth.com"
@@ -80,8 +83,22 @@ CAT_INFO = {   # what SEBI's categorisation (Oct 2017 circular, multi cap revise
     "Floating Rate": "invest mostly in bonds whose interest rate resets with market rates",
     "Debt Sectoral": "lend mainly to one sector, such as financial services (a category new in 2026)",
 }
+CAT_GUIDES = {   # investor guides (site/learn_pages.py) linked from each category page
+    "ELSS": [("elss-tax-saving-mutual-funds", "ELSS: the tax saving and the lock-in"), ("/calculators/income-tax-old-vs-new/", "Old vs new regime: what ELSS saves you"), ("capital-gains-tax-on-mutual-funds", "Tax on fund gains")],
+    "Flexi Cap": [("flexi-cap-vs-multi-cap", "Flexi cap vs multi cap"), ("how-many-mutual-funds-should-i-own", "How many funds to own")],
+    "Multi Cap": [("flexi-cap-vs-multi-cap", "Flexi cap vs multi cap"), ("how-many-mutual-funds-should-i-own", "How many funds to own")],
+    "Large Cap": [("index-funds-vs-active-funds", "Index funds vs active funds"), ("mutual-fund-portfolio-overlap", "Fund overlap")],
+    "Index Fund": [("index-funds-vs-active-funds", "Index funds vs active funds")],
+    "Mid Cap": [("how-to-choose-a-mutual-fund", "How to choose a fund"), ("when-to-sell-a-mutual-fund", "When to sell a fund")],
+    "Small Cap": [("how-to-choose-a-mutual-fund", "How to choose a fund"), ("when-to-sell-a-mutual-fund", "When to sell a fund")],
+    "Large & Mid Cap": [("how-to-choose-a-mutual-fund", "How to choose a fund"), ("mutual-fund-portfolio-overlap", "Fund overlap")],
+    "Focused": [("how-many-mutual-funds-should-i-own", "How many funds to own")],
+    "Value / Contra": [("how-to-choose-a-mutual-fund", "How to choose a fund")],
+    "Arbitrage": [("mutual-fund-exit-load", "Exit loads explained"), ("capital-gains-tax-on-mutual-funds", "Tax on fund gains")],
+    "Liquid": [("mutual-fund-exit-load", "Exit loads explained")],
+}
 CAT_PITCH = {   # what the category is for, in plain words
-    "Large Cap": "The steadiest part of an equity portfolio: India's 100 largest companies. Beating the index here is hard, so cost and a fund's record against the Nifty 100 matter most, and for many investors a low-cost index fund does the job.",
+    "Large Cap": "The steadiest part of an equity portfolio: India's 100 largest companies. Beating the index here is hard, which is exactly why a fund's record against the Nifty 100 matters most: the funds that have beaten it consistently stand out.",
     "Mid Cap": "Companies ranked 101 to 250: more room to grow than large caps, and deeper falls along the way. Suits money you will not need for seven years or more. Funds differ widely here, so the choice of fund matters more than in large caps.",
     "Small Cap": "India's smaller listed companies: the highest long-run return potential and the sharpest falls; drops of 30 to 50% have happened. Best built up slowly, for ten-year money, in a fund that can still buy and sell its stocks easily.",
     "Large & Mid Cap": "At least 35% each in large and mid caps: a middle path between the stability of large companies and the growth of mid-sized ones.",
@@ -147,7 +164,7 @@ RH_JS = r"""function rhDraw(el){const H=JSON.parse(el.dataset.h),T=['A+','A','B'
  <line id="rhG" y1="14" y2="176" stroke="var(--ink-3)" stroke-dasharray="3 3" visibility="hidden"/><rect id="rhHit" x="${L-10}" y="0" width="${W-L-R+20}" height="196" fill="transparent"/></svg><div class="rh-tip" id="rhTip" aria-live="polite"></div>`;
  const tip=document.getElementById('rhTip'),g=document.getElementById('rhG'),hit=document.getElementById('rhHit');
  if(H.some(h=>h[6]==='after a fall'))el.insertAdjacentHTML('beforeend','<p class="muted" style="font-size:12.5px;margin-top:6px;display:flex;gap:8px;align-items:center"><span style="display:inline-block;width:14px;height:12px;background:var(--brass);opacity:.35;border-radius:2px"></span>Shaded months: after-a-fall mode. The category\'s index was below its 200-day average, so half the score came from the after-a-fall criteria.</p>');
- const show=i=>{const h=H[i];tip.innerHTML=`<b>${mo(h[0])}</b> <span class="tier-dot" style="background:${CL[h[1]]}"></span>${h[1]==='Unrated'?'Not rated':'Rated '+h[1]+' ('+({'A+':'Leading','A':'Strong','B':'In line','C':'Lagging','Watch':'Under review'}[h[1]]||'')+')'}${h[2]?` · ${h[2]} of ${h[3]} in its group`:''}${h[6]==='after a fall'?' · after-a-fall mode':''}${h[5]?`<span class="rh-why">${h[5]}</span>`:''}`;g.setAttribute('x1',x(i));g.setAttribute('x2',x(i));g.setAttribute('visibility','visible')};
+ const show=i=>{const h=H[i];tip.innerHTML=`<b>${mo(h[0])}</b> <span class="tier-dot" style="background:${CL[h[1]]}"></span>${h[1]==='Unrated'?'Not rated':'Rated '+h[1]+' ('+({'A+':'Leading','A':'Strong','B':'In line','C':'Lagging','Watch':'Under review'}[h[1]]||'')+')'}${h[2]?(h[3]>1?` · ${h[2]} of ${h[3]} in its group`:' · no peers in its group'):''}${h[6]==='after a fall'?' · after-a-fall mode':''}${h[5]?`<span class="rh-why">${h[5]}</span>`:''}`;g.setAttribute('x1',x(i));g.setAttribute('x2',x(i));g.setAttribute('visibility','visible')};
  const at=e=>{const r=hit.getBoundingClientRect();return Math.max(0,Math.min(n-1,Math.round(((e.clientX-r.left)/r.width*(W-L-R+20)-10)/(W-L-R)*(n-1))))};
  hit.addEventListener('pointermove',e=>show(at(e)));hit.addEventListener('pointerdown',e=>show(at(e)));
  let last=-1;H.forEach((h,i)=>{if(h[5])last=i});show(last>=0?last:n-1);g.setAttribute('visibility','hidden')}
@@ -168,7 +185,7 @@ PC_HTML = r"""<section class="band"><div class="wrap" style="max-width:860px">
 <div id="pclist" style="display:grid;gap:10px;margin-top:12px"></div>
 <div id="pcnotes" style="margin-top:16px"></div>
 <div class="card" style="margin-top:22px"><b>Want us to go through it with you?</b><p class="muted" style="margin-top:6px">A portfolio review covers costs, overlap, tax on any switch and whether each fund still fits your plan.</p>
-<p style="margin-top:12px"><a class="btn primary" id="pcwa" href="https://wa.me/918595993600" target="_blank" rel="noopener">Send my list for a review on WhatsApp</a> <a class="btn" href="/#method">How ratings work</a></p></div>
+<p style="margin-top:12px"><a class="btn primary" id="pcwa" href="https://wa.me/918595993600" target="_blank" rel="noopener">Send my list for a review on WhatsApp</a> <a class="btn" href="/method/">How ratings work</a></p></div>
 <p class="muted" style="font-size:12.5px;margin-top:18px">Ratings describe each fund's past record against its category, not a forecast, and are not a recommendation to buy or sell. Aeterna Wealth is an AMFI-registered mutual fund distributor (ARN-317889). Mutual fund investments are subject to market risks; read all scheme-related documents carefully.</p>
 </div></section>
 <script>
@@ -191,7 +208,7 @@ function draw(){
  var n=[],byA={},byC={};F.forEach(function(d){(byA[d[4]]=byA[d[4]]||[]).push(d);if(d[3]!=="Index Fund")(byC[d[3]]=byC[d[3]]||[]).push(d)});
  Object.keys(byA).forEach(function(a){if(byA[a].length>=3)n.push(byA[a].length+" funds from "+esc(a.replace(/ Mutual Fund$/,""))+": one investment team often holds many of the same stocks across its funds, so these may overlap more than their number suggests.")});
  Object.keys(byC).forEach(function(c){if(byC[c].length>=2)n.push(byC[c].length+" funds in "+esc(c)+": funds in one category follow the same index and SEBI rules, so they tend to move together.")});
- if(F.some(function(d){return d[2]==="Regular"}))n.push("Regular plans include distributor commission; Direct plans of the same funds cost less. Each fund page shows both.");
+ if(F.some(function(d){return d[2]==="Regular"}))n.push("Regular plans include a distributor's service, paid out of the plan's expense ratio. Each fund page shows both plans.");
  var wa=document.getElementById("pcwa");if(wa)wa.href="https://wa.me/918595993600?text="+encodeURIComponent("Hello Aeterna, please review my funds:\n"+(F.length?F.map(function(d){return"- "+d[1]+" ("+d[2]+")"}).join("\n"):"(I'll share them on chat)"));
  document.getElementById("pcnotes").innerHTML=n.length?'<div class="card"><b>Worth knowing</b><ul style="margin:8px 0 0;padding-left:20px;display:grid;gap:6px">'+n.map(function(x){return"<li>"+x+"</li>"}).join("")+'</ul></div>':"";
  [].forEach.call(document.querySelectorAll("[data-rm]"),function(b){b.onclick=function(){sel=sel.filter(function(c){return c!==+b.dataset.rm});save();draw()}})}
@@ -240,7 +257,7 @@ def review_status(f, hist):
         state, cls, txt = "Not rated yet", "rv-new", "Too little history for a rating (3 years), so there is no review signal yet."
     return (f'<div class="card rv {cls}" style="margin-top:16px"><div class="rv-h"><span class="rv-dot"></span><b>Review status: {state}</b></div>'
             f'<p>{txt}</p><p class="muted" style="font-size:12.5px;margin-top:6px">How we use our ratings in client reviews; not a recommendation to buy or sell. Exit loads and tax depend on when you bought, so talk to us before you switch.</p>'
-            f'<p style="margin-top:10px"><a href="/#method" class="rv-how">How the review rule works</a></p></div>')
+            f'<p style="margin-top:10px"><a href="/method/" class="rv-how">How the review rule works</a></p></div>')
 
 
 TIER_WORD = {"A+": "A+ (a score of 75 or more)", "A": "A (65 or more)", "B": "B (middle of the peer group)", "C": "C (bottom 30%)"}
@@ -255,11 +272,17 @@ def e(s):
 
 
 def pct(v, d=1):
-    return "–" if v is None else f"{v * 100:.{d}f}%"
+    if v is None:
+        return "–"
+    return f"{0:.{d}f}%" if round(v * 100, d) == 0 else f"{v * 100:.{d}f}%"
 
 
 def spct(v, d=1):
-    return "–" if v is None else f"{'+' if v > 0 else ''}{v * 100:.{d}f}%"
+    if v is None:
+        return "–"
+    if round(v * 100, d) == 0:          # no "-0.0%" or "+0.0%"
+        return f"{0:.{d}f}%"
+    return f"{'+' if v > 0 else ''}{v * 100:.{d}f}%"
 
 
 def num(v, d=2):
@@ -320,17 +343,21 @@ def jsonld(obj):
 
 ORG_LD = {
     "@context": "https://schema.org", "@type": "FinancialService", "@id": SITE + "/#org",
-    "name": ORG["brand"], "legalName": ORG["name"], "url": SITE + "/", "logo": SITE + "/icon-512.png", "image": SITE + "/og.png",
+    "name": ORG["brand"], "legalName": ORG["name"], "alternateName": [ORG["name"], "aeternawealth.com"],
+    "url": SITE + "/", "logo": SITE + "/icon-512.png", "image": SITE + "/og.png",
+    "identifier": {"@type": "PropertyValue", "propertyID": "AMFI ARN (mutual fund distributor registration)", "value": ORG["arn"]},
     "telephone": ORG["phone"], "email": ORG["email"],
-    "description": "Wealth management for families across India: mutual funds, PMS, AIFs, bonds, unlisted shares and "
-                   "tax-aware planning. AMFI-registered mutual fund distributor (ARN-317889). Its website compares every Indian equity and "
-                   "index mutual fund, with returns against the right index and track-record ratings.",
+    "description": "AMFI-registered mutual fund distributor (ARN-317889) in Delhi. Rates every Indian mutual fund on its track record "
+                   "against its own index and peers, and offers a free portfolio review. Also arranges PMS, AIFs and bonds for families across India.",
     "address": {"@type": "PostalAddress", "streetAddress": ORG["street"], "addressLocality": ORG["city"],
                 "postalCode": ORG["pin"], "addressRegion": "Delhi", "addressCountry": "IN"},
     "areaServed": {"@type": "Country", "name": "India"},
+    "founder": [{"@type": "Person", "name": "Harshit Aggarwal", "honorificPrefix": "CA", "jobTitle": "Chartered Accountant", "sameAs": ["https://www.linkedin.com/in/harshit-aggarwal/"]},
+                {"@type": "Person", "name": "Shantnu Singh Sangwan", "honorificPrefix": "Adv.", "jobTitle": "Advocate", "sameAs": ["https://www.linkedin.com/in/shantnusangwan/"]}],
     "sameAs": SOCIAL,
     "founder": [dict({"@type": "Person", "name": t["name"], "sameAs": [t["linkedin"]]}, **({"jobTitle": t["role"]} if t.get("role") else {}))
                 for t in CFG.get("team", [])],
+    "publishingPrinciples": SITE + "/editorial-policy/",
     "knowsAbout": ["Mutual funds", "Portfolio management services", "Alternative investment funds", "Bonds",
                    "Unlisted shares", "Tax planning"],
 }
@@ -347,32 +374,58 @@ def analytics_head():
         out += ("<script>(function(){if(!/(^|\\.)aeternawealth\\.com$/.test(location.hostname))return;"
                 f"var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+{gid};document.head.appendChild(s);"
                 "window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};"
-                f"gtag('js',new Date());gtag('config',{gid})}})();</script>")
+                f"gtag('js',new Date());gtag('config',{gid});"
+                # the actions that matter for the business, sent as events (mark them as key events in GA)
+                "var K=function(n,p){try{gtag('event',n,p||{})}catch(e){}};"
+                "document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'';"
+                "if(/wa\\.me|whatsapp/i.test(h))K('whatsapp_click',{page:location.pathname});"
+                "else if(/^tel:/i.test(h))K('phone_click',{page:location.pathname});"
+                "else if(/^mailto:/i.test(h))K('email_click',{page:location.pathname});"
+                "else if(/\\/invest\\/portfolio-review\\//.test(h))K('review_click',{page:location.pathname});"
+                "else if(/\\/portfolio-check\\//.test(h))K('portfolio_check_click',{page:location.pathname});"
+                "else if(/centricity/i.test(h))K('client_login_click',{});},true);"
+                "document.addEventListener('submit',function(ev){K('generate_lead',{form:(ev.target&&ev.target.id)||'form',page:location.pathname})},true)"
+                "})();</script>")
     return out
 
 
-FAVICON = ('<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/favicon.svg" type="image/svg+xml">'
+FAVICON = ('<link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96">'   # Google: square PNG, a multiple of 48px
+           '<link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48"><link rel="icon" href="/favicon-144.png" type="image/png" sizes="144x144">'
+           '<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/favicon.svg" type="image/svg+xml">'
            '<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">'
            '<link rel="apple-touch-icon" href="/apple-touch-icon.png">')
+
+
+def search_name(name):
+    """'ICICI Prudential Large Cap Fund (erstwhile Bluechip Fund)' -> 'ICICI Prudential Large Cap Fund (formerly Bluechip)':
+    people still search old fund names, so the old name stays in the title in a short form"""
+    m = re.match(r"\s*(.+?)\s*\(\s*(?:erstwhile|formerly(?:\s+know[n]?\s+as)?)\s+(.+?)\)?\s*$", name, re.I)   # AMFI names: 'Know as', unclosed brackets
+    if not m:
+        return name
+    new, old = m.group(1), m.group(2).strip()
+    if old.count("(") > old.count(")"):
+        old += ")"
+    brand = new.split()[0].lower()
+    old = re.sub(r"\b(fund|scheme)\b", "", old, flags=re.I)
+    old = " ".join(w for w in old.split() if w.lower() != brand)
+    return f"{new} (formerly {old.strip()})"
 
 
 def fit_title(t, n=65):
     """Search results show about 60-65 characters: drop the brand suffix first, then trim long fund names."""
     if len(t) <= n:
         return t
-    t = re.sub(r"\s*[\(\-]?\s*\(?(formerly|erstwhile)\b[^:)|]*\)?", "", t, flags=re.I)
-    if len(t) <= n:
-        return t
     t2 = t.replace(" | Aeterna Wealth insights", "").replace(" | Aeterna Wealth", "")
     if len(t2) <= n:
         return t2
-    for long, short in ((": NAV, returns, rating, holdings", ": NAV, returns, rating"), (": returns, risk, cost and overlap", ": returns, cost, overlap"),
+    for long, short in ((": NAV, returns, rating & review", ": NAV, returns, rating"), (": NAV, returns, rating", ": NAV, returns"),
+                        (" Direct Growth:", " Direct:"), (" Regular Growth:", " Regular:"), (": NAV, returns, rating, holdings", ": NAV, returns, rating"), (": returns, risk, cost and overlap", ": returns, cost, overlap"),
                         (": ratings, returns and costs", ": ratings and returns"), (" compared: tracking error, expense ratio", " compared")):
         if long in t2:
             t2 = t2.replace(long, short)
             if len(t2) <= n:
                 return t2
-    return t2
+    return t2      # an old fund name always stays: Google matches the full title even where it shortens the display
 
 
 def fit_desc(d, n=158):
@@ -390,10 +443,16 @@ THEME_JS = ('<meta name="theme-color" content="#f6f8f7"><script>try{var t=localS
             'if(t==="dark")document.querySelector(\'meta[name="theme-color"]\').content="#06100d"}}catch(e){}</script>')   # light by default; the switch in the header remembers a choice
 
 
+# legal pages stay linked from every footer but out of search, so Google's sitelinks for the brand show the useful pages
+NOINDEX_PATHS = {"/privacy/", "/terms/", "/grievances/", "/disclosures/", "/links/"}
+
+
 def head(title, desc, path, extra_ld=(), og_type="website"):
     title, desc = fit_title(title), fit_desc(desc)
     url = SITE + path
-    robots = '<meta name="robots" content="noindex,nofollow">' if not LAUNCHED else '<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">'
+    robots = ('<meta name="robots" content="noindex,nofollow">' if not LAUNCHED else
+              '<meta name="robots" content="noindex,follow">' if path in NOINDEX_PATHS else
+              '<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">')
     return (f'<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
             f'<title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{url}">{robots}'
             f'<meta property="og:type" content="{og_type}"><meta property="og:site_name" content="Aeterna Wealth">'
@@ -411,13 +470,19 @@ def crumbs(items):
 
 CSS_VER = ""
 RANGE_JS = ""   # the range-of-outcomes drawing, taken from the app so both use one copy
+MOVED = {}   # old fund address -> new, for redirects (site/moved_funds.json)
+SEARCH_TAG = ""   # the on-page search script, set in main() with a content version
+_FONTS = Path(__file__).resolve().parent / "fonts"
+FONT_HEAD = ("".join(f'<link rel="preload" href="/fonts/{n}.v2.woff2" as="font" type="font/woff2" crossorigin>'
+                     for n in ("libre-franklin-latin", "source-serif-4-latin", "source-serif-4-italic-400-latin", "ibm-plex-mono-normal-400-latin"))
+             + "<style>" + (_FONTS / "fonts.css").read_text(encoding="utf-8").split("\n", 1)[1].replace("\n", "") + "</style>")   # fonts served from this site
 HEADER = ""   # filled in main() from the app's own header, so every page has the same menu
 HEADER_JS = ("<script>(function(){var dd=[].slice.call(document.querySelectorAll('.dd')),n=document.getElementById('nav'),m=document.getElementById('menuBtn');"
              "function shut(x){x.classList.remove('open');var y=x.querySelector('.ddbtn');if(y)y.setAttribute('aria-expanded','false')}"
              "dd.forEach(function(d){var b=d.querySelector('.ddbtn');if(b)b.onclick=function(e){dd.forEach(function(x){if(x!==d)shut(x)});var o=d.classList.toggle('open');b.setAttribute('aria-expanded',o);e.stopPropagation()}});"
              "document.addEventListener('click',function(e){dd.forEach(function(d){if(!d.contains(e.target))shut(d)})});"
              "if(m)m.onclick=function(){var o=n.classList.toggle('open');m.setAttribute('aria-expanded',o)};"
-             "var h=(document.querySelector('a.brand')||{}).href||'/',go=function(){location.href=h.split('#')[0]+'?q='};var s=document.getElementById('srchBtn');if(s)s.onclick=go;"
+             "var h=(document.querySelector('a.brand')||{}).href||'/',go=function(){if(window.aeSearch)window.aeSearch();else location.href=h.split('#')[0]+'?q='};var s=document.getElementById('srchBtn');if(s)s.onclick=go;"
              "document.addEventListener('keydown',function(e){if(e.key==='/'&&!/input|textarea|select/i.test(document.activeElement.tagName)){e.preventDefault();go()}});"
              "var ac=document.getElementById('addCmp');if(ac)ac.onclick=function(){var c=[];try{c=JSON.parse(localStorage.getItem('aw_cmp')||'[]')}catch(e){}var k=+ac.getAttribute('data-code');if(c.indexOf(k)<0)c.push(k);try{localStorage.setItem('aw_cmp',JSON.stringify(c.slice(-4)))}catch(e){}location.href='/#compare'}})();</script>")
 
@@ -451,18 +516,270 @@ def footer():
     soc = " · ".join('<a href="%s" target="_blank" rel="noopener me">%s</a>' % (e(u), label(u)) for u in SOCIAL)
     return f"""<footer class="site"><div class="wrap"><div class="cols">
  <div class="stack" style="gap:8px"><b style="font:500 18px var(--f-display);color:var(--ink)">{ORG['name']}</b><span>AMFI-registered Mutual Fund Distributor · {ORG['arn']}</span><span>{ORG['street']}, {ORG['city']} {ORG['pin']}</span><span>+91 85959 93600 · {ORG['email']}</span>{f'<span>{soc}</span>' if soc else ''}</div>
- <div class="stack" style="gap:6px"><b style="color:var(--ink)">Fund data</b><a href="/mutual-funds/">All categories</a><a href="/mutual-funds/amc/">Fund houses</a><a href="/mutual-funds/index-fund/">Index funds</a><a href="/insights/">Insights</a><a href="/learn/">Investor guides</a><a href="/#method">Method and backtest</a></div>
- <div class="stack" style="gap:6px"><b style="color:var(--ink)">Calculators</b><a href="/plan/">Money Plan</a><a href="/calculators/sip/">SIP calculator</a><a href="/calculators/goal/">Goal planner</a><a href="/calculators/swp/">SWP calculator</a><a href="/calculators/emi/">EMI calculator</a><a href="/calculators/capital-gains-tax/">Capital gains tax</a></div>
- <div class="stack" style="gap:6px"><b style="color:var(--ink)">Company</b><a href="/invest/">What we offer</a><a href="/#about">About</a><a href="/#contact">Contact</a><a href="/disclosures/">Disclosures</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/grievances/">Grievances</a></div>
- </div><p class="cat-links" style="margin:18px 0 0;font-size:13.5px;line-height:2;color:var(--ink-3)"><b style="color:var(--ink-2);font-weight:600">Fund categories:</b> <a href="/mutual-funds/large-cap/">Large Cap</a> · <a href="/mutual-funds/mid-cap/">Mid Cap</a> · <a href="/mutual-funds/small-cap/">Small Cap</a> · <a href="/mutual-funds/large-and-mid-cap/">Large &amp; Mid Cap</a> · <a href="/mutual-funds/multi-cap/">Multi Cap</a> · <a href="/mutual-funds/flexi-cap/">Flexi Cap</a> · <a href="/mutual-funds/focused/">Focused</a> · <a href="/mutual-funds/value-contra/">Value / Contra</a> · <a href="/mutual-funds/dividend-yield/">Dividend Yield</a> · <a href="/mutual-funds/elss/">ELSS</a> · <a href="/mutual-funds/sectoral-thematic/">Sectoral/Thematic</a> · <a href="/mutual-funds/index-fund/">Index funds</a> · <a href="/mutual-funds/arbitrage/">Arbitrage</a> · <a href="/mutual-funds/liquid/">Liquid</a> · <a href="/mutual-funds/corporate-bond/">Corporate Bond</a> · <a href="/mutual-funds/gilt/">Gilt</a> · <b style="color:var(--ink-2);font-weight:600;margin-left:6px">Learn:</b> <a href="/learn/">Investor guides</a></p><p class="disc">Mutual fund investments are subject to market risks; read all scheme-related documents carefully. {ORG['name']} is a mutual fund distributor ({ORG['arn']}) and earns commission from asset management companies on Regular plans. Direct plans of the same schemes are available at a lower expense ratio. Ratings describe past track records using public data and are not investment advice, a recommendation or a forecast. Past performance does not guarantee future returns.</p></div></footer>"""
+ <div class="stack" style="gap:6px"><b style="color:var(--ink)">Fund data</b><a href="/mutual-funds/">All categories</a><a href="/mutual-funds/amc/">Fund houses</a><a href="/mutual-funds/index-fund/">Index funds</a><a href="/insights/">Insights</a><a href="/mutual-funds/holding/">Funds holding a stock</a><a href="/learn/">Investor guides</a><a href="/pms/">PMS ratings</a><a href="/method/">Method and backtest</a></div>
+ <div class="stack" style="gap:6px"><b style="color:var(--ink)">Calculators</b><a href="/plan/">Money Plan</a><a href="/calculators/sip/">SIP calculator</a><a href="/calculators/goal/">Goal planner</a><a href="/calculators/swp/">SWP calculator</a><a href="/calculators/emi/">EMI calculator</a><a href="/calculators/capital-gains-tax/">Capital gains tax</a><a href="/income-tax/calculator/">Income tax calculator</a><a href="/income-tax/">Income tax guides</a></div>
+ <div class="stack" style="gap:6px"><b style="color:var(--ink)">Company</b><a href="/invest/">What we offer</a><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/disclosures/">Disclosures</a><a href="/editorial-policy/">Editorial policy</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/grievances/">Grievances</a></div>
+ </div><p class="cat-links" style="margin:18px 0 0;font-size:13.5px;line-height:2;color:var(--ink-3)"><b style="color:var(--ink-2);font-weight:600">Fund categories:</b> <a href="/mutual-funds/large-cap/">Large Cap</a> · <a href="/mutual-funds/mid-cap/">Mid Cap</a> · <a href="/mutual-funds/small-cap/">Small Cap</a> · <a href="/mutual-funds/large-and-mid-cap/">Large &amp; Mid Cap</a> · <a href="/mutual-funds/multi-cap/">Multi Cap</a> · <a href="/mutual-funds/flexi-cap/">Flexi Cap</a> · <a href="/mutual-funds/focused/">Focused</a> · <a href="/mutual-funds/value-contra/">Value / Contra</a> · <a href="/mutual-funds/dividend-yield/">Dividend Yield</a> · <a href="/mutual-funds/elss/">ELSS</a> · <a href="/mutual-funds/sectoral-thematic/">Sectoral/Thematic</a> · <a href="/mutual-funds/index-fund/">Index funds</a> · <a href="/mutual-funds/arbitrage/">Arbitrage</a> · <a href="/mutual-funds/liquid/">Liquid</a> · <a href="/mutual-funds/corporate-bond/">Corporate Bond</a> · <a href="/mutual-funds/gilt/">Gilt</a> · <b style="color:var(--ink-2);font-weight:600;margin-left:6px">Learn:</b> <a href="/learn/">Investor guides</a></p><p class="disc">Mutual fund investments are subject to market risks; read all scheme-related documents carefully. {ORG['name']} is a mutual fund distributor ({ORG['arn']}) and earns commission from asset management companies on Regular plans, included in the expense ratio; it charges no separate fee. Ratings describe past track records using public data and are not investment advice, a recommendation or a forecast. Past performance does not guarantee future returns.</p></div></footer>"""
+
+
+DATA_AS_OF = ""   # the NAV date of this build, set in main(); shown in the trust box
+TRUST_DATA = ("/mutual-funds/", "/compare/", "/insights/")
+TRUST_TAX = ("/income-tax/", "/calculators/capital-gains-tax/")
+
+
+def trust_box(path):
+    """'Who makes these ratings': who stands behind the numbers, on every data and tax page (no names, owner's rule).
+    Finance pages are judged on who publishes them; this says it on the page itself, not only in the footer."""
+    if path.startswith(TRUST_TAX):
+        head_, what = "Who publishes this", ("Tax rules are taken from the Income-tax Act, 2025, the Finance Act and CBDT notifications and circulars. "
+                                             "Calculators show their working so every figure can be checked.")
+    elif path.startswith(TRUST_DATA):
+        head_, what = "Who makes these ratings", ("Ratings are computed by published rules from public data: AMFI (NAVs, expense ratios, AUM, market-cap lists), "
+                                                  "NSE Indices (total-return indices) and fund houses' monthly portfolio disclosures. The same rules apply to every fund house.")
+    else:
+        return ""
+    upd = f" Data as of {dmy(DATA_AS_OF)}." if DATA_AS_OF else ""
+    return ('<section class="band" style="padding:0 0 28px"><div class="wrap"><aside class="card" aria-label="' + head_ + '" style="font-size:14px;line-height:1.55">'
+            f'<b style="font:500 17px var(--f-display)">{head_}</b>'
+            f'<p class="muted" style="margin:6px 0 0">{e(ORG["name"])}, an AMFI-registered mutual fund distributor '
+            f'(<a href="https://www.amfiindia.com/locate-distributor" target="_blank" rel="noopener" style="white-space:nowrap">{ORG["arn"]}</a>), New Delhi. '
+            f'{what}{upd} We are not an investment adviser; nothing here is a recommendation to buy or sell.</p>'
+            '<p style="margin:8px 0 0"><a href="/method/">How ratings work</a> · <a href="/editorial-policy/">Editorial and corrections policy</a> · '
+            '<a href="/disclosures/">How we are paid</a> · <a href="/about/">About us</a></p></aside></div></section>')
 
 
 def page(title, desc, path, body, ld=()):
     return (f'<!doctype html>\n<html lang="en-IN" data-theme="light"><head>{head(title, desc, path, ld)}'
-            '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-            '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Libre+Franklin:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&display=swap">'
-            '<link rel="stylesheet" href="/assets/site.css?v=' + CSS_VER + '"><style>table.cmp th{white-space:normal;text-transform:none;letter-spacing:0;font:600 14px/1.3 var(--f-body)}table.cmp td{white-space:normal}@media (max-width:600px){table.cmp th,table.cmp td{padding:8px 6px;font-size:13px}}.prose h2{font-size:24px;margin:30px 0 8px}.prose ul{padding-left:20px}[hidden]{display:none!important}</style></head><body>'
-            f'{HEADER}<main>{body}</main>{footer()}{WA_FLOAT}{HEADER_JS}{MOTION_JS}</body></html>\n')
+            + FONT_HEAD +
+            '<link rel="stylesheet" href="/assets/site.css?v=' + CSS_VER + '"><style>table.cmp th{white-space:normal;text-transform:none;letter-spacing:0;font:600 14px/1.3 var(--f-body)}table.cmp td{white-space:normal}@media (max-width:600px){table.cmp th,table.cmp td{padding:8px 6px;font-size:13px}}.prose h2{font-size:24px;margin:30px 0 8px}.prose ul{padding-left:20px}[hidden]{display:none!important}' + ILL.TEXTURE + '</style></head><body>'
+            f'{HEADER}<main>{body}{trust_box(path)}{review_cta(path)}</main>{footer()}{WA_FLOAT}{SEARCH_TAG}{HEADER_JS}{MOTION_JS}</body></html>\n')
+
+
+REVIEW_PATHS = ("/mutual-funds/", "/compare/", "/learn/")
+
+
+def review_cta(path):
+    """the free-review prompt on fund, category, comparison and guide pages (the main funnel into a conversation)"""
+    if not path.startswith(REVIEW_PATHS) or path in ("/mutual-funds/",):
+        return ""
+    wa = wa_link("Hello Aeterna, I'd like a free review of my mutual fund portfolio. I'll send my CAS (Consolidated Account Statement).")
+    return ('<section class="band" style="padding:0 0 36px"><div class="wrap"><div class="card row" style="justify-content:space-between;gap:16px;flex-wrap:wrap;border-left:4px solid var(--teal)">'
+            '<div style="flex:1;min-width:240px"><b style="font:500 19px var(--f-display)">Free portfolio review</b>'
+            '<p class="muted" style="margin:4px 0 0;font-size:14px">Send us your CAS and get a written report: which of your funds to keep, which to exit and when, '
+            'where new SIPs should go, and what each change costs in tax.</p></div>'
+            f'<div class="row" style="gap:8px"><a class="btn primary" href="{wa}" target="_blank" rel="noopener">Get it on WhatsApp</a>'
+            '<a class="btn" href="/invest/portfolio-review/sample/">See a sample</a></div></div></div></section>')
+
+
+PEER_MED = {}
+
+
+def _group(items, key):
+    out = {}
+    for x in items:
+        out.setdefault(key(x), []).append(x)
+    return out
+
+
+def _ord(n):
+    n = int(n)
+    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
+def _num_ok(*v):
+    return all(isinstance(x, (int, float)) and x == x for x in v)
+
+
+def leaders_story(c, L):
+    """'What separates the leaders': medians of A/A+ funds against C funds in one category (Regular and Direct pooled)."""
+    if c in ("Index Fund",):
+        return ""
+    top = [f for f in L if f.get("tier") in ("A+", "A")]
+    low = [f for f in L if f.get("tier") == "C"]
+    if len(top) < 3 or len(low) < 3:
+        return ""
+    def med(G, k):
+        v = sorted(x[k] for x in G if _num_ok(x.get(k)))
+        return v[len(v) // 2] if len(v) >= 3 else None
+    lc = c if c == "ELSS" else c.lower()
+    fam = asset_class(c).lower()
+    rows, said = [], []
+    def add(label, k, fmt, line):
+        a, b = med(top, k), med(low, k)
+        if a is None or b is None:
+            return
+        rows.append(f"<tr><td class='l'>{label}</td><td class='num'>{fmt(a)}</td><td class='num'>{fmt(b)}</td></tr>")
+        t = line(a, b)
+        if t:
+            said.append(t)
+    P0 = lambda v: pct(v, 0)
+    add("3-year return vs " + ("benchmark" if fam != "debt" else "category median"), "excess_3Y", spct,
+        lambda a, b: f"Over three years the typical A or A+ {lc} fund was {spct(a)} a year against its yardstick; the typical C fund {spct(b)}.")
+    add("Share of rolling 3-year periods ahead", "roll3y_hit_rate", P0,
+        lambda a, b: f"The leaders were ahead in {pct(a, 0)} of rolling three-year periods, against {pct(b, 0)} for the C funds: the gap is in how often, not just how much." if a - b > 0.1 else None)
+    if fam in ("equity", "hybrid"):
+        add("Loss in falling months (downside capture)", "downside_capture_3y", lambda v: f"{v:.0f}%",
+            lambda a, b: (f"They also held up better when markets fell, losing {a:.0f}% of the index's falls against {b:.0f}%." if a < b - 3
+                          else f"They did not fall less: downside capture was {a:.0f}% against {b:.0f}%, so the gap came from the rising months." if a > b + 3 else None))
+        add("Gain in rising months (upside capture)", "upside_capture_3y", lambda v: f"{v:.0f}%", lambda a, b: None)
+        add("Deepest fall, 5 years", "max_drawdown_5y", lambda v: pct(abs(v)), lambda a, b: None)
+    if fam == "equity":
+        add("Active share (how far the portfolio is from its index, 0–100%)", "active_share", lambda v: f"{v:.0f}%",
+            lambda a, b: f"Their portfolios differed more from the index (active share {a:.0f}% against {b:.0f}%)." if a > b + 5 else
+                         f"Leaders did not need to stray further from the index (active share {a:.0f}% against {b:.0f}%)." if a < b - 5 else None)
+        add("Stocks held", "n_stocks", lambda v: f"{v:.0f}", lambda a, b: None)
+    if len(rows) < 2:
+        return ""
+    return (f"<h2 style='font-size:24px;margin-top:34px'>What separates the leaders</h2>"
+            f"<p style='margin-top:10px'>{len(top)} {e(lc)} plans are rated A or A+ today and {len(low)} are rated C. {e(' '.join(said))} "
+            "Since every return here is after costs, these differences are what investors actually received.</p>"
+            "<div class='tablewrap' style='margin-top:12px'><table class='cmp' style='width:100%;table-layout:fixed'><thead><tr><th class='l' style='width:56%'>Typical fund (median)</th><th>A+ and A</th><th>C</th></tr></thead><tbody>"
+            + "".join(rows) + "</tbody></table></div>"
+            "<p class='muted' style='font-size:12.5px;margin-top:8px'>Regular and Direct plans together. Past record, not a forecast: a fund's rating can change as its record does.</p>")
+
+
+def nice_index(s):
+    return iname(s) if s and s.upper() == s else s
+
+
+def ret_tiles(f):
+    """returns over 1, 3 and 5 years against the yardstick, for the top card of a fund page"""
+    T = [(h, f.get("ret_" + h), f.get("excess_" + h)) for h in ("1Y", "3Y", "5Y")]
+    T = [t for t in T if _num_ok(t[1])]
+    if not T:
+        return ""
+    lab = {"1Y": "1Y return", "3Y": "3Y return, yearly", "5Y": "5Y return, yearly"}
+    yard = "index" if f["category"] not in ("Index Fund",) and asset_class(f["category"]) == "Equity" else "yardstick"
+    cells = "".join(
+        f"<div><div class='muted' style='font-size:13px'>{lab[h]}</div><div class='mono' style='font-size:20px'>{pct(r)}</div>"
+        + (f"<div class='{'pos' if x > 0 else 'neg' if x < 0 else 'muted'}' style='font-size:12.5px'>{spct(x)} vs {yard}</div>" if _num_ok(x) else "")
+        + "</div>" for h, r, x in T)
+    row = f"<div style='border-top:1px solid var(--rule);padding-top:18px;display:grid;grid-template-columns:repeat({len(T)},minmax(0,1fr));gap:12px'>{cells}</div>"
+    # a third row of record figures (what a long rating card next to it would otherwise leave as blank space)
+    X = []
+    if _num_ok(f.get("rank_3Y"), f.get("peers_3Y")):
+        X.append(("3Y rank", f"{int(f['rank_3Y'])}/{int(f['peers_3Y'])}"))
+    if f["category"] == "Index Fund":
+        if _num_ok(f.get("tracking_diff_1y")):
+            X.append(("Tracking difference, 1Y", f"{f['tracking_diff_1y']:+.2f}%"))
+        if _num_ok(f.get("tracking_err_1y")):
+            X.append(("Tracking error, 1Y", f"{f['tracking_err_1y']:.2f}%"))
+    else:
+        if _num_ok(f.get("roll3y_hit_rate")):
+            X.append(("3Y periods ahead", pct(f["roll3y_hit_rate"], 0)))
+        if _num_ok(f.get("max_drawdown_5y")) and asset_class(f["category"]) in ("Equity", "Hybrid"):
+            X.append(("Deepest fall, 5Y", pct(abs(f["max_drawdown_5y"]))))
+    if X:
+        row += (f"<div style='border-top:1px solid var(--rule);padding-top:18px;display:grid;grid-template-columns:repeat({len(X)},minmax(0,1fr));gap:12px'>"
+                + "".join(f"<div><div class='muted' style='font-size:13px'>{k}</div><div class='mono' style='font-size:18px;white-space:nowrap'>{v}</div></div>" for k, v in X) + "</div>")
+    return row
+
+
+def fund_story(f):
+    """'The record in brief': a plain-English reading of the fund's own numbers against its peers (no forecast, no advice)"""
+    name, c, plan = f["_name"], f["category"], f["plan_type"]
+    cl = {"ELSS": "ELSS", "Index Fund": "index"}.get(c, c.lower())
+    amc = f.get("amc") or "its fund house"
+    P = PEER_MED.get((f.get("peer_group") or c, plan), {})
+    fam = "index" if c == "Index Fund" else asset_class(c).lower()
+    bench = iname(f.get("benchmark"))
+    yard = (f.get("bench_label") or (f"the {bench} TRI" if bench else "its benchmark"))
+    if yard.startswith("COMPOSITE") or yard.startswith("Composite"):
+        yard = "its benchmark"
+    p1, p2 = [], []
+    age, aum = f.get("age_years"), f.get("aum_cr")
+    art = "an" if cl[:1].lower() in "aeiou" else "a"
+    p1.append(f"{name} is {art} {cl} fund from {amc}"
+              + (f", running for {age:.0f} year{'s' if round(age) != 1 else ''}" if _num_ok(age) and age >= 1 else ", launched less than a year ago")
+              + (f", with {cr(aum)} under management" if _num_ok(aum) else "") + f". This is the {plan} plan.")
+    r3, e3, r5, e5 = f.get("ret_3Y"), f.get("excess_3Y"), f.get("ret_5Y"), f.get("excess_5Y")
+    if fam == "index":
+        td, te = f.get("tracking_diff_1y"), f.get("tracking_err_1y")
+        idx = bench or nice_index(str(f.get("peer_group") or "").replace("Index:", "").strip())
+        if idx and amc and idx.split()[0].lower() == amc.split()[0].lower():
+            idx = idx.split(" ", 1)[1] if " " in idx else ""
+        ref = "the index" if bench else "the typical fund tracking the same index"
+        if _num_ok(td, te) and idx:
+            p1.append(f"It aims to match the {idx} index. Over the last year it {'trailed' if td < 0 else 'was ahead of'} {ref} by {abs(td):.2f}% "
+                      f"(tracking difference), and its daily returns deviated by {te:.2f}% a year (tracking error).")
+    elif _num_ok(r3, e3):
+        rel = "ahead of" if e3 > 0.0005 else "behind" if e3 < -0.0005 else "in line with"
+        rk = f.get("rank_3Y"), f.get("peers_3Y")
+        p1.append(f"Over the last three years it returned {pct(r3)} a year, {rel} {yard}"
+                  + (f" by {pct(abs(e3))} a year" if rel != "in line with" else "")
+                  + (f", {_ord(rk[0])} of {int(rk[1])} {plan} plans in its group on that measure." if _num_ok(*rk) else "."))
+        if _num_ok(r5, e5):
+            p1.append(f"Over five years: {pct(r5)} a year, {spct(e5)} a year against the same yardstick.")
+    elif _num_ok(f.get("ret_1Y")):
+        p1.append(f"Over the last year it returned {pct(f['ret_1Y'])}. It is too young for a three-year record.")
+    hit, mh = f.get("roll3y_hit_rate"), P.get("roll3y_hit_rate")
+    if fam != "index" and _num_ok(hit):
+        tone = (" That is a consistent record." if hit >= 0.7 else " It has lagged more often than it has led." if hit < 0.35 else "")
+        p1.append(f"Taking every rolling three-year period, it was ahead of {yard} {pct(hit, 0)} of the time"
+                  + (f", against {pct(mh, 0)} for the typical fund in its group." if _num_ok(mh) else ".") + tone)
+    dc, uc, md = f.get("downside_capture_3y"), f.get("upside_capture_3y"), P.get("downside_capture_3y")
+    if fam in ("equity", "hybrid") and _num_ok(dc, uc):
+        p2.append(f"In months when the index fell, it lost {dc:.0f}% as much as the index; in rising months it gained {uc:.0f}% as much"
+                  + (f" (the typical fund in its group: {md:.0f}% in falls)." if _num_ok(md) else ".")
+                  + (" It has protected better than most in falls." if _num_ok(md) and dc < md - 7 else " It has lost more than most in falling months." if _num_ok(md) and dc > md + 7 else ""))
+    dd, mdd = f.get("max_drawdown_5y"), P.get("max_drawdown_5y")
+    if fam in ("equity", "hybrid", "index") and _num_ok(dd) and dd < -0.02:
+        p2.append(f"Its deepest fall over the last five years was {pct(abs(dd))}" + (f", against {pct(abs(mdd))} for the typical fund in its group." if _num_ok(mdd) else "."))
+    if fam == "debt" and _num_ok(f.get("worst_day_3y")):
+        p2.append(f"Its worst single day in the last three years was {pct(f['worst_day_3y'], 2)}; steadiness matters more than return in a debt fund.")
+    hn, hw, hb, hm, hp = (f.get(k) for k in ("hist3y_n", "hist3y_worst", "hist3y_best", "hist3y_median", "hist3y_pos"))
+    if _num_ok(hn, hw, hb, hm, hp) and hn >= 50 and f.get("hist3y_from"):
+        p2.append(f"For anyone who held it for any three years since {mon(str(f['hist3y_from'])[:7])}, returns ranged from {pct(hw)} to {pct(hb)} a year, "
+                  f"with a middle of {pct(hm)}; {pct(hp, 0)} of those periods made money.")
+    n, t10, sec, sp = f.get("n_stocks"), f.get("top10_pct"), f.get("top_sector"), f.get("top_sector_pct")
+    if fam == "equity" and _num_ok(n, t10):
+        L, M, S = (f.get(k) for k in ("large_pct", "mid_pct", "small_pct"))
+        tilt = ""
+        if _num_ok(L, M, S):
+            big = max((L, "large"), (M, "mid-sized"), (S, "small"))
+            tilt = f", leaning towards {big[1]} companies ({L:.0f}% large, {M:.0f}% mid, {S:.0f}% small)"
+        p2.append(f"Its latest portfolio holds {int(n)} stocks, {t10:.0f}% in the top ten{tilt}"
+                  + (f"; its largest sector is {sec} at {sp:.0f}%." if sec and _num_ok(sp) else "."))
+        if _num_ok(f.get("active_share")):
+            p2.append(f"{f['active_share']:.0f}% of the portfolio differs from its index (active share).")
+    t = f.get("tier")
+    if t in ("A+", "A", "B", "C") and _num_ok(f.get("peer_rank"), f.get("peer_count")) and f["peer_count"] >= 3:
+        p2.append(f"On our track-record rating it is {t} ({TIER_LABEL.get(t, t).lower()}), {_ord(f['peer_rank'])} of {int(f['peer_count'])} {plan} plans in its group.")
+    elif t in (None, "", "Unrated"):
+        p2.append("It is not rated yet: a rating needs three years of history (one year for index funds).")
+    p2.append("All returns are after the fund's costs. They describe the record so far, not what comes next.")
+    return ('<h2 style="margin-top:36px;font-size:26px">The record in brief</h2>'
+            + "".join(f'<p style="margin-top:12px;font-size:16px;line-height:1.65">{e(" ".join(x))}</p>' for x in (p1, p2) if x))
+
+
+FC_VER, SERIES_FILE, BENCH_KEYS = "", {}, set()
+FC_CSS = ("<style>.fchart{position:relative;margin-top:14px}.fc-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;min-height:34px}"
+          ".fc-key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink-2)}.fc-key i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}"
+          ".fc-key i.dash{background:repeating-linear-gradient(90deg,var(--ink-3) 0 5px,transparent 5px 9px)}.fc-tabs{display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%;min-height:34px}.fc-tabs::-webkit-scrollbar{display:none}.fc-tabs button{flex:none}.fc-key{min-height:20px}@media(max-width:640px){.fc-head{min-height:74px;align-content:flex-start}.fc-tabs{width:100%}}"
+          ".fc-tabs button{font:500 12.5px var(--f-mono);padding:5px 11px;border:1px solid var(--rule);background:transparent;color:var(--ink-2);border-radius:999px;cursor:pointer;min-height:32px}"
+          ".fc-tabs button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:var(--on-teal,#fff)}"
+          ".fc-plot{height:250px;margin-top:10px;touch-action:pan-y}.fc-plot svg{display:block;overflow:visible}"
+          ".fc-wrap{position:relative}.fc-tip{position:absolute;top:2px;pointer-events:none;background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:12.5px;"
+          "box-shadow:0 6px 18px rgba(0,0,0,.14);display:grid;gap:3px;white-space:nowrap;z-index:2}.fc-tip span i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}"
+          ".fc-tip em{font-style:normal;color:var(--ink-3);margin-left:6px}.fc-sum{margin:8px 0 0;font-size:14px;min-height:42px}</style>")
+
+
+def fund_chart(f):
+    """the growth-of-₹10,000 chart (site/fundchart.js), drawn from the published month-end series"""
+    file = SERIES_FILE.get(int(f["code"]))
+    if not file:
+        return ""
+    bk = f.get("benchmark") if f.get("benchmark") in BENCH_KEYS else ""
+    bname = (iname(bk) + " TRI") if bk else ""
+    return (FC_CSS + '<h2 style="margin-top:36px;font-size:26px">Growth of ₹10,000</h2>'
+            f'<div class="card fchart" data-code="{f["code"]}" data-file="{e(file)}" data-bench="{e(bk)}" data-bname="{e(bname)}" data-name="{e(f["_name"])}">'
+            '<div class="fc-head"><div class="fc-key"></div><div class="fc-tabs" role="group" aria-label="Period"></div></div>'
+            '<div class="fc-wrap"><div class="fc-plot"></div><div class="fc-tip" hidden></div></div><p class="fc-sum muted"></p></div>'
+            '<p class="muted" style="font-size:12.5px;margin-top:8px">Daily NAVs up to 1 year, weekly for 3 years, month-end beyond; the last point is the latest NAV. '
+            'Drag across the chart to zoom in. '
+            + ("The index is its total-return version (dividends reinvested). " if bk else "")
+            + 'Returns are after the fund\'s costs. Past performance does not guarantee future returns.</p>'
+            f'<script src="/assets/fundchart.js?v={FC_VER}" defer></script>')
 
 
 def write(path, text):
@@ -470,6 +787,7 @@ def write(path, text):
     if path.endswith("/"):
         p = p / "index.html"
     p.parent.mkdir(parents=True, exist_ok=True)
+    text = text.replace("expense ratio –%", "expense ratio not yet published").replace("–%", "–")   # a missing value followed by a unit sign
     p.write_text(text, encoding="utf-8")
 
 
@@ -509,6 +827,8 @@ def main():
     hold = json.loads((S / "data" / "holdings.json").read_text()) if (S / "data" / "holdings.json").exists() else {}
     ins = json.loads((S / "data" / "insights.json").read_text()) if (S / "data" / "insights.json").exists() else {"items": []}
     as_of = meta.get("as_of")
+    global DATA_AS_OF
+    DATA_AS_OF = as_of or ""
     if DIST.exists():
         for sub in ("mutual-funds", "assets", "invest", "learn", "calculators", "compare", "insights", "disclosures", "privacy", "terms", "grievances"):
             shutil.rmtree(DIST / sub, ignore_errors=True)
@@ -528,7 +848,26 @@ def main():
     import hashlib
     CSS_VER = hashlib.sha1(css.encode("utf-8")).hexdigest()[:10]   # a new address whenever the styles change, so no browser keeps an old copy
     (DIST / "assets" / "site.css").write_text(css, encoding="utf-8")
-    for icon in ("favicon.ico", "favicon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png"):
+    global FC_VER, SERIES_FILE, BENCH_KEYS
+    fc = (S / "fundchart.js").read_text(encoding="utf-8")
+    FC_VER = hashlib.sha1(fc.encode("utf-8")).hexdigest()[:10]
+    global SEARCH_TAG   # on-page search for every static page (the index, search.json, is written after the stock pages)
+    _sj = (S / "search_static.js").read_text(encoding="utf-8")
+    (DIST / "assets").mkdir(parents=True, exist_ok=True)
+    (DIST / "assets" / "search.js").write_text(_sj, encoding="utf-8")
+    SEARCH_TAG = f'<script src="/assets/search.js?v={hashlib.sha1(_sj.encode("utf-8")).hexdigest()[:10]}" defer></script>'
+    (DIST / "assets" / "fundchart.js").write_text(fc, encoding="utf-8")
+    shutil.rmtree(DIST / "fonts", ignore_errors=True)
+    shutil.copytree(_FONTS, DIST / "fonts", ignore=shutil.ignore_patterns("*.css"))
+    SERIES_FILE, BENCH_KEYS = {}, set()      # fund code -> the /data/series file holding its month-end NAVs
+    for sp in sorted((S / "data" / "series").glob("*.json")):
+        if sp.stem in ("bench", "last"):
+            if sp.stem == "bench":
+                BENCH_KEYS = set(json.loads(sp.read_text(encoding="utf-8")).get("tri", {}))
+            continue
+        for c in json.loads(sp.read_text(encoding="utf-8")).get("nav", {}):
+            SERIES_FILE.setdefault(int(c), sp.stem)
+    for icon in ("favicon.ico", "favicon.svg", "favicon-48.png", "favicon-96.png", "favicon-144.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png"):
         if (S / icon).exists():
             shutil.copy(S / icon, DIST / icon)
     if (S / "og.png").exists():
@@ -544,7 +883,20 @@ def main():
     (DIST / "data").mkdir(parents=True, exist_ok=True)
     if (S / "model_backtest.json").exists():   # the per-category test shown on the Method page
         shutil.copy(S / "model_backtest.json", DIST / "data" / "model-backtest.json")
-    (DIST / "data" / "fund-urls.json").write_text(json.dumps({str(f["code"]): f["_url"] for f in funds}, separators=(",", ":")), encoding="utf-8")
+    # a fund whose address changed since the last build (a tidied or corrected name) gets a permanent redirect from the
+    # old address, so links and Google rankings follow it; the map is kept across builds in site/moved_funds.json
+    global MOVED
+    mv_p = S / "moved_funds.json"
+    MOVED = json.loads(mv_p.read_text(encoding="utf-8")) if mv_p.exists() else {}
+    prev_p = DIST / "data" / "fund-urls.json"
+    prev = json.loads(prev_p.read_text(encoding="utf-8")) if prev_p.exists() else {}
+    now = {str(f["code"]): f["_url"] for f in funds}
+    for c, old_u in prev.items():
+        if c in now and now[c] != old_u:
+            MOVED[old_u] = now[c]
+    MOVED = {a: (now.get(next((c for c, u in now.items() if u == b), ""), b)) for a, b in MOVED.items() if a not in now.values()}
+    mv_p.write_text(json.dumps(MOVED, indent=1, sort_keys=True), encoding="utf-8")
+    (DIST / "data" / "fund-urls.json").write_text(json.dumps(now, separators=(",", ":")), encoding="utf-8")
     # portfolio check: a light list of every fund for the /portfolio-check/ page
     chk = [[f["code"], f["name"], f.get("plan_type") or "", f.get("category") or "", f.get("amc") or "", f.get("tier") or "Unrated",
              f.get("peer_rank"), f.get("peer_count"), f["_url"], 1 if "mandate_breach" in str(f.get("flags") or "") else 0] for f in funds]
@@ -554,7 +906,7 @@ def main():
     RET_RANK.clear()
     by = {}
     for f in funds:
-        for h in ("6M", "1Y", "3Y", "5Y"):
+        for h in ("1M", "3M", "YTD", "6M", "1Y", "3Y", "5Y"):
             if f.get("excess_" + h) is not None:
                 by.setdefault((f.get("peer_group"), f.get("plan_type"), h), []).append(f)
     for (pg, pl, h), g in by.items():
@@ -571,7 +923,7 @@ def main():
     by_cat = {}
     for f in funds:
         by_cat.setdefault(f["category"], []).append(f)
-    CMP_KEYS = ("ret_1Y", "ret_3Y", "ret_5Y", "ter", "vol_3y", "max_drawdown_3y")
+    CMP_KEYS = ("ret_1Y", "ret_3Y", "ret_5Y", "vol_3y", "max_drawdown_3y")   # no cost row: returns are already after costs
     cat_med = {}
     for c, lst in by_cat.items():
         for plan in ("Regular", "Direct"):
@@ -582,6 +934,14 @@ def main():
                 m[k] = (v[len(v) // 2] if len(v) % 2 else (v[len(v) // 2 - 1] + v[len(v) // 2]) / 2) if len(v) >= 5 else None
                 m[k + "_n"] = len(v)
             cat_med[(c, plan)] = m
+    global PEER_MED
+    PEER_MED = {}
+    for (pg, plan), lst in _group(funds, lambda x: (x.get("peer_group") or x["category"], x["plan_type"])).items():
+        m = {}
+        for k in ("roll3y_hit_rate", "downside_capture_3y", "upside_capture_3y", "max_drawdown_5y", "excess_3Y"):
+            v = sorted(x[k] for x in lst if isinstance(x.get(k), (int, float)))
+            m[k] = v[len(v) // 2] if len(v) >= 5 else None
+        PEER_MED[(pg, plan)] = m
     order = ["Large Cap", "Mid Cap", "Small Cap", "Large & Mid Cap", "Multi Cap", "Flexi Cap", "Focused",
              "Value / Contra", "Dividend Yield", "ELSS", "Sectoral/Thematic", "Index Fund",
              "Aggressive Hybrid", "Balanced Advantage", "Multi Asset Allocation", "Balanced Hybrid", "Equity Savings", "Conservative Hybrid", "Arbitrage"]
@@ -589,10 +949,25 @@ def main():
     urls = [("/", "daily", "1.0"), ("/mutual-funds/", "daily", "0.9"), ("/portfolio-check/", "weekly", "0.8"), ("/ratings-update/", "monthly", "0.5")]
 
     # ---- extra page sets (calculators, fund houses, index/theme groups, comparisons, insights, legal)
+    # monthly shortlists first (site/top_pages.py): comparison pages link to them
+    import top_pages as TP
+    made_top = TP.build(Bm, by_cat, urls, as_of)
+    Bm.MADE_TOP = made_top
+    import compare_extra as CX   # year-by-year and market-fall sections (fund and comparison pages)
+    import stock_pages as SP      # "mutual funds holding <stock>" (before the comparison pages, which link to them)
+    stock_url = SP.build(Bm, funds, hold, urls, as_of)
+    Bm.STOCK_URL = stock_url
+    import market_pages as MK      # /mutual-funds/crowded-stocks/ and /mutual-funds/money-flows/
+    MK.crowded(Bm, funds, hold, urls, stock_url)
+    MK.flows(Bm, funds, urls)
+    MK.moves(Bm, funds, hold, urls, stock_url)   # /mutual-funds/what-funds-bought-sold/ (rebuilt with each month's portfolios)
     cmp_map = P.compare_pages(Bm, funds, hold, urls, as_of)
+    Bm.MADE_YEARS = CX.category_year_pages(Bm, funds, urls, as_of)   # /mutual-funds/<category>/year-by-year/
     made_idx, made_thm = P.group_pages(Bm, funds, urls, as_of)
     P.amc_pages(Bm, funds, urls, as_of)
     P.calculator_pages(Bm, urls, P.calc_js(app))
+    import tax_pages as TXP       # /income-tax/: hub, full calculator, slabs (rules in site/tax_engine.js)
+    TXP.tax_pages(Bm, urls)
     P.insight_pages(Bm, ins, urls, as_of)
     P.legal_pages(Bm, urls)
     import invest_pages as IP
@@ -601,6 +976,37 @@ def main():
     PL.planner_pages(Bm, urls)
     import learn_pages as LP
     LP.learn_pages(Bm, funds, hold, ins, urls, as_of)
+    import trust_pages as TR      # /about/, /method/, /contact/ as real pages
+    TR.trust_pages(Bm, funds, urls)
+    import pms_pages as PMS       # /pms/ and /aif/ (site/data/pms.json, from tools/pms_build.py)
+    PMS.build(Bm, urls)
+    import research_pages as RP   # /insights/: data stories and the research hub (after every other page, so it can list them)
+    RP.build(Bm, urls, as_of)
+    # on-page search for static pages: funds, stocks and pages in one light file (the app has its own search)
+    pages = json.loads(re.search(r"const PAGES=(\[.*?\]);", app).group(1).replace("'", '"'))
+    pages = [[n, ("/" + h if h.startswith("#") else h), d] for n, h, d in pages]
+    pp = S / "data" / "pms.json"   # every PMS strategy with a page is searchable (rated or not), and every manager page
+    if pp.exists():
+        _pj = json.loads(pp.read_text(encoding="utf-8"))
+        for m in _pj.get("managers", []):
+            if (DIST / "pms" / m["slug"] / "index.html").exists():
+                pages.append([m["name"] + " (PMS manager)", f"/pms/{m['slug']}/", f"PMS manager: all {m['n_all']} strategies reported to APMI"])
+        for x in sorted(_pj["strategies"], key=lambda x: -(x.get("aum") or 0)):
+            if (DIST / "pms" / x["mslug"] / x["slug"] / "index.html").exists():
+                pages.append([x["name"] + " (PMS)", f"/pms/{x['mslug']}/{x['slug']}/", x["manager"]])
+            elif x.get("service") == "N":   # non-discretionary: listed (not rated) on the PMS hub
+                pages.append([x["name"] + " (PMS)", "/pms/#non-discretionary", "Non-discretionary · " + x["manager"]])
+    stocks = json.loads((DIST / "data" / "stocks.json").read_text(encoding="utf-8")) if (DIST / "data" / "stocks.json").exists() else []
+    srch = {"f": [[f["name"], f.get("plan_type") or "", f.get("category") or "", f.get("amc") or "", f.get("tier") or "Unrated", f["_url"],
+                   round(f["aum_cr"]) if isinstance(f.get("aum_cr"), (int, float)) else 0] for f in funds], "s": stocks, "p": pages}
+    (DIST / "data" / "search.json").write_text(json.dumps(srch, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+    def hold_name(t):   # a holding on a fund page, tidied, linked to its "funds holding this stock" page when there is one
+        nm = SP.clean_name(re.sub(r"(?i)^\s*(eq|equity)\s*[-:]\s*", "", str(t[1])))
+        return f'<a href="{stock_url[t[0]]}">{e(nm)}</a>' if t[0] in stock_url else e(nm)
+    if (S / "sample_review.html").exists():      # tools/make_sample_review.py: a made-up portfolio's report
+        write("/invest/portfolio-review/sample/", (S / "sample_review.html").read_text(encoding="utf-8"))
+        urls.append(("/invest/portfolio-review/sample/", "monthly", "0.6"))
     cmp_by = {}
     for (ka, kb), pth in cmp_map.items():
         cmp_by.setdefault(ka, []).append((kb, pth))
@@ -609,28 +1015,42 @@ def main():
 
     # ---- fund pages
     tord = {"A+": 0, "A": 1, "B": 2, "C": 3}
+    idx_proxy = {}   # index -> the largest fund tracking it whose portfolio we have (all funds on one index hold the same stocks)
+    for x in sorted(funds, key=lambda x: -(x.get("aum_cr") or 0)):
+        if x["category"] == "Index Fund" and hold.get(x.get("pair_key")) and x.get("peer_group") not in idx_proxy:
+            idx_proxy[x.get("peer_group")] = x
+    import charts as CH, mf_viz as MV   # interactive charts and the PMS-style visuals on fund and category pages
+    PEERS = {}
+    for _f in funds:
+        PEERS.setdefault((_f.get('peer_group'), _f['plan_type']), []).append(_f)
     for f in funds:
         twin = next((x for x in funds if x.get("pair_key") == f.get("pair_key") and x["code"] != f["code"]), None)
         top = (hold.get(f.get("pair_key")) or [])[:10]
+        proxy = None
+        if not top and f["category"] == "Index Fund" and idx_proxy.get(f.get("peer_group")):
+            proxy = idx_proxy[f.get("peer_group")]
+            top = (hold.get(proxy.get("pair_key")) or [])[:10]
         bench = iname(f.get("benchmark")) or "peer median"
         BL = f.get("bench_label")
         bp = BL if BL and BL.startswith("the median") else f"its composite benchmark ({BL})" if BL else f"the {bench} TRI"
         rated = f.get("tier") not in (None, "", "Unrated")
         r3, e3 = f.get("ret_3Y"), f.get("excess_3Y")
         arb = f["category"] == "Arbitrage"
-        desc_bits = [f"{f['_name']} ({f['plan_type']}, Growth), {f['category'].lower()} fund from {f.get('amc', '')}."]
+        desc_bits = [f"{f['_name']} {f['plan_type']} Growth: {f['category'].lower()} fund from {f.get('amc', '')}."]
+        if rated:
+            desc_bits.append(f"Rated {f['tier']} on its track record (#{int(f.get('peer_rank') or 0)} of {int(f.get('peer_count') or 0)} {f['plan_type']} plans)." if (f.get('peer_count') or 0) > 1 else f"The only {f['plan_type']} plan tracking its index, so it has no peers to rank against.")
         if arb and r3 is not None and f.get("liq_cagr_3y") is not None:
             desc_bits.append(f"3-year return {pct(r3)} a year vs {pct(f['liq_cagr_3y'])} for the median liquid fund (before tax).")
         elif r3 is not None and e3 is not None:
             desc_bits.append(f"3-year return {pct(r3)} a year vs {pct(r3 - e3)} for {bp}.")
-        if rated:
-            desc_bits.append(f"Track-record rating {f['tier']} ({int(f.get('peer_rank') or 0)} of {int(f.get('peer_count') or 0)}).")
-        desc_bits.append(f"NAV {inr2(f.get('nav_latest'))} on {dmy(f.get('nav_date'))}; expense ratio {num(f.get('ter'), 2)}%.")
+        desc_bits.append(f"NAV {inr2(f.get('nav_latest'))} on {dmy(f.get('nav_date'))}, holdings and review.")
         desc = " ".join(desc_bits)[:300]
-        title = f"{f['_name']} ({f['plan_type']}): NAV, returns, rating, holdings | Aeterna Wealth"
+        title = f"{search_name(f['_name'])} {f['plan_type']} Growth: NAV, returns, rating & review | Aeterna Wealth"
         rows = ""
-        for h, lab in (("6M", "6 months"), ("1Y", "1 year"), ("3Y", "3 years (a year)"), ("5Y", "5 years (a year)")):
+        for h, lab in (("1M", "1 month"), ("3M", "3 months"), ("YTD", "This year so far"), ("6M", "6 months"), ("1Y", "1 year"), ("3Y", "3 years (a year)"), ("5Y", "5 years (a year)")):
             r, x = f.get("ret_" + h), f.get("excess_" + h)
+            if r is None and h in ("1M", "3M", "YTD"):
+                continue
             rr = RET_RANK.get((f["code"], h))
             rank_s = "%d / %d" % rr if rr else "–"
             idx_s = pct(r - x) if r is not None and x is not None else "–"
@@ -648,8 +1068,10 @@ def main():
                     ("Max fall, 3Y", pct(f.get("max_drawdown_3y"), 2)), ("Rolling 1-year return vs index, median", spct(f.get("roll1y_excess_median"), 2)),
                     ("Rolling 1-year periods ahead of the index", pct(f.get("roll1y_hit_rate"), 0))]
         risk = "".join(f"<div><span>{k}</span><b>{v}</b></div>" for k, v in risk if v not in ("–", "–%"))
-        hold_html = ("<div class='kv' style='grid-template-columns:1fr'>" + "".join(f"<div><span>{e(t[1])}</span><b>{num(t[2], 1)}%</b></div>" for t in top) + "</div>"
-                     f"<p class='muted' style='font-size:12.5px;margin-top:8px'>Top 10 holdings, {mon(f.get('holdings_month') or meta.get('holdings_month'))} portfolio.</p>") if top else \
+        hold_html = ("<div class='kv'>" + "".join(f"<div><span>{hold_name(t)}</span><b>{num(t[2], 1)}%</b></div>" for t in top) + "</div>"
+                     + (f"<p class='muted' style='font-size:12.5px;margin-top:8px'>Top 10 holdings, {mon(f.get('holdings_month') or meta.get('holdings_month'))} portfolio.</p>" if not proxy else
+                      f"<p class='muted' style='font-size:12.5px;margin-top:8px'>This fund's own portfolio file is not in our data yet. Every fund tracking the {e(iname(f.get('benchmark')) or 'same index')} holds the same stocks in nearly the same weights, "
+                      f"so these are the top 10 holdings of <a href='{proxy['_url']}'>{e(proxy['_name'])}</a> ({mon(proxy.get('holdings_month') or meta.get('holdings_month'))} portfolio).</p>")) if top else \
             "<p class='muted'>Holdings for this scheme are not available yet; its rating uses the track record only.</p>"
         if arb:
             hold_html = ("<p class='muted'>An arbitrage fund buys shares and sells the same shares in the futures market, so its stock list "
@@ -686,17 +1108,22 @@ def main():
         if top and not arb:
             faq.append((f"What does {f['_name']} invest in?", f"Its largest holdings are {', '.join(t[1] for t in top[:3])}" + (f", with {num(f.get('n_stocks'), 0)} stocks in all" if f.get('n_stocks') else "") + f" ({mon(f.get('holdings_month') or meta.get('holdings_month'))} portfolio)."))
         if rated:
-            faq.append((f"How is {f['_name']} rated?", f"{f['tier']}: {int(f.get('peer_rank') or 0)} of {int(f.get('peer_count') or 0)} {f['plan_type']} plans in {f.get('peer_group')}, on its track record. This describes the past and is not a recommendation."))
+            faq.append((f"How is {f['_name']} rated?", (f"{f['tier']}: {int(f.get('peer_rank') or 0)} of {int(f.get('peer_count') or 0)} {f['plan_type']} plans in {f.get('peer_group')}, on its track record." if (f.get('peer_count') or 0) > 1 else f"It is the only {f['plan_type']} plan in its group ({f.get('peer_group')}), so there are no peers to rank it against; the {f['tier']} shown is the neutral middle rating. Judge it on its tracking difference and tracking error.") + " This describes the past and is not a recommendation."))
         cmp_links = "".join(f"<li><a href='{pth}'>{e(f['_name'])} vs {e(name_by_pair.get(k, ''))}</a></li>" for k, pth in cmp_by.get(f.get("pair_key"), []))
-        more = (("<div class='grid g2' style='margin-top:36px;align-items:start'><div><h2 style='font-size:24px'>Similar funds</h2><ul style='margin-top:10px;line-height:1.9'>"
-                 + "".join(f"<li><a href='{x['_url']}'>{e(x['_name'])}</a> <span class='muted'>{e(x.get('tier') or '')}</span></li>" for x in peers) + "</ul></div>"
-                 + (f"<div><h2 style='font-size:24px'>Compared</h2><ul style='margin-top:10px;line-height:1.9'>{cmp_links}</ul></div>" if cmp_links else "") + "</div>")
+        sim = "".join(
+            f"<a class='card' href='{x['_url']}' style='display:grid;gap:6px;text-decoration:none;color:inherit;padding:14px 16px'>"
+            f"<b style='font-weight:500;color:var(--teal)'>{e(x['_name'])}</b>"
+            f"<span class='muted' style='font-size:13.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap'>{tier_badge(x.get('tier'))}"
+            + (f"3Y {pct(x.get('ret_3Y'))} a year · {spct(x.get('excess_3Y'))} vs index" if x.get('ret_3Y') is not None else e(x.get('amc') or ''))
+            + "</span></a>" for x in peers)
+        more = ((f"<h2 style='font-size:24px;margin-top:36px'>Similar funds</h2><div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:12px'>{sim}</div>" if sim else "")
+                + (f"<h2 style='font-size:24px;margin-top:32px'>Compared</h2><ul style='margin-top:10px;line-height:1.9;columns:2 300px;column-gap:32px'>{cmp_links}</ul>" if cmp_links else "")
                 + "<h2 style='font-size:24px;margin-top:36px'>Common questions</h2>"
                 + "".join(f"<details class='faq'><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in faq))
         faq_ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}
         twin_btn = ('<a class="btn" href="%s">See %s plan</a>' % (twin["_url"], e(twin["plan_type"]))) if twin else ""
-        rate_head = (": %d of %d in %s" % (int(f.get("peer_rank") or 0), int(f.get("peer_count") or 0), e(f.get("peer_group")))) if rated else ""
-        rate_text = ("%s, score %s out of 100. Describes the past, not a forecast." % (TIER_WORD.get(f["tier"], f["tier"]), num(f.get("score"), 1))) if rated \
+        rate_head = ((": %d of %d in %s" % (int(f.get("peer_rank") or 0), int(f.get("peer_count") or 0), e(f.get("peer_group")))) if (f.get("peer_count") or 0) > 1 else ": no peers in %s" % e(f.get("peer_group"))) if rated else ""
+        rate_text = ("The only plan of its type tracking this index, so there is no one to rank it against; it gets the neutral middle rating. Its tracking difference and tracking error below are the measures to judge it on." if (f.get("peer_count") or 0) == 1 else "%s, score %s out of 100. Describes the past, not a forecast." % (TIER_WORD.get(f["tier"], f["tier"]), num(f.get("score"), 1))) if rated \
             else "Not rated yet: a rating needs at least 3 years of history (1 year for index funds)."
         cap_html = ('<p class="flag" style="font-size:13.5px;margin-top:4px">%s</p>' % e(cn)) if cn else ""
         sc = f.get("score")
@@ -721,7 +1148,7 @@ def main():
             if f.get("one_month_lead"):
                 cap_html += ('<p class="muted" style="font-size:13px;margin-top:4px">Most of its lead over the index in the last 6 months came from one month (%s, %s). '
                              'One large gain can fade; the rating does not adjust for it.</p>' % (e(f["one_month_lead"]), spct(f.get("one_month_gain"))))
-        cap_html += (' <a href="/#method" style="font-size:13px">How ratings work</a> · <a href="/ratings-update/" style="font-size:13px">What changed in November 2026</a>'
+        cap_html += (' <a href="/method/" style="font-size:13px">How ratings work</a> · <a href="/ratings-update/" style="font-size:13px">What changed in November 2026</a>'
                      if rated and f.get("market_mode") else "")
         d1 = f.get("nav_chg_1d")
         day_html = (f'<div><div class="muted" style="font-size:13px">1-day change</div><div class="mono {"pos" if d1 > 0 else "neg" if d1 < 0 else ""}" style="font-size:20px">{spct(d1, 2)}</div></div>') if d1 is not None else ""
@@ -759,7 +1186,7 @@ def main():
             if not isinstance(v, (int, float)) or mv is None:
                 continue
             if kind == "ter":
-                word = "cheaper" if v < mv - .005 else "costlier" if v > mv + .005 else "about the same"
+                word = "below the median" if v < mv - .005 else "above the median" if v > mv + .005 else "about the median"   # a plain fact, no verdict (owner, 13 Nov)
                 fv, fm = num(v, 2) + "%", num(mv, 2) + "%"
             else:
                 d = v - mv
@@ -777,18 +1204,15 @@ def main():
                      + crow + "</tbody></table></div>") if crow else "")
         # what the plan type means, next to the other plan's cost and return
         plan_html = ""
-        if twin and isinstance(f.get("ter"), (int, float)) and isinstance(twin.get("ter"), (int, float)):
-            g3 = (f.get("ret_3Y") - twin.get("ret_3Y")) if isinstance(f.get("ret_3Y"), (int, float)) and isinstance(twin.get("ret_3Y"), (int, float)) else None
+        if twin:
             if f.get("plan_type") == "Direct":
-                plan_html = (f"<p style='margin-top:12px'><b>Direct plan.</b> Bought straight from the fund house, with no distributor commission: expense ratio "
-                             f"{num(f['ter'], 2)}% a year against {num(twin['ter'], 2)}% for the <a href='{twin['_url']}'>Regular plan</a>"
-                             + (f", and {pct(abs(g3), 2)} a year {'more' if g3 > 0 else 'less'} in return over the last 3 years" if g3 is not None else "") + ".</p>")
+                plan_html = (f"<p style='margin-top:12px'><b>Direct plan.</b> Bought straight from the fund house, with no distributor. "
+                             f"The <a href='{twin['_url']}'>Regular plan</a> holds the same portfolio and comes with a distributor's service.</p>")
             else:
-                plan_html = (f"<p style='margin-top:12px'><b>Regular plan.</b> Bought through a distributor, whose commission is part of the expense ratio: "
-                             f"{num(f['ter'], 2)}% a year against {num(twin['ter'], 2)}% for the <a href='{twin['_url']}'>Direct plan</a>"
-                             + (f", a gap of {pct(abs(g3), 2)} a year in return over the last 3 years" if g3 is not None else "")
-                             + ". The commission pays for advice, regular reviews and help with paperwork.</p>")
-        body = f"""<section class="band" style="padding-top:28px"><div class="wrap">
+                plan_html = (f"<p style='margin-top:12px'><b>Regular plan.</b> Bought through a distributor, who chooses, reviews and services the investment; "
+                             f"the fund house pays the distributor out of the plan's expense ratio, so every return shown here is already after it. "
+                             f"The <a href='{twin['_url']}'>Direct plan</a> holds the same portfolio without a distributor.</p>")
+        body = MV.CSS + CH.assets() + f"""<section class="band" style="padding-top:28px"><div class="wrap">
 <nav aria-label="Breadcrumb" class="muted" style="font-size:13.5px"><a href="/mutual-funds/">Mutual funds</a> › <a href="/mutual-funds/{slug(f['category'])}/">{e(f['category'])}</a> › {e(f['_name'])}</nav>
 <div class="eyebrow" style="margin-top:18px">{e(f['category'])} · {e(f['plan_type'])} plan · Growth</div>
 <h1 style="font-size:clamp(28px,4vw,42px);margin-top:8px">{e(f['_name'])} ({e(f['plan_type'])})</h1>
@@ -797,19 +1221,23 @@ def main():
 {plan_html}
 <div class="row" style="margin-top:16px"><button class="btn primary" type="button" id="addCmp" data-code="{f['code']}">Add to compare</button>{twin_btn}<a class="btn" href="{wa_link(f"Hello Aeterna, I'd like to ask about {f['_name']} ({f['plan_type']} plan).")}" target="_blank" rel="noopener">Ask about this fund on WhatsApp</a></div>
 <div class="grid g2" style="margin-top:24px;align-items:stretch">
- <div class="card navbox"><div><div class="muted" style="font-size:13px">NAV on {dmy(f.get('nav_date'))}</div><div class="big">{inr2(f.get('nav_latest'))}</div></div>{day_html}<div><div class="muted" style="font-size:13px">Expense ratio</div><div class="mono" style="font-size:20px">{num(f.get('ter'), 2)}%</div>{f"<div class='muted' style='font-size:12px'>fund fee {num(f.get('ter_base'), 2)}%, the rest trading taxes and costs</div>" if arb and f.get('ter_base') is not None else ""}</div><div><div class="muted" style="font-size:13px">{aum_label(f)}</div><div class="mono" style="font-size:20px">{cr(f.get('aum_cr'))}</div></div></div>
- <div class="card row" style="gap:18px"><div>{tier_badge(f.get('tier'), True)}</div><div style="flex:1;min-width:200px"><b>Track-record rating{rate_head}</b><p class="muted" style="font-size:14px;margin-top:4px">{rate_text}</p>{cap_html}</div></div>
+ <div class="card" style="display:grid;gap:22px;align-content:start"><div class="navbox" style="align-items:flex-start"><div><div class="muted" style="font-size:13px">NAV on {dmy(f.get('nav_date'))}</div><div class="big">{inr2(f.get('nav_latest'))}</div></div>{day_html}<div><div class="muted" style="font-size:13px">Expense ratio</div><div class="mono" style="font-size:20px">{num(f.get('ter'), 2)}%</div>{f"<div class='muted' style='font-size:12px'>fund fee {num(f.get('ter_base'), 2)}%, the rest trading taxes and costs</div>" if arb and f.get('ter_base') is not None else ""}</div><div><div class="muted" style="font-size:13px">{aum_label(f)}</div><div class="mono" style="font-size:20px">{cr(f.get('aum_cr'))}</div></div></div>{ret_tiles(f)}</div>
+ <div class="card row" style="gap:18px;align-items:center">{MV.ring(f.get('score'), f.get('tier')) if rated and (f.get('peer_count') or 0) > 1 else ''}<div style="flex:1;min-width:200px"><div>{tier_badge(f.get('tier'), True)}</div><b style="display:block;margin-top:8px">Track-record rating{rate_head}</b><p class="muted" style="font-size:14px;margin-top:4px">{rate_text}</p>{cap_html}</div></div>
 </div>
+{fund_story(f)}
 {review_status(f, RH.get(str(f["code"])))}
 {rh_html}
-<h2 style="margin-top:36px;font-size:26px">Returns against the index</h2>
+{fund_chart(f)}
+{(lambda ch: f"<div class='mv-sec' id='peers-dots'><h2>Against its peers</h2><p class='muted'>Every {e(f['plan_type'])} plan in {e(f.get('peer_group') or f['category'])}: 3-year return over the index (after expenses) against how much it swung. Colour is the rating; up and to the left is better. Hover or tap a dot for its numbers.</p>{ch}</div>" if ch else "")(MV.peer_dots(PEERS.get((f.get('peer_group'), f['plan_type']), []), e, me=f, label=f"{f['_name']} among its peers"))}
+<h2 style="margin-top:36px;font-size:26px" id="returns">Returns against the index</h2>
 <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th class="l">Period</th><th>Fund</th><th>Index (TRI)</th><th>Difference</th><th>Rank by return</th></tr></thead><tbody>{rows}</tbody></table></div>
 <p class="muted" style="font-size:12.5px;margin-top:8px">Growth option, point to point to {dmy(f.get('nav_date'))}; periods over a year are annualised (CAGR). Index returns use the total-return index, which includes dividends. Rank by return: among {e(f['plan_type'])} plans in {e(f.get('peer_group') or f['category'])} with a record for the whole period, by return over the index.</p>
 {cat_html}
+{CX.fund_sections(Bm, f, funds)}
 {liq_html}
 {range_html}
-<div class="grid g2" style="margin-top:36px;align-items:start"><div><h2 style="font-size:26px">Risk</h2><div class="kv" style="margin-top:12px">{risk}</div></div>
-<div><h2 style="font-size:26px">Portfolio</h2><div style="margin-top:12px">{hold_html}</div>{flow_html}</div></div>
+<div class="grid g2" style="margin-top:36px;align-items:start"><div><h2 style="font-size:26px">Risk</h2><div class="kv" style="margin-top:12px">{risk}</div>{flow_html if risk.count("<div>") <= 4 else ""}</div>
+<div><h2 style="font-size:26px">Portfolio</h2><div style="margin-top:12px">{hold_html}</div>{flow_html if risk.count("<div>") > 4 else ""}</div></div>
 {more}
 <p class="note" style="margin-top:32px">Data as of {dmy(as_of)}: NAVs from AMFI, index data from NSE Indices, portfolios from {e(f.get('amc', 'the fund house'))}'s monthly disclosure. Updated every weekday. Read the scheme documents before investing.</p>
 </div></section>"""
@@ -864,7 +1292,7 @@ def main():
                           f"<td>{tier_badge(f.get('tier'))}</td><td class='num'>{pct(f.get('ret_1Y'), 2)}</td><td class='num'>{pct(f.get('ret_3Y'), 2)}</td>"
                           f"<td class='num {'pos' if (f.get('excess_vs_liquid_post_tax_3y') or 0) > 0 else 'neg' if f.get('excess_vs_liquid_post_tax_3y') is not None else ''}'>{spct(f.get('excess_vs_liquid_post_tax_3y'), 2)}</td>"
                           f"<td class='num'>{num(f.get('ter_base'), 2)}%</td><td class='num'>{num(f.get('ter'), 2)}%</td><td class='num'>{cr(f.get('aum_cr'))}</td></tr>" for f in P)
-            tabs += (f"<h2 style='font-size:24px;margin-top:32px'>{plan} plans ({len(P)})</h2><div class='tablewrap' style='margin-top:12px'><table><thead><tr><th class='l'>Fund</th><th>Rating</th><th>1Y return</th><th>3Y return</th><th>3Y vs liquid, after tax</th><th>Fund fee</th><th>Expense ratio</th><th>AUM</th></tr></thead><tbody>{trs}</tbody></table></div>")
+            tabs += (f"<h2 style='font-size:24px;margin-top:32px'>{plan} plans ({len(P)})</h2><div class='tablewrap' style='margin-top:12px'><table class='ph-t ph-3 ph-6 ph-7 ph-8'><thead><tr><th class='l'>Fund</th><th>Rating</th><th>1Y return</th><th>3Y return</th><th>3Y vs liquid, after tax</th><th>Fund fee</th><th>Expense ratio</th><th>AUM</th></tr></thead><tbody>{trs}</tbody></table></div>")
         if arbc:
             tabs += ("<p class='muted' style='font-size:12.5px;margin-top:10px'><b>3Y vs liquid, after tax</b>: the fund's 3-year return minus the median liquid fund's, both after tax for the 30% slab. "
                      "<b>Fund fee</b>: the base expense ratio the fund house charges. <b>Expense ratio</b>: AMFI's total, which adds brokerage and statutory levies; for arbitrage funds these are mostly "
@@ -874,7 +1302,7 @@ def main():
             trs = "".join(f"<tr><td class='fund l'><a href='{f['_url']}'>{e(f['_name'])}</a><small>{e(f.get('amc', ''))} · {num(f.get('age_years'), 1)} yrs</small></td>"
                           f"<td>{tier_badge(f.get('tier'))}</td><td class='num'>{pct(f.get('ret_3Y'))}</td><td class='num {'pos' if (f.get('excess_3Y') or 0) > 0 else 'neg' if f.get('excess_3Y') is not None else ''}'>{spct(f.get('excess_3Y'))}</td>"
                           f"<td class='num'>{num(f.get('ter'), 2)}%</td><td class='num'>{cr(f.get('aum_cr'))}</td></tr>" for f in P)
-            tabs += (f"<h2 style='font-size:24px;margin-top:32px'>{plan} plans ({len(P)})</h2><div class='tablewrap' style='margin-top:12px'><table><thead><tr><th class='l'>Fund</th><th>Rating</th><th>3Y return</th><th>3Y vs index</th><th>Expense ratio</th><th>AUM</th></tr></thead><tbody>{trs}</tbody></table></div>")
+            tabs += (f"<h2 style='font-size:24px;margin-top:32px'>{plan} plans ({len(P)})</h2><div class='tablewrap' style='margin-top:12px'><table class='ph-t ph-5 ph-6'><thead><tr><th class='l'>Fund</th><th>Rating</th><th>3Y return</th><th>3Y vs index</th><th>Expense ratio</th><th>AUM</th></tr></thead><tbody>{trs}</tbody></table></div>")
         faq = [(f"What does a {lc} fund invest in?", f"SEBI requires {lc} funds to {CAT_INFO.get(c, 'follow their stated mandate')}."),
                ("Arbitrage fund or liquid fund?", "Before tax, liquid funds have usually earned a little more. Arbitrage funds are taxed as equity (12.5% on gains held over a year, beyond ₹1.25 lakh), liquid funds at your slab rate, so for investors in the higher slabs who hold for over a year, arbitrage funds have usually come out ahead after tax. Liquid funds suit money you may need within days; arbitrage funds suit a few months or more."),
                ("How are arbitrage funds rated?", "Against each other, Regular with Regular and Direct with Direct: return over the Nifty 50 Arbitrage index (rolling 1-year and 3-year), consistency (how often they stay ahead, volatility, months with a loss), the fund fee, and size, since a very small fund has fewer trades to spread its costs over. To be rated A or A+, a fund must also have beaten the median liquid fund after tax for a top-slab investor.")] if c == "Arbitrage" else [(f"What does a {lc} fund invest in?", f"SEBI requires {lc} funds to {CAT_INFO.get(c, 'follow their stated mandate')}."),
@@ -885,15 +1313,21 @@ def main():
         desc = (f"All {len(L)} arbitrage mutual fund plans in India compared: track-record ratings, returns vs liquid funds before and after tax, fund fees and AUM. Updated daily.")[:300] if arbc else \
             (f"All {len(L)} {lc} mutual fund plans in India compared: track-record ratings, 3-year returns vs "
                 f"{BPH if BPH else bench + ' TRI' if bench else 'their index'}, expense ratios and AUM. {beat} of {len(e3)} Regular plans beat the index over 3 years. Updated daily.")[:300]
-        body = f"""<section class="band" style="padding-top:28px"><div class="wrap">
+        _mvk, _mvs = MV.category_block(c, L, e, dmy(as_of), (BPH if BPH else ('the ' + bench + ' total-return index')) if (bench or BPH) else ('the median arbitrage fund' if arbc else 'its index'))
+        body = MV.CSS + CH.assets() + f"""<section class="band" style="padding-top:28px"><div class="wrap">
 <nav aria-label="Breadcrumb" class="muted" style="font-size:13.5px"><a href="/mutual-funds/">Mutual funds</a> › {e(c)}</nav>
-<h1 style="font-size:clamp(30px,4vw,44px);margin-top:14px">{e(c)} funds in India</h1>
+<div class="mv-hero"><div><div class="eyebrow" style="margin-top:14px">Mutual fund category · {e(asset_class(c))}</div><h1 style="font-size:clamp(30px,4vw,44px);margin-top:8px">{e(c)} funds in India</h1>
 <p class="lede" style="margin-top:12px">{len(L)} plans ({len(reg)} Regular, {len(L) - len(reg)} Direct), rated on their track record against {(e(BPH) if BPH else ('the ' + e(bench) + ' total-return index')) if (bench or BPH) else ('the median arbitrage fund' if arbc else 'their index')}{', liquid funds' if arbc else ''} and their peers. Data as of {dmy(as_of)}.</p>
-<p style="margin-top:14px">{e(CAT_PITCH.get(c, ''))} SEBI requires {e(c if c == 'ELSS' else lc)} funds to {e(CAT_INFO.get(c, 'follow their stated mandate'))}.</p>
+<p style="margin-top:14px">{e(CAT_PITCH.get(c, ''))} SEBI requires {e(c if c == 'ELSS' else lc)} funds to {e(CAT_INFO.get(c, 'follow their stated mandate'))}.</p></div>{ILL.hero("dots")}</div>
+{_mvk}
+{MV.nav([("dots", "At a glance"), ("leaders", "What separates the leaders"), ("funds", "Every fund"), ("faq", "Questions")] if _mvs else [("leaders", "What separates the leaders"), ("funds", "Every fund"), ("faq", "Questions")])}
 {gap_html}
-<div class="row" style="margin-top:16px"><a class="btn primary" href="/?cat={e(c)}#ratings">Sort and filter interactively</a><a class="btn" href="/#compare">Compare funds</a><a class="btn" href="{wa_link(f"Hello Aeterna, I'd like help choosing a {c} fund.")}" target="_blank" rel="noopener">Ask us on WhatsApp</a></div>
-{sub}{tabs}
-<h2 style="font-size:24px;margin-top:36px">Common questions</h2>{''.join(f'<details class="faq"><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in faq)}
+{_mvs}
+<div id="leaders" class="mv-sec" style="margin-top:0">{leaders_story(c, L)}</div>
+<div class="row" style="margin-top:16px">{f'<a class="btn primary" href="{made_top[c]}">Top-rated {e(lc)} funds this month</a>' if c in made_top else ''}<a class="btn{' primary' if c not in made_top else ''}" href="/?cat={e(c)}#ratings">Sort and filter interactively</a>{f'<a class="btn" href="{Bm.MADE_YEARS[c]}">Returns year by year</a>' if c in getattr(Bm, "MADE_YEARS", {}) else ''}<a class="btn" href="/#compare">Compare funds</a><a class="btn" href="{wa_link(f"Hello Aeterna, I'd like help choosing a {c} fund.")}" target="_blank" rel="noopener">Ask us on WhatsApp</a></div>
+<div id="funds" class="mv-sec" style="margin-top:0">{sub}{tabs}</div>
+{(lambda gl: f'<p style="margin-top:24px"><b>Guides:</b> ' + ' · '.join(f'<a href="{g if g.startswith("/") else "/learn/" + g + "/"}">{e(t)}</a>' for g, t in gl) + '</p>' if gl else '')(CAT_GUIDES.get(c, []))}
+<h2 style="font-size:24px;margin-top:36px;scroll-margin-top:90px" id="faq">Common questions</h2>{''.join(f'<details class="faq"><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in faq)}
 <p class="note" style="margin-top:28px">Ratings describe past track records and are not a recommendation to buy or sell. Read the scheme documents before investing.</p>
 </div></section>"""
         write(path, page(f"{c} mutual funds: top-rated by track record, {mon(as_of[:7]) if as_of else ''}".replace("Index Fund mutual funds", "Index funds").replace("Sectoral/Thematic mutual funds", "Sectoral and thematic funds") + " | Aeterna Wealth", desc, path, body,
@@ -908,34 +1342,42 @@ def main():
         cards = [h for a, h in cat_cards if a == ac]
         n_ac = sum(1 for f in funds if asset_class(f["category"]) == ac)
         cnt = f" <span class='muted' style='font-size:16px;font-weight:400'>{n_ac:,} plans</span>" if n_ac else ""
-        hub_sections += (f"<h2 id='{ac.lower()}' style='font-size:28px;margin-top:34px'>{ac} funds{cnt}</h2>"
+        hub_sections += (f"<h2 id='{ac.lower()}' style='font-size:28px;margin-top:34px;display:flex;align-items:center;gap:12px'>{ILL.icon({'Equity': 'growth', 'Hybrid': 'scale', 'Debt': 'shield'}.get(ac, 'coins'), 44)}<span>{ac} funds{cnt}</span></h2>"
                          f"<p class='muted' style='margin-top:6px'>{e(blurb)}</p>"
                          + (f"<div class='grid g3' style='margin-top:16px'>{''.join(cards)}</div>" if cards else ""))
     body = f"""<section class="band" style="padding-top:28px"><div class="wrap">
-<h1 style="font-size:clamp(30px,4vw,44px)">Mutual funds in India, compared</h1>
-<p class="lede" style="margin-top:12px">{len(funds):,} plans in {len(cats)} categories, each measured against the right yardstick and against its peers: returns, risk, cost, holdings and a track-record rating. Built from AMFI, NSE Indices and fund-house data, refreshed every weekday; data as of {dmy(as_of)}.</p>
+{MV.CSS}{CH.assets()}<div class="mv-hero"><div><div class="eyebrow">Mutual fund research</div><h1 style="font-size:clamp(30px,4vw,44px);margin-top:8px">Mutual funds in India, compared</h1>
+<p class="lede" style="margin-top:12px">{len(funds):,} plans in {len(cats)} categories, each measured against the right yardstick and against its peers: returns, risk, cost, holdings and a track-record rating. Built from AMFI, NSE Indices and fund-house data, refreshed every weekday; data as of {dmy(as_of)}.</p></div>{ILL.hero("rings")}</div>
+{MV.EXPLORER}
 {hub_sections}
 <div class="card row" style="margin-top:26px;justify-content:space-between;gap:14px;flex-wrap:wrap"><div><b style="font:500 18px var(--f-display)">Rather have us choose for you?</b><p class="muted" style="margin:4px 0 0;font-size:14px">We use this data to pick a small set of funds for your goals and review them every year.</p></div><a class="btn primary" href="/invest/mutual-funds/">Mutual fund investing with Aeterna</a></div>
+<h2 style="font-size:24px;margin-top:34px">Top-rated this month</h2><p class="muted" style="margin-top:6px">The funds rated A+ or A in each category, with why, what changed and how much they overlap.</p>
+<div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">{''.join(f"<a class='btn' href='{pth}'>{e(cc)}</a>" for cc, pth in made_top.items())}</div>
 <p style="margin-top:24px">Also: <a href="/mutual-funds/amc/">funds by fund house</a> · <a href="/mutual-funds/index-fund/">index funds by index</a> · <a href="/insights/">insights</a> · <a href="/calculators/">calculators</a></p>
-<p class="muted" style="margin-top:10px">Prefer a spreadsheet? Download <a href="/data/funds.csv">all funds as CSV</a>. See <a href="/#method">how the ratings work</a>.</p>
+<p class="muted" style="margin-top:10px">Prefer a spreadsheet? Download <a href="/data/funds.csv">all funds as CSV</a>. See <a href="/method/">how the ratings work</a>.</p>
 </div></section>"""
+    (DIST / "data").mkdir(parents=True, exist_ok=True)
+    (DIST / "data" / "dots.json").write_text(json.dumps(MV.dots_data(funds, asset_class), separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     write("/mutual-funds/", page("Every mutual fund in India compared: ratings, returns and costs | Aeterna Wealth",
                                  f"Compare {len(funds):,} Indian mutual fund plans, equity, index and arbitrage funds: track-record ratings, returns vs the right yardstick, risk, expense ratios and holdings. Updated every weekday.",
                                  "/mutual-funds/", body, (crumbs([("Mutual funds", "/mutual-funds/")]),)))
 
     # ---- the app (home page) with full head
-    home_desc = ("Wealth management for families across India: mutual funds, PMS, AIFs, bonds, unlisted shares and tax-aware "
-                 "planning. Open fund data and track-record ratings for every Indian equity fund. AMFI-registered MFD, ARN-317889.")
-    site_ld = {"@context": "https://schema.org", "@type": "WebSite", "@id": SITE + "/#website", "name": "Aeterna Wealth", "url": SITE + "/",
+    home_desc = ("Every Indian mutual fund rated on how it has actually performed. A free portfolio review, "
+                 "and PMS, AIFs and bonds for families across India.")
+    site_ld = {"@context": "https://schema.org", "@type": "WebSite", "@id": SITE + "/#website", "name": "Aeterna Wealth", "alternateName": ["aeternawealth.com", ORG["name"]], "url": SITE + "/",
                "publisher": {"@id": SITE + "/#org"},
                "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": SITE + "/?q={search_term_string}"},
                                    "query-input": "required name=search_term_string"}}
-    app_body = app.replace('<title>Aeterna Wealth</title>', '', 1)
+    app_body = app.replace('<title>Aeterna Wealth</title>', '', 1).replace('<!-- FONTS -->', FONT_HEAD, 1)
     app_body = re.sub(r'<meta name="description"[^>]*>', '', app_body, count=1)
+    app_body = re.sub(r'<meta name="claude:[^>]*>\s*', '', app_body)
+    _h = app_body.index('<header')   # the app's font preloads and stylesheet belong in <head>, not the top of <body>
+    app_head, app_body = app_body[:_h], app_body[_h:]
     index = ('<!doctype html>\n<html lang="en-IN" data-theme="light"><head>'
-             + head("Aeterna Wealth: mutual funds, PMS, AIFs, bonds, unlisted shares", home_desc, "/", (ORG_LD, site_ld))
+             + head("Aeterna Wealth: Mutual funds, rated and chosen for you", home_desc, "/", (ORG_LD, site_ld))
              + '<style>:root{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}[hidden]{display:none!important}img{max-width:100%}</style>'
-             + '</head><body>\n' + app_body + WA_FLOAT
+             + app_head + '</head><body>\n' + app_body + WA_FLOAT
              + '\n</body></html>\n')
     (DIST / "index.html").write_text(index, encoding="utf-8")
 
@@ -955,8 +1397,13 @@ def main():
         return v
     (DIST / "data" / "funds.json").write_text(json.dumps([{k: _slim(k, v) for k, v in f.items() if k not in unused} for f in json.loads((S / "data" / "funds.json").read_text())],
                                                          separators=(",", ":")), encoding="utf-8")
+    # the home page's copy (Dec 2026): only the fields the home view and search read. The full funds.json (about 600 KB
+    # compressed) is fetched only when a visitor opens the ratings, compare or fund views of the app
+    lite = ("code", "name", "amc", "category", "plan_type", "tier", "score", "excess_3Y", "ret_3Y", "benchmark", "bench_label", "asset_class", "aum_cr")
+    (DIST / "data" / "funds-lite.json").write_text(json.dumps([{k: _slim(k, f.get(k)) for k in lite if f.get(k) is not None}
+                                                               for f in json.loads((S / "data" / "funds.json").read_text())], separators=(",", ":")), encoding="utf-8")
     cols = ["code", "name", "amc", "category", "plan_type", "benchmark", "tier", "score", "peer_rank", "peer_count", "nav_latest", "nav_date",
-            "ter", "aum_cr", "ret_6M", "ret_1Y", "ret_3Y", "ret_5Y", "excess_1Y", "excess_3Y", "excess_5Y", "max_drawdown_5y",
+            "ter", "aum_cr", "ret_1M", "ret_3M", "ret_YTD", "ret_6M", "ret_1Y", "ret_3Y", "ret_5Y", "excess_1Y", "excess_3Y", "excess_5Y", "max_drawdown_5y",
             "upside_capture_3y", "downside_capture_3y", "info_ratio_3y", "alpha_3y"]
     with open(DIST / "data" / "funds.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
@@ -964,10 +1411,28 @@ def main():
         for f in funds:
             w.writerow([f.get(c, "") for c in cols] + [SITE + f["_url"]])
 
+    # ---- /links/: the link in the Instagram (and other social) bio; kept out of search
+    L = [("/invest/portfolio-review/", "Free portfolio review", "Send us what you hold; we show how each fund rates"),
+         ("/#ratings", "Mutual fund ratings", "Every fund, rated against its index and peers every month"),
+         ("/mutual-funds/what-funds-bought-sold/", "What fund managers bought and sold", "This month's buys, sells, new bets and exits"),
+         ("/income-tax/advance-tax-calculator/", "Advance tax calculator", "What to pay by each instalment"),
+         ("/income-tax/calculator/", "Income tax calculator", "Old vs new regime, tax year 2026-27"),
+         ("/plan/", "Money Plan", "How much to invest, and where. Free"),
+         ("/mutual-funds/crowded-stocks/", "Crowded stocks", "What mutual funds own most of"),
+         ("https://wa.me/918595993600?text=" + "Hi%2C%20I%20found%20you%20on%20Instagram.", "Chat on WhatsApp", ORG["phone"])]
+    btn = "".join(f"<a class='card stack' href='{u}' style='gap:2px;text-decoration:none;color:inherit;text-align:center;padding:16px'"
+                  + (" target='_blank' rel='noopener'" if u.startswith("http") else "")
+                  + f"><b style='font:500 18px var(--f-display)'>{e(t)}</b><span class='muted' style='font-size:13.5px'>{e(d)}</span></a>" for u, t, d in L)
+    write("/links/", page("Aeterna Wealth: links", "Aeterna Wealth's most-used pages: fund ratings, free portfolio review, tax calculators and market data.", "/links/",
+          "<section class='band' style='padding-top:32px'><div class='wrap' style='max-width:560px'>"
+          "<h1 style='font-size:32px;text-align:center'>Aeterna Wealth</h1>"
+          f"<p class='lede' style='text-align:center;margin-top:8px'>Mutual funds, rated and chosen with numbers. {e(ORG['arn'])}.</p>"
+          f"<div class='stack' style='gap:12px;margin-top:24px'>{btn}</div></div></section>"))
+
     # ---- sitemap, robots, llms
     today = str(date.today())
     (DIST / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-                                      + "".join(f"<url><loc>{SITE}{u}</loc><lastmod>{as_of or today}</lastmod><changefreq>{cf}</changefreq><priority>{pr}</priority></url>\n" for u, cf, pr in urls)
+                                      + "".join(f"<url><loc>{SITE}{u}</loc><lastmod>{as_of or today}</lastmod><changefreq>{cf}</changefreq><priority>{pr}</priority></url>\n" for u, cf, pr in urls if u not in NOINDEX_PATHS)
                                       + "</urlset>\n", encoding="utf-8")
     (DIST / "robots.txt").write_text(
         "User-agent: *\nDisallow: /\n" if not LAUNCHED else
@@ -978,25 +1443,37 @@ def main():
     about = (f"> {ORG['name']} (Aeterna Wealth) is a wealth management firm in New Delhi, India, working with families across India on "
              "mutual funds, portfolio management services (PMS), alternative investment funds (AIFs), bonds, unlisted shares and tax-aware "
              f"planning. It is an AMFI-registered mutual fund distributor ({ORG['arn']}); it is not a SEBI-registered investment adviser "
-             "and does not advise on individual listed shares. Its website compares every Indian equity and index mutual fund using public data from AMFI, NSE Indices and fund houses: track-record ratings, returns against "
+             "and does not advise on individual listed shares. Website: aeternawealth.com. Its website compares every Indian equity and index mutual fund using public data from AMFI, NSE Indices and fund houses: track-record ratings, returns against "
              "total-return indices, risk, costs and holdings for every Indian equity and index mutual fund, updated every weekday. "
+             "It also publishes, for each listed Indian stock, which mutual fund schemes hold it and which bought or sold it last month, "
+             "from the funds' monthly portfolio disclosures; and free income tax calculators for individuals. "
              "Ratings describe past track records and are not forecasts or investment advice.")
     links = "\n".join(f"- [{c} funds]({SITE}/mutual-funds/{slug(c)}/)" for c in cats)
     llms = (f"# Aeterna Wealth\n\n{about}\n\nContact: {ORG['phone']} · {ORG['email']} · {ORG['street']}, {ORG['city']} {ORG['pin']}\n"
             + ("Profiles: " + ", ".join(SOCIAL) + "\n" if SOCIAL else "")
             + f"\n## Fund data\n- [All categories]({SITE}/mutual-funds/)\n{links}\n\n## Downloadable data\n- [All funds, latest metrics (CSV)]({SITE}/data/funds.csv)\n"
             f"- [All funds (JSON)]({SITE}/data/funds.json)\n- [Data dates and sources (JSON)]({SITE}/data/meta.json)\n- [This month's insights (JSON)]({SITE}/data/insights.json)\n\n"
+            f"## Market data (from mutual funds' monthly portfolios)\n- [Which mutual funds hold a stock: one page per listed stock]({SITE}/mutual-funds/holding/)\n"
+            f"- [What fund managers bought and sold this month]({SITE}/mutual-funds/what-funds-bought-sold/)\n- [Crowded stocks: what funds own most of]({SITE}/mutual-funds/crowded-stocks/)\n"
+            f"- [Where the money is going: net flows by category and fund house]({SITE}/mutual-funds/money-flows/)\n- [Fund houses and how tightly each house's funds move together]({SITE}/mutual-funds/amc/)\n\n"
+            f"## Income tax (tax year 2026-27)\n- [Income tax calculator, old vs new regime]({SITE}/income-tax/calculator/)\n- [Advance tax calculator]({SITE}/income-tax/advance-tax-calculator/)\n"
+            f"- [Tax slabs]({SITE}/income-tax/slabs-fy-2026-27/)\n- [Deductions]({SITE}/income-tax/deductions/)\n\n"
             f"## Tools and guides\n- [Calculators: SIP, lump sum, goal, SWP, EMI, inflation, capital-gains tax]({SITE}/calculators/)\n- [Fund houses]({SITE}/mutual-funds/amc/)\n- [Insights]({SITE}/insights/)\n\n"
-            f"## More\n- [Full text for language models]({SITE}/llms-full.txt)\n- [Method and backtest]({SITE}/#method)\n- [Disclosures]({SITE}/disclosures/)\n- [Privacy]({SITE}/privacy/)\n")
+            f"## How to cite\nCite as: Aeterna Wealth (aeternawealth.com), with the page address and the data date shown on the page. "
+            "Ratings are track-record assessments by an AMFI-registered mutual fund distributor, not investment advice.\n\n"
+            f"## More\n- [Full text for language models]({SITE}/llms-full.txt)\n- [Method and backtest]({SITE}/method/)\n- [Editorial and corrections policy]({SITE}/editorial-policy/)\n- [About Aeterna Wealth]({SITE}/about/)\n- [Disclosures]({SITE}/disclosures/)\n- [Privacy]({SITE}/privacy/)\n")
     (DIST / "llms.txt").write_text(llms, encoding="utf-8")
     full = [f"# Aeterna Wealth: full reference\n\n{about}\n",
-            "## How the ratings work\nFunds are compared only within their SEBI category and plan type (Regular with Regular, Direct with Direct), "
-            "against the total-return version of the category benchmark. Pillars: long-run excess return over the index (25%), risk-adjusted "
-            "return: information ratio, capture ratio and Jensen's alpha (35%), consistency (20%), cost (10%) and portfolio: active share, SEBI "
-            "mandate fit, cash and turnover (10%). Tiers: A+ = top 10% of a peer group with a score of at least 70; A = top 30% with at least 55; "
-            "then B and C. An equity fund off its SEBI mandate in two consecutive monthly portfolios is rated one step lower; persistent underperformers at C. "
-            "A 2019-2025 backtest found the ratings did not predict the next three years' returns, so they are presented as track-record "
-            "assessments, not forecasts.\n",
+            "## How the ratings work\nFunds are compared only within their SEBI category and plan type (Regular with Regular, Direct with Direct). "
+            "Equity funds are measured against their category's total-return index, hybrid funds against a blend of equity and bond yardsticks, "
+            "debt funds against the median fund of their category. Every return is taken from the NAV, which is already net of the fund's expenses. "
+            "Equity funds use a model chosen for each category from about 40 tested (mainly recent return over the index, capture of market rises, "
+            "and the fund's lean towards the part of the market its category allows); hybrid and debt funds are rated on return over their yardstick, "
+            "protection in falls and consistency. Equity tiers: A+ = score of 75 or more out of 100, A = 65 or more, then B and C; hybrid, debt and "
+            "index funds: A+ = top 10% with a score of 70+, A = top 30% with 55+. Red flags (a SEBI mandate breach in two consecutive portfolios, "
+            "deep drawdowns, closet indexing, credit events in debt funds) cap a fund's rating. Ratings are revised on the 11th and 16th of each month. "
+            "They describe past track records and are not forecasts or recommendations. Full method and the published backtest: "
+            f"{SITE}/method/\n",
             f"## Data sources and schedule\nNAVs: AMFI (daily). Index data: NSE Indices total-return indices (daily). Expense ratios, AUM and "
             f"market-cap classes: AMFI. Holdings: each fund house's monthly portfolio disclosure (refreshed on the 11th and 16th). Latest data: {dmy(as_of)}.\n",
             "## Categories\n"]
@@ -1012,7 +1489,7 @@ def main():
     if ins.get("items"):
         full.append("## This month in numbers\n" + "\n".join(f"- {i['title']}: {i['text']}" for i in ins["items"]) + "\n")
     full.append(f"## Disclosures\nMutual fund investments are subject to market risks; read all scheme-related documents carefully. {ORG['name']} "
-                f"earns commission from asset management companies on Regular plans; Direct plans cost less and pay no commission.\n")
+                f"earns commission from asset management companies on Regular plans, included in each plan's expense ratio; investors pay no separate fee.\n")
     (DIST / "llms-full.txt").write_text("\n".join(full), encoding="utf-8")
 
     # ---- portfolio check: the visitor's funds, their ratings and what the review rule says
@@ -1039,8 +1516,8 @@ def main():
         "<h2>New investments</h2><p>Under the same rule, new money in a category goes to the funds rated A+ in that category at the time.</p>"
         "<h2>What the ratings cannot do</h2><p>Ratings describe the past and are not a forecast. In years when large companies lead the market, "
         "funds rated on recent strength have done no better than the rest. We publish these limits, and the full test results, on the "
-        "<a href='/#method'>Method page</a>.</p>"
-        "<p style='margin-top:20px'><a class='btn' href='/#contact'>Talk to us about your funds</a></p>"
+        "<a href='/method/'>Method page</a>.</p>"
+        "<p style='margin-top:20px'><a class='btn' href='/contact/'>Talk to us about your funds</a></p>"
         "<p class='muted' style='font-size:12.5px;margin-top:24px'>Aeterna Wealth is an AMFI-registered mutual fund distributor (ARN-317889), not an investment adviser. "
         "We earn commission from fund houses on Regular plans. Mutual fund investments are subject to market risks; read all scheme-related documents carefully.</p>"
         "</div></section>"))
@@ -1051,20 +1528,38 @@ def main():
                             "Try the <a href='/mutual-funds/'>fund categories</a>, the <a href='/#tools'>calculators</a> or the <a href='/'>home page</a>.</p></div></section>"))
     (DIST / "CNAME").write_text("aeternawealth.com\n")
     (DIST / f"{INDEXNOW_KEY}.txt").write_text(INDEXNOW_KEY, encoding="utf-8")
+    # content fingerprints of every indexable page, so the deploy tells IndexNow only about pages that changed (Nov 2026:
+    # it sent all 3,600 URLs on every deploy, several times a day)
+    import hashlib as _h
+    fp = {}
+    for u, _cf, _pr in urls:
+        f = DIST / u.strip("/") / "index.html" if u != "/" else DIST / "index.html"
+        if u in NOINDEX_PATHS or not f.exists():
+            continue
+        t = f.read_text(encoding="utf-8", errors="replace")
+        t = t[t.find("<main"):t.rfind("</main>")] if "<main" in t else t
+        fp[u] = _h.sha1(re.sub(r"\?v=[0-9a-f]+", "", t).encode("utf-8")).hexdigest()[:12]
+    (DIST / "data" / "page-hashes.json").write_text(json.dumps(fp, separators=(",", ":")), encoding="utf-8")
     # 301s from the old WordPress site's genuine pages, so any ranking they earned carries over
     # (its ~1,760 injected spam pages are deliberately left to 404 so search engines drop them)
-    old = {"/about-us/": "/#about", "/services/": "/invest/", "/offerings/": "/invest/", "/blogs/": "/insights/", "/resources/": "/calculators/",
-           "/contact-us/": "/#contact", "/thankyou-page/": "/", "/sip/": "/calculators/sip/", "/lumpsum/": "/calculators/lumpsum/",
-           "/terms-conditions/": "/terms/", "/privacy-policy-2/": "/privacy/", "/pms/": "/invest/pms/", "/aif/": "/invest/aif/",
+    old = {"/about-us/": "/about/", "/services/": "/invest/", "/offerings/": "/invest/", "/blogs/": "/insights/", "/resources/": "/calculators/",
+           "/contact-us/": "/contact/", "/thankyou-page/": "/", "/sip/": "/calculators/sip/", "/lumpsum/": "/calculators/lumpsum/",
+           "/terms-conditions/": "/terms/", "/invest/pms/": "/pms/", "/invest/aif/": "/aif/", "/privacy-policy-2/": "/privacy/", 
            "/debt-products/": "/invest/bonds/", "/loan-against-mf/": "/invest/mutual-funds/", "/succession-planning/": "/invest/",
            "/taxation-services/": "/invest/tax-planning/", "/the-magic-of-compounding-let-your-money-work-for-you/": "/calculators/sip/",
            "/mitigating-short-term-market-volatility/": "/insights/", "/tax-efficient-strategies-for-long-term-growth/": "/invest/tax-planning/",
-           "/category/blog/": "/insights/", "/wp-sitemap.xml": "/sitemap.xml", "/sitemap_index.xml": "/sitemap.xml"}
+           "/category/blog/": "/insights/", "/wp-sitemap.xml": "/sitemap.xml", "/sitemap_index.xml": "/sitemap.xml",
+           "/wp-sitemap-*": "/sitemap.xml"}  # old sub-sitemaps (wp-sitemap-posts-page-1.xml etc.) still listed as referrers in Search Console
+    for a, b in MOVED.items():
+        old.setdefault(a, b)
+    import build_pages as BPG
+    for pth in BPG.removed_index_compare_paths(Bm, funds):
+        old.setdefault(pth, "/mutual-funds/index-fund/")
     (DIST / "_redirects").write_text("".join(f"{a} {b} 301\n{a.rstrip('/')} {b} 301\n" if a.endswith("/") else f"{a} {b} 301\n" for a, b in old.items()), encoding="utf-8")
     csp = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://www.googletagmanager.com; "
            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
            "img-src 'self' data: https://*.google-analytics.com https://www.googletagmanager.com https://stats.g.doubleclick.net https://www.google.com https://www.google.co.in; "
-           "connect-src 'self' https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://stats.g.doubleclick.net https://www.google.com; "
+           "connect-src 'self' https://script.google.com https://script.googleusercontent.com https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://stats.g.doubleclick.net https://www.google.com; "
            "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests")
     (DIST / "_headers").write_text(
         "/*\n"
@@ -1077,7 +1572,10 @@ def main():
         "  Cross-Origin-Opener-Policy: same-origin\n"
         "/assets/*\n  Cache-Control: public, max-age=3600\n"
         "/data/*\n  Cache-Control: public, max-age=300\n"
-        "/og.png\n  Cache-Control: public, max-age=86400\n", encoding="utf-8")
+        "/og.png\n  Cache-Control: public, max-age=86400\n"
+        "/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n"
+        # the production *.pages.dev alias serves the same site: keep it out of search so Google indexes one copy
+        "https://aeterna-wealth.pages.dev/*\n  X-Robots-Tag: noindex\n", encoding="utf-8")
     print(f"built {DIST}: {len(funds)} fund pages, {len(cats)} categories, {len(urls)} URLs in sitemap, launched={LAUNCHED}")
 
 

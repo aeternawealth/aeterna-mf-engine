@@ -32,6 +32,22 @@ def _session():
 
 
 # ---------------------------------------------------------------- universe
+# A growth line that is not the plan people hold today: a closed or side option of the same scheme. AMFI marks it in
+# the option column, the plan column, or only in the scheme master's line name, so all of them are read (line_text).
+CLOSED_LINE = (r"discontinued|defunct|closed|institution|\bretail\b|\beco[ -]+plan|provident|\bpf\b|\bplan [a-z]\b|-b-|premium|"
+               r"fixed period|bonus|unclaimed|segregat")
+SIDE_LINE = CLOSED_LINE + r"|idcw|dividend(?! yield)|payout|reinvest"
+NEVER_LINE = r"bonus|unclaimed|segregat|investor education|\bi\.e\.f"   # never a plan to show, even if it is the only line
+
+
+def line_text(df: pd.DataFrame) -> pd.Series:
+    """Everything AMFI says about a line: scheme name, plan, option and (once the scheme master is joined) its line name."""
+    t = df["name"] + " | " + df["plan"] + " | " + df["option"]
+    if "line_name" in df.columns:
+        t = t + " | " + df["line_name"]
+    return t.str.lower()
+
+
 def normalise_category(raw: str) -> str | None:
     low = raw.lower()
     if any(k in low for k in C.INDEX_CATEGORY_KEYS):
@@ -73,7 +89,78 @@ def parse_navall(text: str) -> pd.DataFrame:
                          nav_date=pd.to_datetime(dt, format="%d-%b-%Y", errors="coerce"),
                          amc=amc, raw_category=raw_cat))
     df = pd.DataFrame(rows)
+    # ICICI Prudential names the growth option 'Cumulative' on some schemes (India Opportunities, Manufacturing,
+    # Healthcare, Equity Savings, Nifty 50 Index, BSE Sensex Index: all missing from the site until Dec 2026)
+    df.loc[df["option"].str.fullmatch(r"(?i)cumulative( option)?"), "option"] = "Growth"
     df["category"] = df["raw_category"].fillna("").map(normalise_category)
+    return df
+
+
+def fetch_scheme_master(s=None) -> str:
+    """AMFI's scheme master (one row per scheme code, with the full line name, e.g. 'Motilal Oswal Midcap
+    Fund-Direct Plan-Growth Option'). Cached; an empty string if neither the download nor a cached copy exists."""
+    s = s or _session()
+    cached = C.RAW / "SchemeData.csv"
+    try:
+        r = s.get(C.SCHEME_MASTER_URL, timeout=120)
+        r.raise_for_status()
+        if "Scheme NAV Name" not in r.text[:2000]:
+            raise ValueError("unexpected scheme master format")
+        C.RAW.mkdir(parents=True, exist_ok=True)
+        cached.write_text(r.text, encoding="utf-8")
+        return r.text
+    except Exception:
+        if cached.exists():
+            print("  scheme master download failed - using cached copy")
+            return cached.read_text(encoding="utf-8")
+        print("  scheme master unavailable - unlabelled NAVAll lines stay unlabelled")
+        return ""
+
+
+def fill_plan_option(df: pd.DataFrame, master_text: str) -> pd.DataFrame:
+    """Some fund houses' lines in NAVAll carry only the scheme name, with the plan and option columns blank
+    (Nov 2026: Motilal Oswal Midcap, HSBC Small Cap, Tata Nifty 50 Index and 17 more schemes were missing from the
+    site). Fill them from the scheme master's line name, matched by scheme code."""
+    if not master_text or df.empty:
+        return df
+    import csv
+    import io
+    names = {}
+    for row in csv.reader(io.StringIO(master_text)):
+        if len(row) > 5 and row[1].strip().isdigit():
+            names[int(row[1])] = row[5].strip()
+    df = df.copy()
+    nm = df["code"].map(names).fillna("")
+    df["line_name"] = nm
+    low = nm.str.lower()
+    unl = (df["plan"] == "") | (df["option"] == "")
+    # only schemes with no labelled line at all: where AMFI labels some lines, the unlabelled ones are old plans
+    # (Plan B, Retail, Institutional) that would otherwise replace the current plan in the universe
+    all_unl = unl.groupby([df["amc"], df["name"]]).transform("all")
+    legacy = low.str.contains(CLOSED_LINE, regex=True)
+    live = df["nav_date"] >= df["nav_date"].max() - pd.Timedelta(days=30)   # closed or merged schemes stay out
+    # or: the line fills a plan (growth) that the scheme's labelled lines do not cover (e.g. ABSL Value Direct)
+    mplan = low.map(lambda x: "direct" if "direct" in x else "regular")
+    mgrowth = ~low.str.contains("idcw|dividend|bonus|payout|reinvest", regex=True)
+    have = {}
+    lab = ~unl & df["option"].str.contains("growth", case=False)
+    for (a, n), p_ in zip(zip(df.loc[lab, "amc"], df.loc[lab, "name"]), df.loc[lab, "plan"].str.lower()):
+        have.setdefault((a, n), set()).add("direct" if "direct" in p_ else "regular")
+    gap = pd.Series([mg and pl not in have.get((a, n), set()) for a, n, pl, mg in zip(df["amc"], df["name"], mplan, mgrowth)], index=df.index)
+    ok = (all_unl | gap) & (nm != "") & ~legacy & live
+    blank_plan = (df["plan"] == "") & ok
+    blank_opt = (df["option"] == "") & ok
+    # mislabelled live lines: a clear master name wins (Motilal Oswal Contra's Direct Growth line is labelled
+    # 'Payout/Reinvestment'; HSBC Liquid's Direct Growth line is labelled plan 'Regular', option 'Direct')
+    clear_g = low.str.contains("growth") & mgrowth & low.str.contains("direct|regular", regex=True)
+    wrong = ~unl & clear_g & live & ~legacy & (nm != "") & (
+        ~df["option"].str.contains("growth", case=False) | (df["plan"].str.lower().str.contains("direct") != (mplan == "direct")))
+    df.loc[wrong, "plan"] = mplan[wrong].map({"direct": "Direct Plan", "regular": "Regular Plan"})
+    df.loc[wrong, "option"] = "Growth"
+    df.attrs["relabelled"] = df.loc[wrong, "code"].tolist()
+    df.loc[blank_plan, "plan"] = low[blank_plan].map(lambda x: "Direct Plan" if "direct" in x else "Regular Plan")
+    df.loc[blank_opt, "option"] = low[blank_opt].map(
+        lambda x: "IDCW" if any(k in x for k in ("idcw", "dividend", "bonus", "payout", "reinvest")) else "Growth")   # growth-only schemes name no option
     return df
 
 
@@ -84,7 +171,7 @@ def build_universe(navall: pd.DataFrame) -> pd.DataFrame:
     is_growth = u["option"].str.contains("growth", case=False) | (
         u["name"].str.contains("growth", case=False) & ~u["option"].str.contains("idcw|dividend", case=False))
     u = u[is_growth]
-    u = u[~u["name"].str.contains(r"\bETF\b|fund of fund|FOF|segregated portfolio|bonus|unclaimed|institutional|retail plan", case=False, regex=True)]
+    u = u[~u["name"].str.contains(r"\bETF\b|fund of fund|FOF", case=False, regex=True)]
     debt_like = u["name"].str.contains(
         r"crisil|\bibx\b|\bsdl\b|gilt|g-sec|gsec|bond|debt|t-bill|liquid|target maturity|\bpsu\b.*\b20\d\d\b|\b20[2-4]\d\b",
         case=False, regex=True)
@@ -92,14 +179,37 @@ def build_universe(navall: pd.DataFrame) -> pd.DataFrame:
     u["plan_type"] = u["plan"].str.contains("direct", case=False).map({True: "Direct", False: "Regular"})
     u["asset_class"] = u["category"].map(C.ASSET_CLASS).fillna("Equity")
     u["tax"] = u["category"].map(C.TAX_CLASS).fillna("equity")
-    # pairing key so Direct and Regular of the same scheme sit side by side
+    return _one_line_per_plan(u)
+
+
+def _one_line_per_plan(u: pd.DataFrame) -> pd.DataFrame:
+    """Adds pair_key (Direct and Regular of a scheme side by side) and keeps the line people hold today for each plan.
+    In order: a line AMFI still prices (Sundaram Banking & PSU's Regular plan was off the site behind a line that
+    stopped in 2024); not a closed or side option (UTI Liquid, Nippon India Growth Mid Cap and 22 more followed one
+    until Dec 2026); a line whose own name says Regular or Direct (Invesco India Liquid lists 'Growth' and 'Regular -
+    Growth'); then the oldest code. Direct plans (2013) were opened only for the plan then on sale, so where the Direct
+    line carries a side word, the Regular line with the same word is the live plan (Franklin India Liquid: 'Super
+    Institutional', not the closed 'Regular Plan')."""
+    u = u[~line_text(u).str.contains(NEVER_LINE, regex=True)].copy()
     base = (u["name"].str.replace(r"(?i)\b(direct|regular)\s*plan\b", "", regex=True)
+            .str.replace(r"(?i)[\s-]*\bcash option\b", "", regex=True)      # ICICI Money Market's Regular plan
             .str.replace(r"(?i)\bgrowth( option| plan)?\b", "", regex=True)
             .str.replace(r"[^A-Za-z0-9&]+", " ", regex=True).str.strip().str.lower())
     u["pair_key"] = u["amc"].str.lower().str.strip() + "|" + base
-    # some schemes list two growth lines per plan (e.g. legacy + current); keep the oldest code
-    u = u.sort_values("code").drop_duplicates(["pair_key", "plan_type"], keep="first")
-    return u.reset_index(drop=True)
+    stale = u["nav_date"] < u["nav_date"].max() - pd.Timedelta(days=10)
+    line = u["line_name"].str.lower() if "line_name" in u.columns else pd.Series("", index=u.index)
+    text = line_text(u)
+    side = text.str.contains(SIDE_LINE, regex=True)
+    words = text.str.findall(r"institution|\bretail\b").map(set)
+    direct = u["plan_type"].eq("Direct") & ~stale
+    open_word = {}
+    for k, w in zip(u["pair_key"][direct], words[direct]):
+        open_word[k] = open_word.get(k, w) & w            # every live Direct line says so
+    side = [-1 if p == "Regular" and w & open_word.get(k, set()) else int(x)
+            for p, k, w, x in zip(u["plan_type"], u["pair_key"], words, side)]
+    u = u.assign(_stale=stale, _side=side, _unnamed=[p.lower() not in t for p, t in zip(u["plan_type"], line)])
+    u = u.sort_values(["_stale", "_side", "_unnamed", "code"]).drop_duplicates(["pair_key", "plan_type"], keep="first")
+    return u.drop(columns=["_stale", "_side", "_unnamed"]).reset_index(drop=True)
 
 
 def liquid_universe(navall: pd.DataFrame, keys=None) -> pd.DataFrame:
@@ -108,9 +218,8 @@ def liquid_universe(navall: pd.DataFrame, keys=None) -> pd.DataFrame:
     u = navall[navall["raw_category"].fillna("").str.lower().str.contains("|".join(keys))
                & navall["raw_category"].fillna("").str.startswith("Open Ended")].copy()
     growth = u["option"].str.contains("growth", case=False) & ~u["option"].str.contains("idcw|dividend|bonus", case=False)
-    u = u[growth & ~u["name"].str.contains(r"\bETF\b|BeES|segregated|unclaimed|institutional|retail", case=False, regex=True)]
-    u = u.assign(plan_type=u["plan"].str.contains("direct", case=False).map({True: "Direct", False: "Regular"}))
-    return u.reset_index(drop=True)
+    u = u[growth & ~u["name"].str.contains(r"\bETF\b|BeES", case=False, regex=True)]
+    return _one_line_per_plan(u.assign(plan_type=u["plan"].str.contains("direct", case=False).map({True: "Direct", False: "Regular"})))
 
 
 def liquid_yardstick(navs: dict, liq: pd.DataFrame, as_of=None) -> dict:

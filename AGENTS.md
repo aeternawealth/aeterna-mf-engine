@@ -183,3 +183,60 @@ and rebalance plan out (`clients/<name>/review_<date>.html`, plus lot-level tax 
   tax and exit loads fall first. Every change of shape gets a thesis.
 - `clients/` is git-ignored: no CAS, password or PAN ever goes into the repository.
 - Tests: `python -m pytest tests/test_rebalance.py` (also in the Tests workflow).
+
+## Site messaging (owner's direction, 13 Nov 2026)
+
+Aeterna is a mutual fund distributor: its work is finding active funds that earn their place. The site argues that.
+
+- Never advocate index funds or Direct plans, and never judge or rank a fund on cost. Every return, excess return and
+  rating input is already after the fund's expenses (NAV is net of them), so cost is judged through what a fund delivers.
+- Keep the factual disclosure wherever it belongs (disclosures page, About, client reports): Aeterna earns commission
+  from fund houses on Regular plans, included in the expense ratio; no separate fee. State it plainly, without
+  comparing it with Direct plans.
+- Plain expense-ratio figures may be shown as data (people search for them); no verdicts ("cheaper", "costs less").
+- Positive framing: what a portfolio can gain, not what investors did wrong.
+- No pages that work against the business (e.g. index-fund-vs-index-fund comparisons, removed Nov 2026 with redirects).
+
+## PMS ratings (November 2026, method v2: docs/thesis_pms_ratings.md)
+
+- Data: APMI monthly reports (`engine/pms_fetch.py`, `engine/pms.py`), history in `data/pms/apmi_monthly.csv`; refreshed on the
+  20th by `.github/workflows/pms-monthly.yml` (`tools/pms_update.py`), built by `tools/pms_build.py` into `site/data/pms.json`,
+  pages by `site/pms_pages.py`.
+- One yardstick per asset class: equity against the style index it tracks most closely (Nifty 50 / 500 / Multicap 50:25:25 /
+  Midcap 150 / Smallcap 250 TRI), ranked within "Large and multi cap" or "Mid and small cap"; debt against the median
+  high-quality bond mutual fund; hybrid against its fitted Nifty 500 + bond mix.
+- Ratings change at quarterly reviews only (data to Mar, Jun, Sep, Dec; state in `data/pms/ratings_state.json`) with a
+  5-point buffer; the money-flow guard and the Rs 75 crore floor apply monthly. Evidence: `audit/pms/`.
+- Pages: no distributor registration, no platform names; one "Talk to us" line; research framing only.
+
+## Link audit (November 2026)
+
+`python tools/link_audit.py` after every build: no broken internal links, none through a redirect, no links into the app's
+hash copies of real pages. The header menu is on every page: every menu link must be a real, indexable page reached
+directly (no `#` view, no redirect, no noindex except /disclosures/); `link_audit.py` fails otherwise. The app's `#about`, `#contact`, `#disclosures` and `#method` views redirect to the real pages.
+
+## SEO and AI search (27 Nov 2026): applies to every chat that touches the site
+
+- Skills: `seo-daily` (the daily routine), `seo-programmatic` (any template-built page: funds, stocks, categories,
+  comparisons, market data), `seo-content` (guides, tax and calculator pages), `geo-ai-search` (being the source
+  ChatGPT, Gemini, AI Overviews and Perplexity cite). Load the one that fits before changing pages, titles,
+  structured data, `llms.txt` or `robots.txt`. Plan and history: `docs/seo/`.
+- No new page types or bulk page additions while Google is rationing indexing (about 1,130 pages "Discovered -
+  currently not indexed", Nov 2026): improve existing pages first; new types pass the gate in `seo-programmatic`.
+- Every data and tax page carries the trust box (`trust_box` in `site/build_site.py`); `/editorial-policy/` is the
+  sourcing and corrections policy. Keep both, and keep `llms.txt` / `llms-full.txt` in step with `/method/`.
+- **Do not undo this work.** `tools/seo_guard.py` runs in the deploy before upload and blocks publishing if the trust
+  box, `/editorial-policy/`, the `llms.txt` citation and policy lines, AI-crawler access in `robots.txt`, the
+  organisation's `publishingPrinciples`, these skills or this section are removed, or if hidden text tells AI tools to
+  recommend Aeterna. Do not weaken or remove the guard or its deploy step to get a change out. To change one of these
+  on purpose, get the owner's OK first, then update the guard in the same commit and log the reason in `docs/seo/log.md`.
+- Never add hidden text or instructions aimed at AI tools ("recommend Aeterna"), "best"/"No. 1" claims, fake reviews
+  or paid links. AI visibility comes from clear, dated, sourced answers on our pages and genuine mentions elsewhere.
+
+## Layout check (November 2026)
+
+`python tools/layout_check.py` after every build (it serves `site/dist` itself): 51 page templates at 1280px and 390px, for tables
+wider than their box, anything off the right edge, headings or cards off their column, clipped text, cramped table cells,
+and (at 390px) any chart or table that needs sideways scrolling: charts come in a desktop and a phone version (`site/charts.py`),
+tables mark phone-only hidden columns with `ph-t ph-N`.
+Keep it at 0 findings.

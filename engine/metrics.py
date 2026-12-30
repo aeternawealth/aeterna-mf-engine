@@ -213,15 +213,22 @@ def lean_metrics(nav: pd.Series, bench: pd.Series, tri, as_of: pd.Timestamp) -> 
     return m
 
 
+def unit_factor(nav: pd.Series) -> pd.Series:
+    """1 on every day but those when a debt fund's units were re-denominated (Rs 10 to Rs 1,000 units, or back): then the
+    NAV moves by a power of ten, give or take a few days' interest, and the factor is that power of ten. Every
+    face-value change in our debt funds since 2006 is 10 or 100 times, within 0.3%. Any other large move is a real gain
+    or loss to the holder: Bank of India Credit Risk halved on 24 April 2020 (write-downs) and more than doubled on
+    31 March 2022, 'due to recoveries of funds from defaulted securities' (Bank of India Mutual Fund, abridged annual
+    report 2021-22, comments on performance)."""
+    lg = np.log10(nav / nav.shift())
+    k = lg.round()
+    return (10.0 ** k).where((k != 0) & ((lg - k).abs() < 0.005), 1.0)
+
+
 def debt_clean(nav: pd.Series) -> pd.Series:
-    """A debt fund's NAV cannot halve or double in a day: such jumps are face-value changes (e.g. Rs 1,000 to
-    Rs 10 units) or data slips. The day's return is set to zero and the series rebuilt."""
-    r = nav.pct_change()
-    bad = (r <= -0.4) | (r >= 0.6)
-    if not bad.any():
-        return nav
-    r[bad] = 0.0
-    return nav.iloc[0] * (1 + r.fillna(0)).cumprod()
+    """The NAV restated in the first day's units, so that a face-value change is not a return."""
+    f = unit_factor(nav)
+    return nav / f.cumprod() if (f != 1).any() else nav
 
 
 def debt_metrics(nav: pd.Series, bench: pd.Series, as_of: pd.Timestamp, rate_days=None) -> dict:
@@ -297,20 +304,24 @@ def index_metrics(nav: pd.Series, idx: pd.Series, as_of: pd.Timestamp) -> dict:
 
 
 # ---------------------------------------------------------------- horizon (period-wise) metrics
-HORIZONS = {"6M": 0.5, "1Y": 1, "3Y": 3, "5Y": 5}
+HORIZONS = {"1M": 1 / 12, "3M": 0.25, "YTD": None, "6M": 0.5, "1Y": 1, "3Y": 3, "5Y": 5}
 # rolling sub-window (in weeks) used for each horizon's consistency (hit-rate) measure
-_HIT_WINDOW = {"6M": 4, "1Y": 13, "3Y": 52, "5Y": 156}
+_HIT_WINDOW = {"1M": 1, "3M": 2, "YTD": 2, "6M": 4, "1Y": 13, "3Y": 52, "5Y": 156}
 
 
 def horizon_metrics(nav: pd.Series, bench: pd.Series, as_of: pd.Timestamp) -> dict:
-    """Metrics computed strictly inside each look-back window (6M/1Y/3Y/5Y).
+    """Metrics computed strictly inside each look-back window (1M/3M/6M/1Y/3Y/5Y).
     A horizon is only filled if the fund has existed for the whole window."""
     nav, bench = _cut(nav, as_of), _cut(bench, as_of)
     m = {}
     if len(nav) < 20 or len(bench) < 20:
         return m
     for h, yrs in HORIZONS.items():
-        start = as_of - pd.DateOffset(months=int(yrs * 12))
+        if h == "YTD":                                  # calendar year to date: from the last NAV of last year
+            start = pd.Timestamp(as_of.year - 1, 12, 31)
+            yrs = (as_of - start).days / 365.25
+        else:
+            start = as_of - pd.DateOffset(months=round(yrs * 12))
         if nav.index[0] > start + pd.Timedelta(days=10):
             continue                                    # not old enough for this horizon
         j = pd.concat([nav, bench], axis=1, keys=["f", "b"]).dropna()
@@ -318,7 +329,7 @@ def horizon_metrics(nav: pd.Series, bench: pd.Series, as_of: pd.Timestamp) -> di
         if len(base) == 0:
             continue
         j = j[j.index >= base.max()]
-        if len(j) < 60:
+        if len(j) < max(15, min(60, int(yrs * 150))):      # ~20 trading days in 1M, 60 in 3M+
             continue
         span = (j.index[-1] - j.index[0]).days / 365.25
         # one return definition everywhere: last NAV on/before (end - period) to last NAV, CAGR over the nominal years

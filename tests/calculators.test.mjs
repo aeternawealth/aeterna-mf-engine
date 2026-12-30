@@ -75,5 +75,51 @@ near('Listed bond 6 months: slab', T({ asset: 'lbond', months: 6, gain: 300000, 
 near('Unlisted shares 30 months: 12.5%', T({ asset: 'unl', months: 30, gain: 300000 }).tax, 39000);
 near('Unlisted shares 20 months: slab', T({ asset: 'unl', months: 20, gain: 300000 }).tax, 93600);
 
+// ---- CAGR
+near('CAGR 1 lakh -> 2 lakh in 6 years', CALC.cagr(100000, 200000, 6), (Math.pow(2, 1 / 6) - 1) * 100, 1e-9);
+near('CAGR inverse of lump sum', CALC.cagr(100000, CALC.lump(100000, 10, 12), 10), 12, 1e-9);
+is('CAGR with a zero start is not defined', CALC.cagr(0, 100, 5), null);
+
+// ---- XIRR: one investment held exactly 2 years (730 days) -> CAGR; and a cash-flow set checked by its own NPV
+near('XIRR single flow = CAGR', CALC.xirr([{ d: '2023-01-01', a: -100000 }, { d: '2025-01-01', a: 121000 }]),
+  (Math.pow(1.21, 365 / 731) - 1) * 100, 1e-6);
+{ const fl = [{ d: '2022-01-10', a: -50000 }, { d: '2023-01-10', a: -50000 }, { d: '2024-01-10', a: -50000 }, { d: '2025-01-10', a: -50000 }, { d: '2026-11-13', a: 280000 }];
+  const r = CALC.xirr(fl) / 100, t0 = Date.parse('2022-01-10');
+  near('XIRR makes NPV zero', fl.reduce((s, x) => s + x.a / Math.pow(1 + r, (Date.parse(x.d) - t0) / 864e5 / 365), 0), 0, 0.01); }
+is('XIRR needs money in and out', CALC.xirr([{ d: '2024-01-01', a: -100 }, { d: '2025-01-01', a: -100 }]), null);
+
+// ---- home loan prepay vs invest
+{ const base = { P: 5000000, rate: 8.5, years: 20, extra: 10000, r: 12, slab: 30 };
+  const x = CALC.prepay(base);
+  near('Prepay: EMI equals the EMI calculator', x.emi, CALC.emi(5000000, 8.5, 20).emi, 1e-9);
+  is('Prepay: invest scenario closes the loan in the full tenure', x.B.closed, 240);
+  is('Prepay: prepaying closes the loan earlier', x.A.closed < 240, true);
+  near('Prepay: no extra money -> both scenarios identical', (() => { const y = CALC.prepay({ ...base, extra: 0 }); return y.A.net - y.B.net; })(), 0, 1e-6);
+  near('Prepay: both scenarios use the same money', x.A.put + x.A.interest - (x.B.put + x.B.interest), 0, 1);
+  { const y = CALC.prepay({ ...base, r: 0 }); is('Prepay at 0% investment return: prepaying wins', y.A.net > y.B.net, true); }
+  { const be = CALC.prepayBreakeven(base), y = CALC.prepay({ ...base, r: be });
+    near('Prepay break-even return levels the two', y.B.net - y.A.net, 0, 50); } }
+
+// ---- income tax engine (site/tax_engine.js), tax year 2026-27, each figure worked by hand from the Act.
+//      tests/test_tax_reference.py compares the engine with a second calculation over thousands of cases.
+{ const m = { exports: {} };
+  new Function('module', readFileSync(new URL('../site/tax_engine.js', import.meta.url), 'utf8'))(m);
+  const E = m.exports, pay = (p, r = 'new') => E.txCompute(p, r).payable;
+  near('Surcharge: Rs 1.5 cr salary + Rs 1 cr gain stays at 15%', pay({ salary: 15000000, ltcg112A: 10000000 }), 6329082.5, 1);
+  near('Surcharge: dividends at 15% when other income is over Rs 2 cr', pay({ salary: 22000000, dividends: 10000000 }), 11606432, 1);
+  is('Surcharge: relief just over Rs 50 lakh, gains only', pay({ ltcgOther: 5010000 }), 608400);
+  is('Unused exemption against a property gain, resident', pay({ ltcgOther: 1000000 }), 78000);
+  is('No unused exemption for a non-resident', pay({ ltcgOther: 1000000, resident: false }), 130000);
+  is('Old-regime rebate covers a property gain', pay({ ltcgOther: 450000 }, 'old'), 13000);
+  is('Old-regime rebate does not cover listed shares', pay({ ltcg112A: 450000 }, 'old'), 9750);
+  is('Non-resident dividends at 20%', pay({ dividends: 1000000, resident: false }), 208000);
+  is('Rs 12 lakh limit lost when a gain is added', pay({ salary: 1100000, ltcg112A: 300000 }), 66950);
+  is('Relief above Rs 12 lakh counts tax on 20% gains', pay({ otherIncome: 1190000, stcg111A: 20000 }), 10400);
+  is('Senior limits need residence (80D)', pay({ otherIncome: 1500000, age: '60-79', d80self: 50000, resident: false }, 'old'), 265200);
+  const adv = (paid, gains) => E.txAdvance(200000, paid, { gains }).interest;
+  is('Advance tax: February gain paid by 15 March', adv([0, 0, 0, 200000], [0, 0, 0, 200000, 0]), 0);
+  is('Advance tax: late March gain paid by 31 March', adv([0, 0, 0, 0, 200000], [0, 0, 0, 0, 200000]), 0);
+  is('Advance tax: same payment, income all year', adv([0, 0, 0, 200000]), 8100); }
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -44,6 +44,10 @@ def main():
     log("[1/7] Universe (AMFI NAVAll)")
     text = (C.RAW / "NAVAll.txt").read_text(encoding="utf-8") if a.offline else ingest.fetch_navall()
     navall = ingest.parse_navall(text)
+    master = (C.RAW / "SchemeData.csv").read_text(encoding="utf-8") if a.offline and (C.RAW / "SchemeData.csv").exists() else ("" if a.offline else ingest.fetch_scheme_master())
+    n_blank = int(((navall["plan"] == "") | (navall["option"] == "")).sum())
+    navall = ingest.fill_plan_option(navall, master)
+    log(f"  {n_blank} NAVAll lines without plan/option; {n_blank - int(((navall['plan'] == '') | (navall['option'] == '')).sum())} filled from AMFI's scheme master")
     u = ingest.build_universe(navall)
     log(f"  {len(u)} equity + index schemes (growth, Direct & Regular)")
 
@@ -91,14 +95,14 @@ def main():
     up = assign_peers(u, tri)
     hold = H.load_cached(hmonth) if a.daily else pd.DataFrame()
     if len(hold):   # today's mandate rule, applied to this month and the month before
-        hold = H.add_prev_mandate(H.recheck_mandates(hold), hmonth)
+        hold = H.add_prev_mandate(H.recheck_mandates(H.relabel_copies(hold, hmonth)), hmonth)
     before = H.load_cached(hmonth) if not a.daily else pd.DataFrame()   # a re-run must not lose portfolios already parsed
     if not len(hold):
         hold = H.analyse(hmonth, up, prev_month=(pd.Period(hmonth) - 1).strftime("%Y-%m"), log=log)
     if not a.daily:   # AMCs publish by the 10th and some late: never rate on fewer holdings than last month
         hold, hmonth = H.with_fallback(hold, hmonth, log=log, same_month=before)
         if len(hold):
-            hold = H.add_prev_mandate(H.recheck_mandates(hold), hmonth)   # two-month rule for the mandate cap
+            hold = H.add_prev_mandate(H.recheck_mandates(H.relabel_copies(hold, hmonth)), hmonth)   # two-month rule for the mandate cap
             H.save_cached(hold, hmonth)   # the daily refresh re-uses exactly this set
 
     log("[6/7] Metrics, protocols, ranking committee")
@@ -125,9 +129,20 @@ def main():
         if len(fresh):
             log(f"  new categories rated today (not in the monthly snapshot): {', '.join(sorted(fresh.category.unique()))}")
         out = out[out["category"].isin(rated_cats)]
+        # a fund missing from the snapshot in a rated category (e.g. a scheme AMFI had left unlabelled, added 23 Nov
+        # 2026) keeps the rating computed today against today's peer group; every snapshot fund keeps its monthly
+        # rating, so nobody else moves until the next monthly run
+        newbie = out[~out["code"].isin(s0["code"])][[c for c in keep if c in out.columns]].copy()
         out = out.drop(columns=[c for c in keep if c != "code" and c in out.columns]).merge(s0, on="code", how="left")
+        if len(newbie):
+            nb = newbie.set_index("code")
+            m = out["code"].isin(nb.index)
+            for c in nb.columns:
+                if c in out.columns:
+                    out[c] = out["code"].map(nb[c]).where(m, out[c])
+            log(f"  {int(m.sum())} plans not in the monthly snapshot rated today (interim, until the next monthly run)")
         out["tier"] = out["tier"].fillna("Unrated")
-        out["flags"] = out["flags"].map(lambda f: f.split(", ") if isinstance(f, str) and f else [])
+        out["flags"] = out["flags"].map(lambda f: f if isinstance(f, list) else f.split(", ") if isinstance(f, str) and f else [])
         out = pd.concat([out, fresh], ignore_index=True)
     elif not a.daily:
         o = out[[c for c in keep if c in out.columns]].copy()

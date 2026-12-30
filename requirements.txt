@@ -2,6 +2,7 @@ pandas>=2.0
 numpy
 requests
 openpyxl
+lxml
 xlrd
 scipy
 amfipy

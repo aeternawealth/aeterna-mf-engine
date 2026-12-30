@@ -175,7 +175,7 @@ table{border-collapse:collapse;width:100%}
 .facts > div{border-top:1px solid var(--ink);padding-top:16px}
 .facts p{margin-top:8px;font:400 1rem/1.5 var(--sans);color:var(--ink2)}
 /* why people come: a line each, all of it pressable */
-.came .wrap{display:grid;grid-template-columns:calc((100% - 2*var(--gap))/3) minmax(0,1fr);gap:28px var(--gap)}
+.came .wrap{display:grid;gap:28px var(--gap)}
 .came .lead{margin-top:16px}
 .came ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--gap)}
 .came li{display:grid}
@@ -289,7 +289,7 @@ html:not(.js) .look{display:none}
  .sec h2,.dark h2{text-wrap:pretty}
  .hd .lead,.dark .lead{font-size:1.16rem;margin-top:14px}
  .hd + *{margin-top:30px}
- .way,.facts,.came .wrap,.came ul,.find .wrap,.three,.doors{grid-template-columns:minmax(0,1fr)}
+ .way,.facts,.came ul,.find .wrap,.three,.doors{grid-template-columns:minmax(0,1fr)}
  .way .end{padding:24px 18px}
  .legs{flex-direction:row;justify-content:space-around;gap:12px;margin:0;padding:10px 0}
  .leg{display:flex;align-items:center;height:92px;padding:0 0 0 26px;text-align:left}

@@ -185,11 +185,20 @@ table{border-collapse:collapse;width:100%}
 .came span{font:400 1rem/1.45 var(--sans);color:var(--ink2)}
 @media (hover:hover){.came a:hover b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.18em}}
 /* one field, which opens the site's own search */
+.see .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px var(--gap);align-items:start}
+.see .lead{margin-top:18px}.see .act{margin-top:26px}
+.see .self{margin-top:24px;font:400 1rem/1.5 var(--sans);color:var(--ink2)}
+.see figure{margin:0;background:var(--dark);color:var(--on-green);border-radius:6px;padding:26px 28px 22px}
+.see dl{display:flex;flex-wrap:wrap;gap:12px 44px;margin:0 0 6px}.see dt{font:400 .95rem/1.4 var(--sans);color:var(--on-green2)}
+.see dd{margin:2px 0 0;font:600 clamp(1.5rem,2.3vw,2rem)/1.1 var(--sans);letter-spacing:-.02em}.see dl div:first-child dd{color:var(--mark)}
+.see svg{display:block;width:100%;height:auto;overflow:visible}.see .ar{fill:var(--mark);opacity:.16}.see .ba{stroke:currentColor;opacity:.3}
+.see .va,.see .pi{fill:none;stroke:var(--mark);stroke-width:3.5;stroke-linejoin:round}.see .pi{stroke:currentColor;stroke-width:2;opacity:.75}.see circle{fill:var(--mark)}
+.see .yr{display:flex;justify-content:space-between;margin-top:2px;font:400 .95rem/1.4 var(--sans);color:var(--on-green2)}
+.see figcaption{margin-top:14px;font:400 .95rem/1.4 var(--sans);color:var(--on-green2)}
 .find .wrap{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:20px var(--gap);align-items:center}
 .look{display:flex;align-items:center;gap:16px;width:100%;min-height:72px;padding:0 24px;border:1.5px solid var(--ink);border-radius:6px;background:var(--sheet);color:var(--ink2);font:400 1.24rem/1.2 var(--sans);text-align:left;cursor:text}
 .look svg{width:26px;height:26px;flex:none;color:var(--link)}
 @media (hover:hover){.look:hover{background:#fff;color:var(--ink)}}
-.find .see-all{margin-top:26px;padding-top:22px;border-top:1px solid var(--rule)}
 .find p{margin-top:14px;font:400 1rem/1.5 var(--sans);color:var(--ink2)}
 html:not(.js) .look{display:none}
 /* one bar, then the same bar cut into its three jobs: both are drawn to one scale */
@@ -289,7 +298,7 @@ html:not(.js) .look{display:none}
  .sec h2,.dark h2{text-wrap:pretty}
  .hd .lead,.dark .lead{font-size:1.16rem;margin-top:14px}
  .hd + *{margin-top:30px}
- .way,.facts,.came ul,.find .wrap,.three,.doors{grid-template-columns:minmax(0,1fr)}
+ .way,.facts,.came ul,.see .wrap,.find .wrap,.three,.doors{grid-template-columns:minmax(0,1fr)}
  .way .end{padding:24px 18px}
  .legs{flex-direction:row;justify-content:space-around;gap:12px;margin:0;padding:10px 0}
  .leg{display:flex;align-items:center;height:92px;padding:0 0 0 26px;text-align:left}

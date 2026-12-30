@@ -29,6 +29,7 @@ RATED = ("A+", "A", "B", "C")
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 WA_START = "Hello Aeterna, we would like to start investing."
 WA_REVIEW = "Hello Aeterna, we would like a written review of what our family holds."
+WA_PAGE = "Hello Aeterna, please make one page of everything I own. I will send you what I have."
 
 # the sample review's rated rows: key, rating, the rank wanted, the group
 SAMPLE = (("flexi", "A+", 3, "Flexi Cap"), ("mid", "A", 5, "Mid Cap"), ("small", "B", 11, "Small Cap"), ("large", "C", 24, "Large Cap"),
@@ -128,7 +129,8 @@ def render(wa_link, funds, pms=None):
     n_pms = (pms or {}).get("n_all")
     page = page.replace("{{n_pms}} strategies", f"{grouped(n_pms)} strategies" if n_pms else "every strategy")
     chk = TAX_CHECKED if isinstance(TAX_CHECKED, date) else date.fromisoformat(str(TAX_CHECKED))
-    fill.update(tax_checked=long_date(chk), wa_start=wa_link(WA_START).replace("&", "&amp;"), wa_review=wa_link(WA_REVIEW).replace("&", "&amp;"))
+    fill.update(tax_checked=long_date(chk), wa_start=wa_link(WA_START).replace("&", "&amp;"), wa_review=wa_link(WA_REVIEW).replace("&", "&amp;"),
+                wa_page=wa_link(WA_PAGE).replace("&", "&amp;"))
     page = re.sub(r"\{\{(\w+)\}\}", lambda m: fill[m.group(1)], page)
     return {"main": page, "css": (HERE / "home.css").read_text(encoding="utf-8"), "js": (HERE / "home.js").read_text(encoding="utf-8"),
             "figures": {"total": total, "ranks": ranks, "n_pms": n_pms, "tax": {k: tx[k] for k in ("now", "year_old", "two_parts")}, "tax_checked": chk.isoformat()}}

@@ -122,3 +122,4 @@ html.tk-lockd{overflow:hidden}html:has(.tk-page){scroll-padding-bottom:90px}html
 .tk-ex+.tk-row{margin-top:18px}
 .tk-gs li button>span{text-decoration:underline;text-decoration-color:#A9B9B0;text-underline-offset:.2em}.tk-gs li button small{display:inline-block;width:100%}
 .tk-fg .tk-jan{grid-column:1/-1;margin:0}
+.tk-pv button{margin-right:16px}.tk-pv a{color:inherit;display:inline-block;padding:12px 0;text-underline-offset:.2em}.tk-nx{margin-top:22px}

@@ -80,7 +80,7 @@ def header(wa, home=False, path=""):
     return (f'<a class="skip" href="#main">Skip to the page</a><header class="hdr site {"home" if home else "stuck"}"><div class="in">'
             f'<a class="brand" href="/" aria-label="Aeterna Wealth home">{MARK}<b>Aeterna Wealth</b></a><nav aria-label="Main">{bar}</nav>'
             f'<button class="sb" type="button" data-srch aria-label="Search pages and funds">{FIND}</button>'
-            f'<a class="lg" {_a(CLIENT_LOGIN)} target="_blank" rel="noopener">Client login</a>'
+            f'<a class="lg" {_a(CLIENT_LOGIN)} target="_blank" rel="noopener" title="For clients. Opens our investment platform, which another company runs.">Client login</a>'
             f'<a class="talk" {_a(wa)} target="_blank" rel="noopener">Talk to us</a>'
             f'<button class="mbtn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu">{LIST}{CLOSE}</button></div>'
             f'<div class="menu" id="menu"><button class="mfind" type="button" data-srch>{FIND}Find a page or a fund</button><div class="mgs">{groups}</div>'

@@ -11,3 +11,15 @@
     link.href = link.href.split('?')[0] + '?text=' + encodeURIComponent(t);
   });
 })();
+
+/* /how-we-are-paid/: a sum, and a year's commission on it at the industry's average */
+document.addEventListener('DOMContentLoaded', function () {
+  var box = document.querySelector('[data-rs]'), i = document.getElementById('rs');
+  if (!box || !window.KT) return;
+  var k = box.dataset.rs.split(',').map(Number), near = function (v) { var s = v < 1000 ? 10 : 100; return KT.inr(Math.round(v / s) * s); };
+  i.addEventListener('input', function () {
+    var v = KT.parse(i.value);
+    if (!(v > 0)) return;
+    ['a', 'b', 'c'].forEach(function (n, j) { box.querySelector('[data-' + n + ']').textContent = near(v * k[j] / 100); });
+  });
+});

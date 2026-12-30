@@ -184,6 +184,13 @@ def choose(B):
                f"How many finished the next twelve months in the upper half of their kind. {date(2020, 4, 1).strftime('%B %Y')} to November 2026.")
     return (K.opening("How do you choose a mutual fund?", "Start with the day you will need the money. That decides the kind of fund, and the kind decides how bad a bad year can be. The fund’s name comes last.", "answer", "/learn/how-to-choose-a-mutual-fund/",
                       meta=meta(5, f"Rests on {N_FUNDS} equity funds since 2006."))
+            + K.section(K.qa([
+                ("What is it, in one line?", "Many people’s money is put together, and a manager invests it in shares, bonds or both. You own units of it in your own name, and their price is printed every working day."),
+                ("Can I lose money?", "Yes, for a while, and in a bad year a lot. The first chart on this page shows how often. That is why money you need soon stays in the bank."),
+                ("Should I break my fixed deposits or stop my LIC policy?", "No. Deposits are for emergencies and for dates that are near. A policy stopped early usually pays back less than you put in, so ask the branch for its surrender value and its paid-up value before you decide anything."),
+                ("How small can I begin?", "₹500 a month in many funds. You can stop, raise or redeem at any time in most of them. Begin with a sum you would not miss, and watch it for a year."),
+                ("What do I need?", "A PAN, an Aadhaar and a bank account in your own name. We do the form with you, on a call or at our office."),
+                ("What is a SIP?", "An instruction to your bank to put the same sum into a fund on the same day each month. It is a way of paying in, not a different kind of fund.")]), "Never put money in a fund before?", "Six questions first. The rest of this page can wait.", "first-time")
             + K.wide("Why the date comes first", risk, "One year in an equity fund has lost money about one time in four. Seven years, about one time in two hundred.")
             + K.sheet("The Mehtas’ ₹18 lakh", led, notes=("Fourteen months away. A fall in shares could take the fee with it, and the school will not wait.", "A car can wait six months, so a little movement is all right. A large fall is not.", "Twelve years is long enough to sit through a bad stretch and still come out ahead. It has been so far."),
                       total="₹18,00,000", foot="A made-up family.", heading="Three dates, three kinds of fund", line="The Mehtas asked which fund to choose. The useful question was when they would need the money.")

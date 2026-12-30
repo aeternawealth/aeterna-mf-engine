@@ -1027,7 +1027,7 @@ def hub(cats, by, shorts, x):
     find = ('<button class="find" type="button" data-srch><svg class="ic" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg>'
             '<span>Type your fund’s name</span></button><noscript><p>Open the kind of fund below. Yours is in its list.</p></noscript>')
     top = K.opening("Is the fund you hold doing its job?", "Type its name. You see how it stands now, how it has done over the years, and why, in figures you can check.", "question", "/mutual-funds/", actions=find,
-                    facts=[("Funds we measure", f"{len(allf):,}"), ("With a long enough record to rate", str(len(R))), ("Equity funds ahead of their index over three years", f"{ahead_n} of {len(eq)}"), ("Letters last checked", B.dmy(x.day))])
+                    facts=[("Funds we measure", f"{len(allf):,}"), ("With a long enough record to rate", str(len(R))), ("Equity funds ahead of their index over three years", f"{ahead_n} of {len(eq)}"), ("Letters last checked", B.dmy(x.day) + ("" if x.day[8:10] == "20" else ". Next: " + next_check(x.day)))])
     def said(k):
         L, m = [f for f in R if B.asset_class(f["category"]) == k and f["category"] != "Arbitrage" and ok(f.get("excess_3Y"))], sum(B.asset_class(c) == k for c in cats)
         return f"{m} kinds, by return over three years" if k == "Debt" else f"{m} kinds. {'Arbitrage aside, ' if k == 'Hybrid' else ''}{sum(f['excess_3Y'] > 0 for f in L)} of {len(L)} funds are ahead of their {'index' if k == 'Equity' else 'yardstick'}"

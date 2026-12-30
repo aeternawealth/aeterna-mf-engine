@@ -44,7 +44,7 @@ FAMILY = {"v": 1, "people": [{"id": "p1", "name": "Rajiv"}, {"id": "p2", "name":
     {"id": "g", "kind": "property", "name": "The flat", "own": ["p1", "p2"], "value": 13500000, "cost": 7800000, "on": "2014-09"},
     {"id": "h", "kind": "gold", "name": "Gold", "own": ["p2"], "value": 1150000, "cost": 420000, "on": "2013-11"},
     {"id": "i", "kind": "pf", "name": "Provident fund", "own": ["p1"], "value": 1800000, "cost": 350000, "on": "2013-04"},
-    {"id": "j", "kind": "deposit", "name": "Fixed deposit", "own": ["p2"], "value": 620000, "cost": 500000, "on": "2023-08"},
+    {"id": "j", "kind": "deposit", "name": "Fixed deposit", "own": ["p2"], "value": 620000, "cost": 500000, "on": "2023-08", "rate": 7.1, "ends": "2027-08-14"},
     {"id": "k", "kind": "loan", "name": "Home loan", "own": ["p1", "p2"], "value": 4200000}]}
 CLOSING = ((PATH, "Rather have someone read it for you?", "Send us the one statement that lists every fund in your name. Our team reads it and writes back what we find, free.", "Ask for a review",
             "Hello Aeterna, I would like to send my statement. Please write a review for us.", ("/invest/portfolio-review/#statement", "How to get the statement")),)
@@ -255,7 +255,7 @@ def build(B, urls):
              '</div><div class="tk-seg"><button type="button" aria-pressed="true">Mutual funds</button><button type="button" aria-pressed="false">Everything</button></div><button type="button" class="tk-eye">Hide amounts</button></div>'
              '<div class="tk-drop"><p><b>Give it your statements</b><span>Mutual funds, demat, broker files, the whole family’s, all at once. Your net worth sheet builds itself.</span></p>'
              '<button type="button" class="tk-b y" data-files>Choose your files</button><button type="button" class="tk-q" data-typein>No statements? Type what you have</button>'
-             '<p class="tk-pv">They are read on this device. Nothing is uploaded, and we cannot see them. <button type="button" class="tk-lk" data-add>Where do I get them?</button></p></div>'
+             '<p class="tk-pv">They are read on this device. Nothing is uploaded, we cannot see them, and nobody will call you. <button type="button" class="tk-lk" data-add>Where do I get them?</button></p></div>'
              '<p class="tk-ex">Until then, here is a made-up family with made-up funds, in the real market.</p></div>'
              '<p class="tk-wait">Drawing the journey.<noscript> This page needs JavaScript to be on in your browser.</noscript></p></div>'
              "<script>try{if(localStorage.getItem('aeterna.tracker.v1')){document.querySelector('.tk-first').remove();document.querySelector('.tk-wait').textContent='Opening your sheet.'}}catch(e){}</script>"

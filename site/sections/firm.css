@@ -56,3 +56,4 @@ html:not(.js) .fm-mk .kt-in{display:none}
 
 main{text-wrap:pretty}.kt-nx span,.kt-ang span{text-wrap:balance}
 @media (max-width:819px){.fm-dl.two a[href^="tel:"],.fm-dl.two a[href^="mailto:"]{display:inline-block;padding:12px 0;margin:-10px 0 -12px}}
+.fm-rs .kt-sent{margin-top:26px;font-size:clamp(1.2rem,1.7vw,1.45rem);line-height:1.45}.fm-rs .kt-t+p,.fm-rs div>p:last-child{margin-top:22px;line-height:1.6}

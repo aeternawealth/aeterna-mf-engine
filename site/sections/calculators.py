@@ -34,16 +34,16 @@ CLOSING = (
 )
 
 EX = {  # what each page opens with
-    "sip": dict(m=25000, y=10, r=10, s=0, i=6, d=0),
+    "sip": dict(m=10000, y=10, r=10, s=0, i=6, d=0),
     "goal": dict(k="ed-8", dp=25, p=2500000, i=8, r=10, h=0, s=0),                       # the date is twelve years ahead; see goal()
-    "income": dict(c=30000000, w=125000, i=6, y=30, e="50", q=7, k=2),
+    "income": dict(c=5000000, w=20000, i=6, y=30, e="50", q=7, k=2),
     "gains": dict(n=3, inc=3000000, res="1", reg="new", bs=0, bl=0, a1="eq", p1="2023-06-12", d1="2026-12-10", c1=600000, g1=1000000, f1=0,
                   a2="eq", p2="2026-03-03", d2="2026-12-10", c2=500000, g2=700000, f2=0, a3="eq", p3="2026-02-02", d3="2026-12-10", c3=1000000, g3=750000, f3=0),
-    "tax": dict(age="<60", resident="1", salary=2500000),
+    "tax": dict(age="<60", resident="1", salary=1500000),
     "advance": dict(age="<60", resident="1", salary=2500000, interestFD=600000, axTDS=60000, axRegime="lower", axSal="1", axPres="0", axMon="4"),
-    "retire": dict(a=45, t=60, u=90, m=100000, h=5000000, i=6, r=10, q=8, o=0, s=0),
+    "retire": dict(a=45, t=60, u=90, m=50000, h=1000000, i=6, r=10, q=8, o=0, s=0),
     "property": dict(k="home", p=25000000, b=8000000, got="buy", y="2012", yc="2019", im=0, iy="2015", x=0, inc=2000000, bd=0, hm=0, res="1"),
-    "falls": dict(c=10000000, e="70"),
+    "falls": dict(c=1000000, e="70"),
     "fd": dict(p=1000000, y=5, f=6.75, d=6.75, s="31.2", s2="31.2"),
     "prepay": dict(p=5000000, l=8, y=15, m=20000, r=10, o=0),
     "bond": dict(p=108, c=10, f="1", pd="2027-01-15", mt="2028-10-15", s="31.2", fc=1000000),
@@ -180,7 +180,7 @@ CITIES = "Delhi, Mumbai, Kolkata, Chennai, Bengaluru, Hyderabad, Pune and Ahmeda
 def income_tax(B, urls):
     """Someone told to pick a regime by payroll, or filing in July. After a minute: which one, how much, and what it would take to change the answer."""
     path = "/income-tax/calculator/"
-    body = K.opening("Old regime or new?", "Your tax for 2026-27 in both. Type what applies; an empty box means nothing.", "tool", path)
+    body = K.opening("Old regime or new?", "Your tax for 2026-27 in both. Salary, a pension, a business, or all of them: type what applies. The example clears when you begin.", "tool", path)
     body += tool("tax", [tax_form("tax", WHO[0] + WHO[1] + money("salary", "Salary or pension for the year, before any deduction", EX["tax"]["salary"], extra=' style="grid-column:1/-1"'))], "Ask us about this", after=slot("tax", "tips"), cls="cx-dense")
     body += K.section(K.table(("Salary", "Deductions needed", "What that means"), DEDUCTIONS_NEEDED(), num=(1,), note="Under 60, salary only, beside the standard deduction. Worked out with this page’s own engine for tax year 2026-27."),
                       "How much would the old regime need?", "Payroll asks in April. This is the answer for most salaries.")
@@ -494,11 +494,11 @@ def hub(B, urls):
     keep = lambda rows: [(p, f"{q}<small>{COMMON[p]}</small>", re.sub(r"^([^:]{3,34}:) (.+)$", lambda m: f"<em class=cx-nw>{m[1]}</em> " + (f"<em class=cx-nw>{m[2]}</em>" if len(m[2]) < 32 else m[2]), a)) for p, q, a in rows]
     body = K.opening("What would you like to work out?", "Each one opens with an example already worked. Nothing you type leaves your phone or computer.", "question", "/calculators/")
     body += K.section(K.answers([(g, keep(rows)) for g, rows in [
-        ("Building towards something", [("/calculators/sip/", "What could a monthly amount grow to?", "₹25,000 a month, 10 years: ₹50.4 lakh at 10%"), ("/calculators/goal/", "How much a month for a goal?", f"₹25 lakh course, 12 years away: {r('goal')}"), ("/calculators/retirement/", "How much is enough to retire?", f"₹1 lakh a month, from 60 to 90: {r('retire').split(',')[0]}"), (FALLS, "How much could it fall?", f"₹1 crore, 70% in shares: {r('falls').lower()}")]),
-        ("Living from it", [("/calculators/monthly-income/", "How long will the money last?", f"₹1,25,000 a month for 30 years from ₹3 crore: {r('income')[0].lower() + r('income')[1:]}"), ("/calculators/fd-or-debt-fund/", "Fixed deposit or debt fund?", f"Against 6.75%, the {r('fd')[0].lower() + r('fd')[1:]}"), ("/calculators/bond-yield/", "What does this bond really pay?", f"10% coupon, priced at 108: {r('bond')}")]),
+        ("Building towards something", [("/calculators/sip/", "What could a monthly amount grow to?", "₹10,000 a month, 10 years: ₹20.1 lakh at 10%"), ("/calculators/goal/", "How much a month for a goal?", f"₹25 lakh course, 12 years away: {r('goal')}"), ("/calculators/retirement/", "How much is enough to retire?", f"₹1 lakh a month, from 60 to 90: {r('retire').split(',')[0]}"), (FALLS, "How much could it fall?", f"₹1 crore, 70% in shares: {r('falls').lower()}")]),
+        ("Living from it", [("/calculators/monthly-income/", "How long will the money last?", f"₹20,000 a month for 30 years from ₹50 lakh: {r('income')[0].lower() + r('income')[1:]}"), ("/calculators/fd-or-debt-fund/", "Fixed deposit or debt fund?", f"Against 6.75%, the {r('fd')[0].lower() + r('fd')[1:]}"), ("/calculators/bond-yield/", "What does this bond really pay?", f"10% coupon, priced at 108: {r('bond')}")]),
         ("A large sum, or a loan", [("/calculators/property-sale/", "What is the tax when a property is sold?", f"₹80 lakh in 2012, ₹2.5 crore now: {r('property').replace('Tax ', '')}"), ("/calculators/prepay-or-invest/", "Prepay the home loan, or invest?", f"₹20,000 more a month on ₹50 lakh: {r('prepay')[0].lower() + r('prepay')[1:]}")]),
         ("Before you redeem", [("/calculators/redeem-or-wait/", "Redeem now, or wait?", f"Three months early: {r('wait')[0].lower() + r('wait')[1:]}"), ("/calculators/capital-gains-tax/", "What is the tax on this gain?", "Two gains and a loss: " + r("gains").replace("Tax ", ""))]),
-        ("The tax year", [("/income-tax/calculator/", "Old regime or new?", f"₹25 lakh salary: {r('tax').split(', old')[0].replace('New', 'new,')}"), ("/income-tax/advance-tax-calculator/", "How much advance tax, and by when?", f"₹6 lakh of interest: {r('advance')}")])]]), shape="contents")
+        ("The tax year", [("/income-tax/calculator/", "Old regime or new?", f"₹15 lakh salary: {r('tax').split(', old')[0].replace('New', 'new,')}"), ("/income-tax/advance-tax-calculator/", "How much advance tax, and by when?", f"₹6 lakh of interest: {r('advance')}")])]]), shape="contents")
     body += K.wide("Try one here", tool("sip", [K.field("m", "Each month", ex["m"], 500, 1000000), K.field("y", "For", ex["y"], 3, 25, "years", why=SIP_YEARS), K.field("r", "Return a year, your guess", ex["r"], 2, 13, "pct", .5, why=RETURN)], "Ask us about this", leaves="tax, exit load and fund expenses").replace('<div class="wrap">', "<div>", 1))
     body += K.aside("How we build these", "<p>Where the past can answer, we use it: every month-end of Indian shares since January 1995, bad stretches included. Where a guess is needed, it is yours to change, and no return can go above 13%.</p>"
                     f'<p>Every sum is worked out a second time by a separate program before a page goes up. Tax pages carry the date they were last checked. If you find a mistake, tell us; {nav.link("/editorial-policy/", "corrections are printed with their date")}.</p>')

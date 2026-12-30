@@ -312,7 +312,10 @@ if(given)all('.kt-i input',form).forEach(function(i){i.dispatchEvent(new Event('
 function changed(){touched=true;form.dispatchEvent(new Event('change'))}
 small.forEach(function(i){var wait;i.addEventListener('input',function(){clearTimeout(wait);if(i.dataset.x==='money'&&num(i.value)==null)wait=setTimeout(changed,900);else changed()});
  if(i.dataset.x==='money'){KT.whole(i);i.addEventListener('blur',function(){clearTimeout(wait);if(num(i.value)!=null)i.value=CX.grp(val(i));else changed()})}});
-form.addEventListener('input',function(){touched=true},true);form.addEventListener('change',function(){touched=true},true);
+/* the example's income must never stay under a visitor's own figures: it clears at the first box they fill */
+var eg_=(name==='tax'||name==='advance')&&!location.search?['salary','interestFD','axTDS'].map(function(k){return el.querySelector('#'+k)}).filter(Boolean):[],start_=eg_.map(function(i){return i.value});
+function clear_(e){if(!e.isTrusted||!eg_.length||e.target.tagName==='SELECT')return;eg_.forEach(function(i,k){if(i!==e.target&&i.value===start_[k])i.value=''});eg_=[]}
+form.addEventListener('input',function(e){clear_(e);touched=true},true);form.addEventListener('change',function(){touched=true},true);
 /* an emptied box that may be nothing means nothing */
 all('.kt-f[data-kind=money][data-lo="0"] .kt-i input',form).forEach(function(i){i.addEventListener('blur',function(){if(i.value.trim()===''){i.value='0';i.dispatchEvent(new Event('input',{bubbles:true}))}},true)});
 /* the goal's date sets the return, until the visitor sets it */

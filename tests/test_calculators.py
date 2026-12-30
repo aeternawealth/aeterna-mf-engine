@@ -74,7 +74,7 @@ def test_how_long_it_lasts():
 
 def test_monthly_income_leads_with_the_wider_count():
     """the 23 starts with thirty real years behind them share almost the same years: 20 of 23 flatters the plan, so every start comes first"""
-    v = opening()["income"]
+    v = {**opening()["income"], "c": 30000000, "w": 125000}
     a, all_, none = views([("income", v), ("income", {**v, "w": 25000, "e": "100"}), ("income", {**v, "y": 40})])
     every = R.last_hist(3e7, 125000, 6, .5, 7, 2, 30)
     own = every[:len(R.X) - 1 - 360 + 1]
@@ -331,7 +331,7 @@ def test_advance_tax_more_deducted_than_owed():
 
 
 def test_income_tax_page():
-    v = opening()["tax"]
+    v = {**opening()["tax"], "salary": 2500000}
     new, gain = views([("tax", v), ("tax", {**v, "salary": 1100000, "ltcg112A": 300000})])
     assert "₹3,19,800" in new["sent"] and "₹2,49,600" in new["sent"] and "₹8,00,000" in new["tips"]
     assert "₹66,950" in gain["led"] and "rebate is lost" in gain["tips"]

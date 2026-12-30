@@ -337,9 +337,11 @@ def money(B, urls):
         ("A dividend from your own company", "All of it, at your slab rate.", "Check the tax the company took off before paying."),
         ("A loan from your own company", "It can be taxed as if it were a dividend.", "Ask before the money is spent. The papers matter."),
         ("A gift, or an inheritance", "Nothing when it comes from a relative or by inheritance. Later income from it is taxed as yours. On a gift from a husband or wife, it is taxed as the giver’s.", "Keep the letter, the will or the claim papers."),
+        ("A life insurance claim, after a death", "Usually nothing.", "Keep the claim letter. Nothing has to be invested this month, whoever is calling."),
+        ("Land taken by the government", "Usually nothing on the compensation, under the 2013 land law. Interest for a late payment is taxed.", "Keep the award, and ask how much of the sum is interest."),
         ("A bonus", "All of it, but your employer has usually taken the tax off.", "Look at the payslip, not the bank entry.")], cls="wh-kind")
     whose = ("<p><b>Yours.</b> You pay the tax in your own return, and you may invest it or spend it as you like.</p>"
-             f"<p><b>Your company’s.</b> The company pays the tax and invests in its own name, after a board resolution. The family can spend it only when it is paid out as salary or dividend, and that is taxed again. On a dividend of ₹1 crore, someone with no other income pays {R(f['dividend'])}.</p>"
+             f"<p><b>Your company’s.</b> The company pays the tax and invests in its own name, after a board resolution. Money the business will not need for some months can wait in a liquid fund in the company’s name. The family can spend it only when it is paid out as salary or dividend, and that is taxed again. On a dividend of ₹1 crore, someone with no other income pays {R(f['dividend'])}.</p>"
              "<p><b>The HUF’s.</b> It has its own PAN and its own return, and the karta invests in its name. The money belongs to the whole family, not to the karta alone.</p>")
     led = K.ledger([("Price received", R(f["price"]), ""), (f"Net worth, by the tax rules {K.ref(1)}", R(f["worth"]), "less"), ("Gain", R(f["gain"]), "sum"),
                     (f"Tax on the year, the gain and ₹18 lakh of business income together {K.ref(2)}", R(f["all"]), ""),
@@ -359,7 +361,7 @@ def money(B, urls):
         K.opening("The money has come. Let it sit for a week.", "First find out what kind of money it is, and what tax it owes. Then give it a safe place to wait. Where it should go comes third, whoever is calling.",
                   "said", p, actions=K.say(WA_MONEY, "Tell us what has come") + call("Or call today", ""),
                   slips=(K.slip("₹3,00,00,000 credited to your account, 18 December", "stub"), K.slip("Sir, a special rate for you, only till Friday."), K.slip("Is all of this mine?", "note")))
-        + K.wide("What kind of money is it?", kinds, "Eight kinds of money look the same in a bank statement. The tax on them runs from nothing to more than a third of the whole.")
+        + K.wide("What kind of money is it?", kinds, "Ten kinds of money look the same in a bank statement. The tax on them runs from nothing to more than a third of the whole.")
         + later("The name on the account decides who is taxed: you, your company or the HUF.", K.section(f'<div class="wh-three">{whose}</div>', "Whose money is it?", "The name on the account decides who is taxed, and in whose name it can be invested.", "whose"))
         + K.sheet("A printing business, sold whole on 18 December 2026", led, notes=(
             "Assets less loans came to ₹60 lakh on that day. Machines go in at their value for tax, and any revaluation is left out, so this can differ from the balance sheet. A report on it has to be filed. He had run the business since 2009, so the gain is long term. The price is assumed to be no lower than the value the tax rules give the business.",
@@ -527,6 +529,7 @@ def retire(B, urls):
         + K.pair(("In the first month", ["Do nothing with the lump sum except keep it safe. Your bank will call. It can wait.", "Write down what you spend, for the last six months, from the bank statement.", "Once you are 60 and have no business income, you owe no advance tax. What is due is paid with your return.", "Put both names, and a nominee, on every account.", "Check your health cover. The employer’s usually ends with the job."]),
                  ("Easily regretted", ["Clearing a small home loan with money you need for the first two years.", "Lending to family out of the first two lines of the page.", "A policy with a long lock-in, offered as a pension.", "Moving everything to one name to save tax. When a husband or wife is given money, the income on it is usually still taxed on the giver."]),
                  "Slow is safe here", id="first")
+        + K.aside("If a pension covers most of the month", "<p>Then the savings have another job. They pay for a hospital bill, a wedding, a new roof, and for the one who is left with a smaller family pension.</p><p>Keep two years of the gap, and the money for illness, in deposits. What nobody will touch for seven years or more can be in funds, in a smaller part than you had while working. If the pension covers everything and you sleep well, leaving it all in deposits is a fair choice too.</p>", "The page above is for a couple with no pension.", "pension")
         + later("You need three figures: what they have, what they spend, and what comes in.", K.aside("If you are the son or daughter reading this", "<p>Sit with them and the bank statement for an hour. You need three figures: what they have, what they spend, and what comes in without touching savings, such as a pension or rent.</p><p>If ₹60,000 of a ₹90,000 month is covered by pension and rent, savings have to find ₹30,000, and the whole page above changes. ₹60 lakh can then do what would otherwise take ₹1.8 crore.</p>" + tax_foot(), "A smaller case than the one above."))
         + K.sources((("Income-tax Act, 2025: sections 19 and 99, Schedule II and Schedule XI", "https://www.incometaxindia.gov.in/", READ),
                      ("Senior Citizens’ Savings Scheme, 2019: State Bank of India’s published answers", "https://sbi.bank.in/web/faq-s/faq-scss", READ),
@@ -688,7 +691,10 @@ def hub(B, urls):
     say = (("/when/money-in-the-bank/", "A large sum has come, and three bankers have called.", "find out what tax it owes, and by which date."),
            ("/when/property-sold/", "The flat is being sold, and the deed is next month.", "agree the 1% that the buyer keeps back, before the deed."),
            ("/when/retiring/", "My last salary is in March.", "write down what you spend in a month."),
-           ("/when/leaving-your-bank/", "Our bank manager has changed again.", "ask five questions. You may not need to move."),
+           ("/learn/how-to-choose-a-mutual-fund/#first-time", "We have only fixed deposits and LIC.", "keep them. See what a fund is, and how small a start can be."),
+           ("/invest/portfolio-review/", "My husband always handled it. Now I do.", "ask for the one statement that lists every fund in a name."),
+           ("/learn/money-for-a-date/", "College fees are a few years away.", "write down the year. It decides where the money waits."),
+           ("/when/leaving-your-bank/", "Our bank manager has changed again, or never stops calling.", "ask five questions. You may not need to move."),
            ("/when/company-shares/", "Nearly everything we have is my company’s shares.", "work out the share of the whole."),
            ("/when/studying-abroad/", "She wants to study abroad.", "put the fee dates in the diary, and count back three years."),
            ("/when/someone-has-died/", "My father has died, and I do not know what he had.", "nothing has to be decided this week. Ask for one bank statement."),

@@ -196,6 +196,15 @@ def start(B, urls):
 DIRECT = ("Leave your Direct plans where they are. We put them on your page and look at them the same way, and no one pays us for that. What you invest through us is in Regular plans, and there the fund house pays a commission.")
 
 
+def rupees(c, eg=1_000_000):
+    """type a sum, see a year's commission at AMFI's average. The script in firm.js does the same sum"""
+    r = lambda v, k: K.inr(int(v * k / 100 / (s := 10 if v * k < 100_000 else 100) + .5) * s)
+    rows = K.table(["Invested for the year", "Commission, about"], [(K.inr(v), r(v, c["rate"])) for v in (100_000, 1_000_000, 10_000_000)], num=(1,), fit=True)
+    return (f'<div class="fm-2 fm-rs" data-rs="{c["rate"]},{c["low"]},{c["high"]}"><div class="fm-tx"><form class="kt-in" onsubmit="return false"><div class="kt-f"><label for="rs">What you would have in funds</label><span class="kt-i"><i>₹</i><input id="rs" type="text" autocomplete="off" value="{K._group(eg)}"></span><small>Type 5 lakh, or 2 crore</small></div></form>'
+            f'<p class="kt-sent" aria-live="polite">The fund house would pay about <b data-a>{r(eg, c["rate"])}</b> for the year. For most distributors it is between <b data-b>{r(eg, c["low"])}</b> and <b data-c>{r(eg, c["high"])}</b>.</p></div>'
+            f"<div>{rows}<p>For that you get your funds chosen with you, one page of everything you hold, a review each June and a shorter check in December, the tax worked out before you redeem, the family’s nominees kept right, and a person who picks up the phone.</p></div></div>")
+
+
 def paid(B, urls):
     c, L = json.loads((B.S / "data" / "commission.json").read_text(encoding="utf-8")), nav.link
     yr = c["year"][:4] + "-" + c["year"][-2:]
@@ -211,6 +220,7 @@ def paid(B, urls):
     body += K.section(f'<div class="fm-2"><div class="fm-tx"><p>On a mutual fund, the commission is a small share of what your investment is worth, paid each year for as long as you stay. It sits inside the fund’s expense ratio, so the value you see each day is already after it.</p>'
                       f"<p>It rises and falls with your investment. When you leave, it stops.</p><p>This is not our own rate. It is the average for the distributors that AMFI lists, from AMFI’s own table, with GST included. Eight in ten of them were paid between {c['low'] * 100:.0f} paise and ₹{c['high']:.2f} on every ₹100.</p>"
                       f"<p><b>The rate differs from fund to fund. Ask us for it before you invest.</b>{rng(OF.COMMISSION_FUNDS, 'the funds we suggest')}</p></div><div>{led}</div></div>", "How much is that in rupees?", id="rupees")
+    body += K.section(rupees(c), "Now with your own figure", "At the industry’s average rate. It is not a bill: the fund house pays it.", id="yours")
     body += K.section(K.table(("What you hold", "Who pays", "Where you see it"), [
         ("Mutual funds", "The fund house, each year, for as long as you stay." + rng(OF.COMMISSION_FUNDS, "the funds we suggest"), "On your statement, twice a year"),
         ("PMS", "The portfolio manager, year by year, out of the fee it receives." + rng(OF.COMMISSION_PMS, "a PMS"), "Ask us before you invest"),
@@ -243,7 +253,7 @@ def contact(B, urls):
     pick = lambda i, label, opts: K.choice(i, label, [(v, t) for t, v in opts], opts[0][1])
     form = (pick("fw", "What is it about?", [("Our investments", "our family’s investments"), ("Funds we already hold", "the mutual funds we already hold"), ("Money lying in the bank", "money that is lying in the bank"), ("A property or a business sold", "money from a property or a business we have sold"),
                                              ("Retiring", "retiring, and a monthly income"), ("A child’s education", "a child’s education"), ("PMS or AIFs", "a PMS or an AIF"), ("Tax on an investment", "the tax on an investment"), ("A death in the family", "investments left by someone in our family who has died")])
-            + pick("fs", "Roughly how much?", [("Say later", ""), ("Under ₹25 lakh", "under ₹25 lakh"), ("₹25 lakh to ₹1 crore", "between ₹25 lakh and ₹1 crore"), ("₹1 crore to ₹5 crore", "between ₹1 crore and ₹5 crore"), ("Above ₹5 crore", "above ₹5 crore")])
+            + pick("fs", "Roughly how much?", [("Say later", ""), ("Just starting, or a monthly sum", "a small sum each month to begin with"), ("Under ₹5 lakh", "under ₹5 lakh"), ("₹5 lakh to ₹25 lakh", "between ₹5 lakh and ₹25 lakh"), ("₹25 lakh to ₹1 crore", "between ₹25 lakh and ₹1 crore"), ("₹1 crore to ₹5 crore", "between ₹1 crore and ₹5 crore"), ("Above ₹5 crore", "above ₹5 crore")])
             + pick("fh", "How should we reply?", [("WhatsApp", ""), ("By phone", "Please call me on this number."), ("In person", "We would like to come to your office.")]))
     body += K.section(f'<div class="fm-mk" data-first><form class="kt-in" onsubmit="return false">{form}</form><div class="fm-out"><p data-t aria-live="polite">{first}</p>{K.say(first, "Send it on WhatsApp")}<p class="kt-fine">Opens WhatsApp with these words. Change them, then send. Nothing you choose here is kept by this site.</p></div></div>',
                       "Not sure how to begin?", "Three choices write the first message for you.", id="first")
@@ -287,6 +297,7 @@ def visits(cfg):
 
 
 def policies(B, urls):
+    _t = json.loads((B.S / "method_results.json").read_text(encoding="utf-8"))["windows"]
     R, L, P = reach(B), nav.link, lambda *t: "".join(x if x.startswith("<") else f"<p>{x}</p>" for x in t)
     gr_mail, gr_tel = OF.GRIEVANCE_EMAIL or R["mail"], OF.GRIEVANCE_PHONE or R["call"]
     if OF.GRIEVANCE_EMAIL:
@@ -306,7 +317,7 @@ def policies(B, urls):
                                   "These are not guaranteed. They can lose value, may be hard to leave for years, and cost more to run than mutual funds do. Read the disclosure document or the private placement memorandum before you invest.")),
         ("bonds", "Bonds", P("An order for a bond goes through a SEBI-registered bond platform or stockbroker, in your own demat account. A bond can lose value when interest rates rise, can be hard to leave early, and depends on the borrower paying. A credit rating is an opinion and no guarantee. Ask us what we earn on a bond before you invest.")),
         ("ratings", "Ratings and data", P(f"Our ratings and figures are worked out from public data: AMFI, NSE Indices, APMI and the fund houses’ own disclosures, by the rules on {L('/method/', 'our method page')}. They describe a past record. They are not a forecast, or a recommendation to purchase, hold or redeem anything.",
-                                          "In our own tests, funds rated A+ were ahead of their index more often than others over the next year. Over three years we found no reliable link. Data can carry errors or arrive late, so check the scheme documents before you invest.")),
+                                          f"In our test of the equity rules, {_t['post']['A+'] * 100:.0f} of every 100 A+ ratings given from 2020 to 2025 were ahead of their index a year later, against {_t['post']['all'] * 100:.0f} for any letter. From 2018 to 2020 it was {_t['pre']['A+'] * 100:.0f} against {_t['pre']['all'] * 100:.0f}. Over three years there was no reliable link. {L('/method/', 'Every year of the test')}", "Data can carry errors or arrive late, so check the scheme documents before you invest.")),
         ("risk", "Risk", P("Mutual Fund investments are subject to market risks, read all scheme related documents carefully. Past performance may or may not be sustained in future."))],
         "Registration, commission, PMS, AIFs, bonds, and what our ratings mean: the disclosures of Aeterna Wealth Private Limited, ARN-317889.")
 

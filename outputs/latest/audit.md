@@ -1,9 +1,9 @@
-# Audit 2026-12-26 02:42 UTC: 0 to fix, 4 to confirm
-CHECK C3 6 plans with enough history shown as not rated, e.g. Bajaj Finserv Balanced Advantage Fund (Direct); Bajaj Finserv Balanced Advantage Fund (Regular); Kotak Nifty500 Momentum 50 Index Fund (Direct); Kotak Nifty500 Momentum 50 Index Fund (Regular); Kotak Healthcare Fund (Direct); Kotak Healthcare Fund (Regular)
+# Audit 2026-12-30 03:45 UTC: 0 to fix, 5 to confirm
+CHECK C1 2 live AMFI plans in categories we cover are not on the site, e.g. Shriram Large & Mid Cap Fund (Direct, Large & Mid Cap); Shriram Large & Mid Cap Fund (Regular, Large & Mid Cap)
+CHECK C3 14 plans with enough history shown as not rated, e.g. Bajaj Finserv Balanced Advantage Fund (Direct); Bajaj Finserv Balanced Advantage Fund (Regular); Kotak Nifty500 Momentum 50 Index Fund (Direct); Kotak Nifty500 Momentum 50 Index Fund (Regular); WhiteOak Capital Large & Mid Cap Fund (Direct); WhiteOak Capital Large & Mid Cap Fund (Regular)
 CHECK C7 3 large active funds have no portfolio, e.g. HDFC DIVIDEND YIELD FUND; JioBlackRock Flexi Cap Fund; Old Bridge Focused Fund
 CHECK D2 samco large cap fund: large 75 (needs >=80) (unclassified 5.7%), portfolio 2026-11
 CHECK D4 Dividend Yield: no A+ fund this month (allowed by the score rule; the category table should say so)
-INFO C1 every live AMFI plan in the categories we cover is on the site (2828 plans)
 INFO D1 HDFC Technology Fund (Direct, Sectoral/Thematic) is #1 with score 64.4: A, as A+ needs 75
 INFO D1 HDFC Technology Fund (Regular, Sectoral/Thematic) is #1 with score 62.1: A, as A+ needs 75
 INFO D1 LIC MF Dividend Yield Fund (Direct, Dividend Yield) is #1 with score 71.5: A, as A+ needs 75

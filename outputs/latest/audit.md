@@ -1,5 +1,5 @@
-# Audit 2027-01-01 02:39 UTC: 0 to fix, 5 to confirm
-CHECK C1 6 live AMFI plans in categories we cover are not on the site, e.g. Abakkus Dynamic Asset Allocation Fund (Direct, Balanced Advantage); Abakkus Dynamic Asset Allocation Fund (Regular, Balanced Advantage); Kotak Nifty Infrastructure Index Fund (Direct, Index Fund); Kotak Nifty Infrastructure Index Fund (Regular, Index Fund); Shriram Large & Mid Cap Fund (Direct, Large & Mid Cap); Shriram Large & Mid Cap Fund (Regular, Large & Mid Cap)
+# Audit 2027-01-02 02:44 UTC: 0 to fix, 5 to confirm
+CHECK C1 8 live AMFI plans in categories we cover are not on the site, e.g. Abakkus Dynamic Asset Allocation Fund (Direct, Balanced Advantage); Abakkus Dynamic Asset Allocation Fund (Regular, Balanced Advantage); DSP Contra Fund (Direct, Contra); DSP Contra Fund (Regular, Contra); Kotak Nifty Infrastructure Index Fund (Direct, Index Fund); Kotak Nifty Infrastructure Index Fund (Regular, Index Fund)
 CHECK C3 14 plans with enough history shown as not rated, e.g. Bajaj Finserv Balanced Advantage Fund (Direct); Bajaj Finserv Balanced Advantage Fund (Regular); Kotak Nifty500 Momentum 50 Index Fund (Direct); Kotak Nifty500 Momentum 50 Index Fund (Regular); WhiteOak Capital Large & Mid Cap Fund (Direct); WhiteOak Capital Large & Mid Cap Fund (Regular)
 CHECK C7 3 large active funds have no portfolio, e.g. HDFC DIVIDEND YIELD FUND; JioBlackRock Flexi Cap Fund; Old Bridge Focused Fund
 CHECK D2 samco large cap fund: large 75 (needs >=80) (unclassified 5.7%), portfolio 2026-11
